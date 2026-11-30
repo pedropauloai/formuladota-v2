@@ -4980,6 +4980,23 @@ export type Database = {
         Returns: Json
       }
       accept_match_proposal: { Args: { p_id: string }; Returns: string }
+      admin_comprador_chave: {
+        Args: { p_email: string; p_user_id: string }
+        Returns: string
+      }
+      admin_compradores: { Args: { p_teste?: boolean }; Returns: Json }
+      admin_painel_comunidade: {
+        Args: { p_ate: string; p_desde: string; p_teste?: boolean }
+        Returns: Json
+      }
+      admin_painel_operacao: {
+        Args: { p_ate: string; p_desde: string; p_teste?: boolean }
+        Returns: Json
+      }
+      admin_painel_vendas: {
+        Args: { p_ate: string; p_desde: string; p_teste?: boolean }
+        Returns: Json
+      }
       accept_party_invite: { Args: { p_invite: string }; Returns: string }
       accept_team_invite: { Args: { p_invite_id: string }; Returns: undefined }
       active_subscription_tier: { Args: never; Returns: string }
