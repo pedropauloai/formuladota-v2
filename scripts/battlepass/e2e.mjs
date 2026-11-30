@@ -2,13 +2,21 @@
 // is_test) e o canal de teste do Discord (avisos [TESTE], fora do canal das vendas reais). Falha alto no primeiro ponto errado.
 // Rodar: pnpm battlepass:e2e  (sobe o servidor na 3102, ou reaproveita com BATTLEPASS_E2E_PORT)
 //
-// O que prova (docs/definicao-de-pronto.md, B4 a B7):
-// - Pix de 30 dias: gera na página, o pagamento aprovado ativa por 30 dias, o segundo soma mais 30,
-//   a notificação repetida não soma de novo, e a garantia encerra o acesso e avisa o Pedro.
-// - Fila da party: o assinante entra sem pagar pela /party, o selo aparece no JSON público, a mesa
-//   completa a party e conta a partida que ela acha na OpenDota, e a participação fica com a hora real.
-// - Cartão: abre a assinatura de R$ 120 no Mercado Pago, o navegador chega ao checkout, a volta
-//   espera a primeira cobrança, e a assinatura abandonada é cancelada no Mercado Pago.
+// O roteiro lê a flag fila_competitiva (as salas do site) e nunca a muda: o Battlepass só se vende
+// com as salas no ar (decisão do PPA em 30/11/2026), e ligar a flag poria as salas para o público.
+//
+// O que prova (docs/definicao-de-pronto.md, B4 e B5; spec em docs/battlepass/spec.md):
+// - Salas pausadas: a /planos mostra o estado fora de venda, com a chamada para jogar com o PPA e
+//   nenhum botão de assinar, para visitante e logado. As compras ficam puladas; o assinante de teste
+//   nasce de um Pix pendente gravado como a compra grava, aprovado no sandbox e ativado pelo webhook
+//   (pagamento em andamento e webhook não passam pela trava de venda).
+// - Salas no ar: o Pix de 30 dias gera na página, o pagamento aprovado ativa por 30 dias, o segundo
+//   soma mais 30 e a notificação repetida não soma de novo; o cartão abre a assinatura de R$ 120 no
+//   Mercado Pago, o navegador chega ao checkout, a volta espera a primeira cobrança, e a assinatura
+//   abandonada é cancelada no Mercado Pago.
+// - Nos dois casos: o assinante ativo vê na /party a compra de partidas, como todo mundo, e nenhuma
+//   entrada pelo Battlepass (migration 203); o painel dele continua na /planos, e a garantia encerra o
+//   acesso e avisa o PPA.
 // O sandbox só autoriza cartão com conta de comprador de teste do Mercado Pago: a primeira cobrança
 // do cartão se prova com a primeira assinatura real (DoD, "o que o percentual não significa").
 
@@ -52,6 +60,47 @@ async function mp(path, init = {}) {
 const subOf = async (userId) => (await db.from("subscriptions").select("*").eq("user_id", userId).eq("is_test", true).order("created_at", { ascending: false })).data ?? [];
 const paymentsOf = async (userId) => (await db.from("subscription_payments").select("*").eq("user_id", userId).order("created_at", { ascending: true })).data ?? [];
 const panelState = (page) => page.locator("[data-bp-estado]").first().getAttribute("data-bp-estado");
+
+/** Salas do site no ar (flag fila_competitiva, só lida): o Battlepass só se vende com elas. */
+async function roomsFlag() {
+  const { data, error } = await db.from("feature_flags").select("enabled").eq("key", "fila_competitiva").single();
+  if (error || !data) throw new Error(`ler a flag fila_competitiva: ${error?.message ?? "sem a linha"}`);
+  return data.enabled === true;
+}
+
+/**
+ * Assinante de teste com as salas pausadas, sem a compra (a página e o servidor não abrem cobrança
+ * nova): o Pix pendente gravado como startPix grava, aprovado no sandbox e ativado pelo webhook.
+ */
+async function seedSubscriber(buyer) {
+  const { data: sub, error } = await db.from("subscriptions").insert({ user_id: buyer.id, status: "pending", tier: "battlepass", provider: "pix", is_test: true }).select("id").single();
+  if (error || !sub) throw new Error(`assinatura de teste: ${error?.message}`);
+  const { data: pix, error: pixError } = await db.from("subscription_payments").insert({ subscription_id: sub.id, user_id: buyer.id, method: "pix", amount_cents: 12000, is_test: true }).select("id").single();
+  if (pixError || !pix) throw new Error(`Pix de teste: ${pixError?.message}`);
+  const paid = await sandboxApprove(`battlepass-pix-${pix.id}`, 120, buyer.email);
+  check("assinante de teste: pagamento aprovado no sandbox", paid.status === "approved", paid.status);
+  check("assinante de teste: webhook do pagamento responde 200", (await webhook(paid.id, env.MP_WEBHOOK_SECRET)) === 200);
+  const active = await waitFor(async () => ((await db.rpc("battlepass_ativo", { p_user_id: buyer.id, p_is_test: true })).data === true ? true : null), 60_000, 2000);
+  check("assinante de teste: com as salas pausadas, o webhook ainda ativa o Pix em andamento", active === true);
+  return [paid];
+}
+
+/** Salas pausadas e sem assinatura: a /planos não vende; mostra a volta junto com as salas e a party. */
+async function offSaleFlow(browser, buyer) {
+  const visitor = await fetch(`${BASE}/planos`).then((r) => r.text());
+  check("fora de venda: o visitante vê o estado fora de venda, sem botão de assinar", visitor.includes("data-bp-fora-de-venda") && !visitor.includes("data-bp-assinar-cartao"));
+  const context = await buyerContext(browser, buyer, { desktop: true });
+  const page = await context.newPage();
+  await page.goto(`${BASE}/planos`, { waitUntil: "networkidle" });
+  const offSale = page.locator("[data-bp-fora-de-venda]");
+  check("fora de venda: logado sem Battlepass, a página diz que ele volta junto com as salas", (await offSale.count()) === 1 && (await offSale.getByText("Volta junto com as salas do site.", { exact: true }).count()) === 1);
+  check("fora de venda: nenhum botão de assinar nem de pagar", (await page.locator("[data-bp-assinar-cartao], [data-bp-pagar-pix], [data-bp-estado]").count()) === 0);
+  const cta = offSale.locator("[data-bp-jogar-com-o-ppa]");
+  const href = (await cta.getAttribute("href")) ?? "";
+  check("fora de venda: \"Jogar com o PPA\" leva à /party", href.endsWith("/party") && ((await cta.textContent()) ?? "").includes("Jogar com o PPA"), href);
+  check("fora de venda: o preço de uma partida, do catálogo, ao lado da chamada", (await offSale.getByText("por partida", { exact: true }).count()) === 1);
+  await context.close();
+}
 
 async function pixFlow(browser, buyer) {
   const context = await buyerContext(browser, buyer, { desktop: true });
@@ -107,96 +156,34 @@ async function pixFlow(browser, buyer) {
   return [paid, paid2];
 }
 
-/** Contas do PPA no Dota (a principal e as smurfs), as mesmas de PPA_ACCOUNT_IDS em src/lib/battlepass/partida.ts. */
-const PPA_ACCOUNTS = [1123609219, 201687094, 1667196039];
-
-/** Última partida pública do PPA na OpenDota, em qualquer conta dele, e a hora em que acabou. */
-async function ppaLastMatch() {
-  const lists = await Promise.all(PPA_ACCOUNTS.map((id) => fetch(`https://api.opendota.com/api/players/${id}/recentMatches`).then((r) => r.json()).catch(() => [])));
-  const last = lists.filter(Array.isArray).flat().sort((a, b) => b.start_time - a.start_time)[0];
-  if (!last?.match_id) throw new Error("a OpenDota não devolveu a última partida do PPA");
-  return { matchId: String(last.match_id), endedAt: (last.start_time + last.duration) * 1000 };
-}
-
-async function queueFlow(browser, subscriber, admin) {
+/** Party fora do Battlepass (migration 203): o assinante ativo compra partidas na /party como todo mundo. */
+async function partyFlow(browser, subscriber) {
+  const { data: active } = await db.rpc("battlepass_ativo", { p_user_id: subscriber.id, p_is_test: true });
+  check("party: o comprador do Pix está com o Battlepass ativo", active === true);
   await acquireTestLock(run);
   try {
     await resetTestQueue();
-    const live = await openTestLive(4, 1);
+    await openTestLive(4, 1);
     const context = await buyerContext(browser, subscriber, { desktop: true });
     const page = await context.newPage();
     await page.goto(`${BASE}/party`, { waitUntil: "domcontentloaded" });
-    await page.locator("[data-fila-battlepass]").first().waitFor({ timeout: 30_000 });
-    await page.waitForTimeout(3000);
-    await page.locator("[data-fila-battlepass]").first().click();
-    const entry = await waitFor(async () => {
-      const { data } = await db.from("store_bookings").select("*").eq("user_id", subscriber.id).eq("is_test", true).in("queue_state", ["aguardando", "na_party"]);
-      return data?.[0] ?? null;
-    }, 30_000, 1500);
-    check("fila: assinante entra pela /party sem pagar", entry?.source === "battlepass" && entry.order_id === null && entry.queue_state === "aguardando");
-    const publicQueue = await fetch(`${BASE}/api/party/fila`).then((r) => r.json());
-    const listed = publicQueue.queue?.find((e) => e.id === entry.id);
-    check("fila: o selo aparece no JSON público, sem id de usuário", listed?.battlepass === true && !JSON.stringify(publicQueue).includes(subscriber.id));
-
-    // O Pedro chama e registra a partida pelo painel (um admin de teste no lugar dele).
-    await db.from("profiles").update({ is_admin: true }).eq("id", admin.id);
-    const adminContext = await buyerContext(browser, admin, { desktop: true });
-    const panel = await adminContext.newPage();
-    await panel.goto(`${BASE}/admin/loja/fila`, { waitUntil: "domcontentloaded" });
-    await panel.locator("[data-fila-completar]").click();
-    const called = await waitFor(async () => {
-      const { data } = await db.from("store_bookings").select("queue_state").eq("id", entry.id).single();
-      return data?.queue_state === "na_party" ? true : null;
-    }, 30_000, 1000);
-    check("fila: o painel chama o assinante para a party", called === true);
-    const expected = await ppaLastMatch();
-    // A live de teste abriu agora e a partida do PPA é anterior: a live passa a ter aberto antes dela,
-    // senão a mesa recusa a partida como de antes da live.
-    await db.from("store_live_sessions").update({ on_air_at: new Date(expected.endedAt - 60 * 60 * 1000).toISOString() }).eq("id", live).eq("is_test", true);
-    await panel.locator("[data-fila-partida-terminou]").click();
-    await panel.locator("[data-fila-partida-previa]").getByText(expected.matchId).waitFor({ timeout: 45_000 });
-    await panel.locator("[data-fila-contar-partida]").click();
-    const participation = await waitFor(async () => {
-      const { data } = await db.from("party_participacoes").select("*").eq("user_id", subscriber.id).eq("is_test", true).eq("dota_match_id", Number(expected.matchId));
-      return data?.[0] ?? null;
-    }, 45_000, 1500);
-    check("fila: a partida do PPA fica registrada pelo ID", !!participation && participation.kind === "jogou");
-    check("fila: com a hora em que a partida acabou na OpenDota", !!participation && Math.abs(Date.parse(participation.played_at) - expected.endedAt) < 60_000);
-    // Regra da vaga do dia (migration 194): sem ninguém esperando, o assinante segue na party.
-    const { data: after } = await db.from("store_bookings").select("queue_state, matches_played").eq("id", entry.id).single();
-    check("fila: sem ninguém esperando, o assinante segue na party para a próxima partida", after?.queue_state === "na_party" && after?.matches_played === 1);
-    await page.reload({ waitUntil: "domcontentloaded" });
-    await page.locator("[data-fila-vez='na_party']").getByText("Sua 2ª partida hoje", { exact: true }).waitFor({ timeout: 30_000 });
-    check("fila: a página do assinante conta a partida de hoje", true);
-
-    // No fim da live, a entrada que jogou termina; na próxima, o assinante entra de novo.
-    await db.rpc("party_fila_encerrar_live", { p_live_id: live });
-    const { data: closed } = await db.from("store_bookings").select("queue_state").eq("id", entry.id).single();
-    check("fila: no fim da live, a entrada do assinante que jogou termina", closed?.queue_state === "concluido");
-    // A página mostra o botão de novo; clica até a entrada nova aparecer (a página hidrata em segundos).
-    await page.reload({ waitUntil: "domcontentloaded" });
-    await page.locator("[data-fila-battlepass]").first().waitFor({ timeout: 30_000 });
-    await page.waitForTimeout(3000);
-    await page.locator("[data-fila-battlepass]").first().click();
-    const again = await waitFor(async () => {
-      const { data } = await db.from("store_bookings").select("id").eq("user_id", subscriber.id).eq("is_test", true).eq("queue_state", "aguardando");
-      return data?.[0] ?? null;
-    }, 30_000, 1500);
-    check("fila: depois da live, o assinante entra de novo para a próxima", !!again && again.id !== entry.id);
-    await adminContext.close();
+    await page.locator("[data-fila-comprar]").first().waitFor({ timeout: 30_000 });
+    check("party: o assinante ativo vê a compra de partidas na /party", true);
+    check("party: nenhuma entrada na fila pelo Battlepass", (await page.locator("[data-fila-battlepass]").count()) === 0);
     await context.close();
   } finally {
-    await db.from("profiles").update({ is_admin: false }).eq("id", admin.id);
     await resetTestQueue().catch(() => {});
     await releaseTestLock(run);
   }
 }
 
-async function refundFlow(browser, buyer, paidPayments) {
+async function refundFlow(browser, buyer, paidPayments, roomsOn) {
   const context = await buyerContext(browser, buyer, { desktop: true });
   const page = await context.newPage();
-  // Garantia: devolve os dois pagamentos e encerra o acesso na hora.
   await page.goto(`${BASE}/planos`, { waitUntil: "networkidle" });
+  const member = (await panelState(page)) === "ativo" && (await page.locator("[data-bp-fora-de-venda]").count()) === 0;
+  check(roomsOn ? "assinante: o painel dele abre na /planos" : "assinante: com as salas pausadas, o painel dele continua na /planos", member);
+  // Garantia: devolve os pagamentos (um com as salas pausadas, dois com elas no ar) e encerra o acesso na hora.
   await page.locator("[data-bp-reembolso]").first().click();
   await page.locator("[data-bp-reembolso-confirmar]").first().click();
   const ended = await waitFor(async () => {
@@ -209,17 +196,19 @@ async function refundFlow(browser, buyer, paidPayments) {
     console.log("diagnóstico:", await panelState(page).catch(() => "?"), JSON.stringify((await paymentsOf(buyer.id)).map((p) => [p.status, p.paid_at])), await page.locator("[role=alert]").allTextContents().catch(() => []));
   }
   check("garantia: a página encerra o acesso", !!ended, ended ?? "");
+  const count = paidPayments.length;
   const refunded = (await paymentsOf(buyer.id)).filter((p) => p.status === "reembolso_pedido");
-  check("garantia: os dois pagamentos marcados para devolver", refunded.length === 2);
-  const refundNotice = await discordContentWith("240,00 no Mercado Pago");
-  check("garantia: aviso ao Pedro com o valor a devolver", !!refundNotice && refundNotice.content.includes("garantia"));
+  check(`garantia: ${count === 1 ? "o pagamento marcado" : `os ${count} pagamentos marcados`} para devolver`, refunded.length === count);
+  const total = `${count * 120},00`;
+  const refundNotice = await discordContentWith(`${total} no Mercado Pago`);
+  check("garantia: aviso ao PPA com o valor a devolver", !!refundNotice && refundNotice.content.includes("garantia"), `R$ ${total}`);
 
-  // O Pedro devolve no Mercado Pago: o webhook marca devolvido.
+  // O PPA devolve no Mercado Pago: o webhook marca devolvido.
   for (const p of paidPayments) {
     await sandboxRefund(p.id);
     await webhook(p.id, env.MP_WEBHOOK_SECRET);
   }
-  const marked = await waitFor(async () => ((await paymentsOf(buyer.id)).filter((p) => p.status === "reembolsado").length === 2 ? true : null), 30_000, 2000);
+  const marked = await waitFor(async () => ((await paymentsOf(buyer.id)).filter((p) => p.status === "reembolsado").length === count ? true : null), 30_000, 2000);
   check("garantia: reembolso feito no Mercado Pago aparece no livro", marked === true);
   await context.close();
 }
@@ -264,21 +253,35 @@ async function cleanup(ids) {
   if (count) console.error(`sobrou ${count} assinatura de teste`);
 }
 
+/** Salas no ar: a compra de verdade, no Pix e no cartão. Devolve os pagamentos do Pix para a garantia. */
+async function saleFlows(browser, pixBuyer) {
+  console.log("PULADO  fora de venda: as salas estão no ar neste banco");
+  const paidPayments = await pixFlow(browser, pixBuyer);
+  const cardBuyer = await createTestBuyer(`bp-cartao-${run}@formuladota.com.br`, `Teste BP Cartao ${run}`);
+  created.push(cardBuyer.id);
+  await cardFlow(browser, cardBuyer);
+  return paidPayments;
+}
+
+/** Salas pausadas: o fora de venda, sem compra; o assinante nasce do Pix em andamento. */
+async function offSaleFlows(browser, pixBuyer) {
+  await offSaleFlow(browser, pixBuyer);
+  console.log("PULADO  compra pulada: Battlepass fora de venda enquanto as salas estão pausadas");
+  return seedSubscriber(pixBuyer);
+}
+
 const server = await startServer();
 const browser = await chromium.launch({ channel: "chrome", headless: true });
 const created = [];
 let failed = null;
 try {
+  const roomsOn = await roomsFlag();
+  console.log(roomsOn ? "salas no ar: o Battlepass está à venda" : "salas pausadas: o Battlepass está fora de venda");
   const pixBuyer = await createTestBuyer(`bp-pix-${run}@formuladota.com.br`, `Teste BP Pix ${run}`);
   created.push(pixBuyer.id);
-  const cardBuyer = await createTestBuyer(`bp-cartao-${run}@formuladota.com.br`, `Teste BP Cartao ${run}`);
-  created.push(cardBuyer.id);
-  const adminBuyer = await createTestBuyer(`bp-admin-${run}@formuladota.com.br`, `Teste BP Admin ${run}`);
-  created.push(adminBuyer.id);
-  const paidPayments = await pixFlow(browser, pixBuyer);
-  await queueFlow(browser, pixBuyer, adminBuyer);
-  await refundFlow(browser, pixBuyer, paidPayments);
-  await cardFlow(browser, cardBuyer);
+  const paidPayments = roomsOn ? await saleFlows(browser, pixBuyer) : await offSaleFlows(browser, pixBuyer);
+  await partyFlow(browser, pixBuyer);
+  await refundFlow(browser, pixBuyer, paidPayments, roomsOn);
 } catch (err) {
   failed = err;
 } finally {

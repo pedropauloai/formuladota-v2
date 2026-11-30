@@ -1,6 +1,11 @@
-// Battlepass no ar: um jogador de teste entra no site real, toca em "Assinar no cartão" e o servidor
-// de produção abre a assinatura no Mercado Pago com a credencial real. Confere valor, nome e
-// referência, cancela a assinatura (ninguém paga nada) e apaga o jogador de teste.
+// Battlepass no ar: um jogador de teste entra no site real e abre a /planos. O que ele deve ver
+// depende da flag fila_competitiva (as salas do site), só lida aqui: o Battlepass só se vende com elas
+// no ar (decisão do PPA em 30/11/2026).
+// - Salas no ar: toca em "Assinar no cartão", e o servidor de produção abre a assinatura no Mercado
+//   Pago com a credencial real. Confere valor, nome e referência e cancela (ninguém paga nada).
+// - Salas pausadas: a página mostra o estado fora de venda, com o botão para a /party, e nenhum
+//   botão de assinar.
+// Nos dois casos, apaga o jogador de teste no fim.
 // Rodar no WSL, na cópia de deploy, com o ambiente de produção carregado:
 //   set -a; . ./.env.producao; set +a; node scripts/battlepass/verificar-producao.mjs
 // Sai com o número de falhas (0 = tudo certo). Nunca imprime credencial.
@@ -44,10 +49,41 @@ async function sessionCookies(email, password) {
   return [...jar.values()].filter((c) => c.value).map((c) => ({ ...c, domain, path: "/", sameSite: "Lax", secure: true }));
 }
 
+/** Salas no ar: a compra abre o checkout do Mercado Pago com a credencial real e é cancelada em seguida. */
+async function checkSale(page, userId) {
+  check("logado, o painel mostra que não tem Battlepass", (await page.locator("[data-bp-estado]").first().getAttribute("data-bp-estado")) === "nenhum");
+  await Promise.all([page.waitForURL(/mercadopago\.com/, { timeout: 60_000 }), page.locator("[data-bp-assinar-cartao]").first().click()]);
+  check("o navegador chega ao checkout do Mercado Pago", /mercadopago\.com/.test(page.url()), new URL(page.url()).host);
+  const { data: rows } = await db.from("subscriptions").select("id, status, provider, tier, is_test, mp_preapproval_id").eq("user_id", userId);
+  const sub = rows?.[0];
+  check("a assinatura nasce pendente, de produção, com o ID do Mercado Pago", sub?.status === "pending" && sub.provider === "mp" && sub.tier === "battlepass" && sub.is_test === false && !!sub.mp_preapproval_id);
+  if (!sub?.mp_preapproval_id) return;
+  const preapproval = await mp(`/preapproval/${sub.mp_preapproval_id}`);
+  check("R$ 120 por mês, nome Battlepass FORMULADOTA", preapproval.auto_recurring?.transaction_amount === 120 && preapproval.reason === "Battlepass FORMULADOTA" && preapproval.auto_recurring?.frequency_type === "months");
+  check("a referência aponta para a assinatura", preapproval.external_reference === `battlepass-${sub.id}`);
+  const cancelled = await mp(`/preapproval/${sub.mp_preapproval_id}`, { method: "PUT", body: JSON.stringify({ status: "cancelled" }) });
+  check("a assinatura de verificação foi cancelada no Mercado Pago", cancelled.status === "cancelled", cancelled.status);
+}
+
+/** Salas pausadas: a /planos não vende; mostra o estado fora de venda e o botão para a /party. */
+async function checkOffSale(page) {
+  const offSale = page.locator("[data-bp-fora-de-venda]");
+  check("salas pausadas: logado sem Battlepass, a página mostra o estado fora de venda", (await offSale.count()) === 1);
+  const cta = offSale.locator("[data-bp-jogar-com-o-ppa]");
+  const href = (await cta.count()) === 1 ? ((await cta.getAttribute("href")) ?? "") : "";
+  check("salas pausadas: o botão leva à /party", href.endsWith("/party"), href);
+  check("salas pausadas: nenhum botão de assinar nem de pagar", (await page.locator("[data-bp-assinar-cartao], [data-bp-pagar-pix]").count()) === 0);
+}
+
 const planos = await http("/planos");
 check("visitante abre /planos", planos.status === 200, String(planos.status));
 const short = await http("/battlepass");
 check("/battlepass leva para /planos", short.status >= 300 && short.status < 400 && short.location.includes("/planos"), `${short.status} ${short.location}`);
+
+const { data: flag, error: flagError } = await db.from("feature_flags").select("enabled").eq("key", "fila_competitiva").single();
+if (flagError || !flag) throw new Error(`ler a flag fila_competitiva: ${flagError?.message ?? "sem a linha"}`);
+const roomsOn = flag.enabled === true;
+console.log(roomsOn ? "salas no ar: o Battlepass está à venda" : "salas pausadas: o Battlepass está fora de venda");
 
 const run = randomUUID().slice(0, 8);
 const email = `bp-prod-${run}@formuladota.com.br`;
@@ -61,19 +97,8 @@ try {
   await context.addCookies([{ name: "NEXT_LOCALE", value: "pt", domain: new URL(SITE).hostname, path: "/" }, ...(await sessionCookies(email, password))]);
   const page = await context.newPage();
   await page.goto(`${SITE}/planos`, { waitUntil: "networkidle" });
-  check("logado, o painel mostra que não tem Battlepass", (await page.locator("[data-bp-estado]").first().getAttribute("data-bp-estado")) === "nenhum");
-  await Promise.all([page.waitForURL(/mercadopago\.com/, { timeout: 60_000 }), page.locator("[data-bp-assinar-cartao]").first().click()]);
-  check("o navegador chega ao checkout do Mercado Pago", /mercadopago\.com/.test(page.url()), new URL(page.url()).host);
-  const { data: rows } = await db.from("subscriptions").select("id, status, provider, tier, is_test, mp_preapproval_id").eq("user_id", userId);
-  const sub = rows?.[0];
-  check("a assinatura nasce pendente, de produção, com o ID do Mercado Pago", sub?.status === "pending" && sub.provider === "mp" && sub.tier === "battlepass" && sub.is_test === false && !!sub.mp_preapproval_id);
-  if (sub?.mp_preapproval_id) {
-    const preapproval = await mp(`/preapproval/${sub.mp_preapproval_id}`);
-    check("R$ 120 por mês, nome Battlepass FORMULADOTA", preapproval.auto_recurring?.transaction_amount === 120 && preapproval.reason === "Battlepass FORMULADOTA" && preapproval.auto_recurring?.frequency_type === "months");
-    check("a referência aponta para a assinatura", preapproval.external_reference === `battlepass-${sub.id}`);
-    const cancelled = await mp(`/preapproval/${sub.mp_preapproval_id}`, { method: "PUT", body: JSON.stringify({ status: "cancelled" }) });
-    check("a assinatura de verificação foi cancelada no Mercado Pago", cancelled.status === "cancelled", cancelled.status);
-  }
+  if (roomsOn) await checkSale(page, userId);
+  else await checkOffSale(page);
   await context.close();
 } finally {
   await browser.close();

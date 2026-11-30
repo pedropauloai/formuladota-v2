@@ -2,20 +2,26 @@
 
 // Ações do Battlepass na /planos: assinar no cartão, pagar 30 dias no Pix, conferir o pagamento,
 // cancelar a renovação e pedir o dinheiro de volta na garantia. Preço e estado nunca vêm do
-// navegador: o servidor lê a sessão, grava com service role e confere no Mercado Pago.
+// navegador: o servidor lê a sessão, grava com service role e confere no Mercado Pago. Cobrança
+// nova só com as salas do site no ar (flag fila_competitiva, decisão do PPA em 30/11/2026): sem
+// elas, cartão e Pix novos voltam "fora_de_venda", e o que já está em andamento segue igual.
 
 import { headers } from "next/headers";
 import { z } from "zod";
 import { createClient } from "@/lib/supabase/server";
 import { createServiceClient } from "@/lib/supabase/service";
 import { allowRequest, clientIp } from "@/lib/loja/rate-limit";
+import { getFeatureFlags } from "@/lib/queries/feature-flags";
 import { getIdentityMap } from "@/lib/queries/identities";
 import { cancelRenewal, startCardSubscription, syncCardSubscription } from "@/lib/battlepass/card";
 import { reconcilePix, startPix } from "@/lib/battlepass/pix";
 import { requestRefund } from "@/lib/battlepass/refund";
-import { currentSubscription, getMyBattlepass, type MyBattlepass, type PendingPix } from "@/lib/battlepass/server";
+import { currentSubscription, getMyBattlepass, paymentsOf, pendingPixOf, type MyBattlepass, type PendingPix } from "@/lib/battlepass/server";
+import { chargeAllowed } from "@/lib/battlepass/state";
 
-type Fail = { ok: false; error: "login" | "muitas" | "falhou"; message?: string };
+type Fail = { ok: false; error: "login" | "muitas" | "falhou" | "fora_de_venda"; message?: string };
+
+const OFF_SALE: Fail = { ok: false, error: "fora_de_venda" };
 
 async function viewer() {
   const supabase = await createClient();
@@ -23,6 +29,17 @@ async function viewer() {
     data: { user },
   } = await supabase.auth.getUser();
   return user;
+}
+
+/** Salas do site no ar: só então o Battlepass abre cobrança nova. Flag ilegível conta como desligada. */
+async function roomsOn(): Promise<boolean> {
+  return (await getFeatureFlags()).fila_competitiva;
+}
+
+/** Pix com as salas pausadas: só o que já está pendente (pagar ele não abre cobrança nova). */
+async function pixAllowed(userId: string): Promise<boolean> {
+  if (await roomsOn()) return true;
+  return chargeAllowed({ roomsOn: false, pendingPix: pendingPixOf(await paymentsOf(userId)) !== null });
 }
 
 export type AssinarResult = { ok: true; url: string } | Fail;
@@ -34,6 +51,8 @@ export async function assinarNoCartao(): Promise<AssinarResult> {
   if (!user?.email) return { ok: false, error: "login" };
   if (!allowRequest("battlepass-assinar", user.id, 6, 10 * 60_000)) return { ok: false, error: "muitas" };
   try {
+    // Cartão é sempre cobrança nova: o Mercado Pago abre uma assinatura a cada toque.
+    if (!chargeAllowed({ roomsOn: await roomsOn(), pendingPix: false })) return OFF_SALE;
     const started = await startCardSubscription({ id: user.id, email: user.email });
     return started.ok ? started : { ok: false, error: "falhou", message: started.error };
   } catch (err) {
@@ -51,6 +70,7 @@ export async function pagarNoPix(): Promise<PixResult> {
   if (!user?.email) return { ok: false, error: "login" };
   if (!allowRequest("battlepass-pix", user.id, 6, 10 * 60_000)) return { ok: false, error: "muitas" };
   try {
+    if (!(await pixAllowed(user.id))) return OFF_SALE;
     const identities = await getIdentityMap(await createClient(), [user.id]);
     const name = identities.get(user.id)?.name || "Jogador FORMULADOTA";
     const started = await startPix({ id: user.id, email: user.email, name });

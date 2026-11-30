@@ -8,6 +8,3 @@ export const SECTION_TITLE = "font-display-condensed text-[2.4rem] uppercase lea
 
 /** Título de cartão dentro da seção. */
 export const CARD_TITLE = "font-display-condensed text-[1.75rem] uppercase leading-[0.9] text-text-display";
-
-/** Preço da vaga avulsa quando o catálogo não responde (o mesmo padrão da /party). */
-export const SEAT_FALLBACK_CENTS = 2500;

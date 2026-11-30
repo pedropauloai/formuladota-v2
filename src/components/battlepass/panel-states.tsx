@@ -69,14 +69,14 @@ export function RefundDone({ cents }: { cents: number }) {
   );
 }
 
-/** O Battlepass que já terminou: a data e o caminho para assinar de novo. */
-export function EndedHeader({ until }: { until: string }) {
+/** O Battlepass que já terminou: a data e, com ele à venda (rebuy), o caminho para assinar de novo. */
+export function EndedHeader({ until, rebuy }: { until: string; rebuy: boolean }) {
   const t = useTranslations("battlepass");
   const dates = useBattlepassDates();
   return (
     <div className="space-y-2">
       <p className={TITLE}>{t("endedTitle", { date: dates.day(until) })}</p>
-      <p className="text-sm leading-relaxed text-text-muted">{t("endedText")}</p>
+      {rebuy && <p className="text-sm leading-relaxed text-text-muted">{t("endedText")}</p>}
     </div>
   );
 }

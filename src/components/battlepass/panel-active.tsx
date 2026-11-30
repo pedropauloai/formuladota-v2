@@ -1,12 +1,12 @@
 "use client";
 
-// O Battlepass ativo: até quando vale, se renova, a entrada na fila da party (o benefício) e o que a
-// pessoa pode fazer: cancelar a renovação no cartão, somar 30 dias no Pix e, nos 7 dias da garantia,
-// pedir o dinheiro de volta com uma confirmação que diz o valor e que o acesso termina na hora.
+// O Battlepass ativo: até quando vale, se renova e o que a pessoa pode fazer: cancelar a renovação
+// no cartão, somar 30 dias no Pix (só com as salas no ar) e, nos 7 dias da garantia, pedir o dinheiro
+// de volta com uma confirmação que diz o valor e que o acesso termina na hora.
 
 import { useState } from "react";
 import { useTranslations } from "next-intl";
-import { ArrowRight, BadgeCheck, Link2 } from "lucide-react";
+import { BadgeCheck, Link2 } from "lucide-react";
 import { Link } from "@/i18n/navigation";
 import { formatPrice } from "@/lib/loja/money";
 import type { BattlepassView, RefundWindow } from "@/lib/battlepass/state";
@@ -93,6 +93,8 @@ interface ActiveStatusProps {
   /** Pix de mais 30 dias já gerado: o painel mostra o código, e o botão de somar some. */
   pixPending: boolean;
   confirmed: boolean;
+  /** Salas do site no ar: só então dá para somar mais 30 dias no Pix. */
+  canBuy: boolean;
   actions: BattlepassActions;
 }
 
@@ -109,18 +111,13 @@ function CancelRenewal({ until, actions }: { until: string; actions: BattlepassA
   );
 }
 
-export function ActiveStatus({ view, refund, hasSteam, pixPending, confirmed, actions }: ActiveStatusProps) {
+export function ActiveStatus({ view, refund, hasSteam, pixPending, confirmed, canBuy, actions }: ActiveStatusProps) {
   const t = useTranslations("battlepass");
-  const canExtend = view.via === "pix" && !pixPending;
+  const canExtend = canBuy && view.via === "pix" && !pixPending;
   const canCancel = view.via === "cartao" && view.renews;
   return (
     <>
       <StatusLine view={view} confirmed={confirmed} />
-      <Link href="/party" className={plate({ kind: "cta", block: true })}>
-        <CtaWarp />
-        {t("partyCta")}
-        <ArrowRight size={18} aria-hidden="true" />
-      </Link>
       {!hasSteam && <SteamNudge />}
       {(canExtend || canCancel || refund) && (
         <div className="space-y-4 border-t border-border-subtle pt-4">
