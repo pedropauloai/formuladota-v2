@@ -37,7 +37,6 @@ const entry = (name: string, over: Partial<AdminQueueEntry> = {}): AdminQueueEnt
   courtesy: false,
   playedToday: 0,
   lastTurnAt: null,
-  lastAdjust: null,
   ...over,
 });
 

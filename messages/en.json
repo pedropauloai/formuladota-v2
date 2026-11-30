@@ -4608,7 +4608,21 @@
     "subheadSingle": "{price} per match. Your balance never expires: play whenever PPA is live.",
     "perMatch": "per match",
     "volumeDeal": "{count} for {price}",
-    "balance": "{count, plural, one {Balance: # match} other {Balance: # matches}}"
+    "balance": "{count, plural, one {Balance: # match} other {Balance: # matches}}",
+    "statementOpen": "View statement",
+    "statementClose": "Hide statement",
+    "statementLoading": "Loading your statement...",
+    "statementError": "Couldn't load your statement right now. Try again.",
+    "statementEmpty": "Nothing in your statement yet.",
+    "statementCapped": "Showing the {count} most recent.",
+    "stmtBought": "Purchase of {count, plural, one {# match} other {# matches}} · {price}",
+    "stmtDayPass": "Day pass · {price}, which became 2 matches",
+    "stmtRefunded": "Purchase from {date} cancelled or refunded",
+    "stmtRefundedUndated": "Purchase cancelled or refunded",
+    "stmtCourtesy": "On the house from PPA: {count, plural, one {# match} other {# matches}}",
+    "stmtCourtesyOld": "On the house from PPA",
+    "stmtAdjusted": "PPA changed the balance from {before} to {after}",
+    "stmtPlayed": "Match played with PPA"
   },
   "sala": {
     "metaTitle": "Voice room",

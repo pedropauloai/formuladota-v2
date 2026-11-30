@@ -255,6 +255,17 @@ async function staysInQueue(page, bookingId) {
   );
 }
 
+/** O extrato de quem comprou: a compra de 2 partidas e a partida jogada, lido só quando a pessoa abre. */
+async function checkStatement(page) {
+  const lines = page.locator("[data-fila-extrato] [data-fila-extrato-linha]");
+  check("o extrato fica fechado até a pessoa abrir", (await lines.count()) === 0);
+  await page.locator("[data-fila-ver-extrato]").click();
+  await lines.first().waitFor({ timeout: 15_000 });
+  const kinds = await lines.evaluateAll((items) => items.map((li) => li.getAttribute("data-fila-extrato-linha")).join(","));
+  const bought = ((await page.locator("[data-fila-extrato-linha='compra']").textContent()) ?? "").replace(/\s+/g, " ");
+  check("o extrato mostra a partida jogada e a compra de 2 partidas por R$ 30", kinds === "jogou,compra" && bought.includes("Compra de 2 partidas · R$ 30"), `${kinds} | ${bought.trim()}`);
+}
+
 async function checkStoreLinks(page) {
   const withQty = await fetch(`${BASE}/loja/vaga-na-party?qtd=${SHOWCASE_QTY}`, { redirect: "manual" });
   check("a quantidade escolhida na vitrine segue para a fila", (withQty.headers.get("location") ?? "").endsWith(`/party?qtd=${SHOWCASE_QTY}`));
@@ -311,6 +322,7 @@ async function run() {
     await checkShell(page);
     await endOfLive(page, liveId, bookingId);
     await staysInQueue(page, bookingId);
+    await checkStatement(page);
     await checkStoreLinks(page);
     await packOrder(page, buyer);
   } finally {

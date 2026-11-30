@@ -62,15 +62,15 @@ async function giveCourtesy(page, player) {
 }
 
 const seatsOf = async (id) => (await db.from("store_bookings").select("seats").eq("id", id).single()).data?.seats ?? null;
-const adjustsOf = async (id) =>
-  (await db.from("store_saldo_ajustes").select("saldo_antes, saldo_depois, admin_id").eq("booking_id", id).order("created_at", { ascending: true })).data ?? [];
+const adjustsOf = async (id, motivo = "ajuste") =>
+  (await db.from("store_saldo_ajustes").select("saldo_antes, saldo_depois, admin_id").eq("booking_id", id).eq("motivo", motivo).order("created_at", { ascending: true })).data ?? [];
 /** O número do editor de saldo está com o foco (dá para digitar direto). */
 const balanceFocused = async (page) => page.locator("[data-fila-saldo-numero]").evaluate((el) => el === document.activeElement);
 
 /**
  * Muda o saldo de uma vez: clicando no saldo da linha, digitando 7 e Enter; pelo "Mudar saldo" do menu,
  * digitando 2 e "Salvar"; e o "Desfazer" do aviso volta para 7. Cada mudança fica no histórico, com quem
- * mudou, e os detalhes da linha mostram a última.
+ * mudou, e o extrato nos detalhes da linha mostra a cortesia e cada mudança.
  */
 async function adjust(page, player, bookingId, adminId) {
   const row = page.locator("[data-fila-linha]", { hasText: player.name }).filter({ hasText: "Cortesia" });
@@ -105,8 +105,13 @@ async function adjust(page, player, bookingId, adminId) {
   const steps = history.map((h) => `${h.saldo_antes}>${h.saldo_depois}`).join(",");
   check("cada mudança fica no histórico, com quem mudou", steps === "2>7,7>2,2>7" && history.every((h) => h.admin_id === adminId), steps);
   await row.getByText(player.name, { exact: true }).click();
-  await row.getByText("de 2 para 7").waitFor({ timeout: 10_000 });
-  check("os detalhes da linha mostram a última mudança do saldo", true);
+  const gift = await adjustsOf(bookingId, "cortesia");
+  check("a cortesia também entra no histórico, com quem deu", gift.length === 1 && gift[0].saldo_antes === 0 && gift[0].saldo_depois === 2 && gift[0].admin_id === adminId);
+  const statement = row.locator("[data-fila-extrato-mesa] [data-fila-extrato]");
+  await statement.waitFor({ timeout: 15_000 });
+  const kinds = await statement.locator("[data-fila-extrato-linha]").evaluateAll((items) => items.map((li) => li.getAttribute("data-fila-extrato-linha")).join(","));
+  const first = ((await statement.locator("[data-fila-extrato-linha]").first().textContent()) ?? "").trim();
+  check("o extrato nos detalhes da linha mostra cada mudança e a cortesia, da mais nova para a mais antiga", kinds === "ajuste,ajuste,ajuste,cortesia" && first.includes("O PPA mudou o saldo de 2 para 7"), kinds);
 }
 
 /** Saldo zero pede o segundo toque e tira a pessoa da fila. */

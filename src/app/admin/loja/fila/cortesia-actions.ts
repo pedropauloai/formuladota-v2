@@ -1,23 +1,27 @@
 "use server";
 
-// Ações da cortesia e do saldo no painel da fila: o PPA põe alguém na fila sem pagamento e muda de uma
-// vez o saldo de quem já está nela. Cada ação confere se é admin (ação de servidor é endpoint público).
+// Ações da cortesia e do saldo no painel da fila: o PPA põe alguém na fila sem pagamento, muda de uma vez
+// o saldo de quem já está nela e lê o extrato da pessoa. Cada ação confere se é admin (ação de servidor é
+// endpoint público).
 
 import { revalidatePath } from "next/cache";
 import { z } from "zod";
 import { adminUserId, isAdminUser, queueOps } from "@/lib/loja/fila/admin";
 import { searchPlayers, type PlayerHit } from "@/lib/loja/fila/admin-search";
 import { MAX_BALANCE } from "@/lib/loja/fila/mesa";
+import { readStatementForBooking } from "@/lib/loja/fila/statement-server";
+import type { StatementEvent } from "@/lib/loja/fila/statement";
 import { syncFilaPartySafely } from "@/lib/loja/fila/social-party";
 import { isTestMode } from "@/lib/mercadopago";
 import type { FilaAdminResult } from "./actions";
 
 const uuid = z.string().uuid();
 
-async function guarded(what: string, action: () => Promise<string | null>): Promise<FilaAdminResult> {
-  if (!(await isAdminUser())) return { ok: false, error: "Só o admin opera a fila." };
+async function guarded(what: string, action: (adminId: string) => Promise<string | null>): Promise<FilaAdminResult> {
+  const adminId = await adminUserId();
+  if (!adminId) return { ok: false, error: "Só o admin opera a fila." };
   try {
-    const problem = await action();
+    const problem = await action(adminId);
     revalidatePath("/admin/loja/fila");
     return problem ? { ok: false, error: problem } : { ok: true };
   } catch (err) {
@@ -39,8 +43,8 @@ export async function buscarJogadores(query: string): Promise<PlayerHit[]> {
 export async function darCortesia(userId: string, matches: number): Promise<FilaAdminResult> {
   const parsed = z.object({ userId: uuid, matches: z.number().int().min(1).max(20) }).safeParse({ userId, matches });
   if (!parsed.success) return { ok: false, error: "Escolha um jogador e de 1 a 20 partidas." };
-  return guarded("pôr na fila", async () =>
-    (await queueOps.addCourtesy(userId, matches)) ? null : "Não entrou: a pessoa precisa da Steam vinculada, e a cortesia vai até 20 partidas."
+  return guarded("pôr na fila", async (adminId) =>
+    (await queueOps.addCourtesy(userId, matches, adminId)) ? null : "Não entrou: a pessoa precisa da Steam vinculada, e a cortesia vai até 20 partidas."
   );
 }
 
@@ -59,5 +63,20 @@ export async function mudarSaldo(bookingId: string, saldo: number): Promise<Fila
   } catch (err) {
     console.error("[admin/fila] mudar o saldo falhou:", err instanceof Error ? err.message : err);
     return { ok: false, error: "Não deu para mudar o saldo. Tente de novo." };
+  }
+}
+
+export type ExtratoResult = { ok: true; events: StatementEvent[] } | { ok: false; error: string };
+
+/** O extrato da pessoa dona da compra, para os detalhes da linha da mesa. */
+export async function extratoDaPessoa(bookingId: string): Promise<ExtratoResult> {
+  if (!uuid.safeParse(bookingId).success) return { ok: false, error: "Pedido inválido." };
+  if (!(await isAdminUser())) return { ok: false, error: "Só o admin opera a fila." };
+  try {
+    const events = await readStatementForBooking(bookingId);
+    return events ? { ok: true, events } : { ok: false, error: "Essa compra não tem dono no site." };
+  } catch (err) {
+    console.error("[admin/fila] ler o extrato falhou:", err instanceof Error ? err.message : err);
+    return { ok: false, error: "Não deu para ler o extrato. Tente de novo." };
   }
 }

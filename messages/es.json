@@ -4608,7 +4608,21 @@
     "subheadSingle": "{price} por partida. El saldo no vence: juega cuando PPA esté en directo.",
     "perMatch": "por partida",
     "volumeDeal": "{count} por {price}",
-    "balance": "{count, plural, one {Saldo: # partida} other {Saldo: # partidas}}"
+    "balance": "{count, plural, one {Saldo: # partida} other {Saldo: # partidas}}",
+    "statementOpen": "Ver extracto",
+    "statementClose": "Ocultar extracto",
+    "statementLoading": "Cargando tu extracto...",
+    "statementError": "No se pudo cargar tu extracto ahora. Inténtalo de nuevo.",
+    "statementEmpty": "Todavía no hay nada en tu extracto.",
+    "statementCapped": "Mostrando las {count} más recientes.",
+    "stmtBought": "Compra de {count, plural, one {# partida} other {# partidas}} · {price}",
+    "stmtDayPass": "Pase del día · {price}, que se convirtió en 2 partidas",
+    "stmtRefunded": "Compra del {date} cancelada o reembolsada",
+    "stmtRefundedUndated": "Compra cancelada o reembolsada",
+    "stmtCourtesy": "Cortesía de PPA: {count, plural, one {# partida} other {# partidas}}",
+    "stmtCourtesyOld": "Cortesía de PPA",
+    "stmtAdjusted": "PPA cambió el saldo de {before} a {after}",
+    "stmtPlayed": "Partida jugada con PPA"
   },
   "sala": {
     "metaTitle": "Sala de voz",
