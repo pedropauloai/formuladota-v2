@@ -1,7 +1,9 @@
-// pnpm loja:e2e, saídas da fila da party na regra da vaga do dia (migration 194): seis compradores de
-// teste e cada jeito de sair. Disputa pela última vaga, quem não estava presente, saiu da fila, reembolso, partida
-// terminou com o revezamento (quem tem a vaga do dia cede o lugar a quem espera), a lotação que libera
-// depois da primeira partida, live encerrada e a vaga que não jogou passando para a live seguinte.
+// pnpm loja:e2e, saídas da fila da party na regra do saldo de partidas (migration 203): seis compradores
+// de teste. Compra sem lotação (quatro ao mesmo tempo numa live de 4 vagas), quem não estava presente,
+// "Sair da fila" e "Tirar da fila" guardando o saldo sem aviso no Discord, "Entrar na fila" para o fim,
+// a compra nova que traz o saldo guardado de volta numa linha só, o reembolso pelo sandbox, "Partida
+// terminou" com o revezamento (quem tem saldo cede o lugar a quem espera), a segunda compra que segue
+// quando a primeira acaba, e a live encerrada com o saldo continuando na fila para a live seguinte.
 // Com FILA_VIDEO=<pasta>, grava em vídeo a fila andando na tela (computador de quem está na fila),
 // tira capturas do celular de cada um e espera entre os passos para dar tempo de ver.
 // Tudo de teste (is_test): o site de produção nunca mostra. Nunca imprime credencial.
@@ -10,18 +12,17 @@ import { mkdirSync, renameSync } from "node:fs";
 import { randomUUID } from "node:crypto";
 import { chromium } from "playwright-core";
 import {
-  BASE, acquireTestLock, buyerContext, checker, createTestBuyer, db, deleteTestUsers, discordContentWith, env, openStoreFlag, openTestLive,
-  releaseTestLock, resetTestQueue, restoreStoreFlag, sandboxCardPayment, sandboxRefund, sleep, startServer, stopServer, webhook,
+  BASE, acquireTestLock, buyerContext, checker, createTestBuyer, db, deleteTestUsers, discordContentWith, discordMessageFor, env, openStoreFlag,
+  openTestLive, releaseTestLock, resetTestQueue, restoreStoreFlag, sandboxCardPayment, sandboxRefund, sleep, startServer, stopServer, webhook,
 } from "./e2e-comum.mjs";
 
 const RUN = randomUUID().slice(0, 6);
 const VIDEO = process.env.FILA_VIDEO ?? null;
 const NAMES = ["Ana", "Beto", "Caio", "Duda", "Enzo", "Fabi"];
-/** Lotação da live de teste (vagas do dia por pagar a primeira partida) e lugares na party. */
+const [ANA, BETO, CAIO, DUDA, ENZO, FABI] = [0, 1, 2, 3, 4, 5];
+/** Lotação da live de teste (a compra de partidas não respeita mais) e lugares na party. */
 const QUEUE_SIZE = 4;
 const SEATS = 2;
-/** Fabi fica de fora da disputa: compra depois que a lotação libera. */
-const FABI = 5;
 const { results, check } = checker();
 const pause = (ms = 4000) => (VIDEO ? sleep(ms) : Promise.resolve());
 
@@ -62,32 +63,39 @@ async function pay(buyer) {
 }
 
 const call = (liveId) => db.rpc("party_fila_chamar", { p_live_id: liveId, p_booking_id: null });
-const seatsOpen = async () => (await fetch(`${BASE}/api/party/fila`).then((r) => r.json())).live?.seatsOpen ?? null;
+const publicQueue = () => fetch(`${BASE}/api/party/fila`).then((r) => r.json());
 const position = (page, n) => page.locator(`[data-fila-posicao='${n}']`).waitFor({ timeout: 20_000 });
+/** O cartão da vez da pessoa num estado ("aguardando", "pausado"...), com o saldo dado. */
+const showsCard = (page, state, balance) => page.locator(`[data-fila-vez='${state}'] [data-fila-saldo='${balance}']`).waitFor({ timeout: 20_000 });
+const showsDone = (page, text) => page.locator("[data-fila-vez='concluido']").getByText(text).waitFor({ timeout: 20_000 });
 
-async function raceForLastSeats(state, buyers, pages) {
-  check("a vaga do dia é uma por compra: sem escolher partidas", (await pages[0].getByRole("button", { name: "Mais uma partida" }).count()) === 0);
-  check("o preço vem pela vaga do dia", await pages[0].getByText("pela vaga do dia").first().isVisible());
-  await pages[0].locator("[data-fila-comprar='pix']").click();
-  await checkPix("Ana garante a vaga do dia, com o Pix na página", pages[0]);
-  const ana = await latestOrder(buyers[0]);
-  check("a vaga do dia cobra R$ 25", ana.quantity === 1 && ana.amount_cents === 2500);
-  check("a reserva nasce no modo do dia", (await bookingOf(ana.id))?.modo === "dia");
+/** O aviso "Chegou a sua vez" na tela de cada um, fechado no "Entendi". */
+async function turnAlert(pages, who) {
+  for (const i of who) await pages[i].locator("[data-fila-aviso]").waitFor({ timeout: 15_000 });
+  for (const i of who) await pages[i].getByRole("button", { name: "Entendi" }).click();
+}
+
+/** Ana compra 2 partidas; depois quatro pessoas compram ao mesmo tempo numa live de 4 vagas, e ninguém fica sem. */
+async function buyWithoutLimit(state, buyers, pages) {
+  const ana = pages[ANA];
+  check("o preço vem por partida, com o pacote de 10 ao lado", (await ana.getByText("por partida", { exact: true }).isVisible()) && (await ana.locator("[data-fila-pacote='10']").isVisible()));
+  await ana.getByRole("button", { name: "Mais uma partida" }).click();
+  await ana.locator("[data-fila-comprar='pix'][data-fila-total='3000']").click();
+  await checkPix("Ana compra 2 partidas num pedido só, com o Pix na página", ana);
+  const order = await latestOrder(buyers[ANA]);
+  const booking = await bookingOf(order.id);
+  check("2 partidas cobram R$ 30 e viram saldo de 2", order.quantity === 2 && order.amount_cents === 3000 && booking?.modo === "partidas" && booking?.seats === 2);
   await pause();
-  const others = [1, 2, 3, 4];
-  // Quatro pessoas tocam em "Garantir minha vaga" ao mesmo tempo para as 3 vagas que sobraram.
+  const others = [BETO, CAIO, DUDA, ENZO];
   await Promise.all(others.map((i) => pages[i].locator("[data-fila-comprar='pix']").click()));
   const outcomes = await Promise.all(others.map((i) => outcome(pages[i])));
-  const winners = others.filter((_, k) => outcomes[k] === "pix");
-  const losers = others.filter((_, k) => outcomes[k] !== "pix");
-  check("disputa pela última vaga: 3 levam e 1 fica sem", winners.length === 3 && losers.length === 1, outcomes.join(" | "));
-  check("quem ficou sem vê que as vagas acabaram", outcomes.some((o) => o?.includes("As vagas acabaram")));
-  await snap(pages[losers[0]], "1-esgotado-no-celular");
+  check("compra sem lotação: as quatro compras ao mesmo tempo levam o Pix", outcomes.every((o) => o === "pix"), outcomes.join(" | "));
   const { data: holds } = await db.from("store_bookings").select("seats").eq("live_session_id", state.liveId).eq("status", "reservado");
   const held = (holds ?? []).reduce((sum, b) => sum + b.seats, 0);
-  check(`a fila nunca passa da lotação de ${QUEUE_SIZE} vagas`, held === QUEUE_SIZE, `${held} seguradas`);
+  check(`a lotação de ${QUEUE_SIZE} vagas da live não barra a compra de partidas`, held === 6, `${held} partidas reservadas`);
+  check("a fila pública diz que não há limite de vagas", (await publicQueue()).live?.semLimite === true);
+  await snap(pages[ENZO], "1-compra-sem-lotacao");
   await pause();
-  return { winners, loser: losers[0] };
 }
 
 async function payInOrder(buyers, pages, order) {
@@ -95,131 +103,179 @@ async function payInOrder(buyers, pages, order) {
   for (const i of order) payments[i] = await pay(buyers[i]);
   for (const [k, i] of order.entries()) await position(pages[i], k + 1);
   check("posições na ordem do pagamento", true, order.map((i) => NAMES[i]).join(" > "));
-  check("fila cheia: nenhuma vaga aberta", (await seatsOpen()) === 0);
-  check("com a vaga do dia de pé, a compra some e a nota explica", (await pages[0].locator("[data-fila-vaga-do-dia]").count()) === 1 && (await pages[0].locator("[data-fila-comprar]").count()) === 0);
+  await showsCard(pages[ANA], "aguardando", 2);
+  check("Ana entra na fila com o saldo de 2 partidas, e a compra continua na tela", await pages[ANA].locator("[data-fila-comprar='pix']").isVisible());
   await pause();
   return payments;
 }
 
-async function absentAndCallPresent(state, buyers, pages, [w1, w2]) {
+/** O PPA completa a party; Beto não está presente, sai da party sem falta e o PPA chama quem está. */
+async function absentAndCallPresent(state, buyers, pages) {
   await call(state.liveId);
   await call(state.liveId);
-  for (const i of [0, w1]) await pages[i].locator("[data-fila-aviso]").waitFor({ timeout: 15_000 });
-  check("Pedro completa a party: os 2 primeiros recebem 'Chegou a sua vez'", true);
-  await snap(pages[0], "2-chegou-a-sua-vez");
-  for (const i of [0, w1]) await pages[i].getByRole("button", { name: "Entendi" }).click();
+  await turnAlert(pages, [ANA, BETO]);
+  check("o PPA completa a party: os 2 primeiros recebem 'Chegou a sua vez'", true);
+  await snap(pages[ANA], "2-chegou-a-sua-vez");
   await pause();
-  // Não existe falta: quem não está presente sai da party pelo "Tirar da party" e espera de novo, com a vaga.
-  const w1Booking = await bookingOf((await latestOrder(buyers[w1])).id);
-  await db.rpc("party_fila_tirar_da_party", { p_booking_id: w1Booking.id });
-  const back = await bookingOf((await latestOrder(buyers[w1])).id);
-  check("quem não estava presente volta para a fila, com a vaga e sem falta", back?.queue_state === "aguardando" && back?.no_shows === 0, `${back?.queue_state} / ${back?.no_shows}`);
-  check("a página da pessoa não fala em falta", (await pages[w1].getByText("não apareceu").count()) === 0);
-  await snap(pages[w1], "3-voltou-para-a-fila");
-  const w2Booking = await bookingOf((await latestOrder(buyers[w2])).id);
-  await db.rpc("party_fila_chamar", { p_live_id: state.liveId, p_booking_id: w2Booking.id });
-  await pages[w2].locator("[data-fila-aviso]").waitFor({ timeout: 15_000 });
-  await pages[w2].getByRole("button", { name: "Entendi" }).click();
+  // Não existe falta: quem não está presente sai da party pelo "Tirar da party" e espera de novo, com o saldo.
+  const beto = await bookingOf((await latestOrder(buyers[BETO])).id);
+  await db.rpc("party_fila_tirar_da_party", { p_booking_id: beto.id });
+  const back = await bookingOf(beto.order_id);
+  check("quem não estava presente volta para a fila, com o saldo e sem falta", back?.queue_state === "aguardando" && back?.no_shows === 0 && back?.matches_played === 0, `${back?.queue_state} / ${back?.no_shows}`);
+  await position(pages[BETO], 1);
+  check("e no mesmo lugar, sem a página falar em falta", (await pages[BETO].getByText("não apareceu").count()) === 0);
+  await snap(pages[BETO], "3-voltou-para-a-fila");
+  const caio = await bookingOf((await latestOrder(buyers[CAIO])).id);
+  await db.rpc("party_fila_chamar", { p_live_id: state.liveId, p_booking_id: caio.id });
+  await turnAlert(pages, [CAIO]);
   check("o PPA chama quem está presente para o lugar", true);
   await pause();
 }
 
-async function leaveQueue(buyers, pages, w3) {
-  pages[w3].once("dialog", (dialog) => dialog.accept());
-  await pages[w3].locator("[data-fila-sair]").click();
-  await pages[w3].getByText("Você saiu da fila").waitFor({ timeout: 15_000 });
-  const booking = await bookingOf((await latestOrder(buyers[w3])).id);
-  check("sair da fila: a pessoa sai, com o motivo guardado", booking.queue_state === "removido" && booking.queue_exit === "saiu");
-  check("a vaga de quem saiu volta à venda", (await seatsOpen()) === 1);
-  const notice = await discordContentWith(`${buyers[w3].name} saiu da fila`);
-  check("o Pedro recebe no Discord a vaga inteira para devolver, porque não jogou", !!notice && notice.content.includes("25,00"));
-  await snap(pages[w3], "4-saiu-da-fila");
+/** Duda sai da fila (o saldo fica guardado) e volta: entra no fim, atrás de quem estava atrás dela. */
+async function leaveAndRejoin(buyers, pages) {
+  pages[DUDA].once("dialog", (dialog) => dialog.accept());
+  await pages[DUDA].locator("[data-fila-sair]").click();
+  await showsCard(pages[DUDA], "pausado", 1);
+  const paused = await bookingOf((await latestOrder(buyers[DUDA])).id);
+  check("'Sair da fila' guarda o saldo: Duda fica fora da fila com 1 partida, sem reembolso", paused?.queue_state === "pausado" && paused?.queue_exit === null && paused?.matches_played === 0);
+  check("a página mostra quem está fora da fila, com o botão de voltar", (await pages[DUDA].getByText("Você está fora da fila").isVisible()) && (await pages[DUDA].locator("[data-fila-voltar]").isVisible()));
+  await position(pages[ENZO], 2);
+  await snap(pages[DUDA], "4-fora-da-fila");
+  await pause();
+  await pages[DUDA].locator("[data-fila-voltar]").click();
+  await position(pages[DUDA], 3);
+  await position(pages[ENZO], 2);
+  check("'Entrar na fila': Duda volta com o saldo, no fim da fila (atrás de quem estava atrás dela)", (await bookingOf(paused.order_id))?.queue_state === "aguardando");
   await pause();
 }
 
-async function buyFreedSeat(buyers, pages, loser) {
-  const button = pages[loser].locator("[data-fila-comprar='pix']");
-  await button.waitFor({ timeout: 25_000 });
-  await button.click();
-  await checkPix("quem tinha ficado sem compra a vaga que voltou", pages[loser]);
-  const payment = await pay(buyers[loser]);
-  // Quem não estava presente voltou para o mesmo lugar, sem gastar a vez: a compra nova entra atrás dele.
-  await position(pages[loser], 2);
-  check("a compra nova entra atrás de quem já esperava e ainda não jogou", true);
+/** O PPA tira Enzo da fila (o saldo fica com ele), nada vai ao Discord, e a compra nova traz o saldo de volta. */
+async function removeAndBuyAgain(buyers, pages) {
+  const first = await latestOrder(buyers[ENZO]);
+  const { data: removed } = await db.rpc("party_fila_remover", { p_booking_id: (await bookingOf(first.id)).id });
+  await showsCard(pages[ENZO], "pausado", 1);
+  const paused = await bookingOf(first.id);
+  check("'Tirar da fila' (o PPA) guarda o saldo: Enzo fica fora da fila com 1 partida", removed === true && paused?.queue_state === "pausado" && paused?.queue_exit === null);
+  await position(pages[DUDA], 2);
+  // O canal de teste responde (o aviso da venda do Enzo chegou), e nenhum aviso fala de quem saiu ou foi tirado.
+  check("o canal de teste do Discord recebe os avisos da loja", !!(await discordMessageFor(first.id)));
+  check("sair e tirar da fila não mandam aviso de devolução ao Discord", (await discordContentWith(`Teste ${RUN}`)) === null);
+  await pages[ENZO].locator("[data-fila-comprar='pix']").click();
+  await checkPix("Enzo, fora da fila, compra mais 1 partida", pages[ENZO]);
+  await pay(buyers[ENZO]);
+  await showsCard(pages[ENZO], "aguardando", 2);
+  await position(pages[ENZO], 3);
+  check("a compra nova traz de volta o saldo guardado: Enzo volta para o fim da fila com 2 partidas", true);
+  const queue = (await publicQueue()).queue ?? [];
+  check("uma linha por pessoa: quem comprou duas vezes aparece uma vez na fila pública", queue.filter((e) => e.name === buyers[ENZO].name).length === 1, `${queue.length} na fila`);
+  await snap(pages[ENZO], "5-saldo-de-volta");
   await pause();
-  return payment;
 }
 
-async function refund(buyers, pages, w1, payment) {
+/** Reembolso de verdade pelo sandbox: o pedido cancela e a compra sai da fila. */
+async function refund(buyers, pages, payment) {
   const result = await sandboxRefund(payment.payment.id);
   check("reembolso feito no sandbox", !!result.id, `status ${result.status}`);
   check("webhook do reembolso aceito", (await webhook(payment.payment.id, env.MP_WEBHOOK_SECRET)) === 200);
-  await pages[w1].getByText("Esta vaga foi cancelada.").waitFor({ timeout: 20_000 });
-  const order = await latestOrder(buyers[w1]);
+  await pages[BETO].getByText("Esta compra foi cancelada.").waitFor({ timeout: 20_000 });
+  const order = await latestOrder(buyers[BETO]);
   const booking = await bookingOf(order.id);
-  check("reembolso tira da fila", order.status === "reembolsado" && booking.queue_state === "removido" && booking.queue_exit === "cancelado");
-  await snap(pages[w1], "5-reembolso");
+  check("reembolso cancela o pedido e tira a compra da fila", order.status === "reembolsado" && booking.queue_state === "removido" && booking.queue_exit === "cancelado");
+  await position(pages[DUDA], 1);
+  await snap(pages[BETO], "6-reembolso");
   await pause();
 }
 
-/** Primeira partida: Ana e w2 jogaram; com uma pessoa esperando, um lugar abre para ela. */
-async function firstMatchRotates(state, pages, { w2, loser }) {
+/** Primeira partida: Caio acaba o saldo; Ana ainda tem saldo, mas duas pessoas esperam, e ela cede o lugar. */
+async function firstMatchRotates(state, buyers, pages) {
   const { data: counted } = await db.rpc("party_fila_partida_terminou", { p_live_id: state.liveId, p_expected_count: 0 });
   const { data: again } = await db.rpc("party_fila_partida_terminou", { p_live_id: state.liveId, p_expected_count: 0 });
   check("'Partida terminou' tocado duas vezes conta uma vez só", counted === 2 && again === -1, `${counted} e ${again}`);
-  // Empate no número de partidas: fica quem entrou antes na fila (Ana), e w2 cede o lugar.
-  await pages[0].locator("[data-fila-vez='na_party']").getByText("Sua 2ª partida hoje", { exact: true }).waitFor({ timeout: 15_000 });
-  await position(pages[w2], 2);
-  await pages[w2].locator("[data-fila-jogou-hoje='1']").waitFor({ timeout: 15_000 });
-  check("partida terminou: a vaga do dia cede o lugar a quem espera e volta atrás de quem nunca jogou", true);
-  check("a vaga do dia libera a lotação depois da primeira partida", (await seatsOpen()) === 3);
-  await snap(pages[w2], "6-revezamento");
+  await showsDone(pages[CAIO], "1 partida jogada.");
+  check("quem jogou a única partida que comprou termina", true);
+  await showsCard(pages[ANA], "aguardando", 1);
+  await position(pages[ANA], 3);
+  check("partida terminou: quem tem saldo cede o lugar a quem espera e volta atrás de quem ainda não jogou", true);
+  const ana = (await publicQueue()).queue?.find((e) => e.name === buyers[ANA].name);
+  check("a fila pública conta a partida de hoje de quem jogou", ana?.playedToday === 1);
+  await snap(pages[ANA], "7-revezamento");
   await pause();
   await call(state.liveId);
-  await pages[loser].locator("[data-fila-aviso]").waitFor({ timeout: 15_000 });
-  await pages[loser].getByRole("button", { name: "Entendi" }).click();
-  check("quem esperava entra no lugar que abriu", true);
+  await call(state.liveId);
+  await turnAlert(pages, [DUDA, ENZO]);
+  check("quem esperava entra nos lugares que abriram", true);
   await pause();
 }
 
-async function buyAfterFirstMatch(buyers, pages) {
-  const button = pages[FABI].locator("[data-fila-comprar='pix']");
-  await button.waitFor({ timeout: 25_000 });
-  await button.click();
-  await checkPix("com a lotação liberada, Fabi garante a vaga do dia", pages[FABI]);
+/** Compra com a live no ar: quem nunca jogou entra na frente de quem já jogou hoje. */
+async function buyDuringLive(buyers, pages) {
+  await pages[FABI].locator("[data-fila-comprar='pix']").click();
+  await checkPix("com a live no ar, Fabi compra 1 partida", pages[FABI]);
   await pay(buyers[FABI]);
   await position(pages[FABI], 1);
+  await position(pages[ANA], 2);
   check("quem nunca jogou entra na frente de quem já jogou hoje", true);
   await pause();
 }
 
-/** Segunda partida: com duas pessoas esperando, os dois da party cedem o lugar. */
-async function secondMatchRotates(state, pages, { w2, loser }) {
+/** Segunda partida: Duda acaba o saldo; Enzo acaba a primeira compra, segue com a segunda e cede o lugar. */
+async function secondMatchRotates(state, pages) {
   const { data: counted } = await db.rpc("party_fila_partida_terminou", { p_live_id: state.liveId, p_expected_count: 1 });
   check("segunda partida: conta quem estava na party", counted === 2, `${counted}`);
-  await position(pages[FABI], 1);
-  await position(pages[w2], 2);
-  await position(pages[0], 3);
-  await position(pages[loser], 4);
-  check("com duas pessoas esperando, a party inteira cede o lugar, e a fila anda pelo revezamento", true);
+  await showsDone(pages[DUDA], "1 partida jogada.");
+  await showsCard(pages[ENZO], "aguardando", 1);
+  for (const [k, i] of [FABI, ANA, ENZO].entries()) await position(pages[i], k + 1);
+  check("acabou uma compra e há outra: Enzo segue com o saldo dela e reveza como todo mundo", true);
   await pause();
 }
 
-async function endOfLive(state, pages, { w2 }) {
+/** Live encerrada com gente na party: quem tem saldo continua na fila e joga na live seguinte. */
+async function endOfLive(state, pages) {
+  await call(state.liveId);
+  await call(state.liveId);
+  await turnAlert(pages, [FABI, ANA]);
   await db.rpc("party_fila_encerrar_live", { p_live_id: state.liveId });
-  await pages[0].locator("[data-fila-vez='concluido']").getByText("2 partidas jogadas.").waitFor({ timeout: 15_000 });
-  await pages[w2].locator("[data-fila-vez='concluido']").waitFor({ timeout: 15_000 });
-  check("live encerrada: a vaga do dia de quem jogou termina, com as partidas de hoje", true);
-  await snap(pages[0], "7-live-encerrada");
-  await position(pages[FABI], 1);
-  check("a vaga de quem não jogou passa para a próxima live, na frente da fila", true);
+  for (const [k, i] of [FABI, ANA, ENZO].entries()) {
+    await pages[i].locator("[data-fila-live='fila'] [data-fila-vez='aguardando'] [data-fila-saldo='1']").waitFor({ timeout: 20_000 });
+    await position(pages[i], k + 1);
+  }
+  check("live encerrada: quem tem saldo continua na fila para a próxima live, na ordem do revezamento", true);
+  await snap(pages[ANA], "8-live-encerrada");
   await pause();
   state.liveId = await openTestLive(QUEUE_SIZE, SEATS);
   await call(state.liveId);
-  await pages[FABI].locator("[data-fila-aviso]").waitFor({ timeout: 15_000 });
-  await pages[FABI].getByRole("button", { name: "Entendi" }).click();
-  check("na live seguinte, Fabi entra com a mesma vaga do dia", true);
+  await turnAlert(pages, [FABI]);
+  check("na live seguinte, Fabi joga com o saldo que sobrou", true);
   await pause();
+}
+
+/** No fim, só Fabi joga, e Ana e Enzo esperam com o saldo: o JSON público mostra isso sem saldo nem dado pessoal. */
+async function finalPublicQueue(buyers) {
+  const body = await publicQueue();
+  const raw = JSON.stringify(body);
+  const offer = body.offer ?? {};
+  check(
+    "no fim, a fila pública mostra quem joga e quem espera, com a oferta nova e sem saldo nem dado pessoal",
+    body.party?.length === 1 && body.party[0]?.name === buyers[FABI].name &&
+      (body.queue ?? []).map((e) => e.name).join(" > ") === `${buyers[ANA].name} > ${buyers[ENZO].name}` &&
+      offer.mode === "partidas" && offer.priceCents === 1500 && offer.volumeMin === 10 && offer.volumePriceCents === 1200 &&
+      !/"matches"|"played"|dayPass/.test(raw) && !/whatsapp|email|user_?id|steam_?id/i.test(raw)
+  );
+}
+
+async function cleanup(state) {
+  if (!state.locked) return;
+  try {
+    // Pix de teste que ficou em aberto numa falha vence: pedido de teste nunca fica pendente no banco.
+    if (state.userIds.length) await db.from("store_orders").update({ status: "expirado" }).eq("is_test", true).eq("status", "pendente").in("user_id", state.userIds);
+    // Live de teste fechada e nenhuma compra de teste esperando, na party ou pausada nas próximas execuções.
+    await resetTestQueue();
+    await deleteTestUsers(state.userIds);
+  } finally {
+    if (state.flagWas !== undefined) await restoreStoreFlag(state.flagWas);
+    await releaseTestLock(RUN);
+  }
 }
 
 async function run() {
@@ -244,30 +300,23 @@ async function run() {
     const pages = [];
     for (const buyer of buyers) pages.push(await (await buyerContext(browser, buyer)).newPage());
     await Promise.all(pages.map((page) => page.goto(`${BASE}/party`)));
-    await Promise.all(pages.map((page) => page.locator(`[data-fila-vagas='${QUEUE_SIZE}']`).waitFor({ timeout: 60_000 })));
+    await Promise.all(pages.map((page) => page.locator("[data-fila-live='ao_vivo'] [data-fila-comprar='pix']").waitFor({ timeout: 60_000 })));
     if (VIDEO) {
-      camera = await (await buyerContext(browser, buyers[0], { desktop: true, recordVideoDir: VIDEO })).newPage();
+      camera = await (await buyerContext(browser, buyers[ANA], { desktop: true, recordVideoDir: VIDEO })).newPage();
       await camera.goto(`${BASE}/party`);
       await pause();
     }
-    const { winners, loser } = await raceForLastSeats(state, buyers, pages);
-    const payments = await payInOrder(buyers, pages, [0, ...winners]);
-    const [w1, w2, w3] = winners;
-    await absentAndCallPresent(state, buyers, pages, [w1, w2]);
-    await leaveQueue(buyers, pages, w3);
-    await buyFreedSeat(buyers, pages, loser);
-    await refund(buyers, pages, w1, payments[w1]);
-    await firstMatchRotates(state, pages, { w2, loser });
-    await buyAfterFirstMatch(buyers, pages);
-    await secondMatchRotates(state, pages, { w2, loser });
-    await endOfLive(state, pages, { w2 });
-    const body = await fetch(`${BASE}/api/party/fila`).then((r) => r.json());
-    const raw = JSON.stringify(body);
-    // No fim, só Fabi joga (a vaga que passou de uma live para a outra), e ninguém espera.
-    check(
-      "no fim, a fila pública mostra só quem ainda joga, com a vaga do dia e a oferta à venda, sem dado pessoal",
-      body.queue.length === 0 && body.party.length === 1 && body.party[0]?.dayPass === true && body.offer?.mode === "dia" && body.offer?.priceCents === 2500 && !/whatsapp|email|user_?id|steam_?id/i.test(raw)
-    );
+    await buyWithoutLimit(state, buyers, pages);
+    const payments = await payInOrder(buyers, pages, [ANA, BETO, CAIO, DUDA, ENZO]);
+    await absentAndCallPresent(state, buyers, pages);
+    await leaveAndRejoin(buyers, pages);
+    await removeAndBuyAgain(buyers, pages);
+    await refund(buyers, pages, payments[BETO]);
+    await firstMatchRotates(state, buyers, pages);
+    await buyDuringLive(buyers, pages);
+    await secondMatchRotates(state, pages);
+    await endOfLive(state, pages);
+    await finalPublicQueue(buyers);
   } finally {
     if (camera) {
       const path = await camera.video()?.path();
@@ -275,10 +324,7 @@ async function run() {
       if (path) renameSync(path, `${VIDEO}/fila-da-party-simulacao.webm`);
     }
     await browser?.close().catch(() => undefined);
-    await resetTestQueue().catch(() => undefined);
-    await deleteTestUsers(state.userIds).catch(() => undefined);
-    if (state.flagWas !== undefined) await restoreStoreFlag(state.flagWas);
-    if (state.locked) await releaseTestLock(RUN);
+    await cleanup(state).catch((err) => console.error("limpeza falhou:", err.message));
     stopServer(server);
   }
 }

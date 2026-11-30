@@ -1,30 +1,48 @@
-// pnpm loja:e2e, parte da fila da party: compra da vaga do dia fora da live, na fila aberta, até a
-// posição; a live abre com quem comprou fora; a chamada do Pedro e o aviso "Chegou a sua vez" na
-// tela em tempo real; a vaga do dia segue na party sem ninguém esperando e termina no fim da live.
-// A compra durante a live fica no e2e-fila-saidas. Spec: docs/loja/fila-da-party.md.
+// pnpm loja:e2e, parte da fila da party na regra do saldo de partidas (migration 203): compra de 2
+// partidas fora da live, na fila aberta, até a posição com o saldo; o pacote de 10 por R$ 120; a live
+// abre com quem comprou fora; a chamada do PPA e o aviso "Chegou a sua vez" na tela em tempo real; a
+// partida desconta 1 do saldo e, sem ninguém esperando, a pessoa segue na party; no fim da live o saldo
+// continua na fila; "Sair da fila" guarda o saldo sem avisar ninguém e "Entrar na fila" volta para o
+// fim. A compra durante a live fica no e2e-fila-saidas. Spec: docs/loja/fila-da-party.md (decisão 27).
 // Tudo de teste: live is_test (o site de produção nunca mostra), pedido is_test no sandbox do
-// Mercado Pago, aviso [TESTE] no Discord e um usuário de teste criado e apagado no fim.
+// Mercado Pago, aviso [TESTE] no Discord e dois usuários de teste criados e apagados no fim.
 // Sai com código diferente de zero se qualquer verificação falhar. Nunca imprime credencial.
 
 import { randomUUID } from "node:crypto";
 import { chromium } from "playwright-core";
 import {
-  BASE, acquireTestLock, buyerContext, checker, createTestBuyer, db, deleteTestUsers, discordMessageFor, env, openStoreFlag,
+  BASE, acquireTestLock, buyerContext, checker, createTestBuyer, db, deleteTestUsers, discordContentWith, discordMessageFor, env, openStoreFlag,
   openTestLive as openLive, orderRow, releaseTestLock, resetTestQueue, restoreStoreFlag, sandboxCardPayment, startServer, stopServer, waitFor, webhook,
 } from "./e2e-comum.mjs";
 
 const RUN = randomUUID().slice(0, 8);
 const EMAIL = `e2e.fila.${RUN}@formuladota.com.br`;
 const NAME = `Fila E2E ${RUN}`;
-const PRICE_CENTS = 2500;
+/** Quem espera junto (cortesia do PPA): a party tem dois lugares e a fila tem ordem para o "fim". */
+const OTHER_NAME = `Reserva E2E ${RUN}`;
+const PRICE_CENTS = 1500;
+const PACK = { count: 10, cents: 12000 };
+/** Quantidade que a vitrine da loja manda para a fila: passa do pacote, então sai a R$ 12 cada. */
+const SHOWCASE_QTY = 12;
+const PARTY_KEYS = "avatarUrl,battlepass,id,name,playedToday";
+const QUEUE_KEYS = "avatarUrl,battlepass,id,matchesUntilTurn,name,playedToday,position";
 const { results, check } = checker();
 
-/** Fila de teste limpa e sem live no ar: a fila aberta de teste com 6 partidas e party de 1 lugar. */
+const keysOf = (entry) => Object.keys(entry).sort().join(",");
+const publicQueue = () => fetch(`${BASE}/api/party/fila`).then((r) => r.json());
+
+/** O JSON público leva nome, foto, selo e partidas de hoje: o saldo comprado não sai do servidor. */
+function noBalance(body) {
+  const shapes = (body.party ?? []).every((e) => keysOf(e) === PARTY_KEYS) && (body.queue ?? []).every((e) => keysOf(e) === QUEUE_KEYS);
+  return shapes && !/"matches"|"played"|dayPass/.test(JSON.stringify(body));
+}
+
+/** Fila de teste limpa e sem live no ar: a fila aberta de teste com party de 2 lugares (6 vagas antigas, que a compra não ocupa). */
 async function prepareOpenQueue() {
   await resetTestQueue();
   const { data, error } = await db
     .from("store_live_sessions")
-    .update({ party_seats: 6, seats_per_match: 1 })
+    .update({ party_seats: 6, seats_per_match: 2 })
     .eq("is_test", true)
     .eq("status", "fila")
     .select("id")
@@ -33,54 +51,81 @@ async function prepareOpenQueue() {
   return data.id;
 }
 
-/** O Pedro abre a live depois da venda fora dela: a live herda o tamanho da fila aberta. */
+/** O PPA abre a live depois da venda fora dela: a live herda os lugares da party da fila aberta. */
 async function openLiveAfterOfflineSale(page) {
-  const liveId = await openLive(null, 1);
-  const { data: live } = await db.from("store_live_sessions").select("status, party_seats").eq("id", liveId).single();
-  check("a live abre com o tamanho da fila aberta", live?.status === "ao_vivo" && live?.party_seats === 6, `${live?.party_seats} partidas`);
+  const liveId = await openLive(null, null);
+  const { data: live } = await db.from("store_live_sessions").select("status, seats_per_match").eq("id", liveId).single();
+  check("a live abre com os lugares da party da fila aberta", live?.status === "ao_vivo" && live?.seats_per_match === 2, `${live?.seats_per_match} lugares`);
   await page.locator("[data-fila-live='ao_vivo']").waitFor({ timeout: 20_000 });
   check("a página passa sozinha para a live no ar", true);
   return liveId;
 }
 
 async function cleanup(state) {
-  if (state.liveId) await db.rpc("party_fila_encerrar_live", { p_live_id: state.liveId });
-  // Reserva de teste nunca fica esperando na fila de teste das próximas execuções.
-  await db.from("store_bookings").update({ queue_state: "removido" }).eq("is_test", true).in("queue_state", ["aguardando", "na_party"]);
-  if (state.userId) await deleteTestUsers([state.userId]);
-  if (state.flagWas !== undefined) await restoreStoreFlag(state.flagWas);
-  if (state.locked) await releaseTestLock(RUN);
+  if (!state.locked) return;
+  try {
+    // O Pix do pacote fica em aberto de propósito: vence aqui, e pedido de teste nunca fica pendente no banco.
+    if (state.userIds.length) await db.from("store_orders").update({ status: "expirado" }).eq("is_test", true).eq("status", "pendente").in("user_id", state.userIds);
+    // Live de teste fechada e nenhuma compra de teste esperando, na party ou pausada nas próximas execuções.
+    await resetTestQueue();
+    await deleteTestUsers(state.userIds);
+  } finally {
+    if (state.flagWas !== undefined) await restoreStoreFlag(state.flagWas);
+    await releaseTestLock(RUN);
+  }
 }
 
-async function buyWithPix(page, buyer, campaign, queueId) {
+async function buyTwoMatches(page, buyer, campaign, queueId) {
   await page.goto(`${BASE}/party?utm_source=live&utm_medium=qr&utm_campaign=${campaign}`);
-  await page.locator("[data-fila-live='fila'] [data-fila-vagas='6']").waitFor({ timeout: 60_000 });
-  check("sem live no ar, a página vende a vaga na fila aberta", true);
-  check("o preço vem pela vaga do dia, sem escolher partidas", (await page.getByText("pela vaga do dia").count()) > 0 && (await page.getByRole("button", { name: "Mais uma partida" }).count()) === 0);
-  await page.locator("[data-fila-comprar='pix']").click();
+  await page.locator("[data-fila-live='fila'] [data-fila-comprar='pix']").waitFor({ timeout: 60_000 });
+  check("sem live no ar, a página vende partidas na fila aberta", true);
+  check("o preço vem por partida, com o pacote de 10 ao lado", (await page.getByText("por partida", { exact: true }).isVisible()) && (await page.locator(`[data-fila-pacote='${PACK.count}']`).isVisible()));
+  await page.getByRole("button", { name: "Mais uma partida" }).click();
+  const buy = page.locator("[data-fila-comprar='pix'][data-fila-total='3000']");
+  await buy.waitFor({ timeout: 10_000 });
+  // textContent: o botão é em caixa alta por CSS, e o innerText devolve o texto já transformado.
+  check("mais uma partida soma no total: 2 partidas por R$ 30", ((await buy.textContent()) ?? "").includes("2 partidas"));
+  await buy.click();
   await page.locator("[data-fila-pix]").waitFor({ timeout: 60_000 });
   check("Pix na própria página depois de um toque", await page.getByText("Copiar código Pix").isVisible());
   const { data: order } = await db.from("store_orders").select("*").eq("user_id", buyer.id).single();
   check("pedido pendente com o Pix do Mercado Pago e sem WhatsApp", order?.status === "pendente" && !!order.mp_payment_id && order.is_test && order.buyer_whatsapp === null);
   check("pedido com o ID do Dota da Steam vinculada", order?.details?.dota_id === buyer.dotaId);
   check("pedido herdou a origem do QR da live", order?.utm_source === "live" && order?.utm_campaign === campaign);
-  check("a vaga do dia cobra R$ 25", order?.amount_cents === PRICE_CENTS && order?.quantity === 1);
-  const { data: hold } = await db.from("store_bookings").select("id, status, modo, live_session_id, queue_state, hold_until").eq("order_id", order.id).single();
-  check("a reserva nasce no modo do dia", hold?.modo === "dia");
-  check("vaga segurada na fila aberta, fora da fila até pagar", hold?.status === "reservado" && hold.live_session_id === queueId && hold.queue_state === null && !!hold.hold_until);
+  check("o pedido grava 2 partidas e R$ 30", order?.quantity === 2 && order?.amount_cents === 2 * PRICE_CENTS, `${order?.quantity} / ${order?.amount_cents}`);
+  const { data: hold } = await db.from("store_bookings").select("id, status, modo, seats, live_session_id, queue_state, hold_until").eq("order_id", order.id).single();
+  check("a reserva nasce como saldo de 2 partidas", hold?.modo === "partidas" && hold?.seats === 2);
+  check("reserva na fila aberta, fora da fila até pagar", hold?.status === "reservado" && hold.live_session_id === queueId && hold.queue_state === null && !!hold.hold_until);
   const holdMinutes = (Date.parse(hold.hold_until) - Date.parse(order.created_at)) / 60_000;
-  check("Pix abandonado segura a vaga só por 10 minutos", holdMinutes > 9 && holdMinutes < 11, `${holdMinutes.toFixed(1)} min`);
+  check("Pix abandonado segura a reserva só por 10 minutos", holdMinutes > 9 && holdMinutes < 11, `${holdMinutes.toFixed(1)} min`);
   return { order, bookingId: hold.id };
 }
 
 async function payAndQueue(page, order) {
-  const payment = await sandboxCardPayment(order.id, PRICE_CENTS / 100, EMAIL);
-  check("pagamento de teste aprovado no sandbox", payment.status === "approved", `status ${payment.status}`);
+  const payment = await sandboxCardPayment(order.id, order.amount_cents / 100, EMAIL);
+  check("pagamento de teste com cartão aprovado no sandbox", payment.status === "approved", `status ${payment.status}`);
   check("webhook assinado aceito", (await webhook(payment.id, env.MP_WEBHOOK_SECRET)) === 200);
   const started = Date.now();
   await page.locator("[data-fila-posicao='1']").waitFor({ timeout: 20_000 });
   check("posição na fila aparece sozinha depois do pagamento", true, `${Date.now() - started} ms`);
-  check("com a vaga do dia de pé, a compra some e a nota explica", (await page.locator("[data-fila-vaga-do-dia]").count()) === 1 && (await page.locator("[data-fila-comprar]").count()) === 0);
+  const balance = (await page.locator("[data-fila-vez='aguardando'] [data-fila-saldo='2']").textContent())?.trim();
+  check("a pessoa entra na fila com 'Saldo: 2 partidas'", balance === "Saldo: 2 partidas", balance);
+  check("a compra continua na tela: dá para comprar mais partidas", await page.locator("[data-fila-comprar='pix']").isVisible());
+}
+
+/** Um toque no selo "10 por R$ 120" escolhe as 10 partidas; devolve o botão de compra com o total do pacote. */
+async function pickPack(page) {
+  await page.locator(`[data-fila-pacote='${PACK.count}']`).click();
+  const buy = page.locator(`[data-fila-comprar='pix'][data-fila-total='${PACK.cents}']`);
+  await buy.waitFor({ timeout: 10_000 });
+  return buy;
+}
+
+/** Outra pessoa entra na fila depois (cortesia do PPA, 2 partidas): a party fica com dois e a fila tem ordem. */
+async function addSecondPlayer(other) {
+  const { data, error } = await db.rpc("party_fila_adicionar_cortesia", { p_user_id: other.id, p_matches: 2, p_is_test: true });
+  if (error || !data) throw new Error(`cortesia de teste: ${error?.message}`);
+  return data;
 }
 
 async function checkPublicEndpoint(buyer) {
@@ -88,38 +133,53 @@ async function checkPublicEndpoint(buyer) {
   const body = await response.json();
   check(
     "endpoint público mostra a fila aberta, sem data de live, com a pessoa pelo nome público",
-    body.live?.status === "fila" && body.live?.startsAt === null && body.queue?.[0]?.name === NAME && body.queue?.[0]?.position === 1
+    body.live?.status === "fila" && body.live?.startsAt === null && body.queue?.[0]?.name === NAME && body.queue?.[0]?.position === 1 && body.queue?.[1]?.name === OTHER_NAME
   );
-  check("endpoint público conta a vaga vendida", body.live?.seatsOpen === 5, `${body.live?.seatsOpen} vagas`);
-  check("endpoint público diz a oferta (vaga do dia, R$ 25) e a vaga do dia de cada um, para os overlays", body.offer?.mode === "dia" && body.offer?.priceCents === PRICE_CENTS && body.queue?.[0]?.dayPass === true);
+  const offer = body.offer ?? {};
+  check(
+    "endpoint público diz a oferta nova, para os overlays: R$ 15 a partida e, a partir de 10, R$ 12 cada",
+    offer.priceCents === PRICE_CENTS && offer.volumeMin === PACK.count && offer.volumePriceCents === PACK.cents / PACK.count && offer.mode === "partidas",
+    JSON.stringify(offer)
+  );
+  check("a compra não ocupa lotação: a fila pública não tem limite", body.live?.semLimite === true && body.live?.seatsOpen === body.live?.queueSize, `${body.live?.seatsOpen} de ${body.live?.queueSize}`);
+  check("endpoint público sem o saldo de ninguém: só nome, foto, selo e partidas de hoje", noBalance(body) && body.queue.length === 2);
   const raw = JSON.stringify(body);
   check("endpoint público sem id de usuário, e-mail nem WhatsApp", !raw.includes(buyer.id) && !raw.includes(EMAIL) && !/whatsapp|email|user_?id|steam_?id/i.test(raw));
   check("endpoint público com CORS aberto para o overlay", response.headers.get("access-control-allow-origin") === "*");
 }
 
-async function turnInRealTime(page, liveId, bookingId, buyer) {
+async function turnInRealTime(page, liveId, ids, buyer) {
   const started = Date.now();
   const { data: called } = await db.rpc("party_fila_chamar", { p_live_id: liveId, p_booking_id: null });
-  check("o Pedro chama o próximo (a mesma função do painel)", called === bookingId);
+  check("o PPA chama o próximo (a mesma função do painel): quem pagou primeiro", called === ids.booking);
   await page.locator("[data-fila-aviso]").waitFor({ timeout: 15_000 });
   check("aviso 'Chegou a sua vez' na tela em tempo real", true, `${Date.now() - started} ms`);
-  check("cartão da vez com o ID do Dota", await page.locator("[data-fila-vez='na_party']").getByText(buyer.dotaId).isVisible());
+  const card = page.locator("[data-fila-vez='na_party']");
+  check("cartão da vez com o ID do Dota e o saldo de 2 partidas", (await card.getByText(buyer.dotaId).isVisible()) && (await card.locator("[data-fila-saldo='2']").count()) === 1);
   await page.getByRole("button", { name: "Entendi" }).click();
-  // A mesma função do botão "Partida terminou" do painel; ninguém espera, então a vaga do dia fica na party.
+  const { data: second } = await db.rpc("party_fila_chamar", { p_live_id: liveId, p_booking_id: null });
+  check("o PPA completa a party com quem espera", second === ids.other);
+  // A mesma função do botão "Partida terminou" do painel; ninguém espera, então os dois seguem na party.
   const { data: counted } = await db.rpc("party_fila_partida_terminou", { p_live_id: liveId, p_expected_count: 0 });
-  const { data: after } = await db.from("store_bookings").select("queue_state, matches_played").eq("id", bookingId).single();
-  check("partida terminou sem ninguém esperando: a vaga do dia segue na party", counted === 1 && after?.queue_state === "na_party" && after?.matches_played === 1);
-  await page.locator("[data-fila-vez='na_party']").getByText("Sua 2ª partida hoje", { exact: true }).waitFor({ timeout: 15_000 });
-  check("a página conta a partida de hoje", true);
+  const { data: after } = await db.from("store_bookings").select("queue_state, seats, matches_played").eq("id", ids.booking).single();
+  check("partida terminou sem ninguém esperando: segue na party com 1 partida descontada", counted === 2 && after?.queue_state === "na_party" && after?.seats - after?.matches_played === 1, `${counted} contadas`);
+  await card.locator("[data-fila-saldo='1']").waitFor({ timeout: 15_000 });
+  check("o cartão da vez mostra o saldo de 1 partida", true);
+  await page.locator("li", { hasText: NAME }).getByText("2ª partida hoje", { exact: true }).first().waitFor({ timeout: 15_000 });
+  const body = await publicQueue();
+  check("a party conta a partida de hoje na página e no JSON público, sem o saldo", body.party?.find((e) => e.name === NAME)?.playedToday === 1 && noBalance(body));
 }
 
-/** Fim da live: a vaga do dia que jogou termina, e a página mostra quantas partidas a pessoa jogou. */
-async function endOfLive(page, liveId) {
-  await page.goto(`${BASE}/party`);
-  await page.locator("[data-fila-vez='na_party']").waitFor({ timeout: 30_000 });
-  await db.rpc("party_fila_encerrar_live", { p_live_id: liveId });
-  await page.locator("[data-fila-vez='concluido']").getByText("1 partida jogada.").waitFor({ timeout: 15_000 });
-  check("no fim da live, a vaga do dia que jogou termina, e a página mostra que a pessoa jogou", true);
+async function checkSaleNotice(order) {
+  const notified = await waitFor(async () => (await orderRow(order.id))?.notified_at, 30_000);
+  check("aviso de venda entregue", !!notified);
+  const sale = await discordMessageFor(order.id);
+  check("mensagem [TESTE] da compra no canal de teste do Discord, fora do canal de vendas", !!sale);
+  const saleText = JSON.stringify(sale ?? {});
+  check(
+    "o aviso de venda diz as 2 partidas, na fila aberta e sem a data fixa",
+    sale?.content?.includes("(2 partidas)") === true && saleText.includes("fila da party, para a próxima live") && !saleText.includes("01/01")
+  );
 }
 
 async function checkShell(page) {
@@ -169,20 +229,72 @@ async function checkLiga(page, liga) {
   }
 }
 
+/** Fim da live: quem está na party com saldo volta para a fila, que vale para a próxima live. */
+async function endOfLive(page, liveId, bookingId) {
+  await page.goto(`${BASE}/party`);
+  await page.locator("[data-fila-vez='na_party']").waitFor({ timeout: 30_000 });
+  await db.rpc("party_fila_encerrar_live", { p_live_id: liveId });
+  await page.locator("[data-fila-live='fila'] [data-fila-vez='aguardando'] [data-fila-saldo='1']").waitFor({ timeout: 20_000 });
+  // Empate no revezamento (os dois jogaram a mesma partida): fica na frente quem entrou antes na fila.
+  await page.locator("[data-fila-posicao='1']").waitFor({ timeout: 15_000 });
+  const { data: row } = await db.from("store_bookings").select("queue_state, seats, matches_played").eq("id", bookingId).single();
+  check("fim da live: o saldo de 1 partida continua na fila, para a próxima live", row?.queue_state === "aguardando" && row.seats - row.matches_played === 1);
+}
+
+/** "Sair da fila": o saldo fica guardado (pausado), sem reembolso e sem aviso ao PPA no Discord. */
+async function leaveQueue(page, bookingId) {
+  page.once("dialog", (dialog) => dialog.accept());
+  await page.locator("[data-fila-sair]").click();
+  await page.locator("[data-fila-vez='pausado'] [data-fila-saldo='1']").waitFor({ timeout: 15_000 });
+  check("'Sair da fila' guarda o saldo: a página mostra a pessoa fora da fila com 1 partida", await page.getByText("Você está fora da fila").isVisible());
+  const { data: row } = await db.from("store_bookings").select("queue_state, queue_exit, seats, matches_played").eq("id", bookingId).single();
+  check("no banco a compra fica pausada, com o saldo e sem motivo de saída", row?.queue_state === "pausado" && row.queue_exit === null && row.seats - row.matches_played === 1);
+  const body = await publicQueue();
+  check("quem saiu some da fila pública, e quem estava atrás passa a ser o 1º", !body.queue?.some((e) => e.name === NAME) && body.queue?.[0]?.name === OTHER_NAME);
+  // O aviso de venda desta compra chegou ao canal (checkSaleNotice): o canal responde, e nada fala de quem saiu.
+  check("sair da fila não manda aviso de devolução ao canal de teste do Discord", (await discordContentWith(NAME)) === null);
+}
+
+/** "Entrar na fila": volta com o saldo para o fim da fila de agora, atrás de quem estava atrás antes de sair. */
+async function rejoinQueue(page, bookingId) {
+  await page.locator("[data-fila-voltar]").click();
+  await page.locator("[data-fila-vez='aguardando'] [data-fila-posicao='2']").waitFor({ timeout: 15_000 });
+  const { data: row } = await db.from("store_bookings").select("queue_state").eq("id", bookingId).single();
+  const balance = await page.locator("[data-fila-vez='aguardando'] [data-fila-saldo='1']").count();
+  check("'Entrar na fila': de volta com o saldo, no fim da fila (atrás de quem estava atrás)", row?.queue_state === "aguardando" && balance === 1);
+}
+
 async function checkStoreLinks(page) {
-  const withQty = await fetch(`${BASE}/loja/vaga-na-party?qtd=2`, { redirect: "manual" });
-  check("a quantidade escolhida na vitrine segue para a fila", (withQty.headers.get("location") ?? "").endsWith("/party?qtd=2"));
-  await page.goto(`${BASE}/party?qtd=2`);
-  await page.locator("[data-fila-comprar='pix']").waitFor({ timeout: 30_000 });
-  const total = await page.locator("[data-fila-comprar='pix']").innerText();
-  check("a quantidade da vitrine não passa de uma vaga do dia", total.includes("25") && !total.includes("50"), total);
+  const withQty = await fetch(`${BASE}/loja/vaga-na-party?qtd=${SHOWCASE_QTY}`, { redirect: "manual" });
+  check("a quantidade escolhida na vitrine segue para a fila", (withQty.headers.get("location") ?? "").endsWith(`/party?qtd=${SHOWCASE_QTY}`));
+  await page.goto(`${BASE}/party?qtd=${SHOWCASE_QTY}`);
+  const buy = page.locator("[data-fila-comprar='pix']");
+  await buy.waitFor({ timeout: 30_000 });
+  const total = await buy.getAttribute("data-fila-total");
+  check(
+    `a fila abre com as ${SHOWCASE_QTY} partidas da vitrine, a R$ 12 cada a partir de 10`,
+    total === String((SHOWCASE_QTY * PACK.cents) / PACK.count) && ((await buy.textContent()) ?? "").includes(`${SHOWCASE_QTY} partidas`),
+    `${total} centavos`
+  );
   const product = await fetch(`${BASE}/loja/vaga-na-party`, { redirect: "manual" });
   check("produto da vaga na loja leva para a fila", product.status >= 300 && product.status < 400 && (product.headers.get("location") ?? "").endsWith("/party"), `${product.status}`);
 }
 
+/** O servidor cobra o pacote: o pedido de 10 por Pix grava R$ 120 (o Pix fica em aberto e a limpeza vence). */
+async function packOrder(page, buyer) {
+  await (await pickPack(page)).click();
+  await page.locator("[data-fila-pix]").waitFor({ timeout: 60_000 });
+  const { data: order } = await db.from("store_orders").select("status, amount_cents, quantity").eq("user_id", buyer.id).order("created_at", { ascending: false }).limit(1).single();
+  check(
+    "o servidor cobra R$ 120 por 10 partidas: o pedido pendente grava 12000 e 10",
+    order?.status === "pendente" && order.amount_cents === PACK.cents && order.quantity === PACK.count,
+    `${order?.amount_cents} / ${order?.quantity}`
+  );
+}
+
 async function run() {
   const server = await startServer();
-  const state = {};
+  const state = { userIds: [] };
   let browser = null;
   try {
     await acquireTestLock(RUN);
@@ -190,25 +302,27 @@ async function run() {
     state.flagWas = await openStoreFlag();
     const queueId = await prepareOpenQueue();
     const buyer = await createTestBuyer(EMAIL, NAME);
-    state.userId = buyer.id;
+    state.userIds.push(buyer.id);
+    const other = await createTestBuyer(`e2e.fila.b.${RUN}@formuladota.com.br`, OTHER_NAME);
+    state.userIds.push(other.id);
     browser = await chromium.launch({ channel: "chrome", headless: true });
     // Celular: é de onde a pessoa compra, pelo QR da live ou vendo um vídeo.
     const page = await (await buyerContext(browser, buyer)).newPage();
 
-    const { order, bookingId } = await buyWithPix(page, buyer, `e2e-fila-${RUN}`, queueId);
+    const { order, bookingId } = await buyTwoMatches(page, buyer, `e2e-fila-${RUN}`, queueId);
     await payAndQueue(page, order);
+    check("tocar no pacote escolhe 10 partidas por R$ 120 (R$ 12 cada)", ((await (await pickPack(page)).textContent()) ?? "").includes(`${PACK.count} partidas`));
+    const otherBookingId = await addSecondPlayer(other);
     await checkPublicEndpoint(buyer);
-    state.liveId = await openLiveAfterOfflineSale(page);
-    await turnInRealTime(page, state.liveId, bookingId, buyer);
-    const notified = await waitFor(async () => (await orderRow(order.id))?.notified_at, 30_000);
-    check("aviso de venda entregue", !!notified);
-    const sale = await discordMessageFor(order.id);
-    check("mensagem [TESTE] da vaga no canal de teste do Discord, fora do canal de vendas", !!sale);
-    const saleText = JSON.stringify(sale ?? {});
-    check("o aviso de venda diz que a vaga é na fila aberta, sem a data fixa", saleText.includes("fila da party, para a próxima live") && !saleText.includes("01/01"));
+    const liveId = await openLiveAfterOfflineSale(page);
+    await turnInRealTime(page, liveId, { booking: bookingId, other: otherBookingId }, buyer);
+    await checkSaleNotice(order);
     await checkShell(page);
-    await endOfLive(page, state.liveId);
+    await endOfLive(page, liveId, bookingId);
+    await leaveQueue(page, bookingId);
+    await rejoinQueue(page, bookingId);
     await checkStoreLinks(page);
+    await packOrder(page, buyer);
   } finally {
     await browser?.close().catch(() => undefined);
     await cleanup(state).catch((err) => console.error("limpeza falhou:", err.message));

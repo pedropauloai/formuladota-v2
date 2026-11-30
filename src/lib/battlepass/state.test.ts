@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { isBattlepassActive, nextPixPeriod, refundWindow, resolveBattlepass, type PaymentLike, type SubscriptionLike } from "./state";
+import { chargeAllowed, isBattlepassActive, nextPixPeriod, refundWindow, resolveBattlepass, type PaymentLike, type SubscriptionLike } from "./state";
 import { parseBattlepassReference, pixReference, subscriptionReference } from "./refs";
 
 const now = new Date("2026-11-20T12:00:00Z");
@@ -99,6 +99,21 @@ describe("Pix seguinte", () => {
   it("com o período vencido, conta de agora", () => {
     expect(nextPixPeriod(days(-5), now)).toEqual({ start: now.toISOString(), end: days(30) });
     expect(nextPixPeriod(null, now)).toEqual({ start: now.toISOString(), end: days(30) });
+  });
+});
+
+describe("cobrança nova só com as salas no ar", () => {
+  it("com as salas pausadas, recusa a assinatura nova e os 30 dias a mais", () => {
+    expect(chargeAllowed({ roomsOn: false, pendingPix: false })).toBe(false);
+  });
+
+  it("o Pix que já estava pendente continua: pagar ele não abre cobrança nova", () => {
+    expect(chargeAllowed({ roomsOn: false, pendingPix: true })).toBe(true);
+  });
+
+  it("com as salas no ar, a compra segue", () => {
+    expect(chargeAllowed({ roomsOn: true, pendingPix: false })).toBe(true);
+    expect(chargeAllowed({ roomsOn: true, pendingPix: true })).toBe(true);
   });
 });
 

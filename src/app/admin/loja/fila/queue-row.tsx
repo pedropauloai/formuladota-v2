@@ -44,13 +44,10 @@ function rowActions(entry: AdminQueueEntry, ctx: RowContext, run: ReturnType<typ
           },
         ]
       : [];
-  // A vaga do dia não tem saldo de partidas: joga a live inteira no revezamento.
-  const adjust: MenuAction[] = entry.dayPass
-    ? []
-    : [
-        { key: "mais", label: "Dar mais uma partida", icon: <Plus size={16} />, separatorBefore: put.length > 0, disabled: entry.matches >= 20, testId: "mais-partida", run: () => run({ action: () => ajustarPartidas(entry.id, 1), success: `${entry.name}: ${left + 1} partidas a jogar.` }) },
-        { key: "menos", label: "Tirar uma partida", icon: <Minus size={16} />, disabled: left <= 1, testId: "menos-partida", run: () => run({ action: () => ajustarPartidas(entry.id, -1), success: `${entry.name}: ${left - 1} partida${left - 1 === 1 ? "" : "s"} a jogar.` }) },
-      ];
+  const adjust: MenuAction[] = [
+    { key: "mais", label: "Dar mais uma partida", icon: <Plus size={16} />, separatorBefore: put.length > 0, testId: "mais-partida", run: () => run({ action: () => ajustarPartidas(entry.id, 1), success: `${entry.name}: saldo ${left + 1}.` }) },
+    { key: "menos", label: "Tirar uma partida", icon: <Minus size={16} />, disabled: left <= 1, testId: "menos-partida", run: () => run({ action: () => ajustarPartidas(entry.id, -1), success: `${entry.name}: saldo ${left - 1}.` }) },
+  ];
   const before = put.length + adjust.length > 0;
   return [
     ...put,
@@ -59,7 +56,7 @@ function rowActions(entry: AdminQueueEntry, ctx: RowContext, run: ReturnType<typ
     {
       key: "fila",
       label: "Tirar da fila",
-      hint: "Sai de vez. Reembolso, se houver, é no Mercado Pago.",
+      hint: "O saldo fica com a pessoa.",
       confirm: `Confirmar: tirar ${entry.name}`,
       icon: <LogOut size={16} />,
       tone: "danger",
@@ -104,9 +101,7 @@ function Details({ entry, now }: { entry: AdminQueueEntry; now: number }) {
     ["Última vez na party", entry.lastTurnAt ? `${DAY_TIME.format(new Date(entry.lastTurnAt))} (${since(entry.lastTurnAt, now)})` : "Nunca jogou"],
     [
       "Partidas",
-      entry.dayPass
-        ? `vaga do dia, ${entry.played > 0 ? `jogou ${entry.played} hoje` : "ainda não jogou hoje"}`
-        : `${entry.matches - entry.played === 1 ? "falta 1" : `faltam ${entry.matches - entry.played}`} de ${entry.matches}`,
+      `saldo ${entry.matches - entry.played} de ${entry.matches}, ${entry.playedToday > 0 ? `jogou ${entry.playedToday} hoje` : "ainda não jogou hoje"}`,
     ],
     ["Nome no Dota", entry.steamPersona ?? "Sem Steam vinculada"],
   ];
@@ -153,21 +148,9 @@ export function QueueRow({ entry, ctx, expanded, onToggle }: { entry: AdminQueue
             </p>
             <p className="mt-0.5 flex items-center gap-x-2.5 overflow-hidden whitespace-nowrap text-sm leading-5 text-text-muted" suppressHydrationWarning>
               <OriginPill entry={entry} />
-              {entry.dayPass ? (
-                <span data-fila-vaga-do-dia>
-                  {entry.played > 0 ? (
-                    <>
-                      jogou <b className="font-semibold text-text-body">{entry.played}</b> hoje
-                    </>
-                  ) : (
-                    "vaga do dia"
-                  )}
-                </span>
-              ) : (
-                <span>
-                  <b className="font-semibold text-text-body">{left}</b> a jogar
-                </span>
-              )}
+              <span>
+                saldo <b className="font-semibold text-text-body">{left}</b>
+              </span>
               <span className={cn("truncate", !entry.lastTurnAt && "text-play-primary")}>{entry.lastTurnAt ? `jogou ${since(entry.lastTurnAt, ctx.now)}` : "nunca jogou"}</span>
             </p>
           </div>

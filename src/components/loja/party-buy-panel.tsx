@@ -10,6 +10,7 @@ import { ArrowRight, Minus, Plus } from "lucide-react";
 import { Link } from "@/i18n/navigation";
 import { cn } from "@/lib/utils";
 import { formatPrice } from "@/lib/loja/money";
+import { unitCentsFor, type VolumePrice } from "@/lib/loja/pricing";
 import { CtaWarp, Price, plate } from "@/components/v2";
 import { useSound } from "@/lib/sound/hooks";
 
@@ -38,6 +39,7 @@ export function PartyBuyPanel({
   title,
   summary,
   priceCents,
+  volume,
   maxQuantity,
   queueHref,
 }: {
@@ -46,6 +48,8 @@ export function PartyBuyPanel({
   title: string;
   summary: string;
   priceCents: number;
+  /** A partir de quantas partidas cada uma sai mais barato (10 por R$ 120). */
+  volume: VolumePrice | null;
   maxQuantity: number;
   /** Com a live no ar (aberta pelo Pedro no painel), a vaga se compra na fila: /party. */
   queueHref?: string;
@@ -79,7 +83,7 @@ export function PartyBuyPanel({
 
       <div className="flex items-baseline justify-between border-y border-border-subtle py-4">
         <span className="text-xs font-bold uppercase tracking-[0.14em] text-text-muted">{t("buyTotal")}</span>
-        <Price cents={priceCents * quantity} className="text-[3.2rem]" />
+        <Price cents={unitCentsFor(quantity, priceCents, volume) * quantity} className="text-[3.2rem]" />
       </div>
 
       <ol className="space-y-3">

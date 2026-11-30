@@ -51,7 +51,8 @@ export default async function PartyPage({ searchParams }: { searchParams: Search
   ]);
   const variant = product?.variants[0];
   const offer: FilaOffer = {
-    priceCents: variant?.priceCents ?? 2500,
+    priceCents: variant?.priceCents ?? 1500,
+    volume: product?.volume ?? null,
     maxQuantity: product?.maxQuantity ?? 1,
     onSale: !!product && !!variant && product.liveSeat === "party",
   };

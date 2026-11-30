@@ -1,5 +1,7 @@
 # Battlepass FORMULADOTA
 
+**Decisão do PPA em 30/11/2026:** o Battlepass fica só com as salas do site e só se vende com elas no ar; a party com o PPA passa a se vender por partida na `/party`, com saldo (R$ 15, ou 10 por R$ 120). Nas palavras dele: "O Battle Pass, né, eu acho que pode ser somente para os lobbies quando ele existir agora. Então, R$120 por mês de mensalidade é o mesmo que 10 partidas, né? Então não faz muito sentido realmente a mensalidade para poder jogar comigo na PT." As seções "Revezamento da fila da party", "A conta da meta" e "Teste de 30 dias" descrevem a oferta de 19/11 e ficam como histórico.
+
 Mensalidade de R$ 120 do site. Frente aberta em 19/11/2026. Manda sobre `src/lib/plans.ts`, `src/lib/subscriptions/tiers.ts` e `docs/foundations/COMPENDIUM.md` quando divergir.
 
 ## A oferta (decidida pelo Pedro em 19/11/2026)
@@ -22,12 +24,13 @@ Conflito registrado, sem reabrir: a memória do projeto (`project_freemium_lowti
 
 ## O que o assinante leva
 
-1. **Party com o PPA sempre que quiser**, sem pagar a vaga. Ele entra na fila da `/party` com um toque e, depois de jogar, entra de novo. Uma entrada por vez.
-2. **Salas do site**, quando voltarem: criar sala e o lobby elite (que continua pedindo Imortal da Valve e Místico nível 30). Hoje as salas estão pausadas pela flag `fila_competitiva`; voltam quando a enquete chegar a 50 interessados.
-3. **Selo Battlepass** ao lado do nome na fila da party, na página e no JSON que os overlays da live leem. O selo no perfil e a moldura na coleção ficam para a próxima entrega (o perfil virou grade de widgets e pede um widget próprio).
-4. **Garantia de 7 dias**: desistiu em até 7 dias do primeiro pagamento, o dinheiro volta inteiro.
+Desde 30/11/2026, sem a party: ela se vende por partida na `/party` (migration 203), e o banco não deixa o assinante entrar na fila pelo Battlepass.
 
-Sem promessa de resultado (MMR, vitória): o que se vende é jogar com o PPA, não o resultado da partida.
+1. **Salas do site**: criar sala, com a senha que a pessoa escolher, e o lobby elite (que continua pedindo Imortal da Valve e Místico nível 30 e ainda não tem tela). Hoje as salas estão pausadas pela flag `fila_competitiva`; voltam quando a enquete chegar a 50 interessados. Com elas pausadas, o Battlepass não se vende: a `/planos` mostra a quem não assina o estado fora de venda, com a chamada para jogar com o PPA na `/party`, e quem assina continua com o painel (até quando vale, cancelar, garantia).
+2. **Selo Battlepass** ao lado do nome no perfil. A moldura na coleção fica para a próxima entrega.
+3. **Garantia de 7 dias**: desistiu em até 7 dias do primeiro pagamento, o dinheiro volta inteiro.
+
+Sem promessa de resultado (MMR, vitória): o que se vende é a sala no site, não o resultado da partida.
 
 ## Revezamento da fila da party
 
@@ -62,6 +65,7 @@ A integração com a fila (entrada sem pedido, ordem e registro da partida) mexe
 - **Ativação**: o webhook do Mercado Pago ativa; a volta do checkout para a `/planos` e o cron do site conferem o estado direto no Mercado Pago, para a assinatura não depender só do webhook.
 - **Cancelamento no cartão**: para a renovação; o acesso fica até o fim do período pago.
 - **Garantia de 7 dias**: nos 7 primeiros dias depois do primeiro pagamento, a página troca "Cancelar" por "Cancelar e pedir o dinheiro de volta". O acesso termina na hora, a renovação para, e o canal de vendas do Discord avisa o Pedro de quanto devolver e a quem, como na saída da fila da party. O reembolso é feito no Mercado Pago, e o webhook marca o pagamento como devolvido.
+- **Fora de venda** (30/11/2026): com as salas pausadas, `assinarNoCartao` e `pagarNoPix` recusam cobrança nova (assinatura e mais 30 dias) com o erro `fora_de_venda`, que o painel mostra numa linha. O Pix que já estava pendente, as cobranças do cartão já autorizado e o webhook seguem iguais (regra em `chargeAllowed`, `src/lib/battlepass/state.ts`).
 - **Planos antigos**: Godlike e Beyond Godlike saem da página e da compra. Os tiers `plus` e `premium` continuam valendo no banco para quem tiver linha antiga (nenhum assinante pago em 19/11/2026), e o lobby elite aceita `premium` e `battlepass`.
 
 ## A conta da meta (19/11/2026)
@@ -97,8 +101,8 @@ Migrations a partir da 190 (fila: 174 a 179; senha da sala: 173; notas de patch:
 
 ## Telas
 
-- `/planos`: o Battlepass no kit 2.0 (`src/components/v2`), com o preço, o que leva, como funciona o revezamento, a garantia e as duas formas de pagar; o assinante vê o estado (até quando vale, próxima cobrança, cancelar). `/battlepass` leva para lá (link curto para a live).
-- `/party`: com o Battlepass, "Entrar na fila" sem pagamento.
+- `/planos`: o Battlepass no kit 2.0 (`src/components/v2`), com o preço, o que leva, a garantia e as duas formas de pagar, só com as salas no ar; com elas pausadas, quem não assina vê o estado fora de venda (o nome, a volta junto com as salas, "Jogar com o PPA" com o preço de uma partida e a enquete das salas). O assinante vê o estado (até quando vale, próxima cobrança, cancelar). `/battlepass` leva para lá (link curto para a live).
+- `/party`: desde 30/11/2026 o Battlepass não dá entrada na fila; a party se vende por partida.
 - Painel da fila: "Partida terminou" com o ID da partida.
 - `/admin/battlepass`: assinantes, estado, forma de pagamento e pagamentos.
 

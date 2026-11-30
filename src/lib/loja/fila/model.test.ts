@@ -1,5 +1,20 @@
 import { describe, expect, it } from "vitest";
-import { FILA_SEM_LIMITE, matchesUntilTurn, orderEntries, partySeatsView, queuePositions, remainingMatches, seatsOpen, toPublicQueue, type PublicQueue, type QueueEntry, type QueueSnapshot } from "./model";
+import {
+  aggregateByPerson,
+  matchesUntilTurn,
+  orderEntries,
+  partySeatsView,
+  queuePositions,
+  remainingMatches,
+  seatsOpen,
+  summarizeMine,
+  toPublicQueue,
+  type MyBookingRow,
+  type PublicOffer,
+  type PublicQueue,
+  type QueueEntry,
+  type QueueSnapshot,
+} from "./model";
 
 const entry = (id: string, over: Partial<QueueEntry> = {}): QueueEntry => ({
   id,
@@ -64,14 +79,14 @@ describe("orderEntries", () => {
 });
 
 describe("posições e vagas", () => {
-  it("numera quem espera a partir de 1 e soma o que falta jogar", () => {
+  it("numera quem espera a partir de 1; com saldo ou não, cada um cede o lugar depois da partida", () => {
     const snapshot: QueueSnapshot = {
       live: { ...live, seatsPerMatch: 1 },
       entries: [entry("p", { state: "na_party", matches: 2, played: 1 }), entry("a", { matches: 3 }), entry("b")],
     };
     const positions = queuePositions(snapshot);
     expect(positions.get("a")).toEqual({ position: 1, matchesUntilTurn: 1 });
-    expect(positions.get("b")).toEqual({ position: 2, matchesUntilTurn: 4 });
+    expect(positions.get("b")).toEqual({ position: 2, matchesUntilTurn: 2 });
   });
 
   it("vagas abertas = tamanho da fila menos o que ocupa, nunca negativo", () => {
@@ -118,13 +133,15 @@ describe("toPublicQueue", () => {
   });
 });
 
+const OFFER: PublicOffer = { priceCents: 1500, volumeMin: 10, volumePriceCents: 1200, mode: "partidas" };
+
 describe("partySeatsView (lugares livres da party, iguais aos dos overlays)", () => {
-  const publicLive = { status: "ao_vivo" as const, startsAt: null, onAirAt: null, queueSize: 8, semLimite: false, seatsPerMatch: 4, youtubeVideoId: null, matchesDone: 0 };
-  const member = (id: string) => ({ id, name: id, avatarUrl: null, matches: 1, played: 0, battlepass: false, dayPass: false });
+  const publicLive = { status: "ao_vivo" as const, startsAt: null, onAirAt: null, queueSize: 8, seatsOpen: 0, semLimite: true, seatsPerMatch: 4, youtubeVideoId: null, matchesDone: 0 };
+  const member = (id: string) => ({ id, name: id, avatarUrl: null, battlepass: false, playedToday: 0 });
   const waiting = (id: string, matchesUntilTurn: number, position: number) => ({ ...member(id), position, matchesUntilTurn });
-  const queueOf = (party: number, turns: number[], seatsOpenNow: number): PublicQueue => ({
-    live: { ...publicLive, seatsOpen: seatsOpenNow },
-    offer: null,
+  const queueOf = (party: number, turns: number[], offer: PublicOffer | null = OFFER): PublicQueue => ({
+    live: publicLive,
+    offer,
     party: Array.from({ length: party }, (_, i) => member(`p${i}`)),
     queue: turns.map((turn, i) => waiting(`q${i}`, turn, i + 1)),
     updatedAt: "2026-11-19T16:00:00.000Z",
@@ -132,20 +149,23 @@ describe("partySeatsView (lugares livres da party, iguais aos dos overlays)", ()
 
   it("lugar livre de quem está com a vez não aparece como vaga", () => {
     // 1 na party, 3 livres; 2 esperando com a vez agora: só 1 lugar à venda.
-    expect(partySeatsView(queueOf(1, [0, 0, 1], 5))).toEqual({ free: 3, reserved: 2, forSale: 1, closed: 0 });
+    expect(partySeatsView(queueOf(1, [0, 0, 1]))).toEqual({ free: 3, reserved: 2, forSale: 1, closed: 0 });
   });
 
-  it("as vagas à venda nunca passam das vagas abertas da fila", () => {
-    // 3 livres, ninguém esperando, mas a fila só tem 1 vaga aberta: 1 à venda e 2 esgotados.
-    expect(partySeatsView(queueOf(1, [], 1))).toEqual({ free: 3, reserved: 0, forSale: 1, closed: 2 });
+  it("a compra não tem lotação: todo lugar livre sem dono está à venda", () => {
+    expect(partySeatsView(queueOf(1, []))).toEqual({ free: 3, reserved: 0, forSale: 3, closed: 0 });
+  });
+
+  it("sem partidas à venda, nenhum lugar convida para comprar", () => {
+    expect(partySeatsView(queueOf(1, [], null))).toEqual({ free: 3, reserved: 0, forSale: 0, closed: 3 });
   });
 
   it("party cheia: nenhum lugar livre", () => {
-    expect(partySeatsView(queueOf(4, [1, 1], 2))).toEqual({ free: 0, reserved: 0, forSale: 0, closed: 0 });
+    expect(partySeatsView(queueOf(4, [1, 1]))).toEqual({ free: 0, reserved: 0, forSale: 0, closed: 0 });
   });
 
   it("fora da live, quem já espera tem dono dos primeiros lugares da próxima party", () => {
-    const offAir = { ...queueOf(0, [0, 0], 18), live: { ...publicLive, status: "fila" as const, seatsOpen: 18 } };
+    const offAir = { ...queueOf(0, [0, 0]), live: { ...publicLive, status: "fila" as const } };
     expect(partySeatsView(offAir)).toEqual({ free: 4, reserved: 2, forSale: 2, closed: 0 });
   });
 });
@@ -183,64 +203,99 @@ describe("revezamento (Battlepass, migration 192)", () => {
   });
 });
 
-describe("vaga do dia (migration 194)", () => {
-  it("a vaga do dia conta 1 partida até a vez dos outros, jogue quantas jogar; a por partida conta o que falta", () => {
-    expect(remainingMatches({ matches: 1, played: 0, dayPass: true })).toBe(1);
-    expect(remainingMatches({ matches: 1, played: 4, dayPass: true })).toBe(1);
-    expect(remainingMatches({ matches: 3, played: 1 })).toBe(2);
-    expect(remainingMatches({ matches: 2, played: 5, dayPass: false })).toBe(0);
+describe("saldo de partidas (migration 203)", () => {
+  it("saldo é o que falta jogar, nunca negativo", () => {
+    expect(remainingMatches({ matches: 10, played: 3 })).toBe(7);
+    expect(remainingMatches({ matches: 2, played: 5 })).toBe(0);
   });
 
-  it("revezamento: quem tem a vaga do dia cede o lugar depois de cada partida a quem espera", () => {
-    // Party de 2, os dois com a vaga do dia (um jogou 3 hoje, outro 1); três esperando.
+  it("uma linha por pessoa: as compras somam o saldo, e quem representa é a que está na party", () => {
+    const people = aggregateByPerson([
+      entry("velha", { userId: "u1", matches: 3, played: 3, state: "na_party" }),
+      entry("nova", { userId: "u1", matches: 10, played: 0, queuedAt: "2026-11-20T10:00:00.000Z" }),
+      entry("sem-dono", { userId: null }),
+    ]);
+    expect(people).toHaveLength(2);
+    expect(people.find((p) => p.userId === "u1")).toMatchObject({ id: "velha", state: "na_party", matches: 13, played: 3 });
+  });
+
+  it("esperando com duas compras, quem representa é a que entrou primeiro (a que o banco chama)", () => {
+    const [one] = aggregateByPerson([
+      entry("segunda", { userId: "u1", queuedAt: "2026-11-20T10:00:00.000Z" }),
+      entry("primeira", { userId: "u1", queuedAt: "2026-11-19T10:00:00.000Z" }),
+    ]);
+    expect(one).toMatchObject({ id: "primeira", matches: 2 });
+  });
+
+  it("revezamento para todos: com saldo grande ou pequeno, cada um cede o lugar a quem espera", () => {
+    // Party de 2 com saldo de 10 e de 3; três esperando.
     const snapshot: QueueSnapshot = {
       live: { ...live, seatsPerMatch: 2 },
-      entries: [
-        entry("p1", { state: "na_party", dayPass: true, played: 3 }),
-        entry("p2", { state: "na_party", dayPass: true, played: 1 }),
-        entry("a", { dayPass: true }),
-        entry("b", { dayPass: true }),
-        entry("c", { dayPass: true }),
-      ],
+      entries: [entry("p1", { state: "na_party", matches: 10, played: 4 }), entry("p2", { state: "na_party", matches: 3 }), entry("a", { matches: 10 }), entry("b"), entry("c")],
     };
     const positions = queuePositions(snapshot);
     expect(["a", "b", "c"].map((id) => positions.get(id)?.matchesUntilTurn)).toEqual([1, 1, 2]);
   });
 
-  it("a vaga por partida segura o lugar enquanto a do dia reveza", () => {
-    // Party de 2: uma vaga antiga com 3 partidas e uma vaga do dia; dois esperando.
-    const snapshot: QueueSnapshot = {
-      live: { ...live, seatsPerMatch: 2 },
-      entries: [
-        entry("fixa", { state: "na_party", matches: 3 }),
-        entry("dia", { state: "na_party", dayPass: true, played: 2 }),
-        entry("a", { dayPass: true }),
-        entry("b", { dayPass: true }),
-      ],
-    };
-    const positions = queuePositions(snapshot);
-    expect([positions.get("a")?.matchesUntilTurn, positions.get("b")?.matchesUntilTurn]).toEqual([1, 2]);
-  });
-
-  it("o JSON público leva a vaga do dia de cada um e a oferta à venda, para os overlays", () => {
+  it("o JSON público leva as partidas de hoje e a oferta, e nunca o saldo comprado de ninguém", () => {
     const body = toPublicQueue(
-      { live, entries: [entry("p", { state: "na_party", dayPass: true, played: 2 }), entry("a", { matches: 2 })] },
+      { live, entries: [entry("p", { state: "na_party", matches: 20, played: 2, playedToday: 2 }), entry("a", { matches: 10 })] },
       () => ({ name: "X", avatarUrl: null }),
       new Date(),
       () => false,
-      { priceCents: 2500, mode: "dia" }
+      OFFER
     );
-    expect(body.offer).toEqual({ priceCents: 2500, mode: "dia" });
-    expect(body.party[0]).toMatchObject({ dayPass: true, played: 2 });
-    expect(body.queue[0]).toMatchObject({ dayPass: false, matches: 2 });
+    expect(body.offer).toEqual(OFFER);
+    expect(body.party[0]).toMatchObject({ playedToday: 2 });
+    expect(body.queue[0]).toMatchObject({ playedToday: 0 });
+    expect(JSON.stringify(body)).not.toMatch(/"matches"|"played"|dayPass/);
   });
 
-  it("a fila da live real não tem tamanho: o JSON avisa a página e os overlays para não contar vagas", () => {
-    expect(toPublicQueue({ live: { ...live, queueSize: FILA_SEM_LIMITE }, entries: [] }, () => undefined).live?.semLimite).toBe(true);
-    expect(toPublicQueue({ live: { ...live, queueSize: 8 }, entries: [] }, () => undefined).live?.semLimite).toBe(false);
+  it("a compra de partidas não tem lotação: o JSON avisa a página e os overlays para não contar vagas", () => {
+    expect(toPublicQueue({ live: { ...live, queueSize: 8 }, entries: [] }, () => undefined).live?.semLimite).toBe(true);
   });
 
-  it("sem oferta informada, o JSON diz que a vaga não está à venda", () => {
+  it("sem oferta informada, o JSON diz que as partidas não estão à venda", () => {
     expect(toPublicQueue({ live, entries: [] }, () => undefined).offer).toBeNull();
+  });
+});
+
+describe("summarizeMine (a vez de quem está logado num cartão só)", () => {
+  const row = (id: string, over: Partial<MyBookingRow> = {}): MyBookingRow => ({
+    id,
+    state: "aguardando",
+    matches: 1,
+    played: 0,
+    noShows: 0,
+    calledAt: null,
+    queuedAt: "2026-11-19T16:00:00.000Z",
+    exit: null,
+    source: "pedido",
+    ...over,
+  });
+
+  it("na fila com duas compras: um cartão, o saldo somado e a posição de quem representa", () => {
+    const positions = new Map([["a", { position: 2, matchesUntilTurn: 1 }]]);
+    const mine = summarizeMine([row("a", { matches: 10, played: 4 }), row("b", { matches: 5, queuedAt: "2026-11-20T16:00:00.000Z" })], positions);
+    expect(mine).toEqual([expect.objectContaining({ id: "a", state: "aguardando", position: 2, matches: 15, played: 4 })]);
+  });
+
+  it("na party, o cartão é o da compra que está jogando", () => {
+    const mine = summarizeMine([row("a", { matches: 2 }), row("p", { state: "na_party", matches: 3, played: 1 })], new Map());
+    expect(mine[0]).toMatchObject({ id: "p", state: "na_party", matches: 5, played: 1 });
+  });
+
+  it("fora da fila com saldo guardado: o cartão de voltar, com o saldo somado", () => {
+    const mine = summarizeMine([row("a", { state: "pausado", matches: 10, played: 3 }), row("b", { state: "pausado", matches: 2 })], new Map());
+    expect(mine).toEqual([expect.objectContaining({ id: "a", state: "pausado", matches: 12, played: 3, position: null })]);
+  });
+
+  it("sem saldo: só o resultado mais recente", () => {
+    const mine = summarizeMine([row("a", { state: "concluido", matches: 1, played: 1 }), row("b", { state: "removido", queuedAt: "2026-11-20T16:00:00.000Z" })], new Map());
+    expect(mine).toEqual([expect.objectContaining({ id: "b", state: "removido" })]);
+  });
+
+  it("nada na fila: nenhum cartão", () => {
+    expect(summarizeMine([], new Map())).toEqual([]);
   });
 });

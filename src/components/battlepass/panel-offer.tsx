@@ -112,10 +112,10 @@ export function BuyButtons({ actions }: { actions: BattlepassActions | null }) {
   );
 }
 
-/** O que vem no Battlepass, em três linhas, logo abaixo das formas de pagar. */
+/** O que vem no Battlepass, logo abaixo das formas de pagar. A compra só aparece com as salas no ar. */
 function IncludedList() {
   const t = useTranslations("battlepass");
-  const items = [t("partyTitle"), t("roomsTitle"), t("badgeTitle")];
+  const items = [t("roomsTitleOn"), t("badgeTitle")];
   return (
     <ul className="space-y-2 border-t border-border-subtle pt-4">
       {items.map((item) => (

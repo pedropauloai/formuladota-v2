@@ -1,5 +1,6 @@
-// Preço do pedido da loja: unidade vezes quantidade, ou o trecho de MMR no boost. Regra pura,
-// sem dependência de servidor: o formulário mostra a mesma conta que o servidor cobra.
+// Preço do pedido da loja: unidade vezes quantidade (com preço de volume a partir de um mínimo), ou o
+// trecho de MMR no boost. Regra pura, sem dependência de servidor: o formulário mostra a mesma conta
+// que o servidor cobra.
 
 export const MMR_STEP = 100;
 
@@ -63,10 +64,29 @@ export function quantityLabel(quantity: number, priceUnit: string, fallback: str
   return `${quantity} ${quantity === 1 ? noun : `${noun}s`}`;
 }
 
+/** Preço por volume: a partir de minQuantity unidades no mesmo pedido, cada uma sai por unitCents. */
+export interface VolumePrice {
+  minQuantity: number;
+  unitCents: number;
+}
+
+/** Lê store_products.volume_min e volume_price_cents (migration 203); null quando o produto não tem. */
+export function parseVolumePrice(minQuantity: unknown, unitCents: unknown): VolumePrice | null {
+  if (typeof minQuantity !== "number" || typeof unitCents !== "number") return null;
+  if (!Number.isInteger(minQuantity) || minQuantity < 2 || !Number.isInteger(unitCents) || unitCents <= 0) return null;
+  return { minQuantity, unitCents };
+}
+
+/** Preço de cada unidade para a quantidade pedida: o de volume a partir do mínimo, senão o da opção. */
+export function unitCentsFor(quantity: number, baseCents: number, volume: VolumePrice | null | undefined): number {
+  return volume && quantity >= volume.minQuantity ? volume.unitCents : baseCents;
+}
+
 export interface PriceableProduct {
   maxQuantity: number;
   priceUnit: string;
   mmrTiers: MmrTier[] | null;
+  volume?: VolumePrice | null;
 }
 
 export interface PriceableInput {
@@ -100,7 +120,7 @@ export function priceOrder(product: PriceableProduct, variant: { label: string; 
   }
   return {
     ok: true,
-    amountCents: variant.priceCents * quantity,
+    amountCents: unitCentsFor(quantity, variant.priceCents, product.volume) * quantity,
     quantity,
     label: quantityLabel(quantity, product.priceUnit, variant.label),
   };

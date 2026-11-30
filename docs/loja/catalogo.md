@@ -6,7 +6,7 @@
 |---|---|---|---|
 | Acompanhamento 30 dias (4 mentorias, até 8 partidas analisadas, WhatsApp direto) | R$ 897 | hora marcada | 3 vagas por mês |
 | Mentoria 1:1 (90 min ao vivo, 2 replays revisados antes) | R$ 247 | hora marcada | 8 vagas por mês |
-| Vaga na party da live | R$ 25 por partida | na live | até 5 por pedido |
+| Partidas na party da live (saldo que não expira) | R$ 15 por partida; a partir de 10, R$ 12 cada (10 por R$ 120) | na live | até 20 por pedido |
 | Seu replay ao vivo (hora marcada, na frente da fila de membros) | R$ 39 | na live | |
 | Jogar junto (duo fora da live, voz no Discord) | R$ 49 por partida | fora da live | até 5 por pedido |
 | Análise gravada completa (30 min de vídeo) | R$ 97 | gravada | |

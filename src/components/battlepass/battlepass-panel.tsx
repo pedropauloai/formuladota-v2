@@ -21,6 +21,8 @@ export interface BattlepassPanelProps {
   returningSubscription: string | null;
   /** A leitura do servidor falhou: sem estado, sem compra (evita pagar duas vezes). */
   readFailed: boolean;
+  /** Salas do site no ar (flag fila_competitiva): só então o Battlepass se vende, inclusive mais 30 dias no Pix. */
+  onSale: boolean;
 }
 
 interface BodyProps {
@@ -29,15 +31,16 @@ interface BodyProps {
   confirmed: boolean;
   cardSlow: boolean;
   actions: BattlepassActions;
+  onSale: boolean;
 }
 
-function MemberBody({ me, hasSteam, confirmed, cardSlow, actions }: BodyProps) {
+function MemberBody({ me, hasSteam, confirmed, cardSlow, actions, onSale }: BodyProps) {
   const { view, pendingPix } = me;
   const refunded = actions.refundedCents !== null && <RefundDone cents={actions.refundedCents} />;
   if (view.state === "ativo") {
     return (
       <>
-        <ActiveStatus view={view} refund={me.refund} hasSteam={hasSteam} pixPending={!!pendingPix} confirmed={confirmed} actions={actions} />
+        <ActiveStatus view={view} refund={me.refund} hasSteam={hasSteam} pixPending={!!pendingPix} confirmed={confirmed} canBuy={onSale} actions={actions} />
         {pendingPix && <PixPending pix={pendingPix} extendsFrom={view.via === "pix" ? view.until : null} />}
       </>
     );
@@ -54,13 +57,15 @@ function MemberBody({ me, hasSteam, confirmed, cardSlow, actions }: BodyProps) {
   if (view.state === "encerrado") {
     return (
       <>
-        <EndedHeader until={view.until} />
+        <EndedHeader until={view.until} rebuy={onSale} />
         {refunded}
-        <PriceBlock />
-        <BuyButtons actions={actions} />
+        {onSale && <PriceBlock />}
+        {onSale && <BuyButtons actions={actions} />}
       </>
     );
   }
+  // Salas pausadas: quem acabou de encerrar pela garantia vê só a devolução, sem a compra.
+  if (!onSale) return refunded || null;
   // A garantia vale uma vez, no primeiro pagamento: quem já pagou antes não vê a promessa de novo.
   return (
     <>
@@ -70,7 +75,7 @@ function MemberBody({ me, hasSteam, confirmed, cardSlow, actions }: BodyProps) {
   );
 }
 
-export function BattlepassPanel({ initial, hasSteam, returningSubscription, readFailed }: BattlepassPanelProps) {
+export function BattlepassPanel({ initial, hasSteam, returningSubscription, readFailed, onSale }: BattlepassPanelProps) {
   const t = useTranslations("battlepass");
   const { me, setMe, confirmed, cardSlow } = useBattlepassSync(initial, returningSubscription);
   const actions = useBattlepassActions(setMe);
@@ -94,7 +99,7 @@ export function BattlepassPanel({ initial, hasSteam, returningSubscription, read
         </p>
       ) : me ? (
         <>
-          <MemberBody me={me} hasSteam={hasSteam} confirmed={confirmed} cardSlow={cardSlow} actions={actions} />
+          <MemberBody me={me} hasSteam={hasSteam} confirmed={confirmed} cardSlow={cardSlow} actions={actions} onSale={onSale} />
           {me.history.length > 0 && (
             <div className="mt-auto">
               <PaymentHistory history={me.history} />

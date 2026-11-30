@@ -113,7 +113,7 @@ const NEW_WINDOW_MS = 10 * 60 * 1000;
 
 /**
  * Quem entrou na fila desde a última leitura vira aviso: o PPA agradece na live pelo nome. Conta a
- * mesa inteira (party e fila): quem tem a vaga do dia sai da party para a fila no revezamento, com a
+ * mesa inteira (party e fila): quem sai da party para a fila no revezamento mantém a
  * mesma reserva, e isso não é entrada nova.
  */
 export function useArrivals(entries: AdminQueueEntry[]) {
@@ -123,7 +123,7 @@ export function useArrivals(entries: AdminQueueEntry[]) {
     if (seen.current) {
       for (const e of entries) {
         if (e.state !== "aguardando" || seen.current.has(e.id) || Date.now() - Date.parse(e.queuedAt) > NEW_WINDOW_MS) continue;
-        const how = e.courtesy ? "cortesia" : e.battlepass ? "Battlepass" : e.dayPass ? "pagou a vaga do dia" : `pagou ${e.matches} partida${e.matches > 1 ? "s" : ""}`;
+        const how = e.courtesy ? "cortesia" : e.battlepass ? "Battlepass" : `saldo ${e.matches - e.played}`;
         toast(`${e.name} entrou na fila`, { description: `${how} · ${e.position}º da fila` });
       }
     }

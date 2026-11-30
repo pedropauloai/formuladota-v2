@@ -63,7 +63,9 @@ Spec: [loja/fila-da-party.md](loja/fila-da-party.md). Critérios do [plano v3](l
 
 ## Battlepass FORMULADOTA (frente aberta em 19/11/2026)
 
-Escopo: a mensalidade de R$ 120, com party com o PPA sempre que quiser pelo revezamento, salas do site quando voltarem, selo e garantia de 7 dias. Spec: [battlepass/spec.md](battlepass/spec.md). Denominador fechado: **9 critérios**.
+Escopo: a mensalidade de R$ 120, com as salas do site, o selo e a garantia de 7 dias. Spec: [battlepass/spec.md](battlepass/spec.md). Denominador fechado: **7 critérios** em vigor (eram 9; B6 e B7 aposentados).
+
+Decisão do PPA em 30/11/2026: a party com o PPA saiu do Battlepass e se vende por partida na `/party` (migration 203), e o Battlepass só se vende com as salas no ar; B6 e B7 provavam a party do assinante e ficam aposentados.
 
 | # | Critério | Como se prova | Estado |
 |---|---|---|---|
@@ -72,14 +74,15 @@ Escopo: a mensalidade de R$ 120, com party com o PPA sempre que quiser pelo reve
 | B3 | As regras do banco seguram o Battlepass: ninguém grava assinatura ou pagamento pelo navegador, cada um lê só os seus, as funções de escrita ficam fechadas a visitante e logado, e o lobby elite aceita o Battlepass | `scripts/seguranca/battlepass.sql` com todos os itens "=ok", e `funcoes-abertas.sql` vazio | sim, 19/11/2026 (28 de 28, banco de produção, nada gravado; a mutação que devolve a brecha deixa vermelho) |
 | B4 | A assinatura no cartão abre no sandbox: cria a assinatura de R$ 120 no Mercado Pago, o navegador chega ao checkout, a volta espera a primeira cobrança sem liberar o acesso, e a assinatura abandonada é cancelada no Mercado Pago. A cobrança aprovada entra no livro uma vez só (regra pura testada com o formato da API) | `pnpm battlepass:e2e` e `pnpm test` (`charge.test.ts`) saem com 0 | sim no localhost, 19/11/2026 (`pnpm battlepass:e2e` 33 de 33) |
 | B5 | O Pix de 30 dias passa ponta a ponta no sandbox: gera o Pix na página, o pagamento aprovado ativa por 30 dias, um segundo pagamento soma mais 30, e o pedido de reembolso na garantia encerra o acesso e avisa o Pedro no Discord | `pnpm battlepass:e2e` sai com 0 | sim no localhost, 19/11/2026 (33 de 33) |
-| B6 | O assinante entra na fila da party sem pagar, e a fila segue o revezamento pela última vez na party (quem nunca jogou na frente, "não apareceu" vai para o fim) | `pnpm battlepass:e2e` e `pnpm test` (ordem da fila) | sim no localhost, 19/11/2026 (33 de 33; `loja:e2e` loja 21, fila 31, saídas 33 com o revezamento) |
-| B7 | O registro da partida pelo ID grava data e hora de quem jogou, com a conferência da OpenDota | `pnpm battlepass:e2e` registra uma partida pública real do PPA | sim no localhost, 19/11/2026 (partida real do PPA pela "Última do PPA") |
+| B6 | O assinante entra na fila da party sem pagar, e a fila segue o revezamento pela última vez na party (quem nunca jogou na frente, "não apareceu" vai para o fim) | `pnpm battlepass:e2e` e `pnpm test` (ordem da fila) | aposentado em 30/11/2026 (era sim no localhost, 19/11/2026: 33 de 33; `loja:e2e` loja 21, fila 31, saídas 33 com o revezamento) |
+| B7 | O registro da partida pelo ID grava data e hora de quem jogou, com a conferência da OpenDota | `pnpm battlepass:e2e` registra uma partida pública real do PPA | aposentado em 30/11/2026 (era sim no localhost, 19/11/2026: partida real do PPA pela "Última do PPA") |
 | B8 | O site no ar mostra o Battlepass na `/planos` e o link `/battlepass` leva até ela | `pnpm cf:verificar` termina com `falhas: 0` | sim, 19/11/2026 (versão `de2f2372` da Cloudflare, `falhas: 0`) |
 | B9 | Em produção, a compra abre o checkout do Mercado Pago com R$ 120 e o nome Battlepass FORMULADOTA (sem pagar) | `node scripts/battlepass/verificar-producao.mjs` cria a assinatura pendente com a credencial real, confere valor e nome, e cancela | sim, 19/11/2026 (10 de 10 no domínio real; assinatura de verificação cancelada e jogador de teste apagado) |
 
 ### O que o percentual não significa
 
-- 9 de 9 não quer dizer que houve assinante: prova que a compra funciona e que os benefícios valem, não que vende.
+- 7 de 7 não quer dizer que houve assinante: prova que a compra funciona e que os benefícios valem, não que vende.
+- Com as salas pausadas, o `pnpm battlepass:e2e` pula as compras (B4 e B5) e prova o estado fora de venda, a party do assinante e a garantia, e o `verificar-producao.mjs` confere o estado fora de venda no lugar do checkout (B9). As compras se provam de novo quando as salas voltarem.
 - Não cobre a primeira cobrança de cartão de verdade: o sandbox só autoriza a assinatura com uma conta de comprador de teste do Mercado Pago, e criar essa conta pede o sim do Pedro. A primeira assinatura real (ou a compra de teste dele, devolvida pela garantia) é a prova, e o painel `/admin/battlepass` mostra a cobrança entrando.
 - As salas do site seguem pausadas até a enquete chegar a 50 interessados: o critério B3 prova a regra do lobby elite, não a sala funcionando.
 

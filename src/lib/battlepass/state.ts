@@ -88,6 +88,15 @@ export function refundWindow(payments: readonly PaymentLike[], now: Date): Refun
   return { deadline: new Date(deadline).toISOString(), totalCents };
 }
 
+/**
+ * Pode seguir com a compra? Cobrança nova (assinatura ou mais 30 dias) só com as salas do site no ar
+ * (decisão do PPA, 30/11/2026). O Pix já pendente é pagamento em andamento e continua: pagar ele não
+ * abre cobrança nova. O webhook e a conferência não passam por aqui.
+ */
+export function chargeAllowed({ roomsOn, pendingPix }: { roomsOn: boolean; pendingPix: boolean }): boolean {
+  return roomsOn || pendingPix;
+}
+
 /** De onde o próximo Pix soma 30 dias: do fim do período que ainda vale, ou de agora. */
 export function nextPixPeriod(currentEnd: string | null, now: Date): { start: string; end: string } {
   const end = time(currentEnd);

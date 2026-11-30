@@ -1,6 +1,6 @@
-// Painel do Pedro para operar a fila durante a live: lê a fila com a Steam de cada um (para o
-// convite) e chama as funções do banco, que travam a linha da live. Service role; quem chama
-// (as ações do painel) confere antes se é admin.
+// Painel do PPA para operar a fila durante a live: lê a fila (uma linha por pessoa, com o saldo
+// somado) com a Steam de cada um (para o convite) e chama as funções do banco, que travam a linha da
+// live. Service role; quem chama (as ações do painel) confere antes se é admin.
 
 import "server-only";
 import { createServiceClient } from "@/lib/supabase/service";
@@ -34,8 +34,8 @@ export interface AdminQueueEntry {
   battlepass: boolean;
   /** O Pedro pôs na fila pelo painel, sem pagamento. */
   courtesy: boolean;
-  /** Vaga do dia (ou Battlepass): joga a live inteira no revezamento, e played são as partidas de hoje. */
-  dayPass: boolean;
+  /** Partidas jogadas na live atual. */
+  playedToday: number;
   /** Última vez na party do PPA: a base do revezamento (null = nunca jogou). */
   lastTurnAt: string | null;
 }
@@ -51,9 +51,6 @@ export interface AdminFinishedEntry {
   matches: number;
   played: number;
   finishedAt: string | null;
-  /** Quem saiu sozinho recebe de volta o que não jogou (a vaga do dia, se não jogou nenhuma); o Pedro devolve no Mercado Pago. */
-  refundCents: number;
-  dayPass: boolean;
 }
 
 export interface AdminQueue {
@@ -88,7 +85,7 @@ export async function isAdminUser(): Promise<boolean> {
 async function readFinished(isTest: boolean) {
   const { data, error } = await createServiceClient()
     .from("store_bookings")
-    .select("id, seats, matches_played, modo, queue_state, queue_exit, finished_at, user_id, source, store_orders (amount_cents, quantity)")
+    .select("id, seats, matches_played, queue_state, queue_exit, finished_at, user_id")
     .eq("is_test", isTest)
     .in("queue_state", ["concluido", "removido"])
     .gte("updated_at", new Date(Date.now() - FINISHED_WINDOW_MS).toISOString())
@@ -150,15 +147,13 @@ export async function getAdminQueue(): Promise<AdminQueue> {
       boughtOffline,
       battlepass: e.source === "battlepass",
       courtesy: e.source === "cortesia",
-      dayPass: !!e.dayPass,
+      playedToday: e.playedToday ?? 0,
       lastTurnAt: e.lastTurnAt ?? null,
     };
   });
+  // Saldo que acabou ou compra cancelada: sair da fila guarda o saldo (pausado) e não aparece aqui.
   const finished = finishedRows.map((r): AdminFinishedEntry => {
     const exit = toQueueExit(r.queue_exit);
-    // Entrada do Battlepass e cortesia não têm pedido nem nada a devolver.
-    const order = r.source === "pedido" ? r.store_orders : null;
-    const perMatch = order ? Math.round(order.amount_cents / Math.max(1, order.quantity)) : 0;
     const who = identities.get(r.user_id ?? "");
     return {
       id: r.id,
@@ -170,8 +165,6 @@ export async function getAdminQueue(): Promise<AdminQueue> {
       matches: r.seats,
       played: r.matches_played,
       finishedAt: r.finished_at,
-      refundCents: exit === "saiu" ? perMatch * Math.max(0, r.seats - r.matches_played) : 0,
-      dayPass: r.modo === "dia",
     };
   });
   return { live: snapshot.live, entries, finished };
@@ -219,14 +212,17 @@ export const queueOps = {
     }),
   /** Tira da party de volta para a fila, no mesmo lugar, sem gastar a vez: joga quem está presente. */
   leaveParty: (bookingId: string) => rpc<boolean>("party_fila_tirar_da_party", { p_booking_id: bookingId }),
+  /** Tira da fila e guarda o saldo com a pessoa (ela volta quando quiser). */
   remove: (bookingId: string) => rpc<boolean>("party_fila_remover", { p_booking_id: bookingId }),
   /** Cortesia: põe na fila sem pagamento, ou soma partidas à cortesia que a pessoa já tem. */
   addCourtesy: (userId: string, matches: number) =>
     rpc<string | null>("party_fila_adicionar_cortesia", { p_user_id: userId, p_matches: matches, p_is_test: isTestMode() }),
-  /** Soma ou tira partidas de quem está na fila (mínimo 1 por jogar, máximo 20); devolve o total novo. */
+  /** Soma ou tira partidas da compra que representa a pessoa (mínimo 1 por jogar, máximo 20 por compra); devolve o total novo. */
   adjustMatches: (bookingId: string, delta: number) => rpc<number | null>("party_fila_ajustar_partidas", { p_booking_id: bookingId, p_delta: delta }),
-  /** A própria pessoa sai (o banco confere que a vaga é dela e que ainda espera). */
+  /** A própria pessoa sai enquanto espera: o saldo fica guardado (o banco confere que a compra é dela). */
   leave: (bookingId: string, userId: string) => rpc<boolean>("party_fila_sair", { p_booking_id: bookingId, p_user_id: userId }),
+  /** A própria pessoa volta para a fila com o saldo guardado; devolve quantas compras voltaram. */
+  back: (userId: string) => rpc<number>("party_fila_voltar", { p_user_id: userId, p_is_test: isTestMode() }),
 };
 
 /**

@@ -20,6 +20,8 @@ function statesOf(view: QueueView): Map<string, MyEntryState> {
   return new Map((view.mine?.entries ?? []).map((e) => [e.id, e.state]));
 }
 
+const inParty = (states: Map<string, MyEntryState>): boolean => [...states.values()].includes("na_party");
+
 interface Props {
   initial: QueueView;
   viewer: FilaViewer;
@@ -36,11 +38,13 @@ export function PartyQueuePage({ initial, viewer, offer, initialQuantity, howItW
   const previous = useRef(statesOf(initial));
   const [alertId, setAlertId] = useState<string | null>(null);
 
-  // Só a passagem para "na party" dispara o aviso: recarregar a página já chamado mostra o cartão verde.
+  // Só a entrada na party dispara o aviso: recarregar a página já chamado mostra o cartão verde, e a
+  // segunda compra que assume com a pessoa ainda na party (outro id) não toca de novo.
   useEffect(() => {
-    const called = view.mine?.entries.find((e) => e.state === "na_party" && previous.current.get(e.id) !== "na_party");
+    const was = inParty(previous.current);
     previous.current = statesOf(view);
-    if (called) setAlertId(called.id);
+    const called = view.mine?.entries.find((e) => e.state === "na_party");
+    if (called && !was) setAlertId(called.id);
   }, [view]);
 
   const closeAlert = useCallback(() => setAlertId(null), []);
@@ -54,7 +58,11 @@ export function PartyQueuePage({ initial, viewer, offer, initialQuantity, howItW
       <div aria-hidden="true" className="pointer-events-none absolute inset-x-0 top-0 -z-10 h-[560px] bg-[radial-gradient(55%_65%_at_35%_0%,var(--color-brand-primary-glow),transparent_72%)]" />
       <header className="mb-5 space-y-2 md:mb-7">
         <h1 className="font-display-condensed text-[3rem] uppercase leading-[0.85] text-text-display md:text-[4.2rem]">{headline}</h1>
-        <p className="max-w-2xl text-base leading-relaxed text-text-body">{t("subhead", { price: formatPrice(offer.priceCents) })}</p>
+        <p className="max-w-2xl text-base leading-relaxed text-text-body">
+          {offer.volume
+            ? t("subhead", { price: formatPrice(offer.priceCents), count: offer.volume.minQuantity, pack: formatPrice(offer.volume.minQuantity * offer.volume.unitCents) })
+            : t("subheadSingle", { price: formatPrice(offer.priceCents) })}
+        </p>
       </header>
       <div className="grid grid-cols-[minmax(0,1fr)] gap-6 lg:grid-cols-[minmax(0,1fr)_400px]">
         <div className="min-w-0 lg:col-start-1 lg:row-start-1">

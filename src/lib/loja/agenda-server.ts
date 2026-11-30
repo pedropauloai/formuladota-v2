@@ -148,12 +148,13 @@ export async function releaseOrderBookings(orderId: string, now = new Date()): P
     .in("status", ACTIVE)
     .gte("starts_at", now.toISOString());
   if (error) throw new Error(`liberar horário falhou: ${error.message}`);
-  // A vaga da fila é de uma live que já começou: o filtro de horário acima não a alcança.
+  // A compra da fila é de uma live que já começou (o filtro de horário acima não a alcança), e a que
+  // está fora da fila com saldo guardado também sai: o reembolso leva o saldo junto.
   const { error: queueError } = await supabase
     .from("store_bookings")
     .update({ status: "cancelado", updated_at: now.toISOString() })
     .eq("order_id", orderId)
-    .in("queue_state", ["aguardando", "na_party"]);
+    .in("queue_state", ["aguardando", "na_party", "pausado"]);
   if (queueError) throw new Error(`tirar da fila falhou: ${queueError.message}`);
 }
 
