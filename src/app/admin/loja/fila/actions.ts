@@ -163,8 +163,3 @@ export async function tirarDaParty(bookingId: string): Promise<FilaAdminResult> 
   if (!uuid.safeParse(bookingId).success) return { ok: false, error: "Pedido inválido." };
   return run("tirar da party", async () => ((await queueOps.leaveParty(bookingId)) ? null : "Essa pessoa já não estava na party."));
 }
-
-export async function tirarDaFila(bookingId: string): Promise<FilaAdminResult> {
-  if (!uuid.safeParse(bookingId).success) return { ok: false, error: "Pedido inválido." };
-  return run("tirar da fila", async () => ((await queueOps.remove(bookingId)) ? null : "Essa pessoa já não estava na fila."));
-}

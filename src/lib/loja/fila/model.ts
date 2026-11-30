@@ -105,8 +105,8 @@ export interface PublicQueue {
   updatedAt: string;
 }
 
-/** "pausado": fora da fila com saldo guardado (saiu ou o PPA tirou), volta quando quiser. */
-export type MyEntryState = "aguardando" | "na_party" | "pausado" | "concluido" | "removido";
+/** Quem tem saldo está na fila ou na party; sem saldo, o resultado ("concluido" ou "removido"). */
+export type MyEntryState = "aguardando" | "na_party" | "concluido" | "removido";
 
 /** Por que a compra saiu da fila de vez: a pessoa saiu, o PPA tirou (vaga do dia antiga), ou o pedido foi cancelado ou reembolsado. */
 export type QueueExit = "saiu" | "tirado" | "cancelado";
@@ -295,9 +295,6 @@ export function summarizeMine(rows: readonly MyBookingRow[], positions: Readonly
   const active = rows.filter((r) => r.state === "na_party" || r.state === "aguardando");
   const lead = active.find((r) => r.state === "na_party") ?? [...active].sort(byQueue)[0];
   if (lead) return [fromRows(lead, active, positions.get(lead.id))];
-  const paused = rows.filter((r) => r.state === "pausado");
-  const pausedLead = [...paused].sort(byQueue)[0];
-  if (pausedLead) return [fromRows(pausedLead, paused, undefined)];
   const last = [...rows].sort(byQueue).at(-1);
   return last ? [fromRows(last, [last], undefined)] : [];
 }

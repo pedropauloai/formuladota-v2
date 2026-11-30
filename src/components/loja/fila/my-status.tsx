@@ -1,18 +1,17 @@
 "use client";
 
-// A vez de quem comprou, num cartão só: na party, na fila (posição e partidas até entrar), fora da
-// fila com o saldo guardado (com o botão de voltar), o saldo que acabou, e o Pix (ou o cartão) que
-// ainda espera pagamento. O saldo é a soma das compras que ainda têm partida.
+// A vez de quem comprou, num cartão só: na party, na fila (posição e partidas até entrar), o saldo que
+// acabou, e o Pix (ou o cartão) que ainda espera pagamento. O saldo é a soma das compras que ainda têm
+// partida, e quem tem saldo fica na fila até ele acabar (fila eterna, migration 205).
 
 import { useState, useTransition } from "react";
 import { useTranslations } from "next-intl";
-import { CheckCircle2, Gamepad2, Hourglass, Loader2, LogIn, LogOut, PauseCircle, XCircle } from "lucide-react";
+import { CheckCircle2, Gamepad2, Hourglass, Loader2, XCircle } from "lucide-react";
 import { PixPanel } from "@/components/loja/pix-panel";
 import { cn } from "@/lib/utils";
 import { CtaWarp, plate } from "@/components/v2";
 import { formatPrice } from "@/lib/loja/money";
 import { remainingMatches, type MyPendingOrder, type MyQueueEntry } from "@/lib/loja/fila/model";
-import { sairDaFila, voltarParaFila } from "@/app/party/actions";
 import { desistirDoCartao } from "@/app/loja/cartao";
 import { CardPaymentBox } from "@/components/loja/card-payment-box";
 
@@ -42,37 +41,7 @@ function CalledCard({ entry, dotaId }: { entry: MyQueueEntry; dotaId: string | n
   );
 }
 
-function LeaveButton({ bookingId, onChanged }: { bookingId: string; onChanged: () => Promise<void> }) {
-  const t = useTranslations("fila");
-  const [pending, startTransition] = useTransition();
-  const [error, setError] = useState<string | null>(null);
-  const leave = () => {
-    if (!window.confirm(t("leaveConfirm"))) return;
-    startTransition(async () => {
-      const result = await sairDaFila(bookingId);
-      if (!result.ok) {
-        setError(t(`errors.${result.error}`));
-        return;
-      }
-      await onChanged();
-    });
-  };
-  return (
-    <div className="pt-2">
-      {/* Placa de metal pequena, como o "sair do grupo" do cliente: à mão, sem competir com a vez. */}
-      <button type="button" data-fila-sair disabled={pending} onClick={leave} className={plate({ kind: "ghost", small: true })}>
-        <LogOut size={14} aria-hidden="true" /> {t("leave")}
-      </button>
-      {error && (
-        <p role="alert" className="mt-2 text-xs text-error">
-          {error}
-        </p>
-      )}
-    </div>
-  );
-}
-
-function WaitingCard({ entry, onAir, onChanged }: { entry: MyQueueEntry; onAir: boolean; onChanged: () => Promise<void> }) {
+function WaitingCard({ entry, onAir }: { entry: MyQueueEntry; onAir: boolean }) {
   const t = useTranslations("fila");
   const next = entry.matchesUntilTurn === 0 || entry.position === 1;
   return (
@@ -91,40 +60,6 @@ function WaitingCard({ entry, onAir, onChanged }: { entry: MyQueueEntry; onAir: 
       </p>
       {/* Comprou fora da live: a fila só anda quando a live começar. */}
       <p className="text-xs leading-relaxed text-text-muted">{t(onAir ? "waitingHint" : "waitingHintOffAir")}</p>
-      <LeaveButton bookingId={entry.id} onChanged={onChanged} />
-    </section>
-  );
-}
-
-/** Fora da fila com saldo guardado: saiu ou o PPA tirou; um toque e volta para o fim da fila de agora. */
-function PausedCard({ entry, onChanged }: { entry: MyQueueEntry; onChanged: () => Promise<void> }) {
-  const t = useTranslations("fila");
-  const [pending, startTransition] = useTransition();
-  const [error, setError] = useState<string | null>(null);
-  const rejoin = () =>
-    startTransition(async () => {
-      setError(null);
-      const result = await voltarParaFila().catch(() => ({ ok: false as const, error: "voltar" as const }));
-      if (!result.ok) setError(t(`errors.${result.error}`));
-      await onChanged();
-    });
-  return (
-    <section data-fila-vez="pausado" className="space-y-3 rounded-md border border-border-strong bg-bg-base p-5">
-      <p className="flex items-center gap-2 text-sm font-medium text-text-display">
-        <PauseCircle size={16} className="text-gold" aria-hidden="true" /> {t("pausedTitle")}
-      </p>
-      <p data-fila-saldo={remainingMatches(entry)} className="font-display-condensed text-[2.2rem] uppercase leading-none text-gold">
-        {t("balance", { count: remainingMatches(entry) })}
-      </p>
-      <button type="button" data-fila-voltar disabled={pending} onClick={rejoin} className={plate({ kind: "cta", block: true })}>
-        <CtaWarp />
-        <LogIn size={16} aria-hidden="true" /> {pending ? t("rejoining") : t("rejoin")}
-      </button>
-      {error && (
-        <p role="alert" className="text-xs text-error">
-          {error}
-        </p>
-      )}
     </section>
   );
 }
@@ -149,13 +84,11 @@ interface MyEntryCardProps {
   dotaId: string | null;
   /** Live no ar: quem espera deixa o Dota aberto; fora dela, espera a live começar. */
   onAir: boolean;
-  onChanged: () => Promise<void>;
 }
 
-export function MyEntryCard({ entry, dotaId, onAir, onChanged }: MyEntryCardProps) {
+export function MyEntryCard({ entry, dotaId, onAir }: MyEntryCardProps) {
   if (entry.state === "na_party") return <CalledCard entry={entry} dotaId={dotaId} />;
-  if (entry.state === "aguardando") return <WaitingCard entry={entry} onAir={onAir} onChanged={onChanged} />;
-  if (entry.state === "pausado") return <PausedCard entry={entry} onChanged={onChanged} />;
+  if (entry.state === "aguardando") return <WaitingCard entry={entry} onAir={onAir} />;
   return <FinishedCard entry={entry} />;
 }
 

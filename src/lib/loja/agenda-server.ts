@@ -154,7 +154,7 @@ export async function releaseOrderBookings(orderId: string, now = new Date()): P
     .from("store_bookings")
     .update({ status: "cancelado", updated_at: now.toISOString() })
     .eq("order_id", orderId)
-    .in("queue_state", ["aguardando", "na_party", "pausado"]);
+    .in("queue_state", ["aguardando", "na_party"]);
   if (queueError) throw new Error(`tirar da fila falhou: ${queueError.message}`);
 }
 

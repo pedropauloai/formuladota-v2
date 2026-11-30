@@ -207,7 +207,7 @@ export function BuyBox({ view, viewer, offer, initialQuantity, onBought }: BuyBo
     <Panel tone="gold" shadow="gold" data-fila-live={live?.status ?? "fechada"} className="space-y-4 p-4 md:p-5">
       <PriceLine offer={offer} onPack={canPick ? setQuantity : null} />
       {mine?.entries.map((entry) => (
-        <MyEntryCard key={entry.id} entry={entry} dotaId={viewer.dotaId} onAir={live?.status === "ao_vivo"} onChanged={onBought} />
+        <MyEntryCard key={entry.id} entry={entry} dotaId={viewer.dotaId} onAir={live?.status === "ao_vivo"} />
       ))}
       {mine?.pending && <PendingPayment pending={mine.pending} publicKey={viewer.mpPublicKey} onChanged={onBought} />}
       {/* Com pagamento pendente (Pix ou cartão) a compra some: o pedido aberto é o caminho. */}

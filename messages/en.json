@@ -4595,16 +4595,11 @@
       "sem_live": "No queue open right now.",
       "quantidade": "Choose from 1 to 20 matches.",
       "pagamento": "Mercado Pago didn't open the payment right now. Try again in a moment.",
-      "muitas": "Too many attempts in a row. Wait a few minutes and try again.",
-      "sair": "Couldn't leave the queue right now. If PPA already called you, talk to him on stream.",
-      "voltar": "Couldn't join the queue right now. Try again."
+      "muitas": "Too many attempts in a row. Wait a few minutes and try again."
     },
     "stageStartingTitle": "The stream is starting",
     "stageStartingText": "The stream shows up here as soon as it goes live.",
     "closedText": "The queue opens on the next stream.",
-    "rulesLeave": "Need to step out? Leave the queue here: your balance stays saved for when you're back.",
-    "leave": "Leave the queue",
-    "leaveConfirm": "Leave the queue? Your balance stays saved for when you're back.",
     "battlepass": {
       "badgeTitle": "FORMULADOTA Battlepass member"
     },
@@ -4613,10 +4608,7 @@
     "subheadSingle": "{price} per match. Your balance never expires: play whenever PPA is live.",
     "perMatch": "per match",
     "volumeDeal": "{count} for {price}",
-    "balance": "{count, plural, one {Balance: # match} other {Balance: # matches}}",
-    "pausedTitle": "You're out of the queue",
-    "rejoin": "Join the queue",
-    "rejoining": "Joining the queue..."
+    "balance": "{count, plural, one {Balance: # match} other {Balance: # matches}}"
   },
   "sala": {
     "metaTitle": "Voice room",

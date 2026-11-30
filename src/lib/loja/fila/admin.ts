@@ -180,7 +180,7 @@ export async function getAdminQueue(): Promise<AdminQueue> {
       lastAdjust: e.userId ? (details.adjust.get(e.userId) ?? null) : null,
     };
   });
-  // Saldo que acabou ou compra cancelada: sair da fila guarda o saldo (pausado) e não aparece aqui.
+  // Saldo que acabou ou compra cancelada: quem tem saldo está na fila (fila eterna, migration 205).
   const finished = finishedRows.map((r): AdminFinishedEntry => {
     const exit = toQueueExit(r.queue_exit);
     const who = identities.get(r.user_id ?? "");
@@ -241,8 +241,6 @@ export const queueOps = {
     }),
   /** Tira da party de volta para a fila, no mesmo lugar, sem gastar a vez: joga quem está presente. */
   leaveParty: (bookingId: string) => rpc<boolean>("party_fila_tirar_da_party", { p_booking_id: bookingId }),
-  /** Tira da fila e guarda o saldo com a pessoa (ela volta quando quiser). */
-  remove: (bookingId: string) => rpc<boolean>("party_fila_remover", { p_booking_id: bookingId }),
   /** Cortesia: põe na fila sem pagamento, ou soma partidas à cortesia que a pessoa já tem. */
   addCourtesy: (userId: string, matches: number) =>
     rpc<string | null>("party_fila_adicionar_cortesia", { p_user_id: userId, p_matches: matches, p_is_test: isTestMode() }),
@@ -252,10 +250,6 @@ export const queueOps = {
    */
   setBalance: (bookingId: string, balance: number, adminId: string) =>
     rpc<number | null>("party_fila_mudar_saldo", { p_booking_id: bookingId, p_saldo: balance, p_admin_id: adminId }),
-  /** A própria pessoa sai enquanto espera: o saldo fica guardado (o banco confere que a compra é dela). */
-  leave: (bookingId: string, userId: string) => rpc<boolean>("party_fila_sair", { p_booking_id: bookingId, p_user_id: userId }),
-  /** A própria pessoa volta para a fila com o saldo guardado; devolve quantas compras voltaram. */
-  back: (userId: string) => rpc<number>("party_fila_voltar", { p_user_id: userId, p_is_test: isTestMode() }),
 };
 
 /**

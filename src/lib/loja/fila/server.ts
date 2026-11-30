@@ -246,9 +246,9 @@ async function readMyBookings(userId: string, isTest: boolean, snapshot: QueueSn
     .select("id, seats, matches_played, queue_state, queue_exit, called_at, no_shows, queued_at, source")
     .eq("user_id", userId)
     .eq("is_test", isTest)
-    // Quem espera, joga ou tem saldo guardado aparece sempre; quem acabou o saldo ou saiu de vez, só
-    // nas últimas 12 horas.
-    .or(`queue_state.in.(aguardando,na_party,pausado),and(queue_state.not.is.null,updated_at.gte."${new Date(Date.now() - MINE_WINDOW_MS).toISOString()}")`)
+    // Quem espera ou joga aparece sempre; quem acabou o saldo ou teve a compra cancelada, só nas
+    // últimas 12 horas.
+    .or(`queue_state.in.(aguardando,na_party),and(queue_state.not.is.null,updated_at.gte."${new Date(Date.now() - MINE_WINDOW_MS).toISOString()}")`)
     .order("queued_at", { ascending: true });
   if (error) throw new Error(`ler a minha vez falhou: ${error.message}`);
   const rows: MyBookingRow[] = (data ?? []).map((row) => ({

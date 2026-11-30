@@ -4595,16 +4595,11 @@
       "sem_live": "Nenhuma fila aberta agora.",
       "quantidade": "Escolha de 1 a 20 partidas.",
       "pagamento": "O Mercado Pago não abriu o pagamento agora. Tente de novo em instantes.",
-      "muitas": "Muitas tentativas seguidas. Espere alguns minutos e tente de novo.",
-      "sair": "Não deu para sair da fila agora. Se o PPA já chamou você, fale com ele na live.",
-      "voltar": "Não deu para entrar na fila agora. Tente de novo."
+      "muitas": "Muitas tentativas seguidas. Espere alguns minutos e tente de novo."
     },
     "stageStartingTitle": "A live está começando",
     "stageStartingText": "A transmissão aparece aqui assim que entrar no ar.",
     "closedText": "A fila abre na próxima live.",
-    "rulesLeave": "Precisa sair? Saia da fila por aqui: o saldo fica guardado para quando você voltar.",
-    "leave": "Sair da fila",
-    "leaveConfirm": "Sair da fila? O saldo fica guardado para quando você voltar.",
     "battlepass": {
       "badgeTitle": "Assinante do Battlepass FORMULADOTA"
     },
@@ -4613,10 +4608,7 @@
     "subheadSingle": "{price} a partida. O saldo não expira: jogue quando o PPA estiver ao vivo.",
     "perMatch": "por partida",
     "volumeDeal": "{count} por {price}",
-    "balance": "{count, plural, one {Saldo: # partida} other {Saldo: # partidas}}",
-    "pausedTitle": "Você está fora da fila",
-    "rejoin": "Entrar na fila",
-    "rejoining": "Entrando na fila..."
+    "balance": "{count, plural, one {Saldo: # partida} other {Saldo: # partidas}}"
   },
   "sala": {
     "metaTitle": "Sala de voz",
