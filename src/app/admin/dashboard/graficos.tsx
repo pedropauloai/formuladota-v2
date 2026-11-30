@@ -5,6 +5,7 @@
 // para o cliente), e a tabela escondida dá o mesmo número a quem não vê o gráfico.
 
 import { Area, AreaChart, Bar, BarChart, CartesianGrid, ResponsiveContainer, Tooltip, XAxis, YAxis } from "recharts";
+import { eixo } from "@/lib/admin/painel/eixo";
 
 export interface PontoDia {
   rotulo: string;
@@ -51,13 +52,14 @@ const passo = (n: number) => (n <= 10 ? 0 : Math.ceil(n / 10) - 1);
 
 export function BarrasDoDia({ titulo, pontos, dinheiro }: { titulo: string; pontos: PontoDia[]; dinheiro?: boolean }) {
   const formato = (v: number) => (dinheiro ? `R$ ${v.toLocaleString("pt-BR")}` : v.toLocaleString("pt-BR"));
+  const { topo, marcas } = eixo(Math.max(0, ...pontos.map((p) => p.valor)));
   return (
     <figure className="h-[200px] w-full" data-painel-grafico={titulo}>
       <ResponsiveContainer width="100%" height="100%">
         <BarChart data={pontos} margin={{ top: 8, right: 4, bottom: 0, left: 0 }} barCategoryGap={2}>
           <CartesianGrid stroke={GRADE} vertical={false} />
           <XAxis dataKey="rotulo" tick={EIXO} tickLine={false} axisLine={false} interval={passo(pontos.length)} />
-          <YAxis tick={EIXO} tickLine={false} axisLine={false} width={64} tickFormatter={formato} allowDecimals={false} tickCount={4} />
+          <YAxis tick={EIXO} tickLine={false} axisLine={false} width={64} tickFormatter={formato} domain={[0, topo]} ticks={marcas} />
           <Tooltip content={<Dica />} cursor={{ fill: "color-mix(in oklab, var(--color-text-display) 5%, transparent)" }} />
           <Bar dataKey="valor" fill={OURO} radius={[2, 2, 0, 0]} maxBarSize={28} isAnimationActive={false} />
         </BarChart>
@@ -68,13 +70,14 @@ export function BarrasDoDia({ titulo, pontos, dinheiro }: { titulo: string; pont
 }
 
 export function AreaDoDia({ titulo, pontos }: { titulo: string; pontos: PontoDia[] }) {
+  const { topo, marcas } = eixo(Math.max(0, ...pontos.map((p) => p.valor)));
   return (
     <figure className="h-[150px] w-full" data-painel-grafico={titulo}>
       <ResponsiveContainer width="100%" height="100%">
         <AreaChart data={pontos} margin={{ top: 8, right: 4, bottom: 0, left: 0 }}>
           <CartesianGrid stroke={GRADE} vertical={false} />
           <XAxis dataKey="rotulo" tick={EIXO} tickLine={false} axisLine={false} interval={passo(pontos.length)} />
-          <YAxis tick={EIXO} tickLine={false} axisLine={false} width={40} allowDecimals={false} tickCount={4} />
+          <YAxis tick={EIXO} tickLine={false} axisLine={false} width={40} domain={[0, topo]} ticks={marcas} />
           <Tooltip content={<Dica />} cursor={{ stroke: GRADE }} />
           <Area dataKey="valor" type="monotone" stroke={CLARO} strokeWidth={2} fill={CLARO} fillOpacity={0.12} isAnimationActive={false} />
         </AreaChart>

@@ -14,7 +14,7 @@ import { cn } from "@/lib/utils";
 import { extratoDoComprador } from "./actions";
 import { CodigoMp, dia, metodo, quando, reais, Status } from "./pecas";
 
-export const COLUNAS_PESSOA = "grid grid-cols-[minmax(0,1.5fr)_7.5rem_5rem_minmax(0,1.3fr)_7rem_1.5rem] items-center gap-x-4";
+export const COLUNAS_PESSOA = "grid grid-cols-[minmax(0,1.5fr)_7.5rem_7rem_minmax(0,1.3fr)_7rem_1.5rem] items-center gap-x-4";
 
 function Extrato({ userId, teste }: { userId: string; teste: boolean }) {
   const [eventos, setEventos] = useState<StatementEvent[] | null>(null);
