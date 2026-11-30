@@ -4682,6 +4682,7 @@ export type Database = {
           max_members: number
           owner_id: string
           screen_policy: string
+          slug: string
           status: string
           title: string
           voice_mode: string
@@ -4703,6 +4704,7 @@ export type Database = {
           max_members: number
           owner_id: string
           screen_policy?: string
+          slug?: string
           status?: string
           title: string
           voice_mode?: string
@@ -4724,6 +4726,7 @@ export type Database = {
           max_members?: number
           owner_id?: string
           screen_policy?: string
+          slug?: string
           status?: string
           title?: string
           voice_mode?: string

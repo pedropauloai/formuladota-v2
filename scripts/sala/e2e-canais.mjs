@@ -19,8 +19,9 @@ async function escrever(page, texto) {
 
 async function texto(t, check, c, pA, pB) {
   await pA.goto(`${BASE}/sala`);
-  await pA.waitForURL((u) => /\/sala\/[0-9a-f-]{36}/.test(new URL(u).pathname), { timeout: 60_000 });
-  check("o endereço /sala leva a um canal do servidor", /\/sala\/[0-9a-f-]{36}/.test(new URL(pA.url()).pathname), pA.url());
+  // O endereço do canal é o nome dele (migration 207): /sala/geral, /sala/party-1.
+  await pA.waitForURL((u) => /^\/sala\/[a-z0-9-]+$/.test(new URL(u).pathname), { timeout: 60_000 });
+  check("o endereço /sala leva a um canal do servidor, pelo nome dele", /^\/sala\/[a-z0-9-]+$/.test(new URL(pA.url()).pathname), pA.url());
   await pA.goto(`${BASE}/sala/${c.texto.id}`);
   const lista = (await naPagina(pA, `[data-canal="${c.texto.id}"]`, 60_000)) && (await naPagina(pA, `[data-canal="${c.livre.id}"]`));
   check("a coluna lista o canal de texto e o de voz", lista);

@@ -28,7 +28,8 @@
     "sala:mutacao": "node scripts/sala/mutacao.mjs",
     "sala:capturas": "node scripts/sala/capturas.mjs",
     "sala:producao": "node scripts/sala/conferir-producao.mjs",
-    "sala:arquivos-voz": "node scripts/sala/arquivos-voz.mjs"
+    "sala:arquivos-voz": "node scripts/sala/arquivos-voz.mjs",
+    "sala:endereco": "node scripts/sala/e2e-endereco.mjs"
   },
   "dependencies": {
     "@base-ui/react": "^1.4.1",

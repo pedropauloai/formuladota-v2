@@ -1,4 +1,4 @@
--- Teste de regressão das regras do banco da sala de voz (migration 196). Monta três salas públicas de
+-- Teste de regressão das regras do banco da sala de voz (migrations 196 a 207). Monta três salas públicas de
 -- teste e confere o que visitante, logado de fora, membro e expulso leem e escrevem, a marcação de 18
 -- anos e as funções do batimento fechadas ao navegador. Termina SEMPRE num erro proposital
 -- (RESULTADO: ...), então a transação inteira volta e nada fica gravado.
@@ -18,6 +18,13 @@ declare
   rep_u2 uuid;
   rep_u1 uuid;
   r4 uuid;
+  tok text := substr(md5(random()::text), 1, 6);
+  e1 uuid;
+  e2 uuid;
+  e3 uuid;
+  e4 uuid;
+  s1 text;
+  s2 text;
   antes bigint;
   big bigint;
   n int;
@@ -117,6 +124,61 @@ begin
   big := public.voice_usage_measured(now() - interval '1 hour') - antes;
   r := array_append(r, (case when big = 1000 then 'A3_consumo_medido_sem_sala_de_teste=ok'
     else 'A3_consumo_medido_sem_sala_de_teste=FALHOU(' || big || ')' end)::text);
+
+  -- EN. O endereço pelo nome do canal (migration 207): sem acento, minúsculo e com hífen; único entre as salas
+  --     abertas de cada ambiente (a segunda com o mesmo nome leva o número); renomear muda; encerrar libera.
+  begin
+    r := array_append(r, (case when public.voice_room_slug_base('  Live do PPA! ') = 'live-do-ppa'
+        and public.voice_room_slug_base('!!!') = 'sala' and length(public.voice_room_slug_base(repeat('ab ', 30))) <= 40
+        and public.voice_room_slug_base(repeat('ab ', 30)) !~ '-$'
+      then 'EN1_endereco_do_nome=ok' else 'EN1_endereco_do_nome=FALHOU(' || public.voice_room_slug_base('  Live do PPA! ') || ')' end)::text);
+  exception when others then
+    r := array_append(r, ('EN1_endereco_do_nome=FALHOU(' || sqlerrm || ')')::text);
+  end;
+  begin
+    insert into public.voice_rooms (kind, title, owner_id, max_members, closes_at, is_test, channel_position)
+    values ('palco', 'Ação Rápida ' || tok, u1, 30, now() + interval '2 hours', true, 990) returning id, slug into e1, s1;
+    insert into public.voice_rooms (kind, title, owner_id, max_members, closes_at, is_test)
+    values ('palco', 'Ação Rápida ' || tok, u1, 30, now() + interval '2 hours', true) returning id, slug into e2, s2;
+    r := array_append(r, (case when s1 = 'acao-rapida-' || tok and s2 = 'acao-rapida-' || tok || '-2'
+      then 'EN2_sem_acento_e_numero_no_repetido=ok' else 'EN2_sem_acento_e_numero_no_repetido=FALHOU(' || coalesce(s1, 'null') || ',' || coalesce(s2, 'null') || ')' end)::text);
+  exception when others then
+    r := array_append(r, ('EN2_sem_acento_e_numero_no_repetido=FALHOU(' || sqlerrm || ')')::text);
+  end;
+  begin
+    select x->>'sl' into s1 from jsonb_array_elements(public.voice_channel_list(true)) x where x->>'id' = e1::text;
+    r := array_append(r, (case when s1 = 'acao-rapida-' || tok then 'EN3_lista_de_canais_leva_o_endereco=ok'
+      else 'EN3_lista_de_canais_leva_o_endereco=FALHOU(' || coalesce(s1, 'null') || ')' end)::text);
+  exception when others then
+    r := array_append(r, ('EN3_lista_de_canais_leva_o_endereco=FALHOU(' || sqlerrm || ')')::text);
+  end;
+  begin
+    update public.voice_rooms set title = 'Party Nova ' || tok where id = e1 returning slug into s1;
+    insert into public.voice_rooms (kind, title, owner_id, max_members, closes_at, is_test)
+    values ('palco', 'Ação Rápida ' || tok, u1, 30, now() + interval '2 hours', true) returning id, slug into e3, s2;
+    r := array_append(r, (case when s1 = 'party-nova-' || tok and s2 = 'acao-rapida-' || tok
+      then 'EN4_renomear_muda_e_libera=ok' else 'EN4_renomear_muda_e_libera=FALHOU(' || coalesce(s1, 'null') || ',' || coalesce(s2, 'null') || ')' end)::text);
+  exception when others then
+    r := array_append(r, ('EN4_renomear_muda_e_libera=FALHOU(' || sqlerrm || ')')::text);
+  end;
+  begin
+    update public.voice_rooms set status = 'encerrada', closed_at = now() where id = e3;
+    insert into public.voice_rooms (kind, title, owner_id, max_members, closes_at, is_test)
+    values ('palco', 'Ação Rápida ' || tok, u1, 30, now() + interval '2 hours', true) returning id, slug into e4, s1;
+    update public.voice_rooms set status = 'aberta', closed_at = null where id = e3 returning slug into s2;
+    r := array_append(r, (case when s1 = 'acao-rapida-' || tok and s2 = 'acao-rapida-' || tok || '-3'
+      and not exists (select 1 from public.voice_rooms where status = 'aberta' group by slug, is_test having count(*) > 1)
+      then 'EN5_encerrar_libera_e_reabrir_numera=ok' else 'EN5_encerrar_libera_e_reabrir_numera=FALHOU(' || coalesce(s1, 'null') || ',' || coalesce(s2, 'null') || ')' end)::text);
+  exception when others then
+    r := array_append(r, ('EN5_encerrar_libera_e_reabrir_numera=FALHOU(' || sqlerrm || ')')::text);
+  end;
+  begin
+    insert into public.voice_rooms (kind, title, owner_id, max_members, closes_at, is_test, slug)
+    values ('palco', 'Forjada ' || tok, u1, 30, now() + interval '2 hours', true, 'acao-rapida-' || tok) returning slug into s1;
+    r := array_append(r, (case when s1 = 'forjada-' || tok then 'EN6_endereco_sempre_do_nome=ok' else 'EN6_endereco_sempre_do_nome=FALHOU(' || coalesce(s1, 'null') || ')' end)::text);
+  exception when others then
+    r := array_append(r, ('EN6_endereco_sempre_do_nome=FALHOU(' || sqlerrm || ')')::text);
+  end;
 
   -- A partir daqui, um jogador logado: u2, ouvinte da sala 1.
   set local role authenticated;

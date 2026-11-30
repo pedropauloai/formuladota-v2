@@ -90,6 +90,8 @@ export const CanalBrutoSchema = z.object({
   n: z.number(),
   // Limite de pessoas (migration 200); sem a chave, o padrão da sala pública.
   x: z.number().default(30),
+  // Endereço pelo nome do canal (migration 207); sem a chave, o código.
+  sl: z.string().optional(),
   m: z.array(z.object({
     u: z.string(), r: Role, mu: z.boolean(), s: z.boolean().optional(),
     nm: z.string().optional(), av: z.string().optional(), sp: z.string().optional(), sa: z.string().optional(),
@@ -99,6 +101,6 @@ export const ListaDeCanaisSchema = z.array(CanalBrutoSchema);
 export type CanalBruto = z.infer<typeof CanalBrutoSchema>;
 
 /** voice_private_rooms (migration 198): as salas privadas que a pessoa vê na lista. */
-export const PrivadaBrutaSchema = z.object({ id: z.string(), k: z.enum(["mentoria", "party"]), t: z.string(), o: z.string(), n: z.number() });
+export const PrivadaBrutaSchema = z.object({ id: z.string(), k: z.enum(["mentoria", "party"]), t: z.string(), sl: z.string().optional(), o: z.string(), n: z.number() });
 export const SalasPrivadasSchema = z.array(PrivadaBrutaSchema);
 export type PrivadaBruta = z.infer<typeof PrivadaBrutaSchema>;

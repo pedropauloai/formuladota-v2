@@ -13,6 +13,8 @@ import { criarSalaMentoria, criarSalaParty, encerrarSala, novoConvite } from "./
 /** Só o que a lista mostra: o hash do convite e o resto da sala ficam no servidor. */
 export interface SalaResumo {
   id: string;
+  /** O nome do canal no link (/sala/mentoria-1, migration 207). */
+  endereco: string;
   title: string;
   kind: RoomKind;
   online: number;
@@ -45,7 +47,7 @@ export function SalasPainel({ site, rooms, bookings, liveOnAir }: Props) {
   const [mensagem, setMensagem] = useState<string | null>(null);
   const [convites, setConvites] = useState<Record<string, string>>({});
   const [alunoTela, setAlunoTela] = useState(false);
-  const link = (id: string) => `${site}/sala/${id}`;
+  const link = (endereco: string) => `${site}/sala/${endereco}`;
 
   function guardar(res: { ok: true; roomId: string; convite: string | null } | { ok: false; erro: string }, aviso = "Sala aberta.") {
     if (!res.ok) return setMensagem(res.erro);
@@ -70,8 +72,8 @@ export function SalasPainel({ site, rooms, bookings, liveOnAir }: Props) {
                 {r.isTest ? " · teste" : ""}
               </span>
               <span className="ml-auto flex flex-wrap gap-2">
-                <Copiar texto={link(r.id)} rotulo="Copiar link" />
-                {convites[r.id] && <Copiar texto={`${link(r.id)}?convite=${convites[r.id]}`} rotulo="Copiar convite" />}
+                <Copiar texto={link(r.endereco)} rotulo="Copiar link" />
+                {convites[r.id] && <Copiar texto={`${link(r.endereco)}?convite=${convites[r.id]}`} rotulo="Copiar convite" />}
                 {r.kind === "mentoria" && (
                   <button type="button" className={botao} disabled={pending} onClick={() => start(async () => {
                     const res = await novoConvite(r.id);

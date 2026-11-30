@@ -108,7 +108,9 @@ async function mover(t, check, pDono, pMenu, canalId, destinoId) {
   const itens = await itensDoMenu(pDono, linha, "data-menu-acao");
   check("o botão direito do dono na pessoa traz mover para o outro canal de voz, antes de expulsar", itens.includes(item) && itens.indexOf(item) < itens.indexOf("sala-expulsar"), itens.join(", "));
   await pDono.locator(`[data-menu-acao="${item}"]`).click();
-  const foi = await waitFor(() => new URL(pMenu.url()).pathname === `/sala/${destinoId}`, 30_000);
+  // A página do canal fica no nome dele (migration 207); o código leva ao nome.
+  const { data: destino } = await db.from("voice_rooms").select("slug").eq("id", destinoId).single();
+  const foi = await waitFor(() => new URL(pMenu.url()).pathname === `/sala/${destino?.slug ?? destinoId}`, 30_000);
   check("movida pelo dono, a pessoa vai junto para a página do outro canal e entra nele", !!foi && (await naPagina(pMenu, '[data-sala-fase="na_sala"]', 30_000)) && (await trocou(canalId, destinoId)));
 
   // Em outra página do site (as novidades, pela barra de cima, sem recarregar), só a voz troca de canal.

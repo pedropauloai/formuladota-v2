@@ -66,6 +66,8 @@ export interface PessoaNoCanal {
 
 export interface CanalItem {
   id: string;
+  /** O que vai no link: o nome do canal (/sala/party-1, migration 207) ou, sem ele, o código. */
+  endereco: string;
   titulo: string;
   tipo: RoomKind;
   modo: VoiceMode;
@@ -113,13 +115,13 @@ function item(c: CanalBruto): CanalItem {
   const pessoas = (c.m ?? []).map(pessoa);
   const lugares = c.k === "texto" ? null : c.x;
   return {
-    id: c.id, titulo: c.t, tipo: c.k, modo: c.v, beneficio: c.a === "beneficio", chatAberto: c.c,
+    id: c.id, endereco: c.sl ?? c.id, titulo: c.t, tipo: c.k, modo: c.v, beneficio: c.a === "beneficio", chatAberto: c.c,
     online: c.n, lugares, cheio: lugares !== null && c.n >= lugares, pessoas, aoVivo: pessoas.some((p) => p.tela), donoId: c.o,
   };
 }
 
 function privada(p: PrivadaBruta): CanalItem {
-  return { id: p.id, titulo: p.t, tipo: p.k, modo: "palco", beneficio: false, chatAberto: false, online: p.n, lugares: null, cheio: false, pessoas: [], aoVivo: false, donoId: p.o };
+  return { id: p.id, endereco: p.sl ?? p.id, titulo: p.t, tipo: p.k, modo: "palco", beneficio: false, chatAberto: false, online: p.n, lugares: null, cheio: false, pessoas: [], aoVivo: false, donoId: p.o };
 }
 
 export function montarLista(canais: CanalBruto[], privadas: PrivadaBruta[]): ListaDeCanais {
@@ -128,8 +130,14 @@ export function montarLista(canais: CanalBruto[], privadas: PrivadaBruta[]): Lis
 }
 
 /** Quem abre /sala vai para o canal de voz em modo palco onde o dono está (a live); senão, para o
- *  primeiro canal de texto; sem ele, o primeiro de voz. Sala privada nunca é o destino. */
+ *  primeiro canal de texto; sem ele, o primeiro de voz. Sala privada nunca é o destino. Devolve o endereço. */
 export function destinoInicial(lista: ListaDeCanais): string | null {
   const live = lista.voz.find((c) => c.modo === "palco" && c.pessoas.some((p) => p.papel === "dono"));
-  return live?.id ?? lista.texto[0]?.id ?? lista.voz[0]?.id ?? null;
+  return (live ?? lista.texto[0] ?? lista.voz[0])?.endereco ?? null;
+}
+
+/** O canal do endereço da página (o nome ou o código), para a lista marcar o canal aberto. */
+export function canalPorEndereco(lista: ListaDeCanais, endereco: string | null): CanalItem | null {
+  if (!endereco) return null;
+  return [...lista.texto, ...lista.voz, ...lista.privadas].find((c) => c.endereco === endereco || c.id === endereco) ?? null;
 }

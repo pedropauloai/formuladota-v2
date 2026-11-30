@@ -57,7 +57,7 @@ export default async function AdminSalasPage() {
 
       <SalasPainel
         site={site}
-        rooms={overview.rooms.filter((r) => r.channelPosition === null).map((r) => ({ id: r.id, title: r.title, kind: r.kind, online: r.online, closesAt: r.closesAt, isTest: r.isTest }))}
+        rooms={overview.rooms.filter((r) => r.channelPosition === null).map((r) => ({ id: r.id, endereco: r.slug, title: r.title, kind: r.kind, online: r.online, closesAt: r.closesAt, isTest: r.isTest }))}
         bookings={overview.bookings}
         liveOnAir={overview.liveOnAir}
       />
