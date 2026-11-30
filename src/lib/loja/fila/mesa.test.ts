@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 import type { AdminQueue, AdminQueueEntry } from "./admin";
 import type { QueueLive } from "./model";
-import { nextStep, stepStatus, turnGroup } from "./mesa";
+import { MAX_BALANCE, nextStep, parseBalance, stepStatus, turnGroup } from "./mesa";
 
 const live = (over: Partial<QueueLive> = {}): QueueLive => ({
   id: "live-1",
@@ -37,6 +37,7 @@ const entry = (name: string, over: Partial<AdminQueueEntry> = {}): AdminQueueEnt
   courtesy: false,
   playedToday: 0,
   lastTurnAt: null,
+  lastAdjust: null,
   ...over,
 });
 
@@ -99,5 +100,18 @@ describe("stepStatus", () => {
     expect(stepStatus(off, "completar")).toEqual(["4 lugares livres.", "Entram Ana e Beto, e a live abre sozinha."]);
     expect(stepStatus(queue(live({ status: "fila" }), []), "esperar")).toEqual(["Ninguém na fila ainda.", ""]);
     expect(stepStatus(queue(live(), [inParty("Ana"), entry("Beto")]), "completar")[1]).not.toContain("abre sozinha");
+  });
+});
+
+describe("parseBalance", () => {
+  it("aceita de 0 a 99, com espaço em volta", () => {
+    expect(parseBalance("0")).toBe(0);
+    expect(parseBalance(" 7 ")).toBe(7);
+    expect(parseBalance("07")).toBe(7);
+    expect(parseBalance(String(MAX_BALANCE))).toBe(99);
+  });
+
+  it("recusa vazio, letra, negativo, fração e acima de 99", () => {
+    for (const text of ["", " ", "a", "-1", "2.5", "1e1", "100", "999"]) expect(parseBalance(text)).toBeNull();
   });
 });

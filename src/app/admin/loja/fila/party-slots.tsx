@@ -1,30 +1,30 @@
 "use client";
 
 // Os lugares da party como no cliente do Dota: o PPA no primeiro, de aro dourado, e um lugar para
-// cada jogador, de aro verde. Em cada lugar, o nome que aparece no Dota (o da Steam) e o ID para
-// copiar e convidar; "Trocar" escolhe quem entra da fila e o resto (falta, tirar, partidas, perfil)
-// fica no menu. O lugar livre mostra quem é o próximo da fila e o Chamar, que abre a live se ela
-// estiver fora do ar.
+// cada jogador, de aro verde. Em cada lugar, o nome que aparece no Dota (o da Steam), o saldo (que
+// abre o editor) e o ID para copiar e convidar; "Trocar" escolhe quem entra da fila e o resto (tirar,
+// saldo, perfil) fica no menu. O lugar livre mostra quem é o próximo da fila e o Chamar, que abre a
+// live se ela estiver fora do ar.
 
+import { useState } from "react";
 import Image from "next/image";
-import { ArrowLeftRight, ExternalLink, Minus, Plus, UserMinus } from "lucide-react";
+import { ArrowLeftRight, ExternalLink, UserMinus } from "lucide-react";
 import { UserAvatar } from "@/components/ui/avatar";
 import type { AdminQueueEntry } from "@/lib/loja/fila/admin";
 import type { QueueLive } from "@/lib/loja/fila/model";
 import { OWNER } from "@/lib/loja/owner";
 import { cn } from "@/lib/utils";
 import { chamarProximo, tirarDaParty } from "./actions";
-import { ajustarPartidas } from "./cortesia-actions";
 import { ContextMenuActions } from "@/components/ui/context-menu";
 import { ActionMenu, type MenuAction } from "./action-menu";
+import { BalanceEditor, balanceAction } from "./balance-editor";
 import { CopyId, MatchPips, OpButton } from "./ui";
 import { useAction } from "./use-console";
 
 const SLOT = "flex min-h-[13.5rem] flex-col rounded-md border p-3.5";
 const MEMBER_RIM = "rounded-sm shadow-[0_0_0_1px_color-mix(in_oklab,var(--color-play-primary)_60%,transparent),0_2px_6px_rgb(0_0_0/0.5)]";
 
-function seatActions(entry: AdminQueueEntry, run: ReturnType<typeof useAction>["run"]): MenuAction[] {
-  const left = entry.matches - entry.played;
+function seatActions(entry: AdminQueueEntry, run: ReturnType<typeof useAction>["run"], onEditBalance: () => void): MenuAction[] {
   return [
     {
       key: "sair",
@@ -33,22 +33,7 @@ function seatActions(entry: AdminQueueEntry, run: ReturnType<typeof useAction>["
       run: () => run({ action: () => tirarDaParty(entry.id), success: `${entry.name} voltou para a fila.`, undo: () => chamarProximo(entry.id) }),
       testId: "tirar-da-party",
     },
-    {
-      key: "mais",
-      label: "Dar mais uma partida",
-      icon: <Plus size={16} />,
-      separatorBefore: true,
-      testId: "mais-partida",
-      run: () => run({ action: () => ajustarPartidas(entry.id, 1), success: `${entry.name}: saldo ${left + 1}.` }),
-    },
-    {
-      key: "menos",
-      label: "Tirar uma partida",
-      icon: <Minus size={16} />,
-      disabled: left <= 1,
-      testId: "menos-partida",
-      run: () => run({ action: () => ajustarPartidas(entry.id, -1), success: `${entry.name}: saldo ${left - 1}.` }),
-    },
+    ...balanceAction(entry, onEditBalance, true),
     // Sem "Tirar da fila" aqui: quem está na party tem saldo, e sair da party nunca tira da fila.
     ...(entry.steamProfileUrl ? [{ key: "steam", label: "Perfil na Steam", icon: <ExternalLink size={16} />, href: entry.steamProfileUrl, separatorBefore: true }] : []),
   ];
@@ -56,9 +41,11 @@ function seatActions(entry: AdminQueueEntry, run: ReturnType<typeof useAction>["
 
 function Seat({ entry, swapping, onSwap }: { entry: AdminQueueEntry; swapping: boolean; onSwap: (id: string | null) => void }) {
   const { pending, run } = useAction();
+  const [editingBalance, setEditingBalance] = useState(false);
+  const editBalance = () => setEditingBalance(true);
   return (
     // O botão direito no lugar abre as mesmas ações do "⋯".
-    <ContextMenuActions actions={() => seatActions(entry, run)} testAttr="data-fila-menu" className="w-72">
+    <ContextMenuActions actions={() => seatActions(entry, run, editBalance)} testAttr="data-fila-menu" className="w-72">
       <article
         aria-busy={pending || undefined}
         aria-label={entry.name}
@@ -76,7 +63,10 @@ function Seat({ entry, swapping, onSwap }: { entry: AdminQueueEntry; swapping: b
             </p>
           </div>
         </div>
-        <MatchPips playedToday={entry.playedToday} />
+        <div className="flex items-center justify-between gap-2">
+          <MatchPips playedToday={entry.playedToday} />
+          {!entry.battlepass && <BalanceEditor entry={entry} open={editingBalance} onOpenChange={setEditingBalance} />}
+        </div>
         <div className="mt-auto space-y-1.5">
           {entry.dotaFriendId ? <CopyId id={entry.dotaFriendId} variant="large" /> : <p className="py-2.5 text-sm text-warning">Sem ID do Dota: convide pela Steam.</p>}
           <div className="flex items-center gap-1">
@@ -91,7 +81,7 @@ function Seat({ entry, swapping, onSwap }: { entry: AdminQueueEntry; swapping: b
             >
               {swapping ? "Cancelar a troca" : "Trocar"}
             </OpButton>
-            <ActionMenu label={`Ações de ${entry.name}`} actions={seatActions(entry, run)} />
+            <ActionMenu label={`Ações de ${entry.name}`} actions={seatActions(entry, run, editBalance)} />
           </div>
         </div>
       </article>

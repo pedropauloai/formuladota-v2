@@ -1,19 +1,20 @@
 "use client";
 
-// Uma pessoa da fila: posição, nome, origem, partidas, faltas e a vez no revezamento. À direita, o
-// ID do Dota (para adicionar antes da vez) e o menu, que também põe na party fora da ordem quando há
-// lugar livre. Numa troca, o ID dá lugar ao dourado "Entrar no lugar". Clicar na linha abre os
-// detalhes ali mesmo.
+// Uma pessoa da fila: posição, nome, origem, saldo e a vez no revezamento. O saldo abre o editor
+// ali mesmo, como o "Mudar saldo" do menu. À direita, o ID do Dota (para adicionar antes da vez) e o
+// menu, que também põe na party fora da ordem quando há lugar livre. Numa troca, o ID dá lugar ao
+// dourado "Entrar no lugar". Clicar na linha abre os detalhes ali mesmo.
 
-import { ArrowUpToLine, ExternalLink, LogOut, Minus, Plus, Replace } from "lucide-react";
+import { useState } from "react";
+import { ArrowUpToLine, ExternalLink, LogOut, Replace } from "lucide-react";
 import { UserAvatar } from "@/components/ui/avatar";
 import type { AdminQueueEntry } from "@/lib/loja/fila/admin";
 import { cn } from "@/lib/utils";
 import { chamarProximo, tirarDaFila, tirarDaParty } from "./actions";
-import { ajustarPartidas } from "./cortesia-actions";
 import { trocarJogador } from "./mesa-actions";
 import { ContextMenuActions } from "@/components/ui/context-menu";
 import { ActionMenu, type MenuAction } from "./action-menu";
+import { BalanceEditor, balanceAction } from "./balance-editor";
 import { CopyId, OpButton, OriginPill, since } from "./ui";
 import { useAction } from "./use-console";
 
@@ -30,8 +31,7 @@ export interface RowContext {
   now: number;
 }
 
-function rowActions(entry: AdminQueueEntry, ctx: RowContext, run: ReturnType<typeof useAction>["run"]): MenuAction[] {
-  const left = entry.matches - entry.played;
+function rowActions(entry: AdminQueueEntry, ctx: RowContext, run: ReturnType<typeof useAction>["run"], onEditBalance: () => void): MenuAction[] {
   const put: MenuAction[] =
     ctx.canPut
       ? [
@@ -44,10 +44,7 @@ function rowActions(entry: AdminQueueEntry, ctx: RowContext, run: ReturnType<typ
           },
         ]
       : [];
-  const adjust: MenuAction[] = [
-    { key: "mais", label: "Dar mais uma partida", icon: <Plus size={16} />, separatorBefore: put.length > 0, testId: "mais-partida", run: () => run({ action: () => ajustarPartidas(entry.id, 1), success: `${entry.name}: saldo ${left + 1}.` }) },
-    { key: "menos", label: "Tirar uma partida", icon: <Minus size={16} />, disabled: left <= 1, testId: "menos-partida", run: () => run({ action: () => ajustarPartidas(entry.id, -1), success: `${entry.name}: saldo ${left - 1}.` }) },
-  ];
+  const adjust = balanceAction(entry, onEditBalance, put.length > 0);
   const before = put.length + adjust.length > 0;
   return [
     ...put,
@@ -104,6 +101,14 @@ function Details({ entry, now }: { entry: AdminQueueEntry; now: number }) {
       `saldo ${entry.matches - entry.played} de ${entry.matches}, ${entry.playedToday > 0 ? `jogou ${entry.playedToday} hoje` : "ainda não jogou hoje"}`,
     ],
     ["Nome no Dota", entry.steamPersona ?? "Sem Steam vinculada"],
+    ...(entry.lastAdjust
+      ? [
+          [
+            "Você mudou o saldo",
+            `de ${entry.lastAdjust.before} para ${entry.lastAdjust.after}, ${DAY_TIME.format(new Date(entry.lastAdjust.at))} (${since(entry.lastAdjust.at, now)})`,
+          ] as [string, string],
+        ]
+      : []),
   ];
   return (
     <dl className="grid grid-cols-2 gap-x-6 gap-y-2.5 pb-4 pl-[6.25rem] pr-4 text-sm" suppressHydrationWarning>
@@ -119,12 +124,14 @@ function Details({ entry, now }: { entry: AdminQueueEntry; now: number }) {
 
 export function QueueRow({ entry, ctx, expanded, onToggle }: { entry: AdminQueueEntry; ctx: RowContext; expanded: boolean; onToggle: () => void }) {
   const { run } = useAction();
+  const [editingBalance, setEditingBalance] = useState(false);
+  const editBalance = () => setEditingBalance(true);
   const left = entry.matches - entry.played;
   const isNew = ctx.now - Date.parse(entry.queuedAt) < NEW_MS;
   return (
     <li className={cn("border-b border-white/[0.05] last:border-b-0", expanded && "bg-white/[0.03]")} data-fila-linha={entry.id}>
       {/* O botão direito na linha abre as mesmas ações do "⋯". */}
-      <ContextMenuActions actions={() => rowActions(entry, ctx, run)} testAttr="data-fila-menu" className="w-72">
+      <ContextMenuActions actions={() => rowActions(entry, ctx, run, editBalance)} testAttr="data-fila-menu" className="w-72">
         <div
           role="button"
           tabIndex={0}
@@ -148,15 +155,19 @@ export function QueueRow({ entry, ctx, expanded, onToggle }: { entry: AdminQueue
             </p>
             <p className="mt-0.5 flex items-center gap-x-2.5 overflow-hidden whitespace-nowrap text-sm leading-5 text-text-muted" suppressHydrationWarning>
               <OriginPill entry={entry} />
-              <span>
-                saldo <b className="font-semibold text-text-body">{left}</b>
-              </span>
+              {entry.battlepass ? (
+                <span>
+                  saldo <b className="font-semibold text-text-body">{left}</b>
+                </span>
+              ) : (
+                <BalanceEditor entry={entry} open={editingBalance} onOpenChange={setEditingBalance} />
+              )}
               <span className={cn("truncate", !entry.lastTurnAt && "text-play-primary")}>{entry.lastTurnAt ? `jogou ${since(entry.lastTurnAt, ctx.now)}` : "nunca jogou"}</span>
             </p>
           </div>
           <div className="flex items-center gap-1" onClick={(e) => e.stopPropagation()}>
             {ctx.swapFor ? <SwapButton entry={entry} ctx={ctx} /> : entry.dotaFriendId && <CopyId id={entry.dotaFriendId} className="hidden sm:inline-flex" />}
-            <ActionMenu label={`Ações de ${entry.name}`} actions={rowActions(entry, ctx, run)} />
+            <ActionMenu label={`Ações de ${entry.name}`} actions={rowActions(entry, ctx, run, editBalance)} />
           </div>
         </div>
       </ContextMenuActions>

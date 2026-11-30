@@ -38,6 +38,14 @@ export interface AdminQueueEntry {
   playedToday: number;
   /** Última vez na party do PPA: a base do revezamento (null = nunca jogou). */
   lastTurnAt: string | null;
+  /** A última vez que o PPA mudou o saldo desta pessoa na mesa (null = nunca mudou). */
+  lastAdjust: BalanceAdjust | null;
+}
+
+export interface BalanceAdjust {
+  before: number;
+  after: number;
+  at: string;
 }
 
 export interface AdminFinishedEntry {
@@ -95,22 +103,42 @@ async function readFinished(isTest: boolean) {
   return data ?? [];
 }
 
-async function readDetails(ids: string[], userIds: string[]) {
+/** A mudança de saldo mais recente de cada pessoa (o histórico da migration 204). */
+function latestAdjusts(rows: { user_id: string | null; saldo_antes: number; saldo_depois: number; created_at: string }[]): Map<string, BalanceAdjust> {
+  const out = new Map<string, BalanceAdjust>();
+  for (const row of rows) {
+    if (row.user_id && !out.has(row.user_id)) out.set(row.user_id, { before: row.saldo_antes, after: row.saldo_depois, at: row.created_at });
+  }
+  return out;
+}
+
+async function readDetails(ids: string[], userIds: string[], isTest: boolean) {
   const supabase = createServiceClient();
-  const [bookings, steam] = await Promise.all([
+  const none = Promise.resolve({ data: [], error: null });
+  const [bookings, steam, adjusts] = await Promise.all([
     ids.length
       ? supabase
           .from("store_bookings")
           .select("id, no_shows, live_session_id, store_orders (buyer_name, details), store_live_sessions (status)")
           .in("id", ids)
-      : Promise.resolve({ data: [], error: null }),
-    userIds.length ? supabase.from("steam_links").select("user_id, steam_id_64, persona").in("user_id", userIds) : Promise.resolve({ data: [], error: null }),
+      : none,
+    userIds.length ? supabase.from("steam_links").select("user_id, steam_id_64, persona").in("user_id", userIds) : none,
+    userIds.length
+      ? supabase
+          .from("store_saldo_ajustes")
+          .select("user_id, saldo_antes, saldo_depois, created_at")
+          .in("user_id", userIds)
+          .eq("is_test", isTest)
+          .order("created_at", { ascending: false })
+          .limit(300)
+      : none,
   ]);
-  const failed = bookings.error ?? steam.error;
+  const failed = bookings.error ?? steam.error ?? adjusts.error;
   if (failed) throw new Error(`ler detalhes da fila falhou: ${failed.message}`);
   return {
     booking: new Map((bookings.data ?? []).map((b) => [b.id, b])),
     steam: new Map((steam.data ?? []).map((s) => [s.user_id, s])),
+    adjust: latestAdjusts(adjusts.data ?? []),
   };
 }
 
@@ -119,7 +147,7 @@ export async function getAdminQueue(): Promise<AdminQueue> {
   const [snapshot, finishedRows] = await Promise.all([getQueueSnapshot(), readFinished(isTest)]);
   const userIds = [...snapshot.entries.map((e) => e.userId), ...finishedRows.map((r) => r.user_id)].filter((id): id is string => !!id);
   const [details, identities] = await Promise.all([
-    readDetails(snapshot.entries.map((e) => e.id), [...new Set(userIds)]),
+    readDetails(snapshot.entries.map((e) => e.id), [...new Set(userIds)], isTest),
     getIdentityMap(await createClient(), userIds),
   ]);
   const positions = queuePositions(snapshot);
@@ -149,6 +177,7 @@ export async function getAdminQueue(): Promise<AdminQueue> {
       courtesy: e.source === "cortesia",
       playedToday: e.playedToday ?? 0,
       lastTurnAt: e.lastTurnAt ?? null,
+      lastAdjust: e.userId ? (details.adjust.get(e.userId) ?? null) : null,
     };
   });
   // Saldo que acabou ou compra cancelada: sair da fila guarda o saldo (pausado) e não aparece aqui.
@@ -217,8 +246,12 @@ export const queueOps = {
   /** Cortesia: põe na fila sem pagamento, ou soma partidas à cortesia que a pessoa já tem. */
   addCourtesy: (userId: string, matches: number) =>
     rpc<string | null>("party_fila_adicionar_cortesia", { p_user_id: userId, p_matches: matches, p_is_test: isTestMode() }),
-  /** Soma ou tira partidas da compra que representa a pessoa (mínimo 1 por jogar, máximo 20 por compra); devolve o total novo. */
-  adjustMatches: (bookingId: string, delta: number) => rpc<number | null>("party_fila_ajustar_partidas", { p_booking_id: bookingId, p_delta: delta }),
+  /**
+   * Muda o saldo da pessoa da compra que a representa para o número pedido, de 0 (tira da fila e da
+   * party) a 99, e grava no histórico quem mudou; devolve o saldo novo, ou null quando nada mudou.
+   */
+  setBalance: (bookingId: string, balance: number, adminId: string) =>
+    rpc<number | null>("party_fila_mudar_saldo", { p_booking_id: bookingId, p_saldo: balance, p_admin_id: adminId }),
   /** A própria pessoa sai enquanto espera: o saldo fica guardado (o banco confere que a compra é dela). */
   leave: (bookingId: string, userId: string) => rpc<boolean>("party_fila_sair", { p_booking_id: bookingId, p_user_id: userId }),
   /** A própria pessoa volta para a fila com o saldo guardado; devolve quantas compras voltaram. */
