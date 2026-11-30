@@ -257,8 +257,9 @@ begin
     select matches_played, queue_state into n, st from public.store_bookings where id = b5;
     r := array_append(r, (case when n = 1 and st = 'concluido' and (select match_count from public.store_live_sessions where id = live) = 1
       then 'T_partida_terminou_uma_vez=ok' else 'T_partida_terminou_uma_vez=FALHOU(' || n || ',' || coalesce(st, 'null') || ')' end)::text);
-    select queue_state into st from public.store_bookings where id = b6;
-    r := array_append(r, (case when st = 'na_party' then 'T2_segunda_compra_continua_na_party=ok' else 'T2_segunda_compra_continua_na_party=FALHOU(' || coalesce(st, 'null') || ')' end)::text);
+    -- A pessoa segue na party por outra compra com saldo: a b6 ou a b4, que a compra paga trouxe de volta da pausa.
+    select count(*)::text into st from public.store_bookings where user_id = u and is_test and queue_state = 'na_party' and id <> b5;
+    r := array_append(r, (case when st = '1' then 'T2_segunda_compra_continua_na_party=ok' else 'T2_segunda_compra_continua_na_party=FALHOU(' || coalesce(st, 'null') || ' na party)' end)::text);
     update public.store_live_sessions set status = 'encerrada' where id = live;
   exception when others then
     r := array_append(r, ('T_partida_terminou_uma_vez=FALHOU(' || sqlerrm || ')')::text);
