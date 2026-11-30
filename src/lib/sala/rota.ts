@@ -36,7 +36,6 @@ const STATUS: Record<DenyCode, number> = {
   sala_encerrada: 410,
   conta_sem_identidade: 403,
   conta_bloqueada: 403,
-  sem_maioridade: 403,
   sala_lotada: 409,
 };
 

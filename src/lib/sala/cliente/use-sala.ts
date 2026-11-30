@@ -14,7 +14,7 @@ registrarSessao(SessaoSala);
 const inicial = () => SNAPSHOT_INICIAL;
 const nenhuma = () => null;
 
-export function useSala(roomId: string, titulo: string, tipo: RoomKind): { snap: SessaoSnapshot; sessao: SessaoSala; entrar: () => void; retomando: boolean } {
+export function useSala(roomId: string, titulo: string, tipo: RoomKind, endereco?: string): { snap: SessaoSnapshot; sessao: SessaoSala; entrar: () => void; retomando: boolean } {
   // No servidor, uma sessão solta que nunca entra; no navegador, a do registro (a mesma ao voltar à página).
   const [sessao] = useState(() => (typeof window === "undefined" ? new SessaoSala(roomId) : salaAtiva.daPagina(roomId)));
   const snap = useSyncExternalStore(sessao.subscribe, sessao.getSnapshot, inicial);
@@ -25,6 +25,9 @@ export function useSala(roomId: string, titulo: string, tipo: RoomKind): { snap:
     return () => sessao.setVistaAberta(false);
   }, [sessao]);
 
-  const entrar = useCallback(() => void salaAtiva.entrar(sessao, { roomId, titulo, tipo }), [sessao, roomId, titulo, tipo]);
+  const entrar = useCallback(
+    () => void salaAtiva.entrar(sessao, endereco ? { roomId, titulo, tipo, endereco } : { roomId, titulo, tipo }),
+    [sessao, roomId, titulo, tipo, endereco],
+  );
   return { snap, sessao, entrar, retomando: ativa?.sessao === sessao && snap.fase === "inicial" };
 }

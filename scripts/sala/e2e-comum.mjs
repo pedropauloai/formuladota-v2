@@ -15,13 +15,9 @@ if (!env.REALTIME_APP_ID || !env.REALTIME_APP_SECRET) {
 /** Chrome com microfone e tela falsos (a tela falsa vem em 1920x1080 com áudio). */
 export const CHROME_ARGS = ["--use-fake-ui-for-media-stream", "--use-fake-device-for-media-stream", "--autoplay-policy=no-user-gesture-required"];
 
-export async function createUser(tag, { admin = false, adult = true } = {}) {
+export async function createUser(tag, { admin = false } = {}) {
   const id = randomBytes(4).toString("hex");
   const user = await comum.createTestBuyer(`sala.e2e.${tag}.${id}@formuladota.com.br`, `Sala E2E ${tag} ${id}`);
-  if (adult) {
-    const { error } = await db.from("user_age_confirmations").insert({ user_id: user.id, terms_version: "sala-1" });
-    if (error) throw new Error(`marcação de 18 anos de teste: ${error.message}`);
-  }
   if (admin) {
     const { error } = await db.from("profiles").update({ is_admin: true }).eq("id", user.id);
     if (error) throw new Error(`admin de teste: ${error.message}`);

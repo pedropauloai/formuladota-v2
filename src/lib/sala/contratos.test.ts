@@ -23,7 +23,6 @@ describe("contrato entre as funções do banco e o servidor", () => {
     const f = Facts.parse(real.missing);
     expect(f.room).toBeNull();
     expect(f.account_blocked).toBe(true);
-    expect(f.age_confirmed).toBe(false);
   });
 
   it("voice_room_snapshot: membros, faixas com a qualidade da tela e o chat", () => {

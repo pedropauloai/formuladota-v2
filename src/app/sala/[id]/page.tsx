@@ -1,7 +1,7 @@
 // /sala/[id]: um canal do servidor FORMULADOTA (spec: docs/comunicacao/spec.md): canal de voz com tela,
 // canal de texto ou sala privada. O endereço é o nome do canal (/sala/party-1, R23); o código antigo
 // (UUID) continua valendo e leva ao nome. Flag sala_voz desligada dá 404 para todos, inclusive o admin. A
-// página decide o portão (login, convite, maioridade, banido...) pela mesma regra das rotas da API;
+// página decide o portão (login, convite, banido...) pela mesma regra das rotas da API;
 // dentro, a tela do cliente fala com /api/sala/[código]. A coluna de canais e o invólucro vêm do layout.
 
 import type { Metadata } from "next";
@@ -10,7 +10,6 @@ import { getTranslations } from "next-intl/server";
 import { z } from "zod";
 import { AceitarConvite } from "@/components/sala/aceitar-convite";
 import { CanalTexto } from "@/components/sala/canal-texto";
-import { Maioridade } from "@/components/sala/maioridade";
 import { Portao, type PortaoTipo } from "@/components/sala/portao";
 import { SalaView } from "@/components/sala/sala-view";
 import { salaVozOn } from "@/lib/sala/flag";
@@ -50,12 +49,11 @@ async function Conteudo({ id, endereco, convite }: { id: string; endereco: strin
   if (ctx.decision.ok && ctx.room && ctx.settings) {
     if (ctx.room.kind === "texto") return <CanalTexto key={id} roomId={id} titulo={ctx.room.title} />;
     const share = canShareScreen(ctx.decision.role, ctx.room.kind, ctx.room.voiceMode, ctx.room.screenPolicy, ctx.settings.partyScreenEnabled);
-    return <SalaView key={id} roomId={id} titulo={ctx.room.title} tipo={ctx.room.kind} modo={ctx.room.voiceMode} mostrarTela={share} />;
+    return <SalaView key={id} roomId={id} endereco={endereco} titulo={ctx.room.title} tipo={ctx.room.kind} modo={ctx.room.voiceMode} mostrarTela={share} />;
   }
   if (ctx.decision.ok) notFound();
   const code = ctx.decision.code;
   if (code === "flag_desligada" || code === "sala_inexistente") notFound();
-  if (code === "sem_maioridade") return <Maioridade roomId={id} next={next} />;
   return (
     <Portao tipo={PORTAO[code] ?? "fora"} next={next}>
       {code === "fora_da_sala" && convite && <AceitarConvite roomId={id} token={convite} />}

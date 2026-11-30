@@ -30,7 +30,6 @@ function input(over: Partial<AccessInput> = {}): AccessInput {
     member: { role: "membro", status: "ativo", forceMuted: false },
     identityOk: true,
     accountBlocked: false,
-    ageConfirmed: true,
     bannedByOwner: false,
     inPartyNow: false,
     battlepass: false,
@@ -91,7 +90,6 @@ describe("decideRoomAccess: cada não, na ordem da spec", () => {
     ["sala vencida", { room: { ...mentoria, closesAt: "2026-11-24T19:59:59Z" } }, "sala_encerrada"],
     ["conta só de e-mail, sem Discord nem Steam", { identityOk: false }, "conta_sem_identidade"],
     ["conta banida ou suspensa no site", { accountBlocked: true }, "conta_bloqueada"],
-    ["sem a marcação de 18 anos", { ageConfirmed: false }, "sem_maioridade"],
     ["mentoria lotada", { onlineOthers: 2 }, "sala_lotada"],
   ];
   for (const [nome, over, code] of casos) {
@@ -155,11 +153,10 @@ describe("decideRoomAccess: canais do servidor", () => {
     expect(decideRoomAccess(input({ room: texto, userId: "ppa", member: null }))).toEqual({ ok: true, role: "dono" });
   });
 
-  it("canal de texto segue o banimento, a expulsão, o benefício e a maioridade", () => {
+  it("canal de texto segue o banimento, a expulsão e o benefício", () => {
     expect(decideRoomAccess(input({ room: texto, member: null, bannedByOwner: true }))).toEqual({ ok: false, code: "banido" });
     expect(decideRoomAccess(input({ room: texto, member: { role: "ouvinte", status: "expulso", forceMuted: false } }))).toEqual({ ok: false, code: "expulso" });
     expect(decideRoomAccess(input({ room: { ...texto, audience: "beneficio" }, member: null }))).toEqual({ ok: false, code: "so_beneficio" });
-    expect(decideRoomAccess(input({ room: texto, member: null, ageConfirmed: false }))).toEqual({ ok: false, code: "sem_maioridade" });
   });
 
   it("canal de voz livre: quem entra já fala, mesmo que a linha diga plateia", () => {

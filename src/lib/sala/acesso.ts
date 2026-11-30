@@ -15,8 +15,6 @@ export interface AccessInput {
   identityOk: boolean;
   /** Conta banida ou suspensa no site (a regra do middleware). */
   accountBlocked: boolean;
-  /** A marcação "tenho 18 anos ou mais" (decisão do PPA de 23/11/2026). */
-  ageConfirmed: boolean;
   /** Banida pelo dono: não entra em nenhuma sala dele. */
   bannedByOwner: boolean;
   /** Reserva `na_party` agora, no mesmo ambiente (`is_test`) da sala. */
@@ -62,7 +60,6 @@ export function decideRoomAccess(input: AccessInput): AccessDecision {
   if (room.status !== "aberta" || new Date(room.closesAt) <= input.now) return { ok: false, code: "sala_encerrada" };
   if (!input.identityOk) return { ok: false, code: "conta_sem_identidade" };
   if (input.accountBlocked) return { ok: false, code: "conta_bloqueada" };
-  if (!input.ageConfirmed) return { ok: false, code: "sem_maioridade" };
   const full = !input.alreadyIn && input.onlineOthers + 1 > room.maxMembers;
   if (full && !passesWhenFull(room, link.role, input.battlepass)) return { ok: false, code: "sala_lotada" };
   return link;

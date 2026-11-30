@@ -9,6 +9,18 @@ export interface SalaMeta {
   roomId: string;
   titulo: string;
   tipo: RoomKind;
+  /** O nome do canal no endereço (/sala/party-1, migration 207); sem ele, o código, que leva ao nome. */
+  endereco?: string;
+}
+
+/** O endereço da página da sala, pelo nome do canal quando ele é conhecido. */
+export function enderecoDaSala(meta: SalaMeta): string {
+  return `/sala/${meta.endereco ?? meta.roomId}`;
+}
+
+/** A pessoa está na página desta sala, aberta pelo nome ou pelo código. */
+export function naPaginaDaSala(pathname: string, meta: SalaMeta): boolean {
+  return pathname === `/sala/${meta.roomId}` || (!!meta.endereco && pathname === `/sala/${meta.endereco}`);
 }
 
 export interface SessaoDoRegistro {
@@ -38,7 +50,8 @@ const ESPERA_SAIDA_MS = 1500;
 function metaValida(v: unknown): v is SalaMeta {
   if (!v || typeof v !== "object") return false;
   const m = v as Record<string, unknown>;
-  return typeof m.roomId === "string" && typeof m.titulo === "string" && (m.tipo === "palco" || m.tipo === "mentoria" || m.tipo === "party");
+  const tipoOk = m.tipo === "palco" || m.tipo === "mentoria" || m.tipo === "party";
+  return typeof m.roomId === "string" && typeof m.titulo === "string" && tipoOk && (m.endereco === undefined || typeof m.endereco === "string");
 }
 
 export function criarRegistro<S extends SessaoDoRegistro>(deps: {

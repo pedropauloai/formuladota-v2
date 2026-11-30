@@ -4,7 +4,8 @@
 // chat e a moderação (e2e-palco.mjs); os canais do servidor, de texto e de voz livre (e2e-canais.mjs); o
 // microfone negado, pedindo a permissão ou aberto pelo menu do site (e2e-microfone.mjs); o anel de quem
 // fala e as configurações de voz (e2e-fala.mjs); os menus de botão direito (e2e-menus.mjs); e as travas
-// (expulsar, bloquear, denunciar, maioridade, fora da sala, convite, teto e flag) seguram. Sai com 1 na
+// (expulsar, bloquear, denunciar, fora da sala, convite, teto e flag) seguram, e quem chega pela primeira vez
+// entra sem marcação de idade. Sai com 1 na
 // primeira falha.
 // Rodar: pnpm sala:e2e   (SALA_E2E_PORT reaproveita um servidor local de pé; padrão 3200)
 // SALA_E2E_SO=microfone, tempo, fala, filtro, permissao ou menus roda só aquela parte, para mexer nela sem esperar o resto;
@@ -33,11 +34,11 @@ let server = null;
 async function setup() {
   server = await s.startServer();
   await s.setFlag(true);
-  const nomes = ["dono", "aluno", "fora", "semmaioridade", "convidado", "ouvinte", "ouvinte2", "barra", "negado", "pedindo", "trocou", "olha", "falante", "escuta", "menu"];
-  const [dono, aluno, fora, semMaior, convidado, ouvinte, ouvinte2, barra, negado, pedindo, trocou, olha, falante, escuta, menu] = await Promise.all(
-    nomes.map((n) => s.createUser(n, { admin: n === "dono", adult: n !== "semmaioridade" }))
+  const nomes = ["dono", "aluno", "fora", "novato", "convidado", "ouvinte", "ouvinte2", "barra", "negado", "pedindo", "trocou", "olha", "falante", "escuta", "menu"];
+  const [dono, aluno, fora, novato, convidado, ouvinte, ouvinte2, barra, negado, pedindo, trocou, olha, falante, escuta, menu] = await Promise.all(
+    nomes.map((n) => s.createUser(n, { admin: n === "dono" }))
   );
-  made.users.push(dono, aluno, fora, semMaior, convidado, ouvinte, ouvinte2, barra, negado, pedindo, trocou, olha, falante, escuta, menu);
+  made.users.push(dono, aluno, fora, novato, convidado, ouvinte, ouvinte2, barra, negado, pedindo, trocou, olha, falante, escuta, menu);
   const sala = await s.createRoom(dono, [aluno]);
   const sala3 = await s.createRoom(dono, [], { invite: true });
   const palco = await s.createPalco(dono);
@@ -46,7 +47,7 @@ async function setup() {
   made.orders.push(sala.orderId, sala3.orderId);
   browser = await chromium.launch({ channel: "chrome", headless: true, args: s.CHROME_ARGS });
   const ctx = async (u) => s.buyerContext(browser, u, { desktop: true });
-  return { dono, aluno, fora, semMaior, convidado, ouvinte, ouvinte2, barra, negado, pedindo, trocou, olha, falante, escuta, menu, sala, sala3, palco, palco2, ctx };
+  return { dono, aluno, fora, novato, convidado, ouvinte, ouvinte2, barra, negado, pedindo, trocou, olha, falante, escuta, menu, sala, sala3, palco, palco2, ctx };
 }
 
 async function voiceAndScreen(t) {
@@ -163,13 +164,11 @@ async function gates(t) {
   check("quem é de fora vê a sala privada", (await pFora.locator('[data-sala-portao="fora"]').count()) === 1);
   const foraApi = await s.apiPost(pFora, `/api/sala/${t.sala.id}/entrar`);
   check("quem é de fora não entra pela API", foraApi.status === 403 && foraApi.body.errorCode === "fora_da_sala", `HTTP ${foraApi.status}`);
-  const pSem = await (await t.ctx(t.semMaior)).newPage();
-  await pSem.goto(`${BASE}/sala/${t.palco.id}`);
-  const semApi = await s.apiPost(pSem, `/api/sala/${t.palco.id}/entrar`);
-  check("sem a marcação de 18 anos, a API recusa", semApi.status === 403 && semApi.body.errorCode === "sem_maioridade", `HTTP ${semApi.status} ${semApi.body.errorCode}`);
-  await pSem.locator("[data-sala-maior]").check();
-  await pSem.locator("[data-sala-maior-enviar]").click();
-  check("a marcação de 18 anos libera a entrada", !!(await pSem.locator("[data-sala-entrar]").waitFor({ timeout: 20_000 }).then(() => true).catch(() => false)));
+  // Decisão do PPA de 30/11/2026: sem marcação de idade. Quem nunca entrou numa sala vai direto ao botão de entrar.
+  const pNovato = await (await t.ctx(t.novato)).newPage();
+  await pNovato.goto(`${BASE}/sala/${t.palco.id}`);
+  const direto = await pNovato.locator("[data-sala-entrar]").waitFor({ timeout: 40_000 }).then(() => true).catch(() => false);
+  check("quem chega pela primeira vez entra sem marcação de idade", direto && (await pNovato.locator("[data-sala-portao]").count()) === 0);
   const pConv = await (await t.ctx(t.convidado)).newPage();
   s.instrument(pConv, "convidado");
   await pConv.goto(`${BASE}/sala/${t.sala3.id}?convite=${t.sala3.token}`);

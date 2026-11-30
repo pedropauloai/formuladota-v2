@@ -1,6 +1,6 @@
 import { describe, expect, it, vi } from "vitest";
 import type { Fase } from "./retrato";
-import { criarRegistro, type Armazem, type SalaMeta } from "./registro";
+import { criarRegistro, enderecoDaSala, naPaginaDaSala, type Armazem, type SalaMeta } from "./registro";
 
 class Falsa {
   fase: Fase = "inicial";
@@ -195,5 +195,32 @@ describe("registro da sala ativa", () => {
     await reg.entrar(a, A);
     reg.fecharAba();
     expect(a.fechamentos).toBe(1);
+  });
+});
+
+describe("endereço da sala ativa (nome do canal, migration 207)", () => {
+  const comNome: SalaMeta = { roomId: "3f1c2a90-0000-4000-8000-000000000001", titulo: "Party 1", tipo: "palco", endereco: "party-1" };
+  const semNome: SalaMeta = { roomId: "3f1c2a90-0000-4000-8000-000000000002", titulo: "Mentoria", tipo: "mentoria" };
+
+  it("o link volta pelo nome do canal; sem o nome, pelo código", () => {
+    expect(enderecoDaSala(comNome)).toBe("/sala/party-1");
+    expect(enderecoDaSala(semNome)).toBe(`/sala/${semNome.roomId}`);
+  });
+
+  it("quem está na página do canal é reconhecido pelo nome e pelo código", () => {
+    expect(naPaginaDaSala("/sala/party-1", comNome)).toBe(true);
+    expect(naPaginaDaSala(`/sala/${comNome.roomId}`, comNome)).toBe(true);
+    expect(naPaginaDaSala("/sala/party-2", comNome)).toBe(false);
+    expect(naPaginaDaSala("/meta", comNome)).toBe(false);
+    expect(naPaginaDaSala("/sala/party-1", semNome)).toBe(false);
+  });
+
+  it("a sala anotada na aba guarda o nome e volta com ele ao recarregar", async () => {
+    const armazem = memoria();
+    const primeiro = montar(armazem);
+    await primeiro.reg.entrar(primeiro.reg.daPagina(comNome.roomId), comNome);
+    const depois = montar(armazem);
+    await depois.reg.retomar();
+    expect(depois.reg.atual()?.meta).toEqual(comNome);
   });
 });

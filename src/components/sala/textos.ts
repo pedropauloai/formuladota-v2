@@ -10,7 +10,6 @@ export const SAIDA_TEXTO: Record<string, string> = {
   flag_desligada: "saidaDesligada",
   conta_bloqueada: "saidaBloqueada",
   conta_sem_identidade: "saidaIdentidade",
-  sem_maioridade: "saidaMaioridade",
   sem_microfone: "saidaSemMicrofone",
   sala_indisponivel: "saidaIndisponivel",
   sala_lotada: "saidaLotada",
@@ -33,7 +32,6 @@ export const MODERAR_ERRO: Record<string, string> = {
   sala_lotada: "moverCheio",
   so_beneficio: "moverSemAcesso",
   banido: "moverSemAcesso",
-  sem_maioridade: "moverSemAcesso",
   conta_bloqueada: "moverSemAcesso",
 };
 

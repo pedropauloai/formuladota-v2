@@ -52,7 +52,6 @@ export type DenyCode =
   | "sala_encerrada"
   | "conta_sem_identidade"
   | "conta_bloqueada"
-  | "sem_maioridade"
   | "sala_lotada";
 
 export type AccessDecision = { ok: true; role: MemberRole } | { ok: false; code: DenyCode };
