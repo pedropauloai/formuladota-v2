@@ -44,7 +44,8 @@ update public.store_bookings set modo = 'partidas', seats = 2, updated_at = now(
  where modo = 'dia' and source = 'pedido' and matches_played = 0
    and (queue_state in ('aguardando', 'na_party') or (queue_state is null and status = 'reservado'));
 
--- 5. Cancelamento ou reembolso tira da fila também quem está pausado.
+-- 5. Pagou: entra na fila, e o saldo que a pessoa tinha guardado fora da fila volta junto (comprar é
+--    querer jogar). Cancelamento ou reembolso tira da fila também quem está pausado.
 create or replace function public.store_bookings_entra_na_fila()
 returns trigger
 language plpgsql
@@ -55,6 +56,10 @@ begin
      and exists (select 1 from public.store_products p where p.id = new.product_id and p.live_seat = 'party') then
     new.queue_state := 'aguardando';
     new.queued_at := coalesce(new.queued_at, clock_timestamp());
+    if new.user_id is not null then
+      update public.store_bookings set queue_state = 'aguardando', queued_at = clock_timestamp(), updated_at = now()
+       where user_id = new.user_id and is_test = new.is_test and queue_state = 'pausado' and seats > matches_played;
+    end if;
   elsif new.status = 'cancelado' and new.queue_state in ('aguardando', 'na_party', 'pausado') then
     new.queue_state := 'removido';
     new.queue_exit := 'cancelado';

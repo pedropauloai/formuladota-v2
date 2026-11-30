@@ -54,7 +54,11 @@ export function PartyQueuePage({ initial, viewer, offer, initialQuantity, howItW
       <div aria-hidden="true" className="pointer-events-none absolute inset-x-0 top-0 -z-10 h-[560px] bg-[radial-gradient(55%_65%_at_35%_0%,var(--color-brand-primary-glow),transparent_72%)]" />
       <header className="mb-5 space-y-2 md:mb-7">
         <h1 className="font-display-condensed text-[3rem] uppercase leading-[0.85] text-text-display md:text-[4.2rem]">{headline}</h1>
-        <p className="max-w-2xl text-base leading-relaxed text-text-body">{t("subhead", { price: formatPrice(offer.priceCents) })}</p>
+        <p className="max-w-2xl text-base leading-relaxed text-text-body">
+          {offer.volume
+            ? t("subhead", { price: formatPrice(offer.priceCents), count: offer.volume.minQuantity, pack: formatPrice(offer.volume.minQuantity * offer.volume.unitCents) })
+            : t("subheadSingle", { price: formatPrice(offer.priceCents) })}
+        </p>
       </header>
       <div className="grid grid-cols-[minmax(0,1fr)] gap-6 lg:grid-cols-[minmax(0,1fr)_400px]">
         <div className="min-w-0 lg:col-start-1 lg:row-start-1">

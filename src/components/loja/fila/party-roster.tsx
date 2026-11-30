@@ -54,8 +54,8 @@ function Card({ title, aside, children }: { title: string; aside?: string; child
 function QueueRow({ entry, mine }: { entry: PublicQueuedEntry; mine: boolean }) {
   const t = useTranslations("fila");
   const turn = entry.matchesUntilTurn === 0 ? t("queueNext") : t("queueIn", { count: entry.matchesUntilTurn });
-  // A vaga do dia só diz quantas jogou quando já jogou: "ainda não jogou hoje" é o normal e alongaria a linha.
-  const matches = entry.dayPass ? (entry.played > 0 ? t("queuePlayedToday", { count: entry.played }) : null) : t("queueMatches", { count: entry.matches });
+  // Só diz quantas jogou hoje quando já jogou: "ainda não jogou hoje" é o normal e alongaria a linha.
+  const matches = entry.playedToday > 0 ? t("queuePlayedToday", { count: entry.playedToday }) : null;
   return (
     <li className={cn("flex items-center gap-3 py-2", mine && "-mx-2 rounded-sm bg-gold/5 px-2")}>
       <span className="w-7 shrink-0 text-right font-display-condensed text-[1.6rem] leading-none text-gold">{entry.position}</span>
@@ -69,8 +69,7 @@ function PartyCard({ queue, mine }: { queue: PublicQueue; mine: ReadonlySet<stri
   const tl = useTranslations("loja");
   const onAir = queue.live?.status === "ao_vivo";
   const seats = Math.min(4, Math.max(1, queue.live?.seatsPerMatch ?? 4));
-  // Lugar livre que já é de quem está com a vez não aparece como vaga, e as vagas à venda não
-  // passam das vagas abertas da fila: o mesmo número dos overlays da live.
+  // Lugar livre que já é de quem está com a vez não aparece como vaga: o mesmo número dos overlays da live.
   const view = queue.live ? partySeatsView(queue) : null;
   const held = view ? [...Array<string>(view.reserved).fill(t("queueNext")), ...Array<string>(view.closed).fill(t("partySeatClosed"))] : [];
   // Convida só com live no ar, vaga à venda na party e quem olha ainda fora da fila.
@@ -98,11 +97,7 @@ function PartyCard({ queue, mine }: { queue: PublicQueue; mine: ReadonlySet<stri
                 entry={entry}
                 mine={mine.has(entry.id)}
                 detail={
-                  <span className="text-play-primary">
-                    {entry.dayPass
-                      ? t("partyMatchDay", { count: entry.played + 1 })
-                      : t("partyMatch", { current: Math.min(entry.played + 1, entry.matches), total: entry.matches })}
-                  </span>
+                  <span className="text-play-primary">{t("partyMatchDay", { count: entry.playedToday + 1 })}</span>
                 }
               />
             </li>

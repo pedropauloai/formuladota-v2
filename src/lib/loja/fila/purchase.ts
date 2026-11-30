@@ -1,6 +1,6 @@
-// Compra da vaga pela fila da party: nada digitado. Nome público e e-mail vêm do login com Discord,
-// o ID do Dota sai da Steam vinculada (o Pedro convida por ele), e o pedido segue o fluxo da loja
-// (pedido, Pix, webhook). A trava de lotação mora no banco (store_reservar_fila).
+// Compra de partidas pela fila da party: nada digitado. Nome público e e-mail vêm do login com Discord,
+// o ID do Dota sai da Steam vinculada (o PPA convida por ele), e o pedido segue o fluxo da loja
+// (pedido, Pix, webhook). As partidas viram saldo, sem lotação; o banco confere a quantidade (store_reservar_fila).
 
 import "server-only";
 import { createClient } from "@/lib/supabase/server";
@@ -11,18 +11,14 @@ import { priceOrder } from "@/lib/loja/pricing";
 import { AGENDA } from "@/lib/loja/agenda";
 import type { Origin } from "@/lib/loja/attribution";
 import type { PaymentMethod } from "@/lib/loja/checkout-schema";
-import { PARTY_PRODUCT_SLUG, getQueueSnapshot, getViewerSteam, hasActiveDayPass, readPendingOrder, type ViewerSteam } from "./server";
+import { PARTY_PRODUCT_SLUG, getQueueSnapshot, getViewerSteam, readPendingOrder, type ViewerSteam } from "./server";
 import { isTestMode } from "@/lib/mercadopago";
-import { seatsOpen } from "./model";
 
-/**
- * Vaga segurada por 10 minutos enquanto o Pix não cai (a agenda segura 35): numa live, Pix
- * abandonado não pode travar vaga por meia hora. Quem paga depois entra na fila do mesmo jeito.
- */
+/** A reserva espera o Pix por 10 minutos (a agenda segura 35); quem paga depois entra na fila do mesmo jeito. */
 export const FILA_HOLD_MINUTES = 10;
 
 /** O que pode dar errado, em código: a página traduz para o idioma de quem compra. */
-export type BuySeatError = "fechada" | "steam" | "email" | "sem_live" | "sem_vaga" | "quantidade" | "ja_tem_vaga" | "pagamento";
+export type BuySeatError = "fechada" | "steam" | "email" | "sem_live" | "quantidade" | "pagamento";
 
 export type BuySeatResult =
   | { ok: true; orderId: string; method: PaymentMethod; redirectUrl: string }
@@ -47,11 +43,10 @@ async function publicName(userId: string, steam: ViewerSteam): Promise<string> {
   return buyerName(identity?.name || steam.persona || "Jogador");
 }
 
-/** Vagas à venda agora, antes de abrir o pedido; a conta final é a do banco, com trava. */
-async function precheck(quantity: number): Promise<BuySeatError | null> {
+/** Há fila para entrar (a live no ar, a próxima marcada ou a fila aberta) antes de abrir o pedido. */
+async function precheck(): Promise<BuySeatError | null> {
   const { live } = await getQueueSnapshot();
-  if (!live) return "sem_live";
-  return seatsOpen(live) >= quantity ? null : "sem_vaga";
+  return live ? null : "sem_live";
 }
 
 export async function buySeat(args: BuySeatArgs): Promise<BuySeatResult> {
@@ -65,11 +60,9 @@ export async function buySeat(args: BuySeatArgs): Promise<BuySeatResult> {
   const pending = await readPendingOrder(args.userId, isTestMode());
   if (pending && (pending.pix || pending.method === "cartao")) return { ok: true, orderId: pending.id, method: pending.method, redirectUrl: "/party" };
   if (!args.email) return { ok: false, error: "email" };
-  // A vaga do dia vale a live inteira (e passa para a próxima se não jogar): a segunda não joga mais.
-  if (await hasActiveDayPass(args.userId, isTestMode())) return { ok: false, error: "ja_tem_vaga" };
   const price = priceOrder(product, variant, { quantity: args.quantity });
   if (!price.ok) return { ok: false, error: "quantidade" };
-  const blocked = await precheck(price.quantity);
+  const blocked = await precheck();
   if (blocked) return { ok: false, error: blocked };
 
   const order: PricedOrder = {
@@ -86,6 +79,6 @@ export async function buySeat(args: BuySeatArgs): Promise<BuySeatResult> {
   };
   const result = await openStoreOrder(order, { userId: args.userId, origin: args.origin, returnPath: () => "/party" }, { kind: "fila" });
   if (result.ok) return { ok: true, orderId: result.orderId, method: args.method, redirectUrl: result.redirectUrl };
-  // A reserva recusada marca o campo da quantidade: a fila encheu entre a conferência e a compra.
-  return { ok: false, error: result.fieldErrors?.quantity ? "sem_vaga" : "pagamento" };
+  // A reserva recusada marca o campo da quantidade (fora de 1 a 20).
+  return { ok: false, error: result.fieldErrors?.quantity ? "quantidade" : "pagamento" };
 }

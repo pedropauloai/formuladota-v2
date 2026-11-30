@@ -1,5 +1,5 @@
 import { describe, it, expect } from "vitest";
-import { boostQuote, parseMmrTiers, priceOrder, quantityLabel, type MmrTier } from "./pricing";
+import { boostQuote, parseMmrTiers, parseVolumePrice, priceOrder, quantityLabel, unitCentsFor, type MmrTier } from "./pricing";
 
 // As faixas da versão B: R$ 99 a cada 100 MMR até 5 mil, R$ 149 de 5 mil a 6,5 mil.
 const TIERS: MmrTier[] = [
@@ -77,6 +77,23 @@ describe("quantityLabel", () => {
   });
 });
 
+describe("parseVolumePrice e unitCentsFor", () => {
+  it("lê o preço de volume do produto e recusa valor que não serve", () => {
+    expect(parseVolumePrice(10, 1200)).toEqual({ minQuantity: 10, unitCents: 1200 });
+    expect(parseVolumePrice(null, null)).toBeNull();
+    expect(parseVolumePrice(1, 1200)).toBeNull();
+    expect(parseVolumePrice(10, 0)).toBeNull();
+    expect(parseVolumePrice("10", 1200)).toBeNull();
+  });
+
+  it("abaixo do mínimo vale o preço da opção; no mínimo e acima, o de volume", () => {
+    const volume = { minQuantity: 10, unitCents: 1200 };
+    expect(unitCentsFor(9, 1500, volume)).toBe(1500);
+    expect(unitCentsFor(10, 1500, volume)).toBe(1200);
+    expect(unitCentsFor(10, 1500, null)).toBe(1500);
+  });
+});
+
 describe("priceOrder", () => {
   const perMatch = { maxQuantity: 5, priceUnit: "por partida", mmrTiers: null };
   const variant = { label: "Por partida", priceCents: 2500 };
@@ -92,6 +109,16 @@ describe("priceOrder", () => {
   it("recusa quantidade acima do limite do produto", () => {
     expect(priceOrder(perMatch, variant, { quantity: 6 })).toMatchObject({ ok: false, field: "quantity" });
     expect(priceOrder({ ...perMatch, maxQuantity: 1 }, variant, { quantity: 2 })).toMatchObject({ ok: false, field: "quantity" });
+  });
+
+  it("a partir do mínimo de volume, cada unidade sai pelo preço do pacote (10 por R$ 120)", () => {
+    const party = { maxQuantity: 20, priceUnit: "por partida", mmrTiers: null, volume: { minQuantity: 10, unitCents: 1200 } };
+    const unit = { label: "Partida", priceCents: 1500 };
+    expect(priceOrder(party, unit, { quantity: 1 })).toMatchObject({ ok: true, amountCents: 1500 });
+    expect(priceOrder(party, unit, { quantity: 9 })).toMatchObject({ ok: true, amountCents: 13500 });
+    expect(priceOrder(party, unit, { quantity: 10 })).toMatchObject({ ok: true, amountCents: 12000, label: "10 partidas" });
+    expect(priceOrder(party, unit, { quantity: 20 })).toMatchObject({ ok: true, amountCents: 24000 });
+    expect(priceOrder(party, unit, { quantity: 21 })).toMatchObject({ ok: false, field: "quantity" });
   });
 
   it("no boost, o preço sai das faixas e ignora o preço da opção", () => {

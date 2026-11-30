@@ -6,7 +6,7 @@ import { cache } from "react";
 import { createClient } from "@/lib/supabase/server";
 import { isTestMode } from "@/lib/mercadopago";
 import { isFormField, type FormField } from "./checkout-schema";
-import { parseMmrTiers, type MmrTier } from "./pricing";
+import { parseMmrTiers, parseVolumePrice, type MmrTier, type VolumePrice } from "./pricing";
 
 export const STORE_MODES = ["live", "gravado", "fora_da_live", "agendado", "digital"] as const;
 export type StoreMode = (typeof STORE_MODES)[number];
@@ -42,6 +42,8 @@ export interface StoreProduct {
   monthlyCapacity: number | null;
   /** Faixas de preço do boost; null = preço fixo da opção. */
   mmrTiers: MmrTier[] | null;
+  /** Preço de cada unidade a partir de um mínimo no pedido (as partidas da party); null = sem desconto. */
+  volume: VolumePrice | null;
   bookingMode: BookingMode;
   /** Duração de uma sessão (ou de uma partida, no jogar junto), em minutos. */
   sessionMinutes: number | null;
@@ -56,7 +58,7 @@ export interface StoreProduct {
 
 const SELECT =
   "id, slug, kind, title, summary, description_md, delivery_md, form_fields, requires_login, display_order, " +
-  "mode, art, price_unit, max_quantity, monthly_capacity, mmr_tiers, is_test, booking_mode, session_minutes, sessions_per_order, live_seat, " +
+  "mode, art, price_unit, max_quantity, monthly_capacity, mmr_tiers, volume_min, volume_price_cents, is_test, booking_mode, session_minutes, sessions_per_order, live_seat, " +
   "store_product_variants (id, slug, label, price_cents, active, display_order)";
 
 interface ProductRow {
@@ -76,6 +78,8 @@ interface ProductRow {
   max_quantity: number;
   monthly_capacity: number | null;
   mmr_tiers: unknown;
+  volume_min: number | null;
+  volume_price_cents: number | null;
   is_test: boolean;
   booking_mode: string;
   session_minutes: number | null;
@@ -111,6 +115,7 @@ function toProduct(row: ProductRow): StoreProduct | null {
     maxQuantity: row.max_quantity,
     monthlyCapacity: row.monthly_capacity,
     mmrTiers: row.mmr_tiers == null ? null : parseMmrTiers(row.mmr_tiers),
+    volume: parseVolumePrice(row.volume_min, row.volume_price_cents),
     bookingMode: row.booking_mode === "agenda" || row.booking_mode === "live" ? row.booking_mode : "nenhum",
     sessionMinutes: row.session_minutes,
     sessionsPerOrder: row.sessions_per_order,

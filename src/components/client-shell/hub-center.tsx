@@ -39,7 +39,7 @@ export interface HubCenterProps {
 // pillar<Id>Title/Tag/Line nas mensagens. Ícone como elemento (não componente).
 const PILLARS: ReadonlyArray<{ id: string; icon: ReactNode }> = [
   { id: "Imortal", icon: <Trophy size={26} aria-hidden="true" /> },
-  { id: "Dia", icon: <Ticket size={26} aria-hidden="true" /> },
+  { id: "Saldo", icon: <Ticket size={26} aria-hidden="true" /> },
   { id: "Vez", icon: <Repeat size={26} aria-hidden="true" /> },
 ];
 

@@ -33,28 +33,22 @@ function seatActions(entry: AdminQueueEntry, run: ReturnType<typeof useAction>["
       run: () => run({ action: () => tirarDaParty(entry.id), success: `${entry.name} voltou para a fila.`, undo: () => chamarProximo(entry.id) }),
       testId: "tirar-da-party",
     },
-    // A vaga do dia não tem saldo de partidas: joga a live inteira no revezamento.
-    ...(entry.dayPass
-      ? []
-      : [
-          {
-            key: "mais",
-            label: "Dar mais uma partida",
-            icon: <Plus size={16} />,
-            separatorBefore: true,
-            disabled: entry.matches >= 20,
-            run: () => run({ action: () => ajustarPartidas(entry.id, 1), success: `${entry.name}: ${left + 1} partidas a jogar.` }),
-            testId: "mais-partida",
-          },
-          {
-            key: "menos",
-            label: "Tirar uma partida",
-            icon: <Minus size={16} />,
-            disabled: left <= 1,
-            run: () => run({ action: () => ajustarPartidas(entry.id, -1), success: `${entry.name}: ${left - 1} partida${left - 1 === 1 ? "" : "s"} a jogar.` }),
-            testId: "menos-partida",
-          },
-        ]),
+    {
+      key: "mais",
+      label: "Dar mais uma partida",
+      icon: <Plus size={16} />,
+      separatorBefore: true,
+      testId: "mais-partida",
+      run: () => run({ action: () => ajustarPartidas(entry.id, 1), success: `${entry.name}: saldo ${left + 1}.` }),
+    },
+    {
+      key: "menos",
+      label: "Tirar uma partida",
+      icon: <Minus size={16} />,
+      disabled: left <= 1,
+      testId: "menos-partida",
+      run: () => run({ action: () => ajustarPartidas(entry.id, -1), success: `${entry.name}: saldo ${left - 1}.` }),
+    },
     // Sem "Tirar da fila" aqui: quem está na party tem saldo, e sair da party nunca tira da fila.
     ...(entry.steamProfileUrl ? [{ key: "steam", label: "Perfil na Steam", icon: <ExternalLink size={16} />, href: entry.steamProfileUrl, separatorBefore: true }] : []),
   ];
@@ -82,7 +76,7 @@ function Seat({ entry, swapping, onSwap }: { entry: AdminQueueEntry; swapping: b
             </p>
           </div>
         </div>
-        <MatchPips played={entry.played} matches={entry.matches} dayPass={entry.dayPass} />
+        <MatchPips playedToday={entry.playedToday} />
         <div className="mt-auto space-y-1.5">
           {entry.dotaFriendId ? <CopyId id={entry.dotaFriendId} variant="large" /> : <p className="py-2.5 text-sm text-warning">Sem ID do Dota: convide pela Steam.</p>}
           <div className="flex items-center gap-1">

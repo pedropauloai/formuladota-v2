@@ -9,11 +9,14 @@ import { isTestMode } from "@/lib/mercadopago";
 import { getIdentityMap } from "@/lib/queries/identities";
 import { reconcileStoreOrder } from "@/lib/loja/order-payments";
 import { steam64To32 } from "@/lib/dota/opendota";
-import { battlepassMembers, hasActiveBattlepass } from "@/lib/battlepass/server";
+import { battlepassMembers } from "@/lib/battlepass/server";
 import {
+  aggregateByPerson,
   orderEntries,
   queuePositions,
+  summarizeMine,
   toPublicQueue,
+  type MyBookingRow,
   type MyEntryState,
   type MyPendingOrder,
   type MyQueueEntry,
@@ -27,7 +30,7 @@ import {
   toQueueSource,
 } from "./model";
 
-/** Produto da vaga na party (catálogo da versão B). */
+/** Produto das partidas na party (catálogo da versão B). */
 export const PARTY_PRODUCT_SLUG = "vaga-na-party";
 
 const ACTIVE_STATES = ["aguardando", "na_party"];
@@ -76,20 +79,38 @@ async function readLive(isTest: boolean): Promise<QueueLive | null> {
   };
 }
 
+/** Partidas de cada um na live atual (o "2ª partida hoje"). */
+async function playedToday(liveId: string | null, isTest: boolean): Promise<Map<string, number>> {
+  if (!liveId) return new Map();
+  const { data, error } = await createServiceClient()
+    .from("party_participacoes")
+    .select("user_id")
+    .eq("live_session_id", liveId)
+    .eq("is_test", isTest)
+    .eq("kind", "jogou");
+  if (error) throw new Error(`ler as partidas de hoje falhou: ${error.message}`);
+  const out = new Map<string, number>();
+  for (const row of data ?? []) if (row.user_id) out.set(row.user_id, (out.get(row.user_id) ?? 0) + 1);
+  return out;
+}
+
 async function readEntries(isTest: boolean, live: QueueLive | null): Promise<QueueEntry[]> {
   const { data, error } = await createServiceClient()
     .from("store_bookings")
-    .select("id, seats, matches_played, modo, queue_state, queued_at, called_at, user_id, source, store_live_sessions!inner (starts_at)")
+    .select("id, seats, matches_played, queue_state, queued_at, called_at, user_id, source, store_live_sessions!inner (starts_at)")
     .eq("is_test", isTest)
     .in("queue_state", ACTIVE_STATES)
     .order("queued_at", { ascending: true })
     .limit(300);
   if (error) throw new Error(`ler a fila falhou: ${error.message}`);
-  const turns = await lastTurns((data ?? []).map((row) => row.user_id), isTest);
+  const [turns, today] = await Promise.all([
+    lastTurns((data ?? []).map((row) => row.user_id), isTest),
+    playedToday(live && live.status !== "fila" ? live.id : null, isTest),
+  ]);
   // A fila da live atual inclui quem não jogou nas anteriores; a reserva de uma live futura espera a vez dela.
   // Na fila aberta (sem live), entra todo mundo que espera.
   const cutoff = live?.status === "fila" ? Number.POSITIVE_INFINITY : live ? Date.parse(live.startsAt) : Date.now();
-  return (data ?? [])
+  const rows: QueueEntry[] = (data ?? [])
     .filter((row) => Date.parse(row.store_live_sessions.starts_at) <= cutoff)
     .map((row) => ({
       id: row.id,
@@ -101,8 +122,10 @@ async function readEntries(isTest: boolean, live: QueueLive | null): Promise<Que
       calledAt: row.called_at,
       lastTurnAt: row.user_id ? (turns.get(row.user_id) ?? null) : null,
       source: toQueueSource(row.source),
-      dayPass: row.modo === "dia",
+      playedToday: row.user_id ? (today.get(row.user_id) ?? 0) : 0,
     }));
+  // Quem comprou mais de uma vez aparece uma vez só, com o saldo somado.
+  return aggregateByPerson(rows);
 }
 
 /** Última vez de cada um na party do PPA (o revezamento da fila, migration 192). */
@@ -115,8 +138,9 @@ async function lastTurns(userIds: (string | null)[], isTest: boolean): Promise<M
 }
 
 interface OfferRow {
-  party_mode: string;
   live_seat: string | null;
+  volume_min: number | null;
+  volume_price_cents: number | null;
   store_product_variants: Array<{ price_cents: number; active: boolean; display_order: number }>;
 }
 
@@ -124,36 +148,25 @@ interface OfferRow {
 const OFFER_TTL_MS = 30_000;
 let offerMemo: { at: number; value: PublicOffer | null } | null = null;
 
-/** A vaga à venda agora, como a página vende: o produto ativo e o preço da primeira opção ativa. */
+/** As partidas à venda agora, como a página vende: o produto ativo, o preço da primeira opção ativa e o de volume. */
 async function readOffer(): Promise<PublicOffer | null> {
   if (offerMemo && Date.now() - offerMemo.at < OFFER_TTL_MS) return offerMemo.value;
   let query = createServiceClient()
     .from("store_products")
-    .select("party_mode, live_seat, store_product_variants (price_cents, active, display_order)")
+    .select("live_seat, volume_min, volume_price_cents, store_product_variants (price_cents, active, display_order)")
     .eq("slug", PARTY_PRODUCT_SLUG)
     .eq("active", true);
   // O produto do teste de ponta a ponta nunca aparece com a credencial de produção (como no catálogo).
   if (!isTestMode()) query = query.eq("is_test", false);
   const { data, error } = await query.maybeSingle<OfferRow>();
-  if (error) throw new Error(`ler a oferta da vaga falhou: ${error.message}`);
+  if (error) throw new Error(`ler a oferta das partidas falhou: ${error.message}`);
   const variant = (data?.store_product_variants ?? []).filter((v) => v.active).sort((a, b) => a.display_order - b.display_order)[0];
   const value: PublicOffer | null =
-    data && data.live_seat === "party" && variant ? { priceCents: variant.price_cents, mode: data.party_mode === "dia" ? "dia" : "partidas" } : null;
+    data && data.live_seat === "party" && variant
+      ? { priceCents: variant.price_cents, volumeMin: data.volume_min, volumePriceCents: data.volume_price_cents, mode: "partidas" }
+      : null;
   offerMemo = { at: Date.now(), value };
   return value;
-}
-
-/** A vaga do dia vale a live inteira: com uma de pé, uma segunda compra não traz partida a mais. */
-export async function hasActiveDayPass(userId: string, isTest: boolean): Promise<boolean> {
-  const { count, error } = await createServiceClient()
-    .from("store_bookings")
-    .select("id", { count: "exact", head: true })
-    .eq("user_id", userId)
-    .eq("is_test", isTest)
-    .eq("modo", "dia")
-    .in("queue_state", ACTIVE_STATES);
-  if (error) throw new Error(`ler a vaga do dia falhou: ${error.message}`);
-  return (count ?? 0) > 0;
 }
 
 /** Live da fila e as entradas em ordem (party primeiro). */
@@ -230,31 +243,26 @@ export async function readPendingOrder(userId: string, isTest: boolean): Promise
 async function readMyBookings(userId: string, isTest: boolean, snapshot: QueueSnapshot): Promise<MyQueueEntry[]> {
   const { data, error } = await createServiceClient()
     .from("store_bookings")
-    .select("id, seats, matches_played, modo, queue_state, queue_exit, called_at, no_shows, queued_at, source")
+    .select("id, seats, matches_played, queue_state, queue_exit, called_at, no_shows, queued_at, source")
     .eq("user_id", userId)
     .eq("is_test", isTest)
-    // Quem ainda espera aparece sempre (inclusive quem passou de uma live para a outra); quem já
-    // saiu ou jogou, só nas últimas 12 horas.
-    .or(`queue_state.in.(aguardando,na_party),and(queue_state.not.is.null,updated_at.gte."${new Date(Date.now() - MINE_WINDOW_MS).toISOString()}")`)
+    // Quem espera, joga ou tem saldo guardado aparece sempre; quem acabou o saldo ou saiu de vez, só
+    // nas últimas 12 horas.
+    .or(`queue_state.in.(aguardando,na_party,pausado),and(queue_state.not.is.null,updated_at.gte."${new Date(Date.now() - MINE_WINDOW_MS).toISOString()}")`)
     .order("queued_at", { ascending: true });
   if (error) throw new Error(`ler a minha vez falhou: ${error.message}`);
-  const positions = queuePositions(snapshot);
-  return (data ?? []).map((row) => {
-    const pos = positions.get(row.id);
-    return {
-      id: row.id,
-      state: (row.queue_state ?? "removido") as MyEntryState,
-      position: pos?.position ?? null,
-      matchesUntilTurn: pos?.matchesUntilTurn ?? null,
-      matches: row.seats,
-      played: row.matches_played,
-      noShows: row.no_shows,
-      calledAt: row.called_at,
-      exit: toQueueExit(row.queue_exit),
-      source: toQueueSource(row.source),
-      dayPass: row.modo === "dia",
-    };
-  });
+  const rows: MyBookingRow[] = (data ?? []).map((row) => ({
+    id: row.id,
+    state: (row.queue_state ?? "removido") as MyEntryState,
+    matches: row.seats,
+    played: row.matches_played,
+    noShows: row.no_shows,
+    calledAt: row.called_at,
+    queuedAt: row.queued_at ?? new Date(0).toISOString(),
+    exit: toQueueExit(row.queue_exit),
+    source: toQueueSource(row.source),
+  }));
+  return summarizeMine(rows, queuePositions(snapshot));
 }
 
 /**
@@ -266,10 +274,6 @@ export async function getQueueState(userId: string | null): Promise<QueueView> {
   let pending = userId ? await readPendingOrder(userId, isTest) : null;
   if (userId && pending && (await reconcileStoreOrder(pending.id)) !== "nada") pending = await readPendingOrder(userId, isTest);
   const snapshot = await getQueueSnapshot();
-  const [queue, entries, battlepass] = await Promise.all([
-    getPublicQueue(snapshot),
-    userId ? readMyBookings(userId, isTest, snapshot) : null,
-    userId ? hasActiveBattlepass(userId).catch(() => false) : false,
-  ]);
-  return { queue, mine: userId && entries ? { entries, pending, battlepass } : null };
+  const [queue, entries] = await Promise.all([getPublicQueue(snapshot), userId ? readMyBookings(userId, isTest, snapshot) : null]);
+  return { queue, mine: userId && entries ? { entries, pending } : null };
 }

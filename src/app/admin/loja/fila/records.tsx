@@ -1,7 +1,7 @@
 "use client";
 
 // O que já aconteceu, em abas: as partidas registradas (ID, resultado de quem a OpenDota conferiu)
-// e quem saiu da fila nas últimas 12 horas, com o que devolver no Mercado Pago.
+// e quem acabou o saldo ou teve o pedido cancelado nas últimas 12 horas.
 
 import { Tabs } from "@base-ui/react/tabs";
 import { CheckCircle2, CircleDashed, ExternalLink } from "lucide-react";
@@ -10,7 +10,6 @@ import { panel } from "@/components/v2";
 import type { AdminFinishedEntry } from "@/lib/loja/fila/admin";
 import type { HistoryMatch } from "@/lib/loja/fila/admin-history";
 import { UserHoverCard } from "@/components/profile/user-hover-card";
-import { formatBRL } from "@/lib/loja/money";
 
 const DAY_TIME = new Intl.DateTimeFormat("pt-BR", { weekday: "short", day: "2-digit", month: "2-digit", hour: "2-digit", minute: "2-digit", timeZone: "America/Sao_Paulo" });
 const TIME = new Intl.DateTimeFormat("pt-BR", { hour: "2-digit", minute: "2-digit", timeZone: "America/Sao_Paulo" });
@@ -60,8 +59,8 @@ function Matches({ items }: { items: HistoryMatch[] }) {
 }
 
 function finishedLabel(item: AdminFinishedEntry): string {
-  const count = item.dayPass ? (item.played > 0 ? `vaga do dia, jogou ${item.played}` : "vaga do dia, não jogou") : `${item.played} de ${item.matches}`;
-  if (item.state === "concluido") return item.dayPass ? `jogou ${item.played} na vaga do dia` : `jogou ${count}`;
+  const count = `${item.played} de ${item.matches}`;
+  if (item.state === "concluido") return `jogou ${count}`;
   if (item.exit === "saiu") return `saiu sozinho (${count})`;
   if (item.exit === "cancelado") return `cancelado ou reembolsado (${count})`;
   return `tirado da fila (${count})`;
@@ -92,7 +91,6 @@ function Finished({ items }: { items: AdminFinishedEntry[] }) {
           <span className="shrink-0 text-right text-sm text-text-muted">
             {finishedLabel(item)}
             {item.finishedAt && ` · ${TIME.format(new Date(item.finishedAt))}`}
-            {item.refundCents > 0 && <span className="block text-warning">devolver {formatBRL(item.refundCents)} no Mercado Pago</span>}
           </span>
         </li>
       ))}
