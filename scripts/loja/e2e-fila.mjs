@@ -2,8 +2,8 @@
 // partidas fora da live, na fila aberta, até a posição com o saldo; o pacote de 10 por R$ 120; a live
 // abre com quem comprou fora; a chamada do PPA e o aviso "Chegou a sua vez" na tela em tempo real; a
 // partida desconta 1 do saldo e, sem ninguém esperando, a pessoa segue na party; no fim da live o saldo
-// continua na fila; "Sair da fila" guarda o saldo sem avisar ninguém e "Entrar na fila" volta para o
-// fim. A compra durante a live fica no e2e-fila-saidas. Spec: docs/loja/fila-da-party.md (decisão 27).
+// continua na fila, que é eterna: sem "Sair da fila", a pessoa segue nela, no mesmo lugar (migration 205).
+// A compra durante a live fica no e2e-fila-saidas. Spec: docs/loja/fila-da-party.md (decisões 27 e 29).
 // Tudo de teste: live is_test (o site de produção nunca mostra), pedido is_test no sandbox do
 // Mercado Pago, aviso [TESTE] no Discord e dois usuários de teste criados e apagados no fim.
 // Sai com código diferente de zero se qualquer verificação falhar. Nunca imprime credencial.
@@ -11,7 +11,7 @@
 import { randomUUID } from "node:crypto";
 import { chromium } from "playwright-core";
 import {
-  BASE, acquireTestLock, buyerContext, checker, createTestBuyer, db, deleteTestUsers, discordContentWith, discordMessageFor, env, openStoreFlag,
+  BASE, acquireTestLock, buyerContext, checker, createTestBuyer, db, deleteTestUsers, discordMessageFor, env, openStoreFlag,
   openTestLive as openLive, orderRow, releaseTestLock, resetTestQueue, restoreStoreFlag, sandboxCardPayment, startServer, stopServer, waitFor, webhook,
 } from "./e2e-comum.mjs";
 
@@ -241,27 +241,18 @@ async function endOfLive(page, liveId, bookingId) {
   check("fim da live: o saldo de 1 partida continua na fila, para a próxima live", row?.queue_state === "aguardando" && row.seats - row.matches_played === 1);
 }
 
-/** "Sair da fila": o saldo fica guardado (pausado), sem reembolso e sem aviso ao PPA no Discord. */
-async function leaveQueue(page, bookingId) {
-  page.once("dialog", (dialog) => dialog.accept());
-  await page.locator("[data-fila-sair]").click();
-  await page.locator("[data-fila-vez='pausado'] [data-fila-saldo='1']").waitFor({ timeout: 15_000 });
-  check("'Sair da fila' guarda o saldo: a página mostra a pessoa fora da fila com 1 partida", await page.getByText("Você está fora da fila").isVisible());
-  const { data: row } = await db.from("store_bookings").select("queue_state, queue_exit, seats, matches_played").eq("id", bookingId).single();
-  check("no banco a compra fica pausada, com o saldo e sem motivo de saída", row?.queue_state === "pausado" && row.queue_exit === null && row.seats - row.matches_played === 1);
+/** Fila eterna (migration 205): quem tem saldo não tem como sair da fila, e continua nela, no mesmo lugar. */
+async function staysInQueue(page, bookingId) {
+  await page.reload();
+  await page.locator("[data-fila-vez='aguardando'] [data-fila-saldo='1']").waitFor({ timeout: 20_000 });
+  check("fila eterna: a página não tem 'Sair da fila'", (await page.locator("[data-fila-sair], [data-fila-voltar]").count()) === 0);
+  check("nem as regras falam em sair da fila", (await page.getByText("Precisa sair?").count()) === 0);
+  const { data: row } = await db.from("store_bookings").select("queue_state, seats, matches_played").eq("id", bookingId).single();
   const body = await publicQueue();
-  check("quem saiu some da fila pública, e quem estava atrás passa a ser o 1º", !body.queue?.some((e) => e.name === NAME) && body.queue?.[0]?.name === OTHER_NAME);
-  // O aviso de venda desta compra chegou ao canal (checkSaleNotice): o canal responde, e nada fala de quem saiu.
-  check("sair da fila não manda aviso de devolução ao canal de teste do Discord", (await discordContentWith(NAME)) === null);
-}
-
-/** "Entrar na fila": volta com o saldo para o fim da fila de agora, atrás de quem estava atrás antes de sair. */
-async function rejoinQueue(page, bookingId) {
-  await page.locator("[data-fila-voltar]").click();
-  await page.locator("[data-fila-vez='aguardando'] [data-fila-posicao='2']").waitFor({ timeout: 15_000 });
-  const { data: row } = await db.from("store_bookings").select("queue_state").eq("id", bookingId).single();
-  const balance = await page.locator("[data-fila-vez='aguardando'] [data-fila-saldo='1']").count();
-  check("'Entrar na fila': de volta com o saldo, no fim da fila (atrás de quem estava atrás)", row?.queue_state === "aguardando" && balance === 1);
+  check(
+    "com saldo, a pessoa continua na fila pública, em 1º",
+    row?.queue_state === "aguardando" && row.seats - row.matches_played === 1 && body.queue?.[0]?.name === NAME && (await page.locator("[data-fila-posicao='1']").count()) === 1
+  );
 }
 
 async function checkStoreLinks(page) {
@@ -319,8 +310,7 @@ async function run() {
     await checkSaleNotice(order);
     await checkShell(page);
     await endOfLive(page, liveId, bookingId);
-    await leaveQueue(page, bookingId);
-    await rejoinQueue(page, bookingId);
+    await staysInQueue(page, bookingId);
     await checkStoreLinks(page);
     await packOrder(page, buyer);
   } finally {

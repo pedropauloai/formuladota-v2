@@ -185,9 +185,9 @@ export async function buyerContext(browser, buyer, options = {}) {
   return context;
 }
 
-/** Fila de teste limpa: reservas de teste fora da fila (esperando, na party ou pausadas) e nenhuma live de teste no ar. */
+/** Fila de teste limpa: reservas de teste fora da fila (esperando ou na party) e nenhuma live de teste no ar. */
 export async function resetTestQueue() {
-  await db.from("store_bookings").update({ queue_state: "removido" }).eq("is_test", true).in("queue_state", ["aguardando", "na_party", "pausado"]);
+  await db.from("store_bookings").update({ queue_state: "removido" }).eq("is_test", true).in("queue_state", ["aguardando", "na_party"]);
   // Pix de teste abandonado segura a vaga por 10 minutos, e a fila aberta conta essa reserva: vence agora.
   const now = new Date().toISOString();
   await db.from("store_bookings").update({ hold_until: now }).eq("is_test", true).eq("kind", "live").eq("status", "reservado").gt("hold_until", now);

@@ -1,6 +1,6 @@
 // Prévia da página pública da fila (/party) com dados de exemplo, só em desenvolvimento: o grupo (dev)
 // responde 404 em produção, e a página abre sem banco. ?cena= escolhe o momento de quem olha: comprar
-// (padrão), na-fila, na-party, fora-da-fila e fila-aberta. A fila sai da mesma conta do servidor
+// (padrão), na-fila, na-party e fila-aberta. A fila sai da mesma conta do servidor
 // (model.ts), com o saldo de partidas (migration 203), uma cortesia e o selo do Battlepass.
 
 import { HowItWorks } from "@/components/loja/fila/how-it-works";
@@ -75,15 +75,15 @@ function live(now: number, offAir: boolean): QueueLive {
   };
 }
 
-/** A vez de quem olha, como a rota /api/party/fila/minha devolve; fora da fila, o saldo guardado. */
-function mineOf(snapshot: QueueSnapshot, id: string | null, paused: boolean): MyQueueEntry[] {
+/** A vez de quem olha, como a rota /api/party/fila/minha devolve. */
+function mineOf(snapshot: QueueSnapshot, id: string | null): MyQueueEntry[] {
   const own = snapshot.entries.find((e) => e.id === `previa-${id}`);
   if (!own) return [];
-  const pos = paused ? undefined : queuePositions(snapshot).get(own.id);
+  const pos = queuePositions(snapshot).get(own.id);
   return [
     {
       id: own.id,
-      state: paused ? "pausado" : own.state,
+      state: own.state,
       position: pos?.position ?? null,
       matchesUntilTurn: pos?.matchesUntilTurn ?? null,
       matches: own.matches,
@@ -99,13 +99,8 @@ function mineOf(snapshot: QueueSnapshot, id: string | null, paused: boolean): My
 function scene(name: string): QueueView {
   const now = Date.now();
   const offAir = name === "fila-aberta";
-  const paused = name === "fora-da-fila";
-  const people = PEOPLE.map((seed) => entry(now, seed))
-    .map((e) => (offAir ? { ...e, state: "aguardando" as const, calledAt: null } : e))
-    .filter((e) => !(paused && e.id === "previa-ze"));
+  const people = PEOPLE.map((seed) => entry(now, seed)).map((e) => (offAir ? { ...e, state: "aguardando" as const, calledAt: null } : e));
   const snapshot: QueueSnapshot = { live: live(now, offAir), entries: orderEntries(people) };
-  const ze = PEOPLE.find((p) => p.id === "ze");
-  const own: QueueSnapshot = paused && ze ? { ...snapshot, entries: [...snapshot.entries, entry(now, ze)] } : snapshot;
   const names = new Map(PEOPLE.map((p) => [`user-${p.id}`, { name: p.name, avatarUrl: `https://cdn.cloudflare.steamstatic.com/apps/dota2/images/dota_react/heroes/${p.hero}.png` }]));
   const queue = toPublicQueue(snapshot, (id) => (id ? names.get(id) : undefined), new Date(now), (id) => !!id && MEMBERS.has(id), {
     priceCents: PRICE_CENTS,
@@ -113,8 +108,8 @@ function scene(name: string): QueueView {
     volumePriceCents: VOLUME.unitCents,
     mode: "partidas",
   });
-  const viewerId = name === "na-fila" || paused ? "ze" : name === "na-party" ? "kaiser" : null;
-  return { queue, mine: { entries: mineOf(own, viewerId, paused), pending: null } };
+  const viewerId = name === "na-fila" ? "ze" : name === "na-party" ? "kaiser" : null;
+  return { queue, mine: { entries: mineOf(snapshot, viewerId), pending: null } };
 }
 
 export default async function FilaPrevia({ searchParams }: { searchParams: Promise<{ cena?: string }> }) {

@@ -6,11 +6,11 @@
 // dourado "Entrar no lugar". Clicar na linha abre os detalhes ali mesmo.
 
 import { useState } from "react";
-import { ArrowUpToLine, ExternalLink, LogOut, Replace } from "lucide-react";
+import { ArrowUpToLine, ExternalLink, Replace } from "lucide-react";
 import { UserAvatar } from "@/components/ui/avatar";
 import type { AdminQueueEntry } from "@/lib/loja/fila/admin";
 import { cn } from "@/lib/utils";
-import { chamarProximo, tirarDaFila, tirarDaParty } from "./actions";
+import { chamarProximo, tirarDaParty } from "./actions";
 import { trocarJogador } from "./mesa-actions";
 import { ContextMenuActions } from "@/components/ui/context-menu";
 import { ActionMenu, type MenuAction } from "./action-menu";
@@ -46,21 +46,11 @@ function rowActions(entry: AdminQueueEntry, ctx: RowContext, run: ReturnType<typ
       : [];
   const adjust = balanceAction(entry, onEditBalance, put.length > 0);
   const before = put.length + adjust.length > 0;
+  // Sem "Tirar da fila": quem tem saldo fica na fila até ele acabar (fila eterna); o zero do saldo tira.
   return [
     ...put,
     ...adjust,
     ...(entry.steamProfileUrl ? [{ key: "steam", label: "Perfil na Steam", icon: <ExternalLink size={16} />, href: entry.steamProfileUrl, separatorBefore: before }] : []),
-    {
-      key: "fila",
-      label: "Tirar da fila",
-      hint: "O saldo fica com a pessoa.",
-      confirm: `Confirmar: tirar ${entry.name}`,
-      icon: <LogOut size={16} />,
-      tone: "danger",
-      separatorBefore: !entry.steamProfileUrl && before,
-      testId: "tirar-da-fila",
-      run: () => run({ action: () => tirarDaFila(entry.id), success: `${entry.name} saiu da fila.` }),
-    },
   ];
 }
 

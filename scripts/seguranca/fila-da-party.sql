@@ -1,5 +1,5 @@
--- Teste de regressão das regras da fila da party (migrations 174 a 179, 194, 203 e 204). Abre uma live de teste,
--- reserva, paga, chama, joga, pula, sai, tira e encerra, e termina SEMPRE num erro proposital
+-- Teste de regressão das regras da fila da party (migrations 174 a 179, 194 e 203 a 205). Abre uma live de teste,
+-- reserva, paga, chama, joga, pula, muda o saldo e encerra, e termina SEMPRE num erro proposital
 -- (RESULTADO: ...), então a transação inteira volta e nada fica gravado.
 -- PASSA quando todos os itens do RESULTADO dizem "=ok"; cada "=FALHOU" é uma regressão.
 -- Rodar: node <scratchpad>/sql.mjs nyvbfdsxjpiwgdroptdi file scripts/seguranca/fila-da-party.sql
@@ -181,54 +181,36 @@ begin
 
   -- L. Encerrar a live devolve quem estava na party para a fila.
   v := public.party_fila_chamar(live, null);
-  -- Q1. Quem está na party não "sai da fila" pelo site: ou joga ou o Pedro marca que não apareceu.
-  begin
-    r := array_append(r, (case when not public.party_fila_sair(b3, u) then 'Q1_na_party_nao_sai=ok' else 'Q1_na_party_nao_sai=FALHOU(saiu)' end)::text);
-  exception when others then
-    r := array_append(r, ('Q1_na_party_nao_sai=FALHOU(' || sqlerrm || ')')::text);
-  end;
+  -- FE1. Fila eterna (migration 205): não existe sair, voltar nem tirar da fila; a saída é o saldo acabar.
+  r := array_append(r, (case when to_regprocedure('public.party_fila_sair(uuid, uuid)') is null
+      and to_regprocedure('public.party_fila_voltar(uuid, boolean)') is null
+      and to_regprocedure('public.party_fila_remover(uuid)') is null
+    then 'FE1_sem_sair_voltar_nem_tirar=ok' else 'FE1_sem_sair_voltar_nem_tirar=FALHOU' end)::text);
   perform public.party_fila_encerrar_live(live);
   select queue_state into st from public.store_bookings where id = b3;
   select status into st2 from public.store_live_sessions where id = live;
   r := array_append(r, (case when v = b3 and st = 'aguardando' and st2 = 'encerrada'
     then 'L_encerrar_devolve_a_party=ok' else 'L_encerrar_devolve_a_party=FALHOU(' || coalesce(st, 'null') || ',' || coalesce(st2, 'null') || ')' end)::text);
 
-  -- Q2. Outra pessoa não tira a vaga de ninguém da fila.
+  -- FE2. Sem o estado "pausado" (migration 205): ninguém com saldo fica fora da fila.
   begin
-    r := array_append(r, (case when not public.party_fila_sair(b3, u2) then 'Q2_outro_nao_tira=ok' else 'Q2_outro_nao_tira=FALHOU(saiu)' end)::text);
-  exception when others then
-    r := array_append(r, ('Q2_outro_nao_tira=FALHOU(' || sqlerrm || ')')::text);
+    update public.store_bookings set queue_state = 'pausado' where id = b3;
+    r := array_append(r, 'FE2_sem_estado_pausado=FALHOU(gravou)'::text);
+  exception when check_violation then
+    r := array_append(r, 'FE2_sem_estado_pausado=ok'::text);
+  when others then
+    r := array_append(r, ('FE2_sem_estado_pausado=FALHOU(' || sqlerrm || ')')::text);
   end;
 
-  -- Q3. A dona sai enquanto espera: o saldo fica guardado, fora da fila e sem motivo de saída (migration 203).
-  begin
-    select queued_at into t1 from public.store_bookings where id = b3;
-    perform public.party_fila_sair(b3, u);
-    select queue_state, queue_exit into st, st2 from public.store_bookings where id = b3;
-    r := array_append(r, (case when st = 'pausado' and st2 is null then 'Q3_sair_guarda_o_saldo=ok' else 'Q3_sair_guarda_o_saldo=FALHOU(' || coalesce(st, 'null') || ',' || coalesce(st2, 'null') || ')' end)::text);
-  exception when others then
-    r := array_append(r, ('Q3_sair_guarda_o_saldo=FALHOU(' || sqlerrm || ')')::text);
-  end;
-
-  -- Q4. Voltar para a fila: as compras pausadas da pessoa voltam, no fim da fila de agora.
-  begin
-    n := public.party_fila_voltar(u, true);
-    select queue_state, queued_at into st, t2 from public.store_bookings where id = b3;
-    r := array_append(r, (case when n >= 1 and st = 'aguardando' and t2 > t1 then 'Q4_voltar_para_a_fila=ok' else 'Q4_voltar_para_a_fila=FALHOU(' || coalesce(n::text, 'null') || ',' || coalesce(st, 'null') || ')' end)::text);
-  exception when others then
-    r := array_append(r, ('Q4_voltar_para_a_fila=FALHOU(' || sqlerrm || ')')::text);
-  end;
-
-  -- R. O PPA tira da fila: o saldo fica guardado com a pessoa (migration 203).
+  -- R. A compra entra na fila e fica nela até o saldo acabar: ninguém tira (migration 205).
   begin
     update public.store_live_sessions set status = 'ao_vivo', party_seats = 3 where id = live;
     b4 := public.store_reservar_fila(o4, prod, 1, null, true);
-    perform public.party_fila_remover(b4);
     select queue_state, queue_exit into st, st2 from public.store_bookings where id = b4;
-    r := array_append(r, (case when st = 'pausado' and st2 is null then 'R_tirado_guarda_o_saldo=ok' else 'R_tirado_guarda_o_saldo=FALHOU(' || coalesce(st, 'null') || ',' || coalesce(st2, 'null') || ')' end)::text);
+    r := array_append(r, (case when st = 'aguardando' and st2 is null then 'R_compra_fica_na_fila=ok' else 'R_compra_fica_na_fila=FALHOU(' || coalesce(st, 'null') || ',' || coalesce(st2, 'null') || ')' end)::text);
     update public.store_live_sessions set status = 'encerrada' where id = live;
   exception when others then
-    r := array_append(r, ('R_tirado_guarda_o_saldo=FALHOU(' || sqlerrm || ')')::text);
+    r := array_append(r, ('R_compra_fica_na_fila=FALHOU(' || sqlerrm || ')')::text);
   end;
 
   -- M. Uma live no ar por vez.
@@ -247,6 +229,9 @@ begin
 
   -- S. Uma vaga por pessoa na party: com duas compras na fila, a segunda espera a primeira terminar.
   begin
+    -- As compras dos casos anteriores saem da fila, para o caso começar só com as duas novas (antes da 205,
+    -- o roteiro do teste as tirava pelo "sair" e pelo "tirar da fila").
+    update public.store_bookings set queue_state = 'removido', queue_exit = 'tirado', finished_at = now() where id in (b3, b4);
     update public.store_live_sessions set status = 'ao_vivo', party_seats = 10, seats_per_match = 2 where id = live;
     b5 := public.store_reservar_fila(o5, prod, 1, null, true);
     b6 := public.store_reservar_fila(o6, prod, 1, null, true);
@@ -264,7 +249,7 @@ begin
     select matches_played, queue_state into n, st from public.store_bookings where id = b5;
     r := array_append(r, (case when n = 1 and st = 'concluido' and (select match_count from public.store_live_sessions where id = live) = 1
       then 'T_partida_terminou_uma_vez=ok' else 'T_partida_terminou_uma_vez=FALHOU(' || n || ',' || coalesce(st, 'null') || ')' end)::text);
-    -- A pessoa segue na party por outra compra com saldo: a b6 ou a b4, que a compra paga trouxe de volta da pausa.
+    -- A pessoa segue na party pela outra compra com saldo, a b6.
     select count(*)::text into st from public.store_bookings where user_id = u and is_test and queue_state = 'na_party' and id <> b5;
     r := array_append(r, (case when st = '1' then 'T2_segunda_compra_continua_na_party=ok' else 'T2_segunda_compra_continua_na_party=FALHOU(' || coalesce(st, 'null') || ' na party)' end)::text);
     update public.store_live_sessions set status = 'encerrada' where id = live;
@@ -293,7 +278,6 @@ begin
 
   -- U. Sem live no ar nem marcada, a fila da party é a fila aberta.
   begin
-    perform public.party_fila_remover(b6);
     fila := public.party_fila_live_atual(true);
     select status into st from public.store_live_sessions where id = fila;
     r := array_append(r, (case when st = 'fila' then 'U_fila_aberta_sem_live=ok' else 'U_fila_aberta_sem_live=FALHOU(' || coalesce(st, 'null') || ')' end)::text);
@@ -549,7 +533,7 @@ begin
   -- expira, revezamento para todos, sem lotação, sair e tirar guardam o saldo, Battlepass sem a party.
   begin
     update public.store_products set party_mode = 'partidas' where id = prod;
-    update public.store_bookings set queue_state = 'removido' where is_test and queue_state in ('aguardando', 'na_party', 'pausado');
+    update public.store_bookings set queue_state = 'removido' where is_test and queue_state in ('aguardando', 'na_party');
     update public.store_live_sessions set status = 'encerrada' where is_test and status = 'ao_vivo';
     live4 := public.party_fila_abrir_live(true, 1, 1, null);
     insert into public.store_orders (product_id, variant_id, product_title, variant_label, amount_cents, quantity, user_id,
@@ -616,28 +600,24 @@ begin
     r := array_append(r, ('AP_outra_compra_continua=FALHOU(' || sqlerrm || ')')::text);
   end;
 
-  -- AQ. Sair guarda o saldo e voltar põe de novo na fila, com o mesmo saldo.
+  -- AQ. Fila eterna: tirar da party devolve para a fila com o saldo inteiro, e a pessoa fica nela.
   begin
     perform public.party_fila_tirar_da_party(e3);
-    perform public.party_fila_sair(e3, u3);
     select queue_state, seats - matches_played into st, n from public.store_bookings where id = e3;
-    n1 := public.party_fila_voltar(u3, true);
-    select queue_state into st2 from public.store_bookings where id = e3;
-    r := array_append(r, (case when st = 'pausado' and n = 2 and n1 = 1 and st2 = 'aguardando' then 'AQ_sair_e_voltar_com_saldo=ok'
-      else 'AQ_sair_e_voltar_com_saldo=FALHOU(' || coalesce(st, 'null') || ',' || coalesce(n::text, 'null') || ',' || coalesce(st2, 'null') || ')' end)::text);
+    r := array_append(r, (case when st = 'aguardando' and n = 2 then 'AQ_com_saldo_fica_na_fila=ok'
+      else 'AQ_com_saldo_fica_na_fila=FALHOU(' || coalesce(st, 'null') || ',' || coalesce(n::text, 'null') || ')' end)::text);
   exception when others then
-    r := array_append(r, ('AQ_sair_e_voltar_com_saldo=FALHOU(' || sqlerrm || ')')::text);
+    r := array_append(r, ('AQ_com_saldo_fica_na_fila=FALHOU(' || sqlerrm || ')')::text);
   end;
 
-  -- AR. Tirar da fila (o PPA) guarda o saldo, e mais ou menos partidas vale com a compra pausada.
+  -- AR. Mais ou menos partidas numa compra vale para quem está na fila.
   begin
-    perform public.party_fila_remover(e3);
-    select queue_state, queue_exit into st, st2 from public.store_bookings where id = e3;
     n := public.party_fila_ajustar_partidas(e3, 1);
-    r := array_append(r, (case when st = 'pausado' and st2 is null and n = 3 then 'AR_tirar_guarda_o_saldo=ok'
-      else 'AR_tirar_guarda_o_saldo=FALHOU(' || coalesce(st, 'null') || ',' || coalesce(n::text, 'null') || ')' end)::text);
+    select queue_state into st from public.store_bookings where id = e3;
+    r := array_append(r, (case when st = 'aguardando' and n = 3 then 'AR_ajustar_na_fila=ok'
+      else 'AR_ajustar_na_fila=FALHOU(' || coalesce(st, 'null') || ',' || coalesce(n::text, 'null') || ')' end)::text);
   exception when others then
-    r := array_append(r, ('AR_tirar_guarda_o_saldo=FALHOU(' || sqlerrm || ')')::text);
+    r := array_append(r, ('AR_ajustar_na_fila=FALHOU(' || sqlerrm || ')')::text);
   end;
 
   -- AS. O Battlepass não dá mais a party: assinante de teste ativo, com Steam, e a entrada não nasce.
@@ -748,16 +728,15 @@ begin
     r := array_append(r, ('MS4_zero_tira_da_fila=FALHOU(' || sqlerrm || ')')::text);
   end;
 
-  -- MS5. O saldo guardado fora da fila (pausado) também muda, e continua guardado.
+  -- MS5. Depois do zero, uma cortesia nova entra na fila, e o saldo dela muda como o de qualquer compra.
   begin
     m3 := public.party_fila_adicionar_cortesia(us2, 2, true);
-    perform public.party_fila_sair(m3, us2);
     n := public.party_fila_mudar_saldo(m3, 5, null);
     select queue_state, seats into st, n1 from public.store_bookings where id = m3;
-    r := array_append(r, (case when n = 5 and st = 'pausado' and n1 = 5 then 'MS5_saldo_guardado_muda=ok'
-      else 'MS5_saldo_guardado_muda=FALHOU(' || coalesce(n::text, 'null') || ',' || coalesce(st, 'null') || ')' end)::text);
+    r := array_append(r, (case when n = 5 and st = 'aguardando' and n1 = 5 then 'MS5_cortesia_nova_muda=ok'
+      else 'MS5_cortesia_nova_muda=FALHOU(' || coalesce(n::text, 'null') || ',' || coalesce(st, 'null') || ')' end)::text);
   exception when others then
-    r := array_append(r, ('MS5_saldo_guardado_muda=FALHOU(' || sqlerrm || ')')::text);
+    r := array_append(r, ('MS5_cortesia_nova_muda=FALHOU(' || sqlerrm || ')')::text);
   end;
 
   -- O. Logado comum não opera a fila, não reserva direto e não lê as reservas.
@@ -792,18 +771,6 @@ begin
     r := array_append(r, 'O_logado_ajusta=FALHOU(executou)'::text);
   exception when insufficient_privilege then
     r := array_append(r, 'O_logado_ajusta=ok'::text);
-  end;
-  begin
-    perform public.party_fila_sair(b3, u);
-    r := array_append(r, 'O_logado_sai_direto=FALHOU(executou)'::text);
-  exception when insufficient_privilege then
-    r := array_append(r, 'O_logado_sai_direto=ok'::text);
-  end;
-  begin
-    perform public.party_fila_voltar(u, true);
-    r := array_append(r, 'O_logado_volta_direto=FALHOU(executou)'::text);
-  exception when insufficient_privilege or undefined_function then
-    r := array_append(r, (case when sqlstate = '42883' then 'O_logado_volta_direto=FALHOU(sem funcao)' else 'O_logado_volta_direto=ok' end)::text);
   end;
   begin
     select count(*) into n from public.store_bookings;

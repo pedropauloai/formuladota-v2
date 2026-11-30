@@ -285,11 +285,6 @@ describe("summarizeMine (a vez de quem está logado num cartão só)", () => {
     expect(mine[0]).toMatchObject({ id: "p", state: "na_party", matches: 5, played: 1 });
   });
 
-  it("fora da fila com saldo guardado: o cartão de voltar, com o saldo somado", () => {
-    const mine = summarizeMine([row("a", { state: "pausado", matches: 10, played: 3 }), row("b", { state: "pausado", matches: 2 })], new Map());
-    expect(mine).toEqual([expect.objectContaining({ id: "a", state: "pausado", matches: 12, played: 3, position: null })]);
-  });
-
   it("sem saldo: só o resultado mais recente", () => {
     const mine = summarizeMine([row("a", { state: "concluido", matches: 1, played: 1 }), row("b", { state: "removido", queuedAt: "2026-11-20T16:00:00.000Z" })], new Map());
     expect(mine).toEqual([expect.objectContaining({ id: "b", state: "removido" })]);

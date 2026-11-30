@@ -1,7 +1,7 @@
 // pnpm loja:e2e, saídas da fila da party na regra do saldo de partidas (migration 203): seis compradores
 // de teste. Compra sem lotação (quatro ao mesmo tempo numa live de 4 vagas), quem não estava presente,
-// "Sair da fila" e "Tirar da fila" guardando o saldo sem aviso no Discord, "Entrar na fila" para o fim,
-// a compra nova que traz o saldo guardado de volta numa linha só, o reembolso pelo sandbox, "Partida
+// a fila eterna (sem "Sair da fila" nem "Tirar da fila", migration 205), a compra nova que soma o saldo
+// na mesma linha sem mudar o lugar, o reembolso pelo sandbox, "Partida
 // terminou" com o revezamento (quem tem saldo cede o lugar a quem espera), a segunda compra que segue
 // quando a primeira acaba, e a live encerrada com o saldo continuando na fila para a live seguinte.
 // Com FILA_VIDEO=<pasta>, grava em vídeo a fila andando na tela (computador de quem está na fila),
@@ -12,7 +12,7 @@ import { mkdirSync, renameSync } from "node:fs";
 import { randomUUID } from "node:crypto";
 import { chromium } from "playwright-core";
 import {
-  BASE, acquireTestLock, buyerContext, checker, createTestBuyer, db, deleteTestUsers, discordContentWith, discordMessageFor, env, openStoreFlag,
+  BASE, acquireTestLock, buyerContext, checker, createTestBuyer, db, deleteTestUsers, discordMessageFor, env, openStoreFlag,
   openTestLive, releaseTestLock, resetTestQueue, restoreStoreFlag, sandboxCardPayment, sandboxRefund, sleep, startServer, stopServer, webhook,
 } from "./e2e-comum.mjs";
 
@@ -65,7 +65,7 @@ async function pay(buyer) {
 const call = (liveId) => db.rpc("party_fila_chamar", { p_live_id: liveId, p_booking_id: null });
 const publicQueue = () => fetch(`${BASE}/api/party/fila`).then((r) => r.json());
 const position = (page, n) => page.locator(`[data-fila-posicao='${n}']`).waitFor({ timeout: 20_000 });
-/** O cartão da vez da pessoa num estado ("aguardando", "pausado"...), com o saldo dado. */
+/** O cartão da vez da pessoa num estado ("aguardando", "na_party"...), com o saldo dado. */
 const showsCard = (page, state, balance) => page.locator(`[data-fila-vez='${state}'] [data-fila-saldo='${balance}']`).waitFor({ timeout: 20_000 });
 const showsDone = (page, text) => page.locator("[data-fila-vez='concluido']").getByText(text).waitFor({ timeout: 20_000 });
 
@@ -132,44 +132,32 @@ async function absentAndCallPresent(state, buyers, pages) {
   await pause();
 }
 
-/** Duda sai da fila (o saldo fica guardado) e volta: entra no fim, atrás de quem estava atrás dela. */
-async function leaveAndRejoin(buyers, pages) {
-  pages[DUDA].once("dialog", (dialog) => dialog.accept());
-  await pages[DUDA].locator("[data-fila-sair]").click();
-  await showsCard(pages[DUDA], "pausado", 1);
-  const paused = await bookingOf((await latestOrder(buyers[DUDA])).id);
-  check("'Sair da fila' guarda o saldo: Duda fica fora da fila com 1 partida, sem reembolso", paused?.queue_state === "pausado" && paused?.queue_exit === null && paused?.matches_played === 0);
-  check("a página mostra quem está fora da fila, com o botão de voltar", (await pages[DUDA].getByText("Você está fora da fila").isVisible()) && (await pages[DUDA].locator("[data-fila-voltar]").isVisible()));
-  await position(pages[ENZO], 2);
-  await snap(pages[DUDA], "4-fora-da-fila");
-  await pause();
-  await pages[DUDA].locator("[data-fila-voltar]").click();
-  await position(pages[DUDA], 3);
-  await position(pages[ENZO], 2);
-  check("'Entrar na fila': Duda volta com o saldo, no fim da fila (atrás de quem estava atrás dela)", (await bookingOf(paused.order_id))?.queue_state === "aguardando");
+/** Fila eterna (migration 205): Duda, esperando, não tem como sair da fila, e ninguém muda de lugar. */
+async function noWayOut(buyers, pages) {
+  await showsCard(pages[DUDA], "aguardando", 1);
+  check("fila eterna: o cartão de quem espera não tem 'Sair da fila'", (await pages[DUDA].locator("[data-fila-sair], [data-fila-voltar]").count()) === 0);
+  await position(pages[BETO], 1);
+  await position(pages[DUDA], 2);
+  await position(pages[ENZO], 3);
+  check("quem tem saldo segue na fila, na ordem de quem está há mais tempo sem jogar", (await bookingOf((await latestOrder(buyers[DUDA])).id))?.queue_state === "aguardando");
+  await snap(pages[DUDA], "4-fila-eterna");
   await pause();
 }
 
-/** O PPA tira Enzo da fila (o saldo fica com ele), nada vai ao Discord, e a compra nova traz o saldo de volta. */
-async function removeAndBuyAgain(buyers, pages) {
+/** Enzo, esperando, compra mais 1 partida: o saldo soma na mesma linha, e ele não perde o lugar. */
+async function buyAgainWhileWaiting(buyers, pages) {
   const first = await latestOrder(buyers[ENZO]);
-  const { data: removed } = await db.rpc("party_fila_remover", { p_booking_id: (await bookingOf(first.id)).id });
-  await showsCard(pages[ENZO], "pausado", 1);
-  const paused = await bookingOf(first.id);
-  check("'Tirar da fila' (o PPA) guarda o saldo: Enzo fica fora da fila com 1 partida", removed === true && paused?.queue_state === "pausado" && paused?.queue_exit === null);
-  await position(pages[DUDA], 2);
-  // O canal de teste responde (o aviso da venda do Enzo chegou), e nenhum aviso fala de quem saiu ou foi tirado.
+  // O canal de teste responde: o aviso da venda do Enzo chegou.
   check("o canal de teste do Discord recebe os avisos da loja", !!(await discordMessageFor(first.id)));
-  check("sair e tirar da fila não mandam aviso de devolução ao Discord", (await discordContentWith(`Teste ${RUN}`)) === null);
   await pages[ENZO].locator("[data-fila-comprar='pix']").click();
-  await checkPix("Enzo, fora da fila, compra mais 1 partida", pages[ENZO]);
+  await checkPix("Enzo, esperando na fila, compra mais 1 partida", pages[ENZO]);
   await pay(buyers[ENZO]);
   await showsCard(pages[ENZO], "aguardando", 2);
   await position(pages[ENZO], 3);
-  check("a compra nova traz de volta o saldo guardado: Enzo volta para o fim da fila com 2 partidas", true);
+  check("a compra nova soma no saldo, e Enzo continua no mesmo lugar da fila", true);
   const queue = (await publicQueue()).queue ?? [];
   check("uma linha por pessoa: quem comprou duas vezes aparece uma vez na fila pública", queue.filter((e) => e.name === buyers[ENZO].name).length === 1, `${queue.length} na fila`);
-  await snap(pages[ENZO], "5-saldo-de-volta");
+  await snap(pages[ENZO], "5-saldo-somado");
   await pause();
 }
 
@@ -269,7 +257,7 @@ async function cleanup(state) {
   try {
     // Pix de teste que ficou em aberto numa falha vence: pedido de teste nunca fica pendente no banco.
     if (state.userIds.length) await db.from("store_orders").update({ status: "expirado" }).eq("is_test", true).eq("status", "pendente").in("user_id", state.userIds);
-    // Live de teste fechada e nenhuma compra de teste esperando, na party ou pausada nas próximas execuções.
+    // Live de teste fechada e nenhuma compra de teste esperando ou na party nas próximas execuções.
     await resetTestQueue();
     await deleteTestUsers(state.userIds);
   } finally {
@@ -309,8 +297,8 @@ async function run() {
     await buyWithoutLimit(state, buyers, pages);
     const payments = await payInOrder(buyers, pages, [ANA, BETO, CAIO, DUDA, ENZO]);
     await absentAndCallPresent(state, buyers, pages);
-    await leaveAndRejoin(buyers, pages);
-    await removeAndBuyAgain(buyers, pages);
+    await noWayOut(buyers, pages);
+    await buyAgainWhileWaiting(buyers, pages);
     await refund(buyers, pages, payments[BETO]);
     await firstMatchRotates(state, buyers, pages);
     await buyDuringLive(buyers, pages);
