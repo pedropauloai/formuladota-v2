@@ -16,6 +16,7 @@ import type { PublicLive, QueueView } from "@/lib/loja/fila/model";
 import { CtaWarp, Panel, Price, plate } from "@/components/v2";
 import { cn } from "@/lib/utils";
 import { MyEntryCard, PendingPayment } from "./my-status";
+import { MyStatement } from "./my-statement";
 
 export interface FilaViewer {
   loggedIn: boolean;
@@ -209,6 +210,7 @@ export function BuyBox({ view, viewer, offer, initialQuantity, onBought }: BuyBo
       {mine?.entries.map((entry) => (
         <MyEntryCard key={entry.id} entry={entry} dotaId={viewer.dotaId} onAir={live?.status === "ao_vivo"} />
       ))}
+      {!!mine?.entries.length && <MyStatement />}
       {mine?.pending && <PendingPayment pending={mine.pending} publicKey={viewer.mpPublicKey} onChanged={onBought} />}
       {/* Com pagamento pendente (Pix ou cartão) a compra some: o pedido aberto é o caminho. */}
       {mine?.pending ? null : (

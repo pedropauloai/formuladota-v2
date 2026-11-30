@@ -38,14 +38,6 @@ export interface AdminQueueEntry {
   playedToday: number;
   /** Última vez na party do PPA: a base do revezamento (null = nunca jogou). */
   lastTurnAt: string | null;
-  /** A última vez que o PPA mudou o saldo desta pessoa na mesa (null = nunca mudou). */
-  lastAdjust: BalanceAdjust | null;
-}
-
-export interface BalanceAdjust {
-  before: number;
-  after: number;
-  at: string;
 }
 
 export interface AdminFinishedEntry {
@@ -103,19 +95,10 @@ async function readFinished(isTest: boolean) {
   return data ?? [];
 }
 
-/** A mudança de saldo mais recente de cada pessoa (o histórico da migration 204). */
-function latestAdjusts(rows: { user_id: string | null; saldo_antes: number; saldo_depois: number; created_at: string }[]): Map<string, BalanceAdjust> {
-  const out = new Map<string, BalanceAdjust>();
-  for (const row of rows) {
-    if (row.user_id && !out.has(row.user_id)) out.set(row.user_id, { before: row.saldo_antes, after: row.saldo_depois, at: row.created_at });
-  }
-  return out;
-}
-
-async function readDetails(ids: string[], userIds: string[], isTest: boolean) {
+async function readDetails(ids: string[], userIds: string[]) {
   const supabase = createServiceClient();
   const none = Promise.resolve({ data: [], error: null });
-  const [bookings, steam, adjusts] = await Promise.all([
+  const [bookings, steam] = await Promise.all([
     ids.length
       ? supabase
           .from("store_bookings")
@@ -123,22 +106,12 @@ async function readDetails(ids: string[], userIds: string[], isTest: boolean) {
           .in("id", ids)
       : none,
     userIds.length ? supabase.from("steam_links").select("user_id, steam_id_64, persona").in("user_id", userIds) : none,
-    userIds.length
-      ? supabase
-          .from("store_saldo_ajustes")
-          .select("user_id, saldo_antes, saldo_depois, created_at")
-          .in("user_id", userIds)
-          .eq("is_test", isTest)
-          .order("created_at", { ascending: false })
-          .limit(300)
-      : none,
   ]);
-  const failed = bookings.error ?? steam.error ?? adjusts.error;
+  const failed = bookings.error ?? steam.error;
   if (failed) throw new Error(`ler detalhes da fila falhou: ${failed.message}`);
   return {
     booking: new Map((bookings.data ?? []).map((b) => [b.id, b])),
     steam: new Map((steam.data ?? []).map((s) => [s.user_id, s])),
-    adjust: latestAdjusts(adjusts.data ?? []),
   };
 }
 
@@ -147,7 +120,7 @@ export async function getAdminQueue(): Promise<AdminQueue> {
   const [snapshot, finishedRows] = await Promise.all([getQueueSnapshot(), readFinished(isTest)]);
   const userIds = [...snapshot.entries.map((e) => e.userId), ...finishedRows.map((r) => r.user_id)].filter((id): id is string => !!id);
   const [details, identities] = await Promise.all([
-    readDetails(snapshot.entries.map((e) => e.id), [...new Set(userIds)], isTest),
+    readDetails(snapshot.entries.map((e) => e.id), [...new Set(userIds)]),
     getIdentityMap(await createClient(), userIds),
   ]);
   const positions = queuePositions(snapshot);
@@ -177,7 +150,6 @@ export async function getAdminQueue(): Promise<AdminQueue> {
       courtesy: e.source === "cortesia",
       playedToday: e.playedToday ?? 0,
       lastTurnAt: e.lastTurnAt ?? null,
-      lastAdjust: e.userId ? (details.adjust.get(e.userId) ?? null) : null,
     };
   });
   // Saldo que acabou ou compra cancelada: quem tem saldo está na fila (fila eterna, migration 205).
@@ -241,9 +213,9 @@ export const queueOps = {
     }),
   /** Tira da party de volta para a fila, no mesmo lugar, sem gastar a vez: joga quem está presente. */
   leaveParty: (bookingId: string) => rpc<boolean>("party_fila_tirar_da_party", { p_booking_id: bookingId }),
-  /** Cortesia: põe na fila sem pagamento, ou soma partidas à cortesia que a pessoa já tem. */
-  addCourtesy: (userId: string, matches: number) =>
-    rpc<string | null>("party_fila_adicionar_cortesia", { p_user_id: userId, p_matches: matches, p_is_test: isTestMode() }),
+  /** Cortesia: põe na fila sem pagamento, ou soma partidas à cortesia que a pessoa já tem; o histórico do saldo guarda quem deu. */
+  addCourtesy: (userId: string, matches: number, adminId: string | null) =>
+    rpc<string | null>("party_fila_adicionar_cortesia", { p_user_id: userId, p_matches: matches, p_is_test: isTestMode(), p_admin_id: adminId }),
   /**
    * Muda o saldo da pessoa da compra que a representa para o número pedido, de 0 (tira da fila e da
    * party) a 99, e grava no histórico quem mudou; devolve o saldo novo, ou null quando nada mudou.

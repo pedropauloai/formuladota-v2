@@ -3387,6 +3387,7 @@ export type Database = {
           created_at: string
           id: string
           is_test: boolean
+          motivo: string
           saldo_antes: number
           saldo_depois: number
           user_id: string | null
@@ -3397,6 +3398,7 @@ export type Database = {
           created_at?: string
           id?: string
           is_test?: boolean
+          motivo?: string
           saldo_antes: number
           saldo_depois: number
           user_id?: string | null
@@ -3407,6 +3409,7 @@ export type Database = {
           created_at?: string
           id?: string
           is_test?: boolean
+          motivo?: string
           saldo_antes?: number
           saldo_depois?: number
           user_id?: string | null

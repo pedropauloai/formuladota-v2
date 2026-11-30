@@ -1,8 +1,8 @@
 "use server";
 
-// Ações da página da fila: comprar partidas (Pix na página ou cartão no Mercado Pago). Quem tem saldo fica
-// na fila até ele acabar (fila eterna, migration 205), então não há sair nem voltar. O resto da página só
-// lê (rotas /api/party/fila e /minha).
+// Ações da página da fila: comprar partidas (Pix na página ou cartão no Mercado Pago) e ler o próprio
+// extrato. Quem tem saldo fica na fila até ele acabar (fila eterna, migration 205), então não há sair nem
+// voltar. O resto da página só lê (rotas /api/party/fila e /minha).
 
 import { cookies, headers } from "next/headers";
 import { z } from "zod";
@@ -13,6 +13,9 @@ import { ORIGIN_COOKIE, parseOrigin } from "@/lib/loja/attribution";
 import { allowRequest, clientIp } from "@/lib/loja/rate-limit";
 import { PAYMENT_METHODS } from "@/lib/loja/checkout-schema";
 import { buySeat, type BuySeatResult } from "@/lib/loja/fila/purchase";
+import { readStatement } from "@/lib/loja/fila/statement-server";
+import type { StatementEvent } from "@/lib/loja/fila/statement";
+import { isTestMode } from "@/lib/mercadopago";
 
 export type GarantirVagaResult = BuySeatResult | { ok: false; error: "login" | "muitas" };
 
@@ -38,5 +41,23 @@ export async function garantirVaga(quantity: number, method: string): Promise<Ga
   } catch (err) {
     console.error("[fila] comprar partidas falhou:", err instanceof Error ? err.message : err);
     return { ok: false, error: "pagamento" };
+  }
+}
+
+export type MeuExtratoResult = { ok: true; events: StatementEvent[] } | { ok: false; error: "login" | "muitas" | "extrato" };
+
+/** O extrato de quem está logado: compras, cortesias, partidas jogadas e mudanças do PPA. */
+export async function meuExtrato(): Promise<MeuExtratoResult> {
+  const supabase = await createClient();
+  const {
+    data: { user },
+  } = await supabase.auth.getUser();
+  if (!user) return { ok: false, error: "login" };
+  if (!allowRequest("fila-extrato", user.id, 30, 10 * 60_000)) return { ok: false, error: "muitas" };
+  try {
+    return { ok: true, events: await readStatement(user.id, isTestMode()) };
+  } catch (err) {
+    console.error("[fila] ler o extrato falhou:", err instanceof Error ? err.message : err);
+    return { ok: false, error: "extrato" };
   }
 }

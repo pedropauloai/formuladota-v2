@@ -15,6 +15,7 @@ import { trocarJogador } from "./mesa-actions";
 import { ContextMenuActions } from "@/components/ui/context-menu";
 import { ActionMenu, type MenuAction } from "./action-menu";
 import { BalanceEditor, balanceAction } from "./balance-editor";
+import { PersonStatement } from "./person-statement";
 import { CopyId, OpButton, OriginPill, since } from "./ui";
 import { useAction } from "./use-console";
 
@@ -91,24 +92,19 @@ function Details({ entry, now }: { entry: AdminQueueEntry; now: number }) {
       `saldo ${entry.matches - entry.played} de ${entry.matches}, ${entry.playedToday > 0 ? `jogou ${entry.playedToday} hoje` : "ainda não jogou hoje"}`,
     ],
     ["Nome no Dota", entry.steamPersona ?? "Sem Steam vinculada"],
-    ...(entry.lastAdjust
-      ? [
-          [
-            "Você mudou o saldo",
-            `de ${entry.lastAdjust.before} para ${entry.lastAdjust.after}, ${DAY_TIME.format(new Date(entry.lastAdjust.at))} (${since(entry.lastAdjust.at, now)})`,
-          ] as [string, string],
-        ]
-      : []),
   ];
   return (
-    <dl className="grid grid-cols-2 gap-x-6 gap-y-2.5 pb-4 pl-[6.25rem] pr-4 text-sm" suppressHydrationWarning>
-      {facts.map(([label, value]) => (
-        <div key={label} className="min-w-0">
-          <dt className="text-text-muted">{label}</dt>
-          <dd className="truncate text-text-display first-letter:uppercase">{value}</dd>
-        </div>
-      ))}
-    </dl>
+    <div className="pb-4 pl-[6.25rem] pr-4 text-sm">
+      <dl className="grid grid-cols-2 gap-x-6 gap-y-2.5" suppressHydrationWarning>
+        {facts.map(([label, value]) => (
+          <div key={label} className="min-w-0">
+            <dt className="text-text-muted">{label}</dt>
+            <dd className="truncate text-text-display first-letter:uppercase">{value}</dd>
+          </div>
+        ))}
+      </dl>
+      <PersonStatement bookingId={entry.id} balance={entry.matches - entry.played} />
+    </div>
   );
 }
 

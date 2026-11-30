@@ -1,4 +1,4 @@
--- Teste de regressão das regras da fila da party (migrations 174 a 179, 194 e 203 a 205). Abre uma live de teste,
+-- Teste de regressão das regras da fila da party (migrations 174 a 179, 194 e 203 a 206). Abre uma live de teste,
 -- reserva, paga, chama, joga, pula, muda o saldo e encerra, e termina SEMPRE num erro proposital
 -- (RESULTADO: ...), então a transação inteira volta e nada fica gravado.
 -- PASSA quando todos os itens do RESULTADO dizem "=ok"; cada "=FALHOU" é uma regressão.
@@ -681,7 +681,7 @@ begin
     n1 := public.party_fila_mudar_saldo(m1, 3, null);
     n2 := public.party_fila_mudar_saldo(m1, 100, null);
     n0 := public.party_fila_mudar_saldo(m1, -1, null);
-    select count(*) into nl from public.store_saldo_ajustes where booking_id = m1;
+    select count(*) into nl from public.store_saldo_ajustes where booking_id = m1 and motivo = 'ajuste';
     r := array_append(r, (case when n = 3 and n1 = 3 and n2 is null and n0 is null and nl = 2
       and (select seats from public.store_bookings where id = m1) = 3
       then 'MS2_desce_e_confere_a_faixa=ok'
@@ -717,7 +717,7 @@ begin
     v := public.party_fila_chamar(live5, m1);
     n := public.party_fila_mudar_saldo(m1, 0, null);
     n1 := public.party_fila_mudar_saldo(m1, 3, null);
-    select count(*) into nl from public.store_saldo_ajustes where user_id = us2 and is_test;
+    select count(*) into nl from public.store_saldo_ajustes where user_id = us2 and is_test and motivo = 'ajuste';
     r := array_append(r, (case when v = m1 and n = 0 and n1 is null and nl = 5
       and (select count(*) from public.store_bookings where id in (m1, m2) and queue_state = 'removido' and queue_exit = 'tirado' and finished_at is not null) = 2
       and not exists (select 1 from public.store_bookings where is_test and queue_state = 'na_party')
@@ -737,6 +737,30 @@ begin
       else 'MS5_cortesia_nova_muda=FALHOU(' || coalesce(n::text, 'null') || ',' || coalesce(st, 'null') || ')' end)::text);
   exception when others then
     r := array_append(r, ('MS5_cortesia_nova_muda=FALHOU(' || sqlerrm || ')')::text);
+  end;
+
+  -- EX1. A cortesia entra no histórico do saldo (migration 206), com quem deu e o saldo antes e depois;
+  --      dar de novo soma na mesma compra e grava outra linha.
+  begin
+    select count(*) into n0 from public.store_saldo_ajustes where user_id = us2 and motivo = 'cortesia';
+    v := public.party_fila_adicionar_cortesia(us2, 3, true, u);
+    select count(*) into nl from public.store_saldo_ajustes
+     where user_id = us2 and booking_id = v and motivo = 'cortesia' and admin_id = u and saldo_antes = 5 and saldo_depois = 8 and is_test;
+    r := array_append(r, (case when v = m3 and nl = 1
+      and (select count(*) from public.store_saldo_ajustes where user_id = us2 and motivo = 'cortesia') = n0 + 1
+      then 'EX1_cortesia_no_historico=ok' else 'EX1_cortesia_no_historico=FALHOU(' || coalesce(nl::text, 'null') || ')' end)::text);
+  exception when others then
+    r := array_append(r, ('EX1_cortesia_no_historico=FALHOU(' || sqlerrm || ')')::text);
+  end;
+
+  -- EX2. O histórico só aceita os dois motivos: ajuste do PPA e cortesia.
+  begin
+    insert into public.store_saldo_ajustes (user_id, booking_id, saldo_antes, saldo_depois, motivo, is_test) values (us2, m3, 0, 1, 'presente', true);
+    r := array_append(r, 'EX2_motivo_fechado=FALHOU(gravou)'::text);
+  exception when check_violation then
+    r := array_append(r, 'EX2_motivo_fechado=ok'::text);
+  when others then
+    r := array_append(r, ('EX2_motivo_fechado=FALHOU(' || sqlerrm || ')')::text);
   end;
 
   -- O. Logado comum não opera a fila, não reserva direto e não lê as reservas.
