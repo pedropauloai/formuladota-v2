@@ -83,7 +83,8 @@ async function buyTwoMatches(page, buyer, campaign, queueId) {
   await page.getByRole("button", { name: "Mais uma partida" }).click();
   const buy = page.locator("[data-fila-comprar='pix'][data-fila-total='3000']");
   await buy.waitFor({ timeout: 10_000 });
-  check("mais uma partida soma no total: 2 partidas por R$ 30", (await buy.innerText()).includes("2 partidas"));
+  // textContent: o botão é em caixa alta por CSS, e o innerText devolve o texto já transformado.
+  check("mais uma partida soma no total: 2 partidas por R$ 30", ((await buy.textContent()) ?? "").includes("2 partidas"));
   await buy.click();
   await page.locator("[data-fila-pix]").waitFor({ timeout: 60_000 });
   check("Pix na própria página depois de um toque", await page.getByText("Copiar código Pix").isVisible());
@@ -272,7 +273,7 @@ async function checkStoreLinks(page) {
   const total = await buy.getAttribute("data-fila-total");
   check(
     `a fila abre com as ${SHOWCASE_QTY} partidas da vitrine, a R$ 12 cada a partir de 10`,
-    total === String((SHOWCASE_QTY * PACK.cents) / PACK.count) && (await buy.innerText()).includes(`${SHOWCASE_QTY} partidas`),
+    total === String((SHOWCASE_QTY * PACK.cents) / PACK.count) && ((await buy.textContent()) ?? "").includes(`${SHOWCASE_QTY} partidas`),
     `${total} centavos`
   );
   const product = await fetch(`${BASE}/loja/vaga-na-party`, { redirect: "manual" });
@@ -310,7 +311,7 @@ async function run() {
 
     const { order, bookingId } = await buyTwoMatches(page, buyer, `e2e-fila-${RUN}`, queueId);
     await payAndQueue(page, order);
-    check("tocar no pacote escolhe 10 partidas por R$ 120 (R$ 12 cada)", (await (await pickPack(page)).innerText()).includes(`${PACK.count} partidas`));
+    check("tocar no pacote escolhe 10 partidas por R$ 120 (R$ 12 cada)", ((await (await pickPack(page)).textContent()) ?? "").includes(`${PACK.count} partidas`));
     const otherBookingId = await addSecondPlayer(other);
     await checkPublicEndpoint(buyer);
     const liveId = await openLiveAfterOfflineSale(page);
