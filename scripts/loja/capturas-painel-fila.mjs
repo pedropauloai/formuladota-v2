@@ -15,12 +15,15 @@ const RUN = randomUUID().slice(0, 6);
 const OUT = process.argv[2] ?? "capturas-painel-fila";
 const NAMES = ["Ana", "Beto", "Caio", "Dani", "Enzo", "Fabi", "Gui", "Hugo", "Iara", "João"];
 
+/** O preço da loja (migration 203): R$ 15 a partida e, a partir de 10 no mesmo pedido, R$ 12 cada. */
+const priceCents = (matches) => (matches >= 10 ? 1200 : 1500) * matches;
+
 async function paidSeat(buyer, matches) {
   const { data: product } = await db.from("store_products").select("id").eq("slug", "vaga-na-party").single();
   const { data: variant } = await db.from("store_product_variants").select("id").eq("product_id", product.id).limit(1).single();
   const { data: order, error } = await db.from("store_orders").insert({
-    product_id: product.id, variant_id: variant.id, product_title: "Vaga na party", variant_label: "Por partida",
-    amount_cents: 2500 * matches, quantity: matches, user_id: buyer.id, buyer_name: buyer.name,
+    product_id: product.id, variant_id: variant.id, product_title: "Vaga na party", variant_label: `${matches} partida${matches === 1 ? "" : "s"}`,
+    amount_cents: priceCents(matches), quantity: matches, user_id: buyer.id, buyer_name: buyer.name,
     buyer_email: buyer.email, payment_method: "pix", status: "pago", is_test: true,
   }).select("id").single();
   if (error) throw new Error(`pedido de teste: ${error.message}`);

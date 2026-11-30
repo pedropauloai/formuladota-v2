@@ -41,14 +41,17 @@ async function cookiesFor(user) {
   return [...jar.values()].filter((c) => c.value).map((c) => ({ name: c.name, value: c.value, domain: "localhost", path: "/", sameSite: "Lax" }));
 }
 
-/** Pedido pago de teste com a vaga confirmada: o gatilho do banco põe na fila. */
+/** O preço da loja (migration 203): R$ 15 a partida e, a partir de 10 no mesmo pedido, R$ 12 cada. */
+const priceCents = (matches) => (matches >= 10 ? 1200 : 1500) * matches;
+
+/** Pedido pago de teste com as partidas confirmadas: o gatilho do banco põe na fila. */
 async function paidSeat(user, liveId, matches) {
   const { data: product } = await db.from("store_products").select("id, store_product_variants (id)").eq("slug", "vaga-na-party").single();
   const { data: order, error } = await db
     .from("store_orders")
     .insert({
       product_id: product.id, variant_id: product.store_product_variants[0].id, product_title: "Vaga na party da live",
-      variant_label: `${matches} partida(s)`, amount_cents: 2500 * matches, quantity: matches, user_id: user.id,
+      variant_label: `${matches} partida${matches === 1 ? "" : "s"}`, amount_cents: priceCents(matches), quantity: matches, user_id: user.id,
       buyer_name: "Cenário", buyer_email: user.email, buyer_whatsapp: null, payment_method: "pix", status: "pago", is_test: true,
     })
     .select("id")

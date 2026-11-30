@@ -20,6 +20,8 @@ function statesOf(view: QueueView): Map<string, MyEntryState> {
   return new Map((view.mine?.entries ?? []).map((e) => [e.id, e.state]));
 }
 
+const inParty = (states: Map<string, MyEntryState>): boolean => [...states.values()].includes("na_party");
+
 interface Props {
   initial: QueueView;
   viewer: FilaViewer;
@@ -36,11 +38,13 @@ export function PartyQueuePage({ initial, viewer, offer, initialQuantity, howItW
   const previous = useRef(statesOf(initial));
   const [alertId, setAlertId] = useState<string | null>(null);
 
-  // Só a passagem para "na party" dispara o aviso: recarregar a página já chamado mostra o cartão verde.
+  // Só a entrada na party dispara o aviso: recarregar a página já chamado mostra o cartão verde, e a
+  // segunda compra que assume com a pessoa ainda na party (outro id) não toca de novo.
   useEffect(() => {
-    const called = view.mine?.entries.find((e) => e.state === "na_party" && previous.current.get(e.id) !== "na_party");
+    const was = inParty(previous.current);
     previous.current = statesOf(view);
-    if (called) setAlertId(called.id);
+    const called = view.mine?.entries.find((e) => e.state === "na_party");
+    if (called && !was) setAlertId(called.id);
   }, [view]);
 
   const closeAlert = useCallback(() => setAlertId(null), []);

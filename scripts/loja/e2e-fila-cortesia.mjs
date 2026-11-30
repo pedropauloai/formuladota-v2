@@ -62,18 +62,18 @@ async function giveCourtesy(page, player) {
 
 async function adjust(page, player, bookingId) {
   const row = page.locator("[data-fila-linha]", { hasText: player.name }).filter({ hasText: "Cortesia" });
-  await row.getByText("2 a jogar").waitFor({ timeout: 20_000 });
-  check("o painel mostra a cortesia na fila com as partidas", true);
+  await row.getByText("saldo 2").waitFor({ timeout: 20_000 });
+  check("o painel mostra a cortesia na fila com o saldo de partidas", true);
   await row.click({ button: "right" });
   await page.locator("[data-fila-menu='mais-partida']").waitFor({ timeout: 10_000 });
   check("o botão direito na linha da fila abre as mesmas ações do ⋯", true);
   await page.keyboard.press("Escape");
   await menu(page, row, player.name, "mais-partida");
-  await row.getByText("3 a jogar").waitFor({ timeout: 20_000 });
+  await row.getByText("saldo 3").waitFor({ timeout: 20_000 });
   const plus = (await db.from("store_bookings").select("seats").eq("id", bookingId).single()).data;
   check("mais uma partida pelo menu da linha", plus?.seats === 3);
   await menu(page, row, player.name, "menos-partida");
-  await row.getByText("2 a jogar").waitFor({ timeout: 20_000 });
+  await row.getByText("saldo 2").waitFor({ timeout: 20_000 });
   const minus = (await db.from("store_bookings").select("seats").eq("id", bookingId).single()).data;
   check("uma partida a menos pelo menu da linha", minus?.seats === 2);
 }

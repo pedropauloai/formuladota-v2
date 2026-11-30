@@ -30,8 +30,8 @@ async function loadSale(orderId: string): Promise<SaleInfo | null> {
     .neq("status", "cancelado")
     .order("starts_at", { ascending: true });
   const schedule = (bookings ?? []).map((b) => {
-    const seats = `${b.seats} vaga${b.seats > 1 ? "s" : ""}`;
-    // Comprou fora da live: a vaga é na fila aberta, sem data de live.
+    const seats = `${b.seats} partida${b.seats > 1 ? "s" : ""}`;
+    // Comprou fora da live: as partidas entram na fila aberta, sem data de live.
     if (b.store_live_sessions?.status === "fila") return `fila da party, para a próxima live (${seats})`;
     return b.kind === "live" ? `live de ${bookingLine(b.starts_at, b.ends_at)} (${seats})` : bookingLine(b.starts_at, b.ends_at);
   });

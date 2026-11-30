@@ -185,9 +185,9 @@ export async function buyerContext(browser, buyer, options = {}) {
   return context;
 }
 
-/** Fila de teste limpa: reservas de teste fora da fila e nenhuma live de teste no ar. */
+/** Fila de teste limpa: reservas de teste fora da fila (esperando, na party ou pausadas) e nenhuma live de teste no ar. */
 export async function resetTestQueue() {
-  await db.from("store_bookings").update({ queue_state: "removido" }).eq("is_test", true).in("queue_state", ["aguardando", "na_party"]);
+  await db.from("store_bookings").update({ queue_state: "removido" }).eq("is_test", true).in("queue_state", ["aguardando", "na_party", "pausado"]);
   // Pix de teste abandonado segura a vaga por 10 minutos, e a fila aberta conta essa reserva: vence agora.
   const now = new Date().toISOString();
   await db.from("store_bookings").update({ hold_until: now }).eq("is_test", true).eq("kind", "live").eq("status", "reservado").gt("hold_until", now);
@@ -219,7 +219,7 @@ export async function sandboxRefund(paymentId) {
   return response.json();
 }
 
-/** Mensagem [TESTE] do canal de teste com o trecho dado (avisos sem embed, como a saída da fila). */
+/** Mensagem [TESTE] do canal de teste com o trecho dado no texto (avisos sem embed); null se não chegar em 30 s. */
 export async function discordContentWith(fragment) {
   const headers = { Authorization: `Bot ${env.DISCORD_BOT_TOKEN}` };
   const channels = await fetch(`https://discord.com/api/v10/guilds/${env.DISCORD_GUILD_ID}/channels`, { headers }).then((r) => r.json());
