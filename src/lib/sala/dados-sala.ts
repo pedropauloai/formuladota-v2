@@ -16,6 +16,8 @@ export interface RoomRecord extends RoomInfo {
   inviteTokenHash: string | null;
   inviteUsedAt: string | null;
   createdAt: string;
+  /** O endereço pelo nome do canal (/sala/party-1, migration 207). */
+  slug: string;
 }
 
 export interface VoiceSettings {
@@ -55,6 +57,7 @@ export function toRoom(r: RoomRow): RoomRecord {
     inviteTokenHash: r.invite_token_hash,
     inviteUsedAt: r.invite_used_at,
     createdAt: r.created_at,
+    slug: r.slug,
   };
 }
 

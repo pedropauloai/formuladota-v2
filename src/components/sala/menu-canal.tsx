@@ -40,7 +40,7 @@ export function MenuDoCanal(p: Props) {
   const rodar = (acao: () => Promise<Resultado>, apagado = false) => () =>
     void acao().then((r) => (r.ok ? p.onMudou(apagado) : falhou(r.erro)), () => falhou());
   const copiar = () =>
-    void navigator.clipboard.writeText(`${window.location.origin}/sala/${p.c.id}`).then(() => toast({ type: "success", title: t("linkCopiado") }), () => falhou(t("copiaFalhou")));
+    void navigator.clipboard.writeText(`${window.location.origin}/sala/${p.c.endereco}`).then(() => toast({ type: "success", title: t("linkCopiado") }), () => falhou(t("copiaFalhou")));
   const acoes = (): MenuAction[] => {
     const { c } = p;
     const livre = c.modo === "livre";

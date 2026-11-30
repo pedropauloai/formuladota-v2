@@ -114,8 +114,9 @@ const filtroNoDominio = (page) =>
 
 async function naSala(page) {
   await page.locator('a[href="/sala"]').first().click({ timeout: 30_000 });
-  // O /sala redireciona: espera a sala aberta ou a página de "abre na live", não o endereço do meio.
-  const sala = /^\/sala\/[0-9a-f-]{36}$/;
+  // O /sala redireciona: espera a sala aberta (no nome do canal, migration 207) ou a página de "abre na
+  // live", não o endereço do meio.
+  const sala = /^\/sala\/[a-z0-9-]+$/;
   await waitFor(async () => sala.test(new URL(page.url()).pathname) || (await page.locator('[data-sala-publica="fechada"]').count()) > 0, 60_000);
   if (!sala.test(new URL(page.url()).pathname)) {
     check("sem canal aberto, /sala mostra o servidor vazio", (await page.locator('[data-sala-publica="fechada"]').count()) === 1);

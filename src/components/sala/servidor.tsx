@@ -7,7 +7,7 @@
 import { useCallback, useEffect, useMemo, useState, type ReactNode } from "react";
 import { useParams } from "next/navigation";
 import { v2Page } from "@/components/v2";
-import { semMimForaDaSala, type CanalItem, type ListaDeCanais } from "@/lib/sala/canais";
+import { canalPorEndereco, semMimForaDaSala, type CanalItem, type ListaDeCanais } from "@/lib/sala/canais";
 import type { SalaMeta } from "@/lib/sala/cliente/registro";
 import type { SessaoSnapshot } from "@/lib/sala/cliente/sessao-sala";
 import { useSalaAtiva } from "@/lib/sala/cliente/use-sala-ativa";
@@ -78,7 +78,7 @@ function useLista(inicial: ListaDeCanais, fase: string | null): { lista: ListaDe
 function salaDaSessao(meta: SalaMeta, snap: SessaoSnapshot): CanalItem {
   const online = (snap.estado?.membros ?? []).filter((m) => m.online).length;
   return {
-    id: meta.roomId, titulo: meta.titulo, tipo: meta.tipo, modo: snap.estado?.sala?.modo ?? "palco", beneficio: false, chatAberto: true,
+    id: meta.roomId, endereco: meta.roomId, titulo: meta.titulo, tipo: meta.tipo, modo: snap.estado?.sala?.modo ?? "palco", beneficio: false, chatAberto: true,
     online, lugares: null, cheio: false, pessoas: [], aoVivo: false, donoId: "",
   };
 }
@@ -96,10 +96,12 @@ export function Servidor({ inicial, souDono, children }: { inicial: ListaDeCanai
   // Para onde o dono pode mover alguém: os outros canais de voz do servidor.
   const destinos = (id: string) => lista.voz.filter((c) => c.id !== id && c.tipo === "palco").map((c) => ({ id: c.id, titulo: c.titulo }));
   const pessoasDe = (id: string) => (ativa && naSala === id ? <PessoasDaSala sessao={ativa.sessao} snap={snap} destinos={destinos(id)} /> : null);
+  // O endereço da página é o nome do canal (ou o código antigo): a lista marca o canal pelo id.
+  const atual = canalPorEndereco(lista, params.id ?? null)?.id ?? params.id ?? null;
   return (
     <div className={cn(v2Page, "flex h-full gap-4 overflow-hidden px-4 pb-[92px] pt-4")} data-servidor="">
       <ColunaCanais
-        lista={lista} atual={params.id ?? null} souDono={souDono} naSala={naSala} pessoasDe={pessoasDe} salaAtual={salaAtual}
+        lista={lista} atual={atual} souDono={souDono} naSala={naSala} pessoasDe={pessoasDe} salaAtual={salaAtual}
         compartilhando={snap.compartilhando} conexao={ativa ? <PainelVoz embutido /> : null} onMudou={renovar}
       />
       {/* Contêiner de tamanho: a tela do canal de voz se mede pela altura daqui (cqh), na escala da página. */}

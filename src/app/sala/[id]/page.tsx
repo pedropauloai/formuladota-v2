@@ -1,10 +1,11 @@
 // /sala/[id]: um canal do servidor FORMULADOTA (spec: docs/comunicacao/spec.md): canal de voz com tela,
-// canal de texto ou sala privada. Flag sala_voz desligada dá 404 para todos, inclusive o admin. A página
-// decide o portão (login, convite, maioridade, banido...) pela mesma regra das rotas da API; dentro, a
-// tela do cliente fala com /api/sala/[id]. A coluna de canais e o invólucro vêm do layout.
+// canal de texto ou sala privada. O endereço é o nome do canal (/sala/party-1, R23); o código antigo
+// (UUID) continua valendo e leva ao nome. Flag sala_voz desligada dá 404 para todos, inclusive o admin. A
+// página decide o portão (login, convite, maioridade, banido...) pela mesma regra das rotas da API;
+// dentro, a tela do cliente fala com /api/sala/[código]. A coluna de canais e o invólucro vêm do layout.
 
 import type { Metadata } from "next";
-import { notFound } from "next/navigation";
+import { notFound, redirect } from "next/navigation";
 import { getTranslations } from "next-intl/server";
 import { z } from "zod";
 import { AceitarConvite } from "@/components/sala/aceitar-convite";
@@ -14,8 +15,10 @@ import { Portao, type PortaoTipo } from "@/components/sala/portao";
 import { SalaView } from "@/components/sala/sala-view";
 import { salaVozOn } from "@/lib/sala/flag";
 import { loadCallContext } from "@/lib/sala/contexto";
+import { salaDoEndereco } from "@/lib/sala/endereco";
 import { canShareScreen } from "@/lib/sala/papeis";
 import type { DenyCode } from "@/lib/sala/tipos";
+import { createServiceClient } from "@/lib/supabase/service";
 
 export const dynamic = "force-dynamic";
 
@@ -41,9 +44,9 @@ const PORTAO: Partial<Record<DenyCode, PortaoTipo>> = {
 
 const Convite = z.string().regex(/^[A-Za-z0-9_-]{20,128}$/);
 
-async function Conteudo({ id, convite }: { id: string; convite: string | null }) {
+async function Conteudo({ id, endereco, convite }: { id: string; endereco: string; convite: string | null }) {
   const ctx = await loadCallContext(id);
-  const next = convite ? `/sala/${id}?convite=${convite}` : `/sala/${id}`;
+  const next = convite ? `/sala/${endereco}?convite=${convite}` : `/sala/${endereco}`;
   if (ctx.decision.ok && ctx.room && ctx.settings) {
     if (ctx.room.kind === "texto") return <CanalTexto key={id} roomId={id} titulo={ctx.room.title} />;
     const share = canShareScreen(ctx.decision.role, ctx.room.kind, ctx.room.voiceMode, ctx.room.screenPolicy, ctx.settings.partyScreenEnabled);
@@ -60,11 +63,24 @@ async function Conteudo({ id, convite }: { id: string; convite: string | null })
   );
 }
 
+/** O resto do link (convite, entrar...) segue junto quando o código leva ao nome. */
+function restoDoLink(busca: Record<string, string | string[] | undefined>): string {
+  const q = new URLSearchParams();
+  for (const [chave, valor] of Object.entries(busca)) {
+    for (const v of Array.isArray(valor) ? valor : valor === undefined ? [] : [valor]) q.append(chave, v);
+  }
+  const texto = q.toString();
+  return texto ? `?${texto}` : "";
+}
+
 export default async function SalaPage({ params, searchParams }: { params: Params; searchParams: SearchParams }) {
-  const { id } = await params;
-  if (!z.string().uuid().safeParse(id).success) notFound();
+  const { id: endereco } = await params;
   if (!(await salaVozOn())) notFound();
-  const raw = (await searchParams).convite;
+  const sala = await salaDoEndereco(createServiceClient(), endereco);
+  if (!sala) notFound();
+  const busca = await searchParams;
+  if (endereco !== sala.slug) redirect(`/sala/${sala.slug}${restoDoLink(busca)}`);
+  const raw = busca.convite;
   const convite = typeof raw === "string" && Convite.safeParse(raw).success ? raw : null;
-  return <Conteudo id={id} convite={convite} />;
+  return <Conteudo id={sala.id} endereco={sala.slug} convite={convite} />;
 }

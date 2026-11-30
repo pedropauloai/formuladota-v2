@@ -74,7 +74,7 @@ function useAbrirCanal(c: CanalItem, p: ColunaProps, ativo: boolean) {
   const router = useRouter();
   const voz = c.tipo !== "texto";
   // Um clique no canal de voz entra nele (a página entra sozinha); no canal em que já está, só abre.
-  const href = voz && p.naSala !== c.id ? `/sala/${c.id}?entrar=1` : `/sala/${c.id}`;
+  const href = voz && p.naSala !== c.id ? `/sala/${c.endereco}?entrar=1` : `/sala/${c.endereco}`;
   const pedeConfirmacao = voz && p.compartilhando && p.naSala !== c.id;
   const confirma = () => confirm({ title: t("trocarCanalTitulo"), message: t("trocarCanalTexto"), confirmLabel: t("confirmar") });
   return {

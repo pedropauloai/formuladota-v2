@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { destinoInicial, montarLista, moverCanal, normalizarNome, proximaPosicao, semMimForaDaSala, type CanalOrdem } from "./canais";
+import { canalPorEndereco, destinoInicial, montarLista, moverCanal, normalizarNome, proximaPosicao, semMimForaDaSala, type CanalOrdem } from "./canais";
 import type { CanalBruto, PrivadaBruta } from "./contratos";
 
 describe("normalizarNome", () => {
@@ -131,6 +131,29 @@ describe("destinoInicial", () => {
   it("sem canal de texto, o primeiro de voz; sem canal, nenhum", () => {
     expect(destinoInicial(montarLista(brutos.slice(2), []))).toBe("v2");
     expect(destinoInicial(montarLista([], privadas))).toBeNull();
+  });
+});
+
+describe("endereço do canal (o nome no link, migration 207)", () => {
+  const comNome = brutos.map((canal) => ({ ...canal, sl: canal.id === "v1" ? "live-do-ppa" : canal.id === "t1" ? "geral" : undefined }));
+  const lista = montarLista(comNome, privadas.map((s) => ({ ...s, sl: "mentoria-1" })));
+
+  it("o link leva o nome do canal; sem o nome, o código", () => {
+    expect(lista.voz.find((x) => x.id === "v1")?.endereco).toBe("live-do-ppa");
+    expect(lista.voz.find((x) => x.id === "v2")?.endereco).toBe("v2");
+    expect(lista.privadas[0]?.endereco).toBe("mentoria-1");
+  });
+
+  it("/sala leva ao nome do canal da live", () => {
+    expect(destinoInicial(lista)).toBe("live-do-ppa");
+  });
+
+  it("a página acha o canal aberto pelo nome ou pelo código", () => {
+    expect(canalPorEndereco(lista, "geral")?.id).toBe("t1");
+    expect(canalPorEndereco(lista, "v1")?.id).toBe("v1");
+    expect(canalPorEndereco(lista, "mentoria-1")?.id).toBe(privadas[0]?.id);
+    expect(canalPorEndereco(lista, "nao-existe")).toBeNull();
+    expect(canalPorEndereco(lista, null)).toBeNull();
   });
 });
 
