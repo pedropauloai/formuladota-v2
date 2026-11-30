@@ -96,7 +96,6 @@ function verdictFrom(auth: AuthInfo, flagOn: boolean, now: Date, raw: unknown): 
     member: member && { role: member.role, status: member.status, forceMuted: member.forceMuted },
     identityOk: auth.discord || f.steam_linked,
     accountBlocked: f.account_blocked,
-    ageConfirmed: f.age_confirmed,
     bannedByOwner: f.banned_by_owner,
     inPartyNow: f.party_now,
     battlepass: f.battlepass,

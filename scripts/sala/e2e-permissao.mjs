@@ -103,7 +103,7 @@ async function palcoNaoPede(nav, pessoa, check, palco) {
 }
 
 export async function permissao(t, check, made) {
-  const pessoas = await Promise.all(["permissao1", "permissao2"].map((n) => s.createUser(n, { admin: false, adult: true })));
+  const pessoas = await Promise.all(["permissao1", "permissao2"].map((n) => s.createUser(n, { admin: false })));
   made.users.push(...pessoas);
   const canal = await s.createCanal(t.dono, { tipo: "palco", titulo: "Permissão e2e", posicao: 37, modo: "livre", limite: 10 });
   const palco = await s.createCanal(t.dono, { tipo: "palco", titulo: "Palco da permissão e2e", posicao: 38, modo: "palco", limite: 10 });

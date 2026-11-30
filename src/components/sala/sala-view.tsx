@@ -29,6 +29,8 @@ import { MODERAR_ERRO, PODE_VOLTAR, SAIDA_TEXTO } from "./textos";
 
 interface Props {
   roomId: string;
+  /** O nome do canal no endereço (/sala/party-1). */
+  endereco: string;
   titulo: string;
   tipo: RoomKind;
   modo: VoiceMode;
@@ -235,21 +237,21 @@ function NaSala({ roomId, tipo, modo, mostrarTela, snap, sessao }: Props & { sna
 }
 
 /** Um clique no canal de voz da árvore (?entrar=1) já entra; o endereço volta ao do canal. */
-function useEntrarPeloClique(roomId: string, entrar: () => void, pronta: boolean) {
+function useEntrarPeloClique(endereco: string, entrar: () => void, pronta: boolean) {
   const params = useSearchParams();
   const router = useRouter();
   const feito = useRef(false);
   useEffect(() => {
     if (params.get("entrar") !== "1" || feito.current) return;
     feito.current = true;
-    router.replace(`/sala/${roomId}`);
+    router.replace(`/sala/${endereco}`);
     if (pronta) entrar();
-  }, [params, router, roomId, entrar, pronta]);
+  }, [params, router, endereco, entrar, pronta]);
 }
 
 export function SalaView(props: Props) {
-  const { snap, sessao, entrar, retomando } = useSala(props.roomId, props.titulo, props.tipo);
-  useEntrarPeloClique(props.roomId, entrar, snap.fase === "inicial" && !retomando);
+  const { snap, sessao, entrar, retomando } = useSala(props.roomId, props.titulo, props.tipo, props.endereco);
+  useEntrarPeloClique(props.endereco, entrar, snap.fase === "inicial" && !retomando);
   return (
     <div
       // Toda a largura ao lado da coluna de canais (a escala da tela grande vem do servidor).

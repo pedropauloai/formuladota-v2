@@ -1,5 +1,5 @@
 // pnpm sala:endereco: o link de cada canal leva o nome dele (migration 207, R23 da spec). Com dois canais de
-// teste ("Geral E2E <rodada>", de texto, e "Party E2E <rodada>", de voz), um jogador maior de 18 confere:
+// teste ("Geral E2E <rodada>", de texto, e "Party E2E <rodada>", de voz), um jogador confere:
 // o código do canal leva ao nome, com o resto do link; a coluna marca o canal aberto e linka pelo nome; o
 // "Copiar link" do botão direito copia o nome; renomear o canal muda o endereço e o código continua valendo;
 // o nome antigo deixa de existir. Não usa a voz, então roda sem as chaves do Realtime.
@@ -28,11 +28,6 @@ async function canal(owner, tipo, titulo, posicao) {
   if (error) throw new Error(`canal de teste: ${error.message}`);
   await db.from("voice_room_members").insert({ room_id: data.id, user_id: owner.id, role: "dono", joined_via: "dono" });
   return data;
-}
-
-async function adulto(user) {
-  const { error } = await db.from("user_age_confirmations").insert({ user_id: user.id, terms_version: "sala-1" });
-  if (error) throw new Error(`marcação de 18 anos de teste: ${error.message}`);
 }
 
 const caminho = (page) => {
@@ -80,7 +75,6 @@ async function run() {
     const dono = await createTestBuyer(`sala.e2e.endereco.dono.${RUN}@formuladota.com.br`, `Dono Endereco ${RUN}`);
     const jogador = await createTestBuyer(`sala.e2e.endereco.${RUN}@formuladota.com.br`, `Jogador Endereco ${RUN}`);
     state.users.push(dono.id, jogador.id);
-    await adulto(jogador);
     const texto = await canal(dono, "texto", `Geral E2E ${RUN}`, 10);
     const party = await canal(dono, "voz", `Party E2E ${RUN}`, 20);
     state.rooms.push(texto.id, party.id);

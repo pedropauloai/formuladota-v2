@@ -78,7 +78,7 @@ function useLista(inicial: ListaDeCanais, fase: string | null): { lista: ListaDe
 function salaDaSessao(meta: SalaMeta, snap: SessaoSnapshot): CanalItem {
   const online = (snap.estado?.membros ?? []).filter((m) => m.online).length;
   return {
-    id: meta.roomId, endereco: meta.roomId, titulo: meta.titulo, tipo: meta.tipo, modo: snap.estado?.sala?.modo ?? "palco", beneficio: false, chatAberto: true,
+    id: meta.roomId, endereco: meta.endereco ?? meta.roomId, titulo: meta.titulo, tipo: meta.tipo, modo: snap.estado?.sala?.modo ?? "palco", beneficio: false, chatAberto: true,
     online, lugares: null, cheio: false, pessoas: [], aoVivo: false, donoId: "",
   };
 }

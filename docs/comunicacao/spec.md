@@ -31,7 +31,7 @@ O que toda sala faz: voz com cancelamento de eco, supressão de ruído e ganho a
 | R1 | Só o admin (hoje, o PPA) cria sala. A sala pública abre durante a live; mentoria e party são privadas. |
 | R2 | Mentoria nasce de um horário pago da agenda; quem pagou sem login entra por convite de uso único. |
 | R3 | Party nasce da live no ar; membro é quem está na party naquele momento. |
-| R4 | Entrar exige conta identificada (Discord ou Steam vinculada) e a marcação "tenho 18 anos ou mais", feita uma vez. |
+| R4 | Entrar exige conta identificada (Discord ou Steam vinculada). A sala não pede idade (decisão do PPA de 30/11/2026, seção 9). |
 | R5 | Voz com `echoCancellation`, `noiseSuppression` e `autoGainControl`; mutar. |
 | R6 | Quem pode compartilha a tela com áudio pelo `getDisplayMedia` e escolhe a qualidade (resolução e quadros) vendo o consumo estimado por hora: no canal de voz comum (voz livre), qualquer um na sala, como o Go Live do Discord; no canal de palco, quem está no palco; na mentoria e na party, o dono (pedido do PPA de 24/11/2026). Uma tela por vez em cada sala. |
 | R7 | Na sala pública, a plateia ouve e assiste; fala só quem o PPA chamar; quem quer falar levanta a mão. |
@@ -94,7 +94,7 @@ Site em Next.js 16 no Cloudflare Workers pelo OpenNext; Supabase com RLS obrigat
 ### Fluxo da sala pública
 
 1. Com a live no ar, o PPA abre a sala pública em `/admin/salas` e anuncia `formuladota.com.br/sala`, que leva à sala aberta dele.
-2. Quem chega entra com o Discord (se ainda não entrou), marca "tenho 18 anos ou mais" na primeira vez e clica em "Entrar na sala" (o clique libera o som no navegador).
+2. Quem chega entra com o Discord (se ainda não entrou) e clica em "Entrar na sala" (o clique libera o som no navegador).
 3. O PPA compartilha a tela: escolhe a qualidade numa lista que mostra o consumo por hora de cada opção com a plateia do momento, e depois a janela do Dota.
 4. A plateia ouve o PPA, assiste à tela e escreve no chat. Quem quer falar levanta a mão; o PPA chama, a pessoa fala, e ele devolve à plateia quando quiser.
 5. Expulsar tira da sala na hora; banir também impede a volta em qualquer sala do PPA.
@@ -158,7 +158,7 @@ Site em Next.js 16 no Cloudflare Workers pelo OpenNext; Supabase com RLS obrigat
 
 ### ADR-008: cada canal é uma sala
 
-**Estado:** aceita (R16). O canal não é uma tabela nova: é uma linha de `voice_rooms` com lugar na lista (`channel_position`, migration 198). O canal de texto (`kind = 'texto'`) herda da sala o chat, a moderação (apagar, expulsar, banir), o ritmo, a denúncia, a porta dos 18 anos, o benefício e a presença por batimento, sem duplicar regra; ele nunca abre sessão no SFU nem gera TURN (o intermediário recusa com `sala_sem_midia`). O canal de voz é a sala de palco com o modo (`voice_mode`): no livre, a regra de acesso devolve falante a quem entra, e a linha antiga da plateia vale como falante (`effectiveRole`), então a voz de todos chega a todos; cheio, só o Battlepass fura a fila. Canal fica aberto (`closes_at` em 2100) até o PPA apagar, e apagar encerra a sala como antes. A lista sai de duas funções só da service role: `voice_channel_list` (igual para todos, guardada 5 s por instância, com até 12 pessoas por canal de voz) e `voice_private_rooms` (as privadas da pessoa, 15 s). A coluna mora no layout da `/sala`, então trocar de canal não derruba a voz (ADR-007). O limite é o `max_members` da sala (lista pela migration 200): na voz livre ninguém fura a lotação, nem o Battlepass, porque o limite é o tamanho do grupo; no palco da live vale a escolha 9 (o Battlepass e quem foi chamado entram cheio). Tela compartilhada por qualquer um na voz livre fica para depois: hoje só o dono compartilha no canal de voz.
+**Estado:** aceita (R16). O canal não é uma tabela nova: é uma linha de `voice_rooms` com lugar na lista (`channel_position`, migration 198). O canal de texto (`kind = 'texto'`) herda da sala o chat, a moderação (apagar, expulsar, banir), o ritmo, a denúncia, o benefício e a presença por batimento, sem duplicar regra; ele nunca abre sessão no SFU nem gera TURN (o intermediário recusa com `sala_sem_midia`). O canal de voz é a sala de palco com o modo (`voice_mode`): no livre, a regra de acesso devolve falante a quem entra, e a linha antiga da plateia vale como falante (`effectiveRole`), então a voz de todos chega a todos; cheio, só o Battlepass fura a fila. Canal fica aberto (`closes_at` em 2100) até o PPA apagar, e apagar encerra a sala como antes. A lista sai de duas funções só da service role: `voice_channel_list` (igual para todos, guardada 5 s por instância, com até 12 pessoas por canal de voz) e `voice_private_rooms` (as privadas da pessoa, 15 s). A coluna mora no layout da `/sala`, então trocar de canal não derruba a voz (ADR-007). O limite é o `max_members` da sala (lista pela migration 200): na voz livre ninguém fura a lotação, nem o Battlepass, porque o limite é o tamanho do grupo; no palco da live vale a escolha 9 (o Battlepass e quem foi chamado entram cheio). Tela compartilhada por qualquer um na voz livre fica para depois: hoje só o dono compartilha no canal de voz.
 
 ## 6. Rotas do servidor
 
@@ -201,7 +201,7 @@ Migration `196_sala_voz.sql`, com RLS em todas as tabelas. O navegador não escr
 | `voice_room_messages` | chat da sala pública | `room_id`, `user_id`, `body` (até 300), `created_at`, `deleted_at`, `deleted_by` |
 | `voice_room_stats` | qualidade a cada 10 s (plateia da sala pública, a cada 30 s) | perda, jitter, RTT, voz picotada, resolução, quadros, congelamento, bytes, TURN, limite do envio, `jitter_buffer_ms`, `latency_ms` |
 | `voice_room_reports` | denúncia | sala, quem denunciou, quem foi denunciado, `message_id` e cópia do texto, motivo, detalhe, situação |
-| `user_age_confirmations` | a marcação "tenho 18 anos ou mais" | `user_id`, `confirmed_at`, `terms_version` |
+| `user_age_confirmations` | a marcação "tenho 18 anos ou mais", sem uso desde 30/11/2026 (guarda as marcações feitas) | `user_id`, `confirmed_at`, `terms_version` |
 
 **Leitura (RLS).** O membro ativo lê a própria sala e a lista dela (pela função `is_voice_room_member`, `SECURITY DEFINER`, para não cair na recursão de políticas que já derrubou as tabelas de party). Quem denunciou lê as próprias denúncias; cada um lê a própria marcação de idade. Sessões (com IP), faixas, métricas, chat, banidos e configuração: só o admin; o servidor usa a service role. Nenhuma tabela tem `insert`, `update` ou `delete` para `anon` ou `authenticated`.
 
@@ -220,8 +220,7 @@ Uma função pura (`decideRoomAccess`, testada no Vitest) decide toda entrada e 
 5. Sala `aberta`, antes de `closes_at`.
 6. Conta identificada: Discord ou Steam vinculada (conta só de e-mail não entra).
 7. Conta não banida nem suspensa no site (a regra do middleware, `behavior_status`).
-8. Marcação "tenho 18 anos ou mais" feita.
-9. Lugares: pessoas online menos que `max_members`; dono, quem está no palco e quem tem Battlepass passam mesmo com a sala cheia (escolha 9).
+8. Lugares: pessoas online menos que `max_members`; dono, quem está no palco e quem tem Battlepass passam mesmo com a sala cheia (escolha 9).
 
 | Ação | Dono | Falante (palco) | Ouvinte (palco) | Membro (mentoria e party) |
 |---|---|---|---|---|
@@ -237,19 +236,19 @@ Na sala pública, até `palco_max_speakers` pessoas falam ao mesmo tempo além d
 
 ## 9. Idade e moderação
 
-**Decisão do PPA (23/11/2026, pela sessão central):** o público dele é maior de idade, e ele pediu menos processo. A sala é só para maiores de 18: na primeira entrada, a pessoa marca uma vez "tenho 18 anos ou mais", com as regras da sala ao lado, e a marcação fica guardada com a data e a versão do texto. Saem da fase 1 a data de nascimento, as ferramentas para os pais e o fluxo de menores. O site não tem página de termos de uso; a regra fica na tela da marcação e no código de conduta quando ele ganhar a seção da sala.
+**Decisão do PPA (30/11/2026):** a sala não pede idade. Nas palavras dele: "não precisa de ter uma afirmação de 18 anos... eu quero que a pessoa consiga entrar ali sem muitas burocracias... Só configurar o microfone e tá pronto." Substitui a marcação "tenho 18 anos ou mais" de 23/11/2026. Entra quem tem conta identificada (o Discord, que é a porta do login, pede 13 anos). A tabela `user_age_confirmations` e a função `confirm_adult` ficam no banco sem uso, com as marcações já feitas. O site não tem página de termos de uso; as regras da sala vão para o código de conduta quando ele ganhar a seção da sala.
 
 A Lei 15.211/2025 (ECA Digital) vale para serviço "de acesso provável" por adolescentes (art. 1º). O que fica da lei na fase 1:
 
 | Artigo | O que pede | Na fase 1 |
 |---|---|---|
-| Art. 9º | vedada a autodeclaração de idade para conteúdo impróprio (pornografia e o que a lei proíbe a menores) | a sala não tem esse conteúdo; a marcação de maioridade é decisão do PPA, registrada como risco na seção 17 |
+| Art. 9º | vedada a autodeclaração de idade para conteúdo impróprio (pornografia e o que a lei proíbe a menores) | a sala não tem esse conteúdo e não pede idade (decisão do PPA de 30/11/2026, risco na seção 17) |
 | Art. 17, § 4º, I | restringir por padrão a comunicação com menores por usuários não autorizados | entrar exige conta identificada; na sala pública só fala quem o PPA chama |
 | Arts. 28 e 29 | canal de denúncia identificado; comunicar às autoridades conteúdo de abuso | "Denunciar" em cada pessoa e mensagem, com o nome de quem denuncia; aviso ao PPA na hora |
 
 **Moderação.** O dono muta à força (a pessoa não reabre o microfone), devolve à plateia, expulsa e bane; apaga mensagem do chat. Banido não entra em nenhuma sala do dono até ser desbanido no painel. A denúncia vai ao canal privado do PPA no Discord (o dos avisos de venda) com o motivo e, se for de mensagem, o texto. Até 5 denúncias por pessoa por sala por hora; até uma mensagem de chat a cada 2 s, conferida no banco ao gravar (`voice_chat_send`, migration 201), no relógio do banco e com trava por pessoa, porque o relógio do servidor do site pode diferir do banco em segundos (visto no e2e em 24/11/2026). A tela da denúncia mostra os canais públicos para caso grave (Disque 100 e SaferNet).
 
-**Nada gravado.** O SFU só encaminha pacotes; a sala não usa gravação da Cloudflare. O chat é texto guardado por 30 dias para moderação. As duas coisas ficam nas regras que a pessoa aceita uma vez, ao confirmar os 18 anos; a sala não repete o aviso na tela (o PPA julgou desnecessário em 25/11/2026).
+**Nada gravado.** O SFU só encaminha pacotes; a sala não usa gravação da Cloudflare. O chat é texto guardado por 30 dias para moderação. As duas coisas vão para o código de conduta quando ele ganhar a seção da sala; a sala não mostra o aviso na tela (o PPA julgou desnecessário em 25/11/2026).
 
 ## 10. Guarda de dados
 
@@ -367,7 +366,7 @@ Usa o kit `src/components/v2` (painel, placa, `v2Page`), os tokens atuais e íco
 - **Trocar a janela** (24/11/2026): quem compartilha escolhe outra janela sem parar a tela; a captura nova entra na mesma faixa (`replaceTrack`), e a plateia segue recebendo sem renegociar. Parar e compartilhar de novo cria faixa nova, e a renegociação às vezes derruba a sessão de quem assiste no SFU (a ligação se refaz sozinha, ADR-007).
 - **Barra do canal de voz** (no molde do Discord): microfone, ensurdecer (não ouve ninguém e muta o microfone; religar devolve como estava), tela (compartilhar, trocar a janela, parar), mão, volumes, mostrar ou esconder a coluna do chat e sair em vermelho. Quem está na sala fica na árvore, debaixo do canal, com as ações de cada pessoa. Não existe apertar para falar (com o Dota em primeiro plano o navegador não recebe atalho): a voz abre sozinha, com redução de ruído, e o mutar fica na barra e no painel.
 - **`/sala/[id]`** (canal de voz): cabeçalho com o nome do canal, o atraso e a qualidade da conexão; o palco com a tela (na qualidade que quem transmite escolheu); na sala pública, quem está no palco, a plateia com as mãos levantadas e o chat; os controles (mutar, levantar a mão, compartilhar a tela com a escolha da qualidade e o consumo por hora, volumes, sair).
-- **Primeira entrada:** a marcação "Tenho 18 anos ou mais" com as regras da sala.
+- **Primeira entrada:** direto no botão de entrar, com o guia do microfone (R22); sem marcação de idade.
 - **Painel de voz (R15):** no pé da coluna de canais dentro da `/sala`, e no canto em todas as outras páginas: o nome da sala (que leva de volta a ela), os rostos de quem está na sala (com o anel em quem fala), quem está falando ou quantos estão na sala, mutar, ensurdecer, a engrenagem das configurações de voz, parar a tela, sair e, quando a pessoa é tirada da sala, o motivo até ela fechar o aviso.
 - **Quem fala (R17):** o mesmo anel verde (`anel-fala.ts`) no avatar da árvore (maior, 32 px), nos quadros do palco, no rótulo de quem compartilha a tela e nos rostos do painel de voz. O navegador mede cada voz a cada 300 ms sobre todo o som desde a medida anterior (`nivel-voz.ts`, 16384 amostras, cerca de 340 ms), em pedaços de 11 ms: acende com 110 ms seguidos acima do limiar, o que uma sílaba tem e um estalo de tecla não (o eco, o ruído e o ganho automático do navegador esticam um estalo de 20 ms para uns 70 ms, medido no microfone falso do Chrome). A primeira versão olhava só os últimos 11 ms de cada medida: a medida caía no intervalo entre as sílabas e o anel apagava por uns 2,5 s a cada 9 s de fala contínua (visto nas capturas de 24/11/2026), e uma tecla apertada no instante da medida acendia.
 - **Texto na sala (pedido do PPA, 25/11/2026):** fica só o que é ação (botões), estado de erro com o caminho e o que ele precisa para operar. Saíram o aviso de que a sala não é gravada, a descrição do modo no cabeçalho ("Palco: fala quem o dono chamar"), o contador "X de Y falando" do palco (o anel verde mostra quem fala), a explicação de que não há apertar para falar, a dica de como compartilhar a tela, o aviso do fone de ouvido, o rodapé do chat e do canal de texto sobre o que fica guardado e as explicações das configurações de voz. Sem dica nova na sala.
@@ -385,8 +384,8 @@ As rotas para a barra de cima (sessão de design): `/sala` (sala pública da liv
 
 | # | Assunto | Situação |
 |---|---|---|
-| 1 | Idade | **Decidido pelo PPA em 23/11/2026:** só maiores de 18, por uma marcação na primeira entrada; sem data de nascimento nem ferramentas para os pais na fase 1. |
-| 2 | Onde pedir a idade | **Decidido com o item 1:** na primeira entrada numa sala. |
+| 1 | Idade | **Decidido pelo PPA em 30/11/2026:** a sala não pede idade (substitui a marcação de 18 anos de 23/11/2026). Seção 9. |
+| 2 | Onde pedir a idade | **Não se aplica desde 30/11/2026:** a sala não pede idade. |
 | 3 | Comprador de mentoria que pagou sem login | **Recomendação adotada até o PPA dizer o contrário:** convite de uso único que ele manda pelo WhatsApp. |
 | 4 | Quem entra na sala da party | **Espera o PPA.** A: só quem está na party agora (recomendado). B: a party e a fila, só ouvindo. |
 | 5 | Tela na sala da party | **Espera o PPA.** A: só voz (recomendado; quem quer ver a tela vai para a sala pública). B: o PPA pode compartilhar. |
@@ -414,7 +413,7 @@ As rotas para a barra de cima (sessão de design): `/sala` (sala pública da liv
 
 | Risco | Efeito | O que fazer |
 |---|---|---|
-| Idade declarada por marcação | menor entra mentindo | decisão do PPA (23/11/2026); conta identificada, denúncia e banimento; se a ANPD regulamentar verificação para esse tipo de serviço, trocar o método |
+| Sala sem pedir idade | menor de 18 na sala com adultos (o Discord do login pede 13) | decisão do PPA (30/11/2026); conta identificada, no palco só fala quem o PPA chama, denúncia e banimento; se a ANPD regulamentar verificação para esse tipo de serviço, voltar a pedir a idade |
 | Plateia saindo das plataformas | menos descoberta e anúncio no YouTube e na Twitch | lugares contados e o teste de 14 dias da escolha 9 |
 | Custo da sala pública | conta acima do grátis | camada leve por padrão, lugares, teto e avisos; o PPA escolhe o orçamento |
 | Credencial de TURN usada fora da sala | tráfego cobrado que o teto não vê | credencial só para quem entra, marcada com a sala e revogada ao expulsar e ao encerrar |

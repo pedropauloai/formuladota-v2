@@ -63,7 +63,7 @@ try {
   server = await s.startServer();
   await s.setFlag(true);
   const dono = await s.createUser("capmicdono", { admin: true });
-  const pessoa = await s.createUser("capmic", { admin: false, adult: true });
+  const pessoa = await s.createUser("capmic", { admin: false });
   made.users.push(dono, pessoa);
   const canal = await s.createCanal(dono, { tipo: "palco", titulo: "Party do PPA", posicao: 36, modo: "livre", limite: 10 });
   made.rooms.push(canal.id);

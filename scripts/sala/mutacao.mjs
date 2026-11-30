@@ -43,7 +43,6 @@ const MUTACOES = [
   [A, 'if (!input.flagOn) return { ok: false, code: "flag_desligada" };', "", "flag desligada não esconde"],
   [A, 'if (input.member?.status === "expulso") return { ok: false, code: "expulso" };', "", "expulso volta a entrar"],
   [A, 'if (input.bannedByOwner) return { ok: false, code: "banido" };', "", "banido entra"],
-  [A, 'if (!input.ageConfirmed) return { ok: false, code: "sem_maioridade" };', "", "entra sem a marcação de 18 anos"],
   [A, 'if (room.audience === "beneficio" && !input.battlepass && !input.inPartyNow) return { ok: false, code: "so_beneficio" };', "", "sala do benefício aberta a todos"],
   [A, 'if (full && !passesWhenFull(room, link.role, input.battlepass)) return { ok: false, code: "sala_lotada" };', "", "sala sem lotação"],
   [A, 'if (room.kind !== "palco" || room.voiceMode !== "palco") return false;', 'if (room.kind !== "palco") return false;', "Battlepass fura a lotação da party da voz livre"],

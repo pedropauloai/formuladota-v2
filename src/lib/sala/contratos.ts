@@ -45,7 +45,6 @@ export const Facts = z.object({
   room: RoomFacts.nullable(),
   settings: SettingsFacts.nullable().default(null),
   member: MemberFacts.nullable().default(null),
-  age_confirmed: z.boolean().default(false),
   steam_linked: z.boolean().default(false),
   account_blocked: z.boolean().default(true),
   banned_by_owner: z.boolean().default(false),

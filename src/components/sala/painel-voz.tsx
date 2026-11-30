@@ -11,6 +11,7 @@ import { HeadphoneOff, Headphones, Loader2, LogOut, Mic, MicOff, MonitorOff, Set
 import { LiveDot, panel } from "@/components/v2";
 import { Link, usePathname } from "@/i18n/navigation";
 import { AVISO_MICROFONE, falhou } from "@/lib/sala/cliente/microfone";
+import { enderecoDaSala } from "@/lib/sala/cliente/registro";
 import { salaAtiva } from "@/lib/sala/cliente/sala-ativa";
 import type { SessaoSala, SessaoSnapshot } from "@/lib/sala/cliente/sessao-sala";
 import { medidorVoz } from "@/lib/sala/cliente/medidor-voz";
@@ -114,7 +115,7 @@ export function PainelVoz({ embutido = false }: { embutido?: boolean }) {
   const [config, setConfig] = useState(false);
   // Na /sala a coluna de canais mostra o painel no pé: o do canto some.
   if (!ativa || (!embutido && pathname.startsWith("/sala"))) return null;
-  const rota = `/sala/${ativa.meta.roomId}`;
+  const rota = enderecoDaSala(ativa.meta);
   const saiu = snap.fase === "saiu" || snap.fase === "erro";
   const titulo = (
     <Link href={rota} title={t("painelVoltar")} data-painel-voz-voltar="" className="min-w-0 truncate font-display text-sm font-semibold uppercase tracking-wide text-text-display hover:text-gold">

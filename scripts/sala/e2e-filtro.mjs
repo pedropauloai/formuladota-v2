@@ -214,7 +214,7 @@ async function custo(t, check, canal) {
 
 export async function filtro(t, check, made) {
   const nomes = ["filtro1", "filtro2", "filtro3", "filtro4", "filtro5"];
-  const pessoas = await Promise.all(nomes.map((n) => s.createUser(n, { admin: false, adult: true })));
+  const pessoas = await Promise.all(nomes.map((n) => s.createUser(n, { admin: false })));
   made.users.push(...pessoas);
   const canal = await s.createCanal(t.dono, { tipo: "palco", titulo: "Filtro e2e", posicao: 35, modo: "livre", limite: 6 });
   made.rooms.push(canal.id);
