@@ -64,6 +64,7 @@ function entry(now: number, seed: Seed, i: number): AdminQueueEntry {
     courtesy: false,
     playedToday: 0,
     lastTurnAt: seed.lastTurn === null ? null : ago(now, seed.lastTurn),
+    lastAdjust: null,
     ...seed.extra,
   };
 }

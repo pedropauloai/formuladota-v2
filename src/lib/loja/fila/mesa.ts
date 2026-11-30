@@ -6,6 +6,17 @@ import type { AdminQueue, AdminQueueEntry } from "./admin";
 
 export type Step = "completar" | "terminar" | "esperar";
 
+/** O saldo vai de 0 (tira da fila) a 99 partidas, como party_fila_mudar_saldo (migration 204). */
+export const MAX_BALANCE = 99;
+
+/** O número digitado no saldo, ou null quando não é um saldo (vazio, letra, acima de 99). */
+export function parseBalance(text: string): number | null {
+  const clean = text.trim();
+  if (!/^\d{1,2}$/.test(clean)) return null;
+  const n = Number(clean);
+  return n <= MAX_BALANCE ? n : null;
+}
+
 /** O passo da live que a mesa pede agora; um só por vez. Fora do ar, completar a party abre a live. */
 export function nextStep(data: AdminQueue): Step {
   const live = data.live;

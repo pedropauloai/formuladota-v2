@@ -1,7 +1,8 @@
 // pnpm loja:e2e, parte da mesa de operação: o Pedro, no painel da fila, acha um jogador e põe na fila
-// sem pagamento, soma e tira partidas pelo menu, põe na party com a live fora do ar (o que abre a
-// live sozinho) e tira de volta, completa a party, troca quem está nela por quem espera e conta a
-// partida sem o ID. A pessoa vê a própria posição na /party.
+// sem pagamento, muda o saldo de uma vez (digitando no saldo da linha e pelo "Mudar saldo" do menu, com
+// desfazer), põe na party com a live fora do ar (o que abre a live sozinho) e tira de volta, completa a
+// party, troca quem está nela por quem espera e conta a partida sem o ID. A pessoa vê a própria posição
+// na /party, e no fim o saldo zero, com o segundo toque, tira a pessoa da fila.
 // Tudo de teste: o admin e os jogadores são usuários de teste criados e apagados aqui. Spec:
 // docs/loja/fila-da-party.md. Sai com código diferente de zero se qualquer verificação falhar.
 // Nunca imprime credencial.
@@ -60,22 +61,65 @@ async function giveCourtesy(page, player) {
   return booking;
 }
 
-async function adjust(page, player, bookingId) {
+const seatsOf = async (id) => (await db.from("store_bookings").select("seats").eq("id", id).single()).data?.seats ?? null;
+const adjustsOf = async (id) =>
+  (await db.from("store_saldo_ajustes").select("saldo_antes, saldo_depois, admin_id").eq("booking_id", id).order("created_at", { ascending: true })).data ?? [];
+/** O número do editor de saldo está com o foco (dá para digitar direto). */
+const balanceFocused = async (page) => page.locator("[data-fila-saldo-numero]").evaluate((el) => el === document.activeElement);
+
+/**
+ * Muda o saldo de uma vez: clicando no saldo da linha, digitando 7 e Enter; pelo "Mudar saldo" do menu,
+ * digitando 2 e "Salvar"; e o "Desfazer" do aviso volta para 7. Cada mudança fica no histórico, com quem
+ * mudou, e os detalhes da linha mostram a última.
+ */
+async function adjust(page, player, bookingId, adminId) {
   const row = page.locator("[data-fila-linha]", { hasText: player.name }).filter({ hasText: "Cortesia" });
   await row.getByText("saldo 2").waitFor({ timeout: 20_000 });
   check("o painel mostra a cortesia na fila com o saldo de partidas", true);
   await row.click({ button: "right" });
-  await page.locator("[data-fila-menu='mais-partida']").waitFor({ timeout: 10_000 });
+  await page.locator("[data-fila-menu='mudar-saldo']").waitFor({ timeout: 10_000 });
   check("o botão direito na linha da fila abre as mesmas ações do ⋯", true);
   await page.keyboard.press("Escape");
-  await menu(page, row, player.name, "mais-partida");
-  await row.getByText("saldo 3").waitFor({ timeout: 20_000 });
-  const plus = (await db.from("store_bookings").select("seats").eq("id", bookingId).single()).data;
-  check("mais uma partida pelo menu da linha", plus?.seats === 3);
-  await menu(page, row, player.name, "menos-partida");
+
+  await row.locator("[data-fila-saldo]").click();
+  await page.locator("[data-fila-saldo-numero]").waitFor({ timeout: 10_000 });
+  check("clicar no saldo abre o editor com o número pronto para digitar", await balanceFocused(page));
+  await page.keyboard.type("7");
+  await page.keyboard.press("Enter");
+  await row.getByText("saldo 7").waitFor({ timeout: 20_000 });
+  check("saldo de 2 para 7 de uma vez, digitando no saldo da linha", (await seatsOf(bookingId)) === 7);
+
+  await menu(page, row, player.name, "mudar-saldo");
+  await page.locator("[data-fila-saldo-numero]").waitFor({ timeout: 10_000 });
+  check('"Mudar saldo" no menu abre o mesmo editor, com o foco no número', await balanceFocused(page));
+  await page.keyboard.type("2");
+  await page.locator("[data-fila-saldo-salvar]").click();
   await row.getByText("saldo 2").waitFor({ timeout: 20_000 });
-  const minus = (await db.from("store_bookings").select("seats").eq("id", bookingId).single()).data;
-  check("uma partida a menos pelo menu da linha", minus?.seats === 2);
+  check("saldo de 7 para 2 de uma vez, pelo menu", (await seatsOf(bookingId)) === 2);
+
+  await page.locator("[data-sonner-toast]", { hasText: "saldo de 7 para 2" }).getByRole("button", { name: "Desfazer" }).click();
+  await row.getByText("saldo 7").waitFor({ timeout: 20_000 });
+  check("desfazer volta o saldo de antes", (await seatsOf(bookingId)) === 7);
+
+  const history = await adjustsOf(bookingId);
+  const steps = history.map((h) => `${h.saldo_antes}>${h.saldo_depois}`).join(",");
+  check("cada mudança fica no histórico, com quem mudou", steps === "2>7,7>2,2>7" && history.every((h) => h.admin_id === adminId), steps);
+  await row.getByText(player.name, { exact: true }).click();
+  await row.getByText("de 2 para 7").waitFor({ timeout: 10_000 });
+  check("os detalhes da linha mostram a última mudança do saldo", true);
+}
+
+/** Saldo zero pede o segundo toque e tira a pessoa da fila. */
+async function zeroOut(page, player, bookingId) {
+  await page.goto(`${BASE}/admin/loja/fila`);
+  const row = page.locator("[data-fila-linha]", { hasText: player.name });
+  await row.locator("[data-fila-saldo]").click();
+  await page.locator("[data-fila-saldo-numero]").fill("0");
+  await page.locator("[data-fila-saldo-salvar]").click();
+  await page.getByRole("button", { name: "Confirmar: tirar da fila" }).click();
+  await row.waitFor({ state: "detached", timeout: 20_000 });
+  const gone = (await db.from("store_bookings").select("queue_state, queue_exit").eq("id", bookingId).single()).data;
+  check("saldo zero pede confirmação e tira da fila", gone?.queue_state === "removido" && gone.queue_exit === "tirado", gone?.queue_state);
 }
 
 /**
@@ -157,7 +201,7 @@ async function run() {
     const adminPage = await (await buyerContext(browser, admin, { desktop: true })).newPage();
     const booking = await giveCourtesy(adminPage, player);
     check("cortesia não ocupa vaga à venda", (await seatsOpen()) === before, `${before} vagas`);
-    await adjust(adminPage, player, booking.id);
+    await adjust(adminPage, player, booking.id, admin.id);
     const { error } = await db.rpc("party_fila_adicionar_cortesia", { p_user_id: other.id, p_matches: 1, p_is_test: true });
     if (error) throw new Error(`segunda cortesia: ${error.message}`);
     const otherBooking = await bookingOf(other.id);
@@ -169,6 +213,7 @@ async function run() {
     await playerPage.goto(`${BASE}/party`);
     await playerPage.locator("[data-fila-posicao='1']").waitFor({ timeout: 30_000 });
     check("o jogador vê a própria posição na /party", true);
+    await zeroOut(adminPage, player, booking.id);
     // Botão direito sobre um jogador do placar (partida registrada com os 10 com conta no site).
     await playerPage.goto(`${BASE}/partida/historico/8881277429`);
     await playerPage.locator("a[href^='/perfil/u/']").first().click({ button: "right" });

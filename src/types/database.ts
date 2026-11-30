@@ -3380,6 +3380,61 @@ export type Database = {
         }
         Relationships: []
       }
+      store_saldo_ajustes: {
+        Row: {
+          admin_id: string | null
+          booking_id: string
+          created_at: string
+          id: string
+          is_test: boolean
+          saldo_antes: number
+          saldo_depois: number
+          user_id: string | null
+        }
+        Insert: {
+          admin_id?: string | null
+          booking_id: string
+          created_at?: string
+          id?: string
+          is_test?: boolean
+          saldo_antes: number
+          saldo_depois: number
+          user_id?: string | null
+        }
+        Update: {
+          admin_id?: string | null
+          booking_id?: string
+          created_at?: string
+          id?: string
+          is_test?: boolean
+          saldo_antes?: number
+          saldo_depois?: number
+          user_id?: string | null
+        }
+        Relationships: [
+          {
+            foreignKeyName: "store_saldo_ajustes_admin_id_fkey"
+            columns: ["admin_id"]
+            isOneToOne: false
+            referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "store_saldo_ajustes_booking_id_fkey"
+            columns: ["booking_id"]
+            isOneToOne: false
+            referencedRelation: "store_bookings"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "store_saldo_ajustes_user_id_fkey"
+            columns: ["user_id"]
+            isOneToOne: false
+            referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       subscription_payments: {
         Row: {
           amount_cents: number

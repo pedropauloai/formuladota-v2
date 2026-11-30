@@ -1,4 +1,4 @@
--- Teste de regressão das regras da fila da party (migrations 174 a 179, 194 e 203). Abre uma live de teste,
+-- Teste de regressão das regras da fila da party (migrations 174 a 179, 194, 203 e 204). Abre uma live de teste,
 -- reserva, paga, chama, joga, pula, sai, tira e encerra, e termina SEMPRE num erro proposital
 -- (RESULTADO: ...), então a transação inteira volta e nada fica gravado.
 -- PASSA quando todos os itens do RESULTADO dizem "=ok"; cada "=FALHOU" é uma regressão.
@@ -55,6 +55,13 @@ declare
   us uuid;
   un uuid;
   c1 uuid;
+  us2 uuid;
+  m1 uuid;
+  m2 uuid;
+  m3 uuid;
+  o18 uuid;
+  live5 uuid;
+  nl int;
   v2 uuid;
   v uuid;
   st text;
@@ -667,6 +674,92 @@ begin
     r := array_append(r, ('AU_vaga_do_dia_virou_partidas=FALHOU(' || sqlerrm || ')')::text);
   end;
 
+  -- MS. Mudar o saldo de uma vez (migration 204): sobe e desce para qualquer número de 0 a 99; a menos sai
+  --     primeiro da compra que representa a pessoa (que fica com ao menos 1) e depois das outras, da mais
+  --     nova para a mais antiga; zero tira da fila e da party; cada mudança fica no histórico.
+  select s.user_id into us2 from public.steam_links s join public.profiles p on p.id = s.user_id
+   where not coalesce(p.is_admin, false) and s.user_id <> us
+     and not exists (select 1 from public.store_bookings b where b.user_id = s.user_id and b.is_test)
+   order by s.user_id limit 1;
+
+  -- MS1. Sobe o saldo na compra que representa a pessoa, e grava antes, depois e quem mudou.
+  begin
+    m1 := public.party_fila_adicionar_cortesia(us2, 2, true);
+    n := public.party_fila_mudar_saldo(m1, 7, u);
+    select seats into n1 from public.store_bookings where id = m1;
+    select count(*) into nl from public.store_saldo_ajustes
+     where booking_id = m1 and user_id = us2 and admin_id = u and saldo_antes = 2 and saldo_depois = 7 and is_test;
+    r := array_append(r, (case when n = 7 and n1 = 7 and nl = 1 then 'MS1_sobe_o_saldo=ok'
+      else 'MS1_sobe_o_saldo=FALHOU(' || coalesce(n::text, 'null') || ',' || coalesce(n1::text, 'null') || ',' || coalesce(nl::text, 'null') || ')' end)::text);
+  exception when others then
+    r := array_append(r, ('MS1_sobe_o_saldo=FALHOU(' || sqlerrm || ')')::text);
+  end;
+
+  -- MS2. Desce; o mesmo número não grava de novo; fora de 0 a 99 não muda nada.
+  begin
+    n := public.party_fila_mudar_saldo(m1, 3, null);
+    n1 := public.party_fila_mudar_saldo(m1, 3, null);
+    n2 := public.party_fila_mudar_saldo(m1, 100, null);
+    n0 := public.party_fila_mudar_saldo(m1, -1, null);
+    select count(*) into nl from public.store_saldo_ajustes where booking_id = m1;
+    r := array_append(r, (case when n = 3 and n1 = 3 and n2 is null and n0 is null and nl = 2
+      and (select seats from public.store_bookings where id = m1) = 3
+      then 'MS2_desce_e_confere_a_faixa=ok'
+      else 'MS2_desce_e_confere_a_faixa=FALHOU(' || coalesce(n::text, 'null') || ',' || coalesce(n2::text, 'null') || ',' || coalesce(nl::text, 'null') || ')' end)::text);
+  exception when others then
+    r := array_append(r, ('MS2_desce_e_confere_a_faixa=FALHOU(' || sqlerrm || ')')::text);
+  end;
+
+  -- MS3. Com duas compras, a menos sai primeiro da representante (fica 1) e o resto da mais nova; a mais
+  --      volta toda para a representante.
+  begin
+    insert into public.store_orders (product_id, variant_id, product_title, variant_label, amount_cents, quantity, user_id,
+      buyer_name, buyer_email, buyer_whatsapp, payment_method, is_test)
+    values (prod, var, 'Vaga na party da live', 'Partida', 6000, 4, us2, 'Teste do saldo', 'teste.fila@formuladota.com.br', null, 'pix', true)
+    returning id into o18;
+    m2 := public.store_reservar_fila(o18, prod, 4, null, true);
+    n := public.party_fila_mudar_saldo(m1, 2, null);
+    select seats into n1 from public.store_bookings where id = m1;
+    select seats into n2 from public.store_bookings where id = m2;
+    n0 := public.party_fila_mudar_saldo(m1, 9, null);
+    r := array_append(r, (case when n = 2 and n1 = 1 and n2 = 1 and n0 = 9
+      and (select seats from public.store_bookings where id = m1) = 8 and (select seats from public.store_bookings where id = m2) = 1
+      and (select count(*) from public.store_bookings where id in (m1, m2) and queue_state = 'aguardando') = 2
+      then 'MS3_duas_compras=ok'
+      else 'MS3_duas_compras=FALHOU(' || coalesce(n::text, 'null') || ',' || coalesce(n1::text, 'null') || ',' || coalesce(n2::text, 'null') || ',' || coalesce(n0::text, 'null') || ')' end)::text);
+  exception when others then
+    r := array_append(r, ('MS3_duas_compras=FALHOU(' || sqlerrm || ')')::text);
+  end;
+
+  -- MS4. Zero tira da party e da fila todas as compras da pessoa; depois disso, não há saldo para mudar.
+  begin
+    live5 := public.party_fila_abrir_live(true, 1, 1, null);
+    v := public.party_fila_chamar(live5, m1);
+    n := public.party_fila_mudar_saldo(m1, 0, null);
+    n1 := public.party_fila_mudar_saldo(m1, 3, null);
+    select count(*) into nl from public.store_saldo_ajustes where user_id = us2 and is_test;
+    r := array_append(r, (case when v = m1 and n = 0 and n1 is null and nl = 5
+      and (select count(*) from public.store_bookings where id in (m1, m2) and queue_state = 'removido' and queue_exit = 'tirado' and finished_at is not null) = 2
+      and not exists (select 1 from public.store_bookings where is_test and queue_state = 'na_party')
+      then 'MS4_zero_tira_da_fila=ok'
+      else 'MS4_zero_tira_da_fila=FALHOU(' || coalesce(v::text, 'null') || ',' || coalesce(n::text, 'null') || ',' || coalesce(nl::text, 'null') || ')' end)::text);
+    perform public.party_fila_encerrar_live(live5);
+  exception when others then
+    r := array_append(r, ('MS4_zero_tira_da_fila=FALHOU(' || sqlerrm || ')')::text);
+  end;
+
+  -- MS5. O saldo guardado fora da fila (pausado) também muda, e continua guardado.
+  begin
+    m3 := public.party_fila_adicionar_cortesia(us2, 2, true);
+    perform public.party_fila_sair(m3, us2);
+    n := public.party_fila_mudar_saldo(m3, 5, null);
+    select queue_state, seats into st, n1 from public.store_bookings where id = m3;
+    r := array_append(r, (case when n = 5 and st = 'pausado' and n1 = 5 then 'MS5_saldo_guardado_muda=ok'
+      else 'MS5_saldo_guardado_muda=FALHOU(' || coalesce(n::text, 'null') || ',' || coalesce(st, 'null') || ')' end)::text);
+  exception when others then
+    r := array_append(r, ('MS5_saldo_guardado_muda=FALHOU(' || sqlerrm || ')')::text);
+  end;
+
   -- O. Logado comum não opera a fila, não reserva direto e não lê as reservas.
   set local role authenticated;
   perform set_config('request.jwt.claims', json_build_object('sub', u, 'role', 'authenticated')::text, true);
@@ -718,6 +811,18 @@ begin
   exception when insufficient_privilege then
     r := array_append(r, 'O_logado_le_reservas=ok'::text);
   end;
+  begin
+    perform public.party_fila_mudar_saldo(m3, 9, u);
+    r := array_append(r, 'O_logado_muda_saldo=FALHOU(executou)'::text);
+  exception when insufficient_privilege or undefined_function then
+    r := array_append(r, (case when sqlstate = '42883' then 'O_logado_muda_saldo=FALHOU(sem funcao)' else 'O_logado_muda_saldo=ok' end)::text);
+  end;
+  begin
+    select count(*) into n from public.store_saldo_ajustes;
+    r := array_append(r, (case when n = 0 then 'O_logado_le_historico_do_saldo=ok' else 'O_logado_le_historico_do_saldo=FALHOU(' || n || ')' end)::text);
+  exception when insufficient_privilege or undefined_table then
+    r := array_append(r, (case when sqlstate = '42P01' then 'O_logado_le_historico_do_saldo=FALHOU(sem tabela)' else 'O_logado_le_historico_do_saldo=ok' end)::text);
+  end;
 
   -- P. Visitante também não.
   set local role anon;
@@ -727,6 +832,12 @@ begin
     r := array_append(r, 'P_visitante_abre_live=FALHOU(executou)'::text);
   exception when insufficient_privilege then
     r := array_append(r, 'P_visitante_abre_live=ok'::text);
+  end;
+  begin
+    perform public.party_fila_mudar_saldo(m3, 9, null);
+    r := array_append(r, 'P_visitante_muda_saldo=FALHOU(executou)'::text);
+  exception when insufficient_privilege or undefined_function then
+    r := array_append(r, (case when sqlstate = '42883' then 'P_visitante_muda_saldo=FALHOU(sem funcao)' else 'P_visitante_muda_saldo=ok' end)::text);
   end;
 
   raise exception 'RESULTADO: %', array_to_string(r, ' ');
