@@ -68,6 +68,11 @@ const position = (page, n) => page.locator(`[data-fila-posicao='${n}']`).waitFor
 /** O cartão da vez da pessoa num estado ("aguardando", "na_party"...), com o saldo dado. */
 const showsCard = (page, state, balance) => page.locator(`[data-fila-vez='${state}'] [data-fila-saldo='${balance}']`).waitFor({ timeout: 20_000 });
 const showsDone = (page, text) => page.locator("[data-fila-vez='concluido']").getByText(text).waitFor({ timeout: 20_000 });
+/** Compra de uma partida: a avulsa no lugar do pacote, que vem escolhido, e o Pix. */
+async function buyOne(page) {
+  await page.locator("[data-fila-opcao='1']").click();
+  await page.locator("[data-fila-comprar='pix'][data-fila-total='1500']").click();
+}
 
 /** O aviso "Chegou a sua vez" na tela de cada um, fechado no "Entendi". */
 async function turnAlert(pages, who) {
@@ -78,7 +83,8 @@ async function turnAlert(pages, who) {
 /** Ana compra 2 partidas; depois quatro pessoas compram ao mesmo tempo numa live de 4 vagas, e ninguém fica sem. */
 async function buyWithoutLimit(state, buyers, pages) {
   const ana = pages[ANA];
-  check("o preço vem por partida, com o pacote de 10 ao lado", (await ana.getByText("por partida", { exact: true }).isVisible()) && (await ana.locator("[data-fila-pacote='10']").isVisible()));
+  check("o pacote de 10 vem escolhido, com a partida avulsa logo abaixo", (await ana.locator("[data-fila-pacote='10'][aria-checked='true']").isVisible()) && (await ana.locator("[data-fila-opcao='1']").isVisible()));
+  await ana.locator("[data-fila-opcao='1']").click();
   await ana.getByRole("button", { name: "Mais uma partida" }).click();
   await ana.locator("[data-fila-comprar='pix'][data-fila-total='3000']").click();
   await checkPix("Ana compra 2 partidas num pedido só, com o Pix na página", ana);
@@ -87,7 +93,8 @@ async function buyWithoutLimit(state, buyers, pages) {
   check("2 partidas cobram R$ 30 e viram saldo de 2", order.quantity === 2 && order.amount_cents === 3000 && booking?.modo === "partidas" && booking?.seats === 2);
   await pause();
   const others = [BETO, CAIO, DUDA, ENZO];
-  await Promise.all(others.map((i) => pages[i].locator("[data-fila-comprar='pix']").click()));
+  // O pacote vem escolhido: quem compra uma partida escolhe a avulsa antes.
+  await Promise.all(others.map((i) => buyOne(pages[i])));
   const outcomes = await Promise.all(others.map((i) => outcome(pages[i])));
   check("compra sem lotação: as quatro compras ao mesmo tempo levam o Pix", outcomes.every((o) => o === "pix"), outcomes.join(" | "));
   const { data: holds } = await db.from("store_bookings").select("seats").eq("live_session_id", state.liveId).eq("status", "reservado");
@@ -149,7 +156,7 @@ async function buyAgainWhileWaiting(buyers, pages) {
   const first = await latestOrder(buyers[ENZO]);
   // O canal de teste responde: o aviso da venda do Enzo chegou.
   check("o canal de teste do Discord recebe os avisos da loja", !!(await discordMessageFor(first.id)));
-  await pages[ENZO].locator("[data-fila-comprar='pix']").click();
+  await buyOne(pages[ENZO]);
   await checkPix("Enzo, esperando na fila, compra mais 1 partida", pages[ENZO]);
   await pay(buyers[ENZO]);
   await showsCard(pages[ENZO], "aguardando", 2);
@@ -198,7 +205,7 @@ async function firstMatchRotates(state, buyers, pages) {
 
 /** Compra com a live no ar: quem nunca jogou entra na frente de quem já jogou hoje. */
 async function buyDuringLive(buyers, pages) {
-  await pages[FABI].locator("[data-fila-comprar='pix']").click();
+  await buyOne(pages[FABI]);
   await checkPix("com a live no ar, Fabi compra 1 partida", pages[FABI]);
   await pay(buyers[FABI]);
   await position(pages[FABI], 1);

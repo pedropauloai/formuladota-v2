@@ -15,7 +15,16 @@ function useEventText() {
   return (event: StatementEvent): string => statementText(event, (key, values) => t(key, values), (iso) => day.format(new Date(iso)));
 }
 
-export function StatementList({ events, showMatchId = false, className }: { events: StatementEvent[]; showMatchId?: boolean; className?: string }) {
+interface StatementListProps {
+  events: StatementEvent[];
+  /** Mesa: o ID da partida jogada em texto, para conferir. */
+  showMatchId?: boolean;
+  /** Quem comprou: o ID da partida jogada vira link para ver a partida. */
+  matchHref?: (id: string) => string;
+  className?: string;
+}
+
+export function StatementList({ events, showMatchId = false, matchHref, className }: StatementListProps) {
   const t = useTranslations("fila");
   const locale = useLocale();
   const text = useEventText();
@@ -31,7 +40,18 @@ export function StatementList({ events, showMatchId = false, className }: { even
             </time>
             <span className="min-w-0 text-text-body">
               {text(event)}
-              {showMatchId && event.kind === "jogou" && event.matchId && <span className="ml-1.5 tabular-nums text-text-muted">· {event.matchId}</span>}
+              {showMatchId && !matchHref && event.kind === "jogou" && event.matchId && <span className="ml-1.5 tabular-nums text-text-muted">· {event.matchId}</span>}
+              {matchHref && event.kind === "jogou" && event.matchId && (
+                <a
+                  href={matchHref(event.matchId)}
+                  target="_blank"
+                  rel="noreferrer"
+                  aria-label={t("matchLinkAria", { id: event.matchId })}
+                  className="ml-1.5 tabular-nums text-gold underline-offset-2 hover:underline"
+                >
+                  {event.matchId}
+                </a>
+              )}
             </span>
           </li>
         ))}

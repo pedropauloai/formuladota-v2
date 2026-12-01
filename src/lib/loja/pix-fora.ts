@@ -7,10 +7,11 @@ import { parseVolumePrice, unitCentsFor } from "./pricing";
 
 export const PIX_FORA = "pix_fora";
 
-export const PIX_FORA_ORIGENS = ["livepix", "pix", "outro"] as const;
+// doacao (migration 213): doação que o PPA converte em saldo, pela regra da loja, para ficar registrado o que a pessoa jogou.
+export const PIX_FORA_ORIGENS = ["livepix", "pix", "doacao", "outro"] as const;
 export type PixForaOrigem = (typeof PIX_FORA_ORIGENS)[number];
 
-export const PIX_FORA_ORIGEM_ROTULO: Record<PixForaOrigem, string> = { livepix: "LivePix", pix: "Pix direto", outro: "Outro" };
+export const PIX_FORA_ORIGEM_ROTULO: Record<PixForaOrigem, string> = { livepix: "LivePix", pix: "Pix direto", doacao: "Doação", outro: "Outro" };
 
 /** Os limites da função do banco: até R$ 5.000, de 1 a 200 partidas (o teto de uma reserva), até 60 dias atrás. */
 export const PIX_FORA_MAX_CENTS = 500_000;
@@ -73,6 +74,7 @@ export function suggestMatches(cents: number, price: PartyPrice | null): number 
 export function paymentMethodLabel(method: string, origem?: PixForaOrigem | null): string {
   if (method === "cartao") return "Cartão";
   if (method !== PIX_FORA) return "Pix";
+  if (origem === "doacao") return "Doação convertida";
   return origem && origem !== "outro" ? `Pix fora da loja (${PIX_FORA_ORIGEM_ROTULO[origem]})` : "Pix fora da loja";
 }
 

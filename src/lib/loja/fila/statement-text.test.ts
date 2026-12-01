@@ -20,7 +20,7 @@ function textIn(messages: Record<string, unknown>, locale: string, event: Statem
 }
 
 const at = "2026-11-30T23:00:00.000Z";
-const pix = (origem: "livepix" | "pix" | "outro" | null, quantity = 3, cents = 5250): StatementEvent => ({ kind: "pix_fora", at, quantity, cents, origem });
+const pix = (origem: "livepix" | "pix" | "doacao" | "outro" | null, quantity = 3, cents = 5250): StatementEvent => ({ kind: "pix_fora", at, quantity, cents, origem });
 
 describe("statementText", () => {
   it("o Pix fora da loja leva a origem, a quantidade e o valor", () => {
@@ -28,6 +28,8 @@ describe("statementText", () => {
     expect(textIn(pt, "pt", pix("pix", 1, 1500))).toBe(`Pix fora da loja (Pix direto): 1 partida · ${formatPrice(1500)}`);
     expect(textIn(pt, "pt", pix("outro"))).toBe(`Pix fora da loja: 3 partidas · ${formatPrice(5250)}`);
     expect(textIn(pt, "pt", pix(null))).toBe(`Pix fora da loja: 3 partidas · ${formatPrice(5250)}`);
+    // Doação que o PPA converte em saldo (migration 213): o extrato diz que foi doação.
+    expect(textIn(pt, "pt", pix("doacao", 41, 50000))).toBe(`Doação convertida: 41 partidas · ${formatPrice(50000)}`);
   });
 
   it("o Pix fora da loja também em inglês e espanhol", () => {

@@ -1,4 +1,4 @@
--- Teste de regressão das regras da fila da party (migrations 174 a 179, 194, 203 a 206 e 210). Abre uma live de teste,
+-- Teste de regressão das regras da fila da party (migrations 174 a 179, 194, 203 a 206, 210, 212 e 213). Abre uma live de teste,
 -- reserva, paga, chama, joga, pula, muda o saldo e encerra, e termina SEMPRE num erro proposital
 -- (RESULTADO: ...), então a transação inteira volta e nada fica gravado.
 -- PASSA quando todos os itens do RESULTADO dizem "=ok"; cada "=FALHOU" é uma regressão.
@@ -805,6 +805,16 @@ begin
       else 'PF4_pix_grande_ate_200_partidas=FALHOU(' || coalesce(pf::text, 'null') || ')' end)::text);
   exception when others then
     r := array_append(r, ('PF4_pix_grande_ate_200_partidas=FALHOU(' || sqlerrm || ')')::text);
+  end;
+  -- PF5 (migration 213): a doação convertida em saldo entra com a origem "doacao", que fica no pedido.
+  begin
+    pf := public.party_fila_registrar_pix_fora(u2, 50000, 41, 'doacao', now() - interval '3 hours', true, adm, 'doação no LivePix');
+    select count(*) into pfn from public.store_orders o join public.store_bookings b on b.order_id = o.id
+     where o.id = pf and o.details->>'origem' = 'doacao' and o.details->>'observacao' = 'doação no LivePix' and b.seats = 41;
+    r := array_append(r, (case when pf is not null and pfn = 1 then 'PF5_doacao_convertida=ok'
+      else 'PF5_doacao_convertida=FALHOU(' || coalesce(pf::text, 'null') || ')' end)::text);
+  exception when others then
+    r := array_append(r, ('PF5_doacao_convertida=FALHOU(' || sqlerrm || ')')::text);
   end;
 
   -- O. Logado comum não opera a fila, não reserva direto e não lê as reservas.

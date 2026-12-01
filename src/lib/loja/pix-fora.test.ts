@@ -66,6 +66,11 @@ describe("paymentMethodLabel", () => {
     expect(paymentMethodLabel("pix_fora")).toBe("Pix fora da loja");
   });
 
+  it("a doação convertida em saldo aparece como doação, e não como Pix (migration 213)", () => {
+    expect(paymentMethodLabel("pix_fora", "doacao")).toBe("Doação convertida");
+    expect(pixForaInfo({ origem: "doacao", observacao: "LivePix de 30/11" })).toEqual({ origem: "doacao", observacao: "LivePix de 30/11" });
+  });
+
   it("o Pix e o cartão do Mercado Pago seguem como eram", () => {
     expect(paymentMethodLabel("pix")).toBe("Pix");
     expect(paymentMethodLabel("cartao")).toBe("Cartão");
