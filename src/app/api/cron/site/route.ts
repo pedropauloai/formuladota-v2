@@ -7,6 +7,7 @@
 // - Battlepass: confere Pix pendente e cartão com o Mercado Pago (ativa e renova sem o webhook).
 // - Sala de voz: fecha sessão sem sinal, encerra sala vencida e cuida do teto de tráfego.
 // - Placar das partidas com a galera: guarda o JSON do OpenDota e pede a análise do replay (até 3 idas).
+// - Reprodução das partidas com a galera: guarda a do STRATZ antes que ele apague (uma partida por rodada).
 // Separado do cron de partidas para que pausar aquele job (bots parados) não pause a loja.
 // Alguma tarefa falhou → 500, e o aviso no Discord sai pelo estado em cron_task_status.
 
@@ -22,6 +23,8 @@ import { closeStaleLives } from "@/lib/loja/fila/live-auto-server";
 import { reconcileBattlepass } from "@/lib/battlepass/reconcile";
 import { sweepVoiceRooms } from "@/lib/sala/cron";
 import { refreshPartyMatchCache } from "@/lib/dota/party-match-cache-server";
+import { refreshStratzReplays } from "@/lib/dota/stratz-replay-server";
+import { roundFailure } from "@/lib/dota/stratz-replay-plan";
 
 export const dynamic = "force-dynamic";
 export const runtime = "nodejs";
@@ -43,6 +46,11 @@ export async function POST(req: Request) {
     runTask("sala-voz", () => sweepVoiceRooms()),
     // Rodada sem ida ao OpenDota não diz nada sobre a saúde da tarefa.
     runTask("placar-party", () => refreshPartyMatchCache(), { isNeutral: (round) => round.idas === 0 }),
+    // Sem a chave ou com o STRATZ fora, a tarefa falha (e avisa); rodada sem ida não diz nada.
+    runTask("reproducao-stratz", () => refreshStratzReplays(), {
+      isNeutral: (round) => round.idas === 0,
+      failureOf: roundFailure,
+    }),
   ]);
   return finishCronRun(outcomes);
 }
