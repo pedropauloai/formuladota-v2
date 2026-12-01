@@ -1,96 +1,16 @@
 "use client";
 
-// A vez de quem comprou, num cartão só: na party, na fila (posição e partidas até entrar), o saldo que
-// acabou, e o Pix (ou o cartão) que ainda espera pagamento. O saldo é a soma das compras que ainda têm
-// partida, e quem tem saldo fica na fila até ele acabar (fila eterna, migration 205).
+// O pagamento que ainda espera na /fila: o Pix com o QR e o código, ou o formulário do cartão do Mercado Pago
+// na própria página, com a saída para o Pix. A vez e o saldo de quem comprou ficam em my-balance.tsx.
 
 import { useState, useTransition } from "react";
 import { useTranslations } from "next-intl";
-import { CheckCircle2, Gamepad2, Hourglass, Loader2, XCircle } from "lucide-react";
+import { Loader2 } from "lucide-react";
 import { PixPanel } from "@/components/loja/pix-panel";
-import { cn } from "@/lib/utils";
-import { CtaWarp, plate } from "@/components/v2";
 import { formatPrice } from "@/lib/loja/money";
-import { remainingMatches, type MyPendingOrder, type MyQueueEntry } from "@/lib/loja/fila/model";
+import type { MyPendingOrder } from "@/lib/loja/fila/model";
 import { desistirDoCartao } from "@/app/loja/cartao";
 import { CardPaymentBox } from "@/components/loja/card-payment-box";
-
-/** Abre o Dota pela Steam no computador; no celular o link não faz nada, por isso some lá. */
-const OPEN_DOTA_URL = "steam://rungameid/570";
-
-function CalledCard({ entry, dotaId }: { entry: MyQueueEntry; dotaId: string | null }) {
-  const t = useTranslations("fila");
-  return (
-    <section data-fila-vez="na_party" className="space-y-3 rounded-md border-2 border-play-primary bg-play-primary/10 p-5">
-      <p className="flex items-center gap-2 font-display-condensed text-[2.2rem] uppercase leading-none text-play-primary">
-        <Gamepad2 size={26} aria-hidden="true" /> {t("calledTitle")}
-      </p>
-      <p className="text-sm text-text-body">{t("calledText")}</p>
-      <p data-fila-saldo={remainingMatches(entry)} className="text-sm font-medium text-text-display">
-        {t("balance", { count: remainingMatches(entry) })}
-      </p>
-      {dotaId && <p className="text-xs text-text-muted">{t("dotaId", { id: dotaId })}</p>}
-      <a
-        href={OPEN_DOTA_URL}
-        className={cn(plate({ kind: "cta" }), "hidden md:inline-flex")}
-      >
-        <CtaWarp />
-        {t("openDota")}
-      </a>
-    </section>
-  );
-}
-
-function WaitingCard({ entry, onAir }: { entry: MyQueueEntry; onAir: boolean }) {
-  const t = useTranslations("fila");
-  const next = entry.matchesUntilTurn === 0 || entry.position === 1;
-  return (
-    <section data-fila-vez="aguardando" className="space-y-2 rounded-md border border-gold/50 bg-bg-base p-5">
-      <p className="flex items-center gap-2 text-sm font-medium text-text-display">
-        <Hourglass size={16} className="text-gold" aria-hidden="true" /> {t("waitingTitle")}
-      </p>
-      {entry.position !== null && (
-        <p data-fila-posicao={entry.position} className="font-display-condensed text-[4.6rem] leading-[0.85] text-gold [text-shadow:0_0_18px_var(--fd-raw-gold-glow)]">
-          {t("waitingPosition", { position: entry.position })}
-        </p>
-      )}
-      <p className="text-sm text-text-body">{next ? t("waitingNext") : t("waitingIn", { count: entry.matchesUntilTurn ?? 0 })}</p>
-      <p data-fila-saldo={remainingMatches(entry)} className="text-sm text-text-body">
-        {t("balance", { count: remainingMatches(entry) })}
-      </p>
-      {/* Comprou fora da live: a fila só anda quando a live começar. */}
-      <p className="text-xs leading-relaxed text-text-muted">{t(onAir ? "waitingHint" : "waitingHintOffAir")}</p>
-    </section>
-  );
-}
-
-function FinishedCard({ entry }: { entry: MyQueueEntry }) {
-  const t = useTranslations("fila");
-  const done = entry.state === "concluido";
-  const Icon = done ? CheckCircle2 : XCircle;
-  return (
-    <section data-fila-vez={entry.state} className="flex items-start gap-3 rounded-md border border-border-strong bg-bg-base p-5">
-      <Icon size={22} className={cn("shrink-0", done ? "text-play-primary" : "text-text-muted")} aria-hidden="true" />
-      <div className="space-y-1">
-        <p className="font-display-condensed text-[1.7rem] uppercase leading-none text-text-display">{done ? t("doneTitle") : t("removedText")}</p>
-        {done && <p className="text-sm text-text-muted">{t("doneText", { count: entry.played })}</p>}
-      </div>
-    </section>
-  );
-}
-
-interface MyEntryCardProps {
-  entry: MyQueueEntry;
-  dotaId: string | null;
-  /** Live no ar: quem espera deixa o Dota aberto; fora dela, espera a live começar. */
-  onAir: boolean;
-}
-
-export function MyEntryCard({ entry, dotaId, onAir }: MyEntryCardProps) {
-  if (entry.state === "na_party") return <CalledCard entry={entry} dotaId={dotaId} />;
-  if (entry.state === "aguardando") return <WaitingCard entry={entry} onAir={onAir} />;
-  return <FinishedCard entry={entry} />;
-}
 
 /** Cartão pendente: o formulário do Mercado Pago na própria fila, e a saída para o Pix. */
 function CardPending({ pending, publicKey, onChanged }: { pending: MyPendingOrder; publicKey: string; onChanged: () => Promise<void> }) {

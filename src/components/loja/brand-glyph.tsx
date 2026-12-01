@@ -18,6 +18,12 @@ const GLYPHS = {
     color: "#9146FF",
     path: "M11.571 4.714h1.715v5.143H11.57zm4.715 0H18v5.143h-1.714zM6 0L1.714 4.286v15.428h5.143V24l4.286-4.286h3.428L22.286 12V0zm14.571 11.143l-3.428 3.428h-3.429l-3 3v-3H6.857V1.714h13.714Z",
   },
+  // Manual da marca do Banco Central (simple-icons cita): na placa colorida, a versão monocromática (mono).
+  pix: {
+    title: "Pix",
+    color: "#77B6A8",
+    path: "M5.283 18.36a3.505 3.505 0 0 0 2.493-1.032l3.6-3.6a.684.684 0 0 1 .946 0l3.613 3.613a3.504 3.504 0 0 0 2.493 1.032h.71l-4.56 4.56a3.647 3.647 0 0 1-5.156 0L4.85 18.36ZM18.428 5.627a3.505 3.505 0 0 0-2.493 1.032l-3.613 3.614a.67.67 0 0 1-.946 0l-3.6-3.6A3.505 3.505 0 0 0 5.283 5.64h-.434l4.573-4.572a3.646 3.646 0 0 1 5.156 0l4.559 4.559ZM1.068 9.422 3.79 6.699h1.492a2.483 2.483 0 0 1 1.744.722l3.6 3.6a1.73 1.73 0 0 0 2.443 0l3.614-3.613a2.482 2.482 0 0 1 1.744-.723h1.767l2.737 2.737a3.646 3.646 0 0 1 0 5.156l-2.736 2.736h-1.768a2.482 2.482 0 0 1-1.744-.722l-3.613-3.613a1.77 1.77 0 0 0-2.444 0l-3.6 3.6a2.483 2.483 0 0 1-1.744.722H3.791l-2.723-2.723a3.646 3.646 0 0 1 0-5.156",
+  },
   youtube: {
     title: "YouTube",
     color: "#FF0000",
@@ -27,11 +33,11 @@ const GLYPHS = {
 
 export type Brand = keyof typeof GLYPHS;
 
-/** Decorativo por padrão: o texto ao lado já diz o nome da marca. */
-export function BrandGlyph({ brand, size = 16, className }: { brand: Brand; size?: number; className?: string }) {
+/** Decorativo por padrão: o texto ao lado já diz o nome da marca. mono pinta na cor do texto (versão monocromática). */
+export function BrandGlyph({ brand, size = 16, className, mono = false }: { brand: Brand; size?: number; className?: string; mono?: boolean }) {
   const glyph = GLYPHS[brand];
   return (
-    <svg viewBox="0 0 24 24" width={size} height={size} fill={glyph.color} aria-hidden="true" focusable="false" className={className}>
+    <svg viewBox="0 0 24 24" width={size} height={size} fill={mono ? "currentColor" : glyph.color} aria-hidden="true" focusable="false" className={className}>
       <path d={glyph.path} />
     </svg>
   );

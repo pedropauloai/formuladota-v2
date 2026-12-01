@@ -24,6 +24,8 @@ const PRICE_CENTS = 1500;
 const PACK = { count: 10, cents: 12000 };
 /** Quantidade que a vitrine da loja manda para a fila: passa do pacote, então sai a R$ 12 cada. */
 const SHOWCASE_QTY = 12;
+/** ID de partida de teste: o extrato de quem comprou leva o link da partida jogada. */
+const MATCH_ID = 9_000_000_000 + Math.floor(Math.random() * 100_000_000);
 const PARTY_KEYS = "avatarUrl,battlepass,id,lastPurchaseAt,lastPurchaseMatches,name,playedToday";
 const QUEUE_KEYS = "avatarUrl,battlepass,id,lastPurchaseAt,lastPurchaseMatches,matchesUntilTurn,name,playedToday,position";
 const { results, check } = checker();
@@ -79,12 +81,16 @@ async function buyTwoMatches(page, buyer, campaign, queueId) {
   await page.goto(`${BASE}/fila?utm_source=live&utm_medium=qr&utm_campaign=${campaign}`);
   await page.locator("[data-fila-live='fila'] [data-fila-comprar='pix']").waitFor({ timeout: 60_000 });
   check("sem live no ar, a página vende partidas na fila aberta", true);
-  check("o preço vem por partida, com o pacote de 10 ao lado", (await page.getByText("por partida", { exact: true }).isVisible()) && (await page.locator(`[data-fila-pacote='${PACK.count}']`).isVisible()));
+  check(
+    "o pacote de 10 vem escolhido e em destaque, com a partida avulsa logo abaixo",
+    (await page.locator(`[data-fila-pacote='${PACK.count}'][aria-checked='true']`).isVisible()) && (await page.locator("[data-fila-opcao='1']").isVisible())
+  );
+  await page.locator("[data-fila-opcao='1']").click();
   await page.getByRole("button", { name: "Mais uma partida" }).click();
   const buy = page.locator("[data-fila-comprar='pix'][data-fila-total='3000']");
   await buy.waitFor({ timeout: 10_000 });
-  // textContent: o botão é em caixa alta por CSS, e o innerText devolve o texto já transformado.
-  check("mais uma partida soma no total: 2 partidas por R$ 30", ((await buy.textContent()) ?? "").includes("2 partidas"));
+  check("a avulsa e mais uma partida somam no total: 2 partidas por R$ 30", await page.locator("[data-fila-resumo='2']").isVisible());
+  check("o cartão é um botão do mesmo tamanho do Pix", await page.locator("[data-fila-comprar='cartao'][data-fila-total='3000']").isVisible());
   await buy.click();
   await page.locator("[data-fila-pix]").waitFor({ timeout: 60_000 });
   check("Pix na própria página depois de um toque", await page.getByText("Copiar código Pix").isVisible());
@@ -109,7 +115,7 @@ async function payAndQueue(page, order) {
   await page.locator("[data-fila-posicao='1']").waitFor({ timeout: 20_000 });
   check("posição na fila aparece sozinha depois do pagamento", true, `${Date.now() - started} ms`);
   const balance = (await page.locator("[data-fila-vez='aguardando'] [data-fila-saldo='2']").textContent())?.trim();
-  check("a pessoa entra na fila com 'Saldo: 2 partidas'", balance === "Saldo: 2 partidas", balance);
+  check("a pessoa entra na fila com o saldo de 2 partidas na coluna do saldo", balance === "2 partidas", balance);
   check("a compra continua na tela: dá para comprar mais partidas", await page.locator("[data-fila-comprar='pix']").isVisible());
 }
 
@@ -166,7 +172,7 @@ async function turnInRealTime(page, liveId, ids, buyer) {
   const { data: second } = await db.rpc("party_fila_chamar", { p_live_id: liveId, p_booking_id: null });
   check("o PPA completa a party com quem espera", second === ids.other);
   // A mesma função do botão "Partida terminou" do painel; ninguém espera, então os dois seguem na party.
-  const { data: counted } = await db.rpc("party_fila_partida_terminou", { p_live_id: liveId, p_expected_count: 0 });
+  const { data: counted } = await db.rpc("party_fila_partida_terminou", { p_live_id: liveId, p_expected_count: 0, p_dota_match_id: MATCH_ID });
   const { data: after } = await db.from("store_bookings").select("queue_state, seats, matches_played").eq("id", ids.booking).single();
   check("partida terminou sem ninguém esperando: segue na party com 1 partida descontada", counted === 2 && after?.queue_state === "na_party" && after?.seats - after?.matches_played === 1, `${counted} contadas`);
   await card.locator("[data-fila-saldo='1']").waitFor({ timeout: 15_000 });
@@ -261,12 +267,11 @@ async function staysInQueue(page, bookingId) {
   );
 }
 
-/** O extrato de quem comprou: a compra de 2 partidas e a partida jogada, lido só quando a pessoa abre. */
+/** O extrato de quem comprou, aberto na coluna do saldo: a compra de 2 partidas e a partida jogada, com o link dela. */
 async function checkStatement(page) {
   const lines = page.locator("[data-fila-extrato] [data-fila-extrato-linha]");
-  check("o extrato fica fechado até a pessoa abrir", (await lines.count()) === 0);
-  await page.locator("[data-fila-ver-extrato]").click();
   await lines.first().waitFor({ timeout: 15_000 });
+  check("a partida jogada leva o link para ver a partida", (await page.locator(`[data-fila-extrato-linha='jogou'] a[href$='/matches/${MATCH_ID}']`).count()) === 1);
   const kinds = await lines.evaluateAll((items) => items.map((li) => li.getAttribute("data-fila-extrato-linha")).join(","));
   const bought = ((await page.locator("[data-fila-extrato-linha='compra']").textContent()) ?? "").replace(/\s+/g, " ");
   check("o extrato mostra a partida jogada e a compra de 2 partidas por R$ 30", kinds === "jogou,compra" && bought.includes("Compra de 2 partidas · R$ 30"), `${kinds} | ${bought.trim()}`);
@@ -281,7 +286,7 @@ async function checkStoreLinks(page) {
   const total = await buy.getAttribute("data-fila-total");
   check(
     `a fila abre com as ${SHOWCASE_QTY} partidas da vitrine, a R$ 12 cada a partir de 10`,
-    total === String((SHOWCASE_QTY * PACK.cents) / PACK.count) && ((await buy.textContent()) ?? "").includes(`${SHOWCASE_QTY} partidas`),
+    total === String((SHOWCASE_QTY * PACK.cents) / PACK.count) && (await page.locator(`[data-fila-resumo='${SHOWCASE_QTY}']`).isVisible()),
     `${total} centavos`
   );
   const product = await fetch(`${BASE}/loja/vaga-na-party`, { redirect: "manual" });
@@ -319,7 +324,11 @@ async function run() {
 
     const { order, bookingId } = await buyTwoMatches(page, buyer, `e2e-fila-${RUN}`, queueId);
     await payAndQueue(page, order);
-    check("tocar no pacote escolhe 10 partidas por R$ 120 (R$ 12 cada)", ((await (await pickPack(page)).textContent()) ?? "").includes(`${PACK.count} partidas`));
+    await pickPack(page);
+    check(
+      "tocar no pacote escolhe 10 partidas por R$ 120 (R$ 12 cada)",
+      (await page.locator(`[data-fila-pacote='${PACK.count}'][aria-checked='true']`).isVisible()) && (await page.locator(`[data-fila-resumo='${PACK.count}']`).isVisible())
+    );
     const otherBookingId = await addSecondPlayer(other);
     await checkPublicEndpoint(buyer);
     const liveId = await openLiveAfterOfflineSale(page);

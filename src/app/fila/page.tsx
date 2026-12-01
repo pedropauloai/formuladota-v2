@@ -1,6 +1,7 @@
-// /fila: a fila da party ao vivo. A live na tela, quem está na party do Pedro, a fila
-// e a compra da vaga com Pix na página. Aberta a todos com a flag "loja" ligada; comprar pede
-// login com Discord e Steam vinculada. Spec: docs/loja/fila-da-party.md.
+// /fila: a fila da party ao vivo. Quem está na party do PPA e a fila, a compra de partidas (o pacote de 10 vem
+// escolhido) e o saldo de quem comprou, com o extrato. Aberta a todos com a flag "loja" ligada; comprar pede
+// login com Discord e Steam vinculada. O admin abre a prévia de comprador com ?como=fila ou ?como=party.
+// Spec: docs/loja/fila-da-party.md.
 
 import type { Metadata } from "next";
 import { redirect } from "next/navigation";
@@ -12,6 +13,9 @@ import { getFeatureFlags } from "@/lib/queries/feature-flags";
 import { lojaPreviaLocal } from "@/lib/loja/preview";
 import { getActiveProduct } from "@/lib/loja/catalog";
 import { PARTY_PRODUCT_SLUG, getQueueState, getViewerSteam } from "@/lib/loja/fila/server";
+import { isAdminUser } from "@/lib/loja/fila/admin";
+import { getPreviewModeActive } from "@/lib/auth/preview-mode";
+import { parseBuyerPreview, previewMine, previewStatement } from "@/lib/loja/fila/previa-comprador";
 import { PartyQueuePage } from "@/components/loja/fila/party-queue-page";
 import { HowItWorks } from "@/components/loja/fila/how-it-works";
 import type { FilaOffer, FilaViewer } from "@/components/loja/fila/buy-box";
@@ -34,10 +38,18 @@ async function redirectHomeKeepingUtm(searchParams: SearchParams): Promise<never
   redirect(query.size > 0 ? `/?${query}` : "/");
 }
 
-/** Quantidade escolhida na vitrine da loja (?qtd=2); qualquer outra coisa vira 1. */
-function quantityFrom(raw: string | string[] | undefined): number {
-  const n = typeof raw === "string" ? Number.parseInt(raw, 10) : 1;
-  return Number.isFinite(n) && n > 0 ? n : 1;
+/** Quantidade escolhida na vitrine da loja (?qtd=2); sem ela, o pacote (pedido do PPA de 01/12/2026). */
+function quantityFrom(raw: string | string[] | undefined, offer: FilaOffer): number {
+  const n = typeof raw === "string" ? Number.parseInt(raw, 10) : Number.NaN;
+  const pack = offer.volume && offer.volume.minQuantity <= offer.maxQuantity ? offer.volume.minQuantity : 1;
+  return Math.min(Number.isFinite(n) && n > 0 ? n : pack, Math.max(1, offer.maxQuantity));
+}
+
+/** Admin de verdade, fora do "ver como usuário comum": só ele abre a prévia de comprador. */
+async function realAdmin(loggedIn: boolean): Promise<boolean> {
+  if (!loggedIn) return false;
+  const [admin, commonView] = await Promise.all([isAdminUser(), getPreviewModeActive()]);
+  return admin && !commonView;
 }
 
 export default async function PartyPage({ searchParams }: { searchParams: SearchParams }) {
@@ -56,12 +68,18 @@ export default async function PartyPage({ searchParams }: { searchParams: Search
     maxQuantity: product?.maxQuantity ?? 1,
     onSale: !!product && !!variant && product.liveSeat === "party",
   };
-  const initialQuantity = Math.min(quantityFrom((await searchParams).qtd), offer.maxQuantity);
+  const params = await searchParams;
+  const initialQuantity = quantityFrom(params.qtd, offer);
   const viewer: FilaViewer = { loggedIn: !!user, hasSteam: !!steam, dotaId: steam?.dotaId ?? null, mpPublicKey: process.env.MP_PUBLIC_KEY ?? null };
+  const admin = await realAdmin(!!user);
+  const scene = admin ? parseBuyerPreview(params.como) : null;
+  const now = new Date();
+  const preview = scene ? { scene, statement: previewStatement(scene, now) } : null;
+  const initial = scene ? { ...view, mine: previewMine(scene, now) } : view;
 
   return (
     <ClientShell currentRoute="/fila" hideRightSidebar hideBottomBar>
-      <PartyQueuePage initial={view} viewer={viewer} offer={offer} initialQuantity={initialQuantity} howItWorks={<HowItWorks />} />
+      <PartyQueuePage initial={initial} viewer={viewer} offer={offer} initialQuantity={initialQuantity} howItWorks={<HowItWorks layout={user ? "stack" : "row"} />} admin={admin} preview={preview} />
     </ClientShell>
   );
 }
