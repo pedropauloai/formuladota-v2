@@ -25,6 +25,8 @@ jobs:
       - run: pnpm typecheck
       - run: pnpm lint
       - run: pnpm test
+      # A trava do deploy (scripts/deploy/trava.sh) contra um banco falso: sala com gente e live aberta travam.
+      - run: bash scripts/deploy/testar-trava.sh
       - run: pnpm build
       # O mesmo pacote que vai para a Cloudflare; falha se o OpenNext não conseguir montar o Worker.
       - run: pnpm cf:build
