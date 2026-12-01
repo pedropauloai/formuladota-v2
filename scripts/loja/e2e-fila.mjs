@@ -24,14 +24,14 @@ const PRICE_CENTS = 1500;
 const PACK = { count: 10, cents: 12000 };
 /** Quantidade que a vitrine da loja manda para a fila: passa do pacote, então sai a R$ 12 cada. */
 const SHOWCASE_QTY = 12;
-const PARTY_KEYS = "avatarUrl,battlepass,id,name,playedToday";
-const QUEUE_KEYS = "avatarUrl,battlepass,id,matchesUntilTurn,name,playedToday,position";
+const PARTY_KEYS = "avatarUrl,battlepass,id,lastPurchaseAt,lastPurchaseMatches,name,playedToday";
+const QUEUE_KEYS = "avatarUrl,battlepass,id,lastPurchaseAt,lastPurchaseMatches,matchesUntilTurn,name,playedToday,position";
 const { results, check } = checker();
 
 const keysOf = (entry) => Object.keys(entry).sort().join(",");
 const publicQueue = () => fetch(`${BASE}/api/party/fila`).then((r) => r.json());
 
-/** O JSON público leva nome, foto, selo e partidas de hoje: o saldo comprado não sai do servidor. */
+/** O JSON público leva nome, foto, selo, partidas de hoje e a última compra (decisão 32): o saldo comprado não sai do servidor. */
 function noBalance(body) {
   const shapes = (body.party ?? []).every((e) => keysOf(e) === PARTY_KEYS) && (body.queue ?? []).every((e) => keysOf(e) === QUEUE_KEYS);
   return shapes && !/"matches"|"played"|dayPass/.test(JSON.stringify(body));
@@ -142,7 +142,13 @@ async function checkPublicEndpoint(buyer) {
     JSON.stringify(offer)
   );
   check("a compra não ocupa lotação: a fila pública não tem limite", body.live?.semLimite === true && body.live?.seatsOpen === body.live?.queueSize, `${body.live?.seatsOpen} de ${body.live?.queueSize}`);
-  check("endpoint público sem o saldo de ninguém: só nome, foto, selo e partidas de hoje", noBalance(body) && body.queue.length === 2);
+  check("endpoint público sem o saldo de ninguém: só nome, foto, selo, partidas de hoje e a última compra", noBalance(body) && body.queue.length === 2);
+  const [comprou, cortesia] = body.queue;
+  check(
+    "a última compra sai no JSON para o aviso no chat: 2 partidas de quem pagou, nada para a cortesia",
+    comprou.lastPurchaseMatches === 2 && !!comprou.lastPurchaseAt && cortesia.lastPurchaseMatches === null && cortesia.lastPurchaseAt === null,
+    `${comprou.lastPurchaseMatches} / ${cortesia.lastPurchaseMatches}`
+  );
   const raw = JSON.stringify(body);
   check("endpoint público sem id de usuário, e-mail nem WhatsApp", !raw.includes(buyer.id) && !raw.includes(EMAIL) && !/whatsapp|email|user_?id|steam_?id/i.test(raw));
   check("endpoint público com CORS aberto para o overlay", response.headers.get("access-control-allow-origin") === "*");

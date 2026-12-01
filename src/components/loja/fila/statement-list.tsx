@@ -1,6 +1,6 @@
 "use client";
 
-// As linhas do extrato (decisão 30), as mesmas para quem comprou (/party) e para o PPA (mesa da fila):
+// As linhas do extrato (decisão 30), as mesmas para quem comprou (/fila) e para o PPA (mesa da fila):
 // a data e o que aconteceu. Na mesa, a partida jogada leva o ID dela, para conferir na OpenDota.
 
 import { useLocale, useTranslations } from "next-intl";

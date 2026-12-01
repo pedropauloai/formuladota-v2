@@ -1,4 +1,4 @@
-// /party (ES /grupo): a fila da party ao vivo. A live na tela, quem está na party do Pedro, a fila
+// /fila: a fila da party ao vivo. A live na tela, quem está na party do Pedro, a fila
 // e a compra da vaga com Pix na página. Aberta a todos com a flag "loja" ligada; comprar pede
 // login com Discord e Steam vinculada. Spec: docs/loja/fila-da-party.md.
 
