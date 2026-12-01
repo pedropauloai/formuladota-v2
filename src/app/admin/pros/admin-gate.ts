@@ -5,6 +5,7 @@
 import { z } from "zod";
 import { revalidatePath } from "next/cache";
 import { createClient } from "@/lib/supabase/server";
+import { gravarAuditoria } from "@/lib/admin/auditoria";
 import { createServiceClient } from "@/lib/supabase/service";
 
 export type ActionResult<T = undefined> =
@@ -53,19 +54,9 @@ export async function logAdmin(opts: {
   reason: string;
   payload?: Record<string, unknown>;
 }): Promise<void> {
-  try {
-    const service = createServiceClient();
-    await service.from("admin_audit_log" as never).insert({
-      actor_user_id: opts.adminId,
-      target_user_id: opts.targetUserId,
-      action: opts.action,
-      reason: opts.reason,
-      payload_after: opts.payload ?? null,
-      created_at: new Date().toISOString(),
-    } as never);
-  } catch {
-    // best-effort
-  }
+  await gravarAuditoria(createServiceClient(), {
+    actorId: opts.adminId, targetUserId: opts.targetUserId, action: opts.action, reason: opts.reason, payloadAfter: opts.payload,
+  });
 }
 
 /** Rotas que exibem estado de fila/PT — revalidar após qualquer mutação. */

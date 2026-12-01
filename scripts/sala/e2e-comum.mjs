@@ -246,5 +246,8 @@ export async function cleanup({ rooms, orders, users }) {
   await db.from("voice_room_subscriptions").delete().eq("is_test", true).eq("track_name", "e2e-teto-falso");
   if (ids.length) await db.from("friendships").delete().in("requester_id", ids).in("addressee_id", ids);
   if (orders.length) await db.from("store_orders").delete().in("id", orders);
+  // O registro do admin de teste (Editar nome) segura a conta dele: sai antes.
+  if (ids.length) await db.from("admin_audit_log").delete().in("admin_user_id", ids);
+  if (ids.length) await db.from("admin_audit_log").delete().in("target_user_id", ids);
   await deleteTestUsers(ids);
 }
