@@ -99,10 +99,12 @@ export function checkReplay(body: unknown, matchId: number): ReplayCheck {
   const match = record(record(root?.data)?.match);
   if (!match) return empty("o STRATZ não tem a partida");
   if (finite(match.id) !== matchId) return empty("o STRATZ respondeu outra partida");
+  // Sem parsedDateTime o STRATZ nunca analisou a partida; com ele e sem a reprodução, ela foi apagada.
+  if (match.parsedDateTime === null) return empty("o STRATZ ainda não analisou a partida");
   const duration = finite(match.durationSeconds);
   const players = list(match.players);
   if (duration === null || duration <= 0 || !record(match.playbackData) || players.length !== 10) {
-    return empty("a reprodução ainda não está pronta ou já foi apagada");
+    return empty("a reprodução foi apagada ou ainda está sendo montada");
   }
   const ready = players
     .map(playerPositions)

@@ -44,9 +44,16 @@ describe("checkReplay: a resposta do STRATZ serve para guardar?", () => {
     expect(checkReplay({ data: { match: null } }, MATCH_ID)).toEqual({ kind: "vazia", reason: "o STRATZ não tem a partida" });
   });
 
-  it("reprodução já apagada: os jogadores vêm sem playbackData (forma vista em partida de 35 dias)", () => {
-    const apagada = { data: { match: { id: MATCH_ID, players: SLOTS.map((slot) => ({ playerSlot: slot, playbackData: null })) } } };
-    expect(checkReplay(apagada, MATCH_ID)).toEqual({ kind: "vazia", reason: "a reprodução ainda não está pronta ou já foi apagada" });
+  it("reprodução já apagada: analisada, mas os jogadores vêm sem playbackData (forma vista em partida de 35 dias)", () => {
+    const players = SLOTS.map((slot) => ({ playerSlot: slot, playbackData: null }));
+    const apagada = { data: { match: { id: MATCH_ID, parsedDateTime: 1782775918, players } } };
+    expect(checkReplay(apagada, MATCH_ID)).toEqual({ kind: "vazia", reason: "a reprodução foi apagada ou ainda está sendo montada" });
+  });
+
+  it("partida que o STRATZ nunca analisou (sem parsedDateTime, forma vista em 2 das 25 partidas)", () => {
+    const players = SLOTS.map((slot) => ({ playerSlot: slot, playbackData: null }));
+    const nunca = { data: { match: { id: MATCH_ID, durationSeconds: 2126, parsedDateTime: null, playbackData: null, players } } };
+    expect(checkReplay(nunca, MATCH_ID)).toEqual({ kind: "vazia", reason: "o STRATZ ainda não analisou a partida" });
   });
 
   it("resposta de outra partida não é guardada", () => {
