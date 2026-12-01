@@ -9,6 +9,8 @@
 //   4. Revalidam rotas afetadas
 
 import { revalidatePath } from "next/cache";
+import { gravarAuditoria } from "@/lib/admin/auditoria";
+import { renomearJogador } from "@/lib/admin/renomear";
 import { createClient } from "@/lib/supabase/server";
 import { createServiceClient } from "@/lib/supabase/service";
 import { isGameRegion } from "@/lib/regions";
@@ -38,33 +40,6 @@ async function requireAdmin(): Promise<AdminCheckResult> {
     return { ok: false, error: "Apenas admins podem realizar esta ação." };
   }
   return { ok: true, adminId: user.id };
-}
-
-async function insertAuditLog(
-  service: ReturnType<typeof createServiceClient>,
-  opts: {
-    actorId: string;
-    targetUserId: string;
-    action: string;
-    reason: string;
-    payloadBefore?: Record<string, unknown>;
-    payloadAfter?: Record<string, unknown>;
-  }
-) {
-  // admin_audit_log pode não existir em todas as migrations — fire and forget
-  try {
-    await service.from("admin_audit_log" as never).insert({
-      actor_user_id: opts.actorId,
-      target_user_id: opts.targetUserId,
-      action: opts.action,
-      reason: opts.reason,
-      payload_before: opts.payloadBefore ?? null,
-      payload_after: opts.payloadAfter ?? null,
-      created_at: new Date().toISOString(),
-    } as never);
-  } catch {
-    // Audit log é best-effort — não bloqueia a action principal
-  }
 }
 
 // ====================================================
@@ -132,7 +107,7 @@ export async function adjustUserFichasAdmin(input: {
     .single();
   const newBalance = afterRow?.balance ?? 0;
 
-  await insertAuditLog(service, {
+  await gravarAuditoria(service, {
     actorId: adminCheck.adminId,
     targetUserId: input.userId,
     action: source,
@@ -212,7 +187,7 @@ export async function applyStrike(input: {
     console.error("[applyStrike] user_warnings insert falhou:", warnErr.message);
   }
 
-  await insertAuditLog(service, {
+  await gravarAuditoria(service, {
     actorId: adminCheck.adminId,
     targetUserId: input.targetUserId,
     action: source,
@@ -270,7 +245,7 @@ export async function applyHonorBonus(input: {
     return { success: false, error: "Erro ao registrar bonus: " + honorErr.message };
   }
 
-  await insertAuditLog(service, {
+  await gravarAuditoria(service, {
     actorId: adminCheck.adminId,
     targetUserId: input.targetUserId,
     action: "admin_bonus_honor",
@@ -325,7 +300,7 @@ export async function grantAchievement(input: {
     return { success: false, error: "Erro ao conceder achievement: " + achErr.message };
   }
 
-  await insertAuditLog(service, {
+  await gravarAuditoria(service, {
     actorId: adminCheck.adminId,
     targetUserId: input.targetUserId,
     action: "grant_achievement",
@@ -376,7 +351,7 @@ export async function applyCoachNote(input: {
     return { success: false, error: "Erro ao registrar coach note: " + error.message };
   }
 
-  await insertAuditLog(service, {
+  await gravarAuditoria(service, {
     actorId: adminCheck.adminId,
     targetUserId: input.targetUserId,
     action: source,
@@ -453,7 +428,7 @@ export async function swapSteamLink(
     .update({ career: null, updated_at: "2020-01-01T00:00:00Z" } as never)
     .eq("user_id", targetUserId);
 
-  await insertAuditLog(service, {
+  await gravarAuditoria(service, {
     actorId: adminCheck.adminId,
     targetUserId,
     action: "swap_steam_link",
@@ -482,35 +457,11 @@ export async function updateUsernameAdmin(
   targetUserId: string,
   username: string
 ): Promise<EditResult> {
-  const nick = username.trim();
-  if (nick.length < 2 || nick.length > 32) {
-    return { success: false, error: "Nome precisa ter entre 2 e 32 caracteres." };
-  }
-
   const adminCheck = await requireAdmin();
   if (!adminCheck.ok) return { success: false, error: adminCheck.error };
 
-  const service = createServiceClient();
-  const { data: before } = await service
-    .from("profiles")
-    .select("username")
-    .eq("id", targetUserId)
-    .maybeSingle();
-
-  const { error } = await service
-    .from("profiles")
-    .update({ username: nick, official_nick_set: true } as never)
-    .eq("id", targetUserId);
-  if (error) return { success: false, error: "Erro ao atualizar o nome: " + error.message };
-
-  await insertAuditLog(service, {
-    actorId: adminCheck.adminId,
-    targetUserId,
-    action: "admin_edit_username",
-    reason: "Edição admin do nome",
-    payloadBefore: { username: before?.username ?? null },
-    payloadAfter: { username: nick },
-  });
+  const r = await renomearJogador(createServiceClient(), adminCheck.adminId, targetUserId, username, "Edição admin do nome");
+  if (!r.ok) return { success: false, error: r.erro };
 
   revalidatePath(`/admin/users/${targetUserId}`);
   revalidatePath("/admin/users");
@@ -550,7 +501,7 @@ export async function updateUserRegionAdmin(
   // (Antes sincronizava player_season_mmr.region — coluna removida na migration 153:
   //  o ranking é GLOBAL, não por região. profiles.region é a fonte da verdade da fila.)
 
-  await insertAuditLog(service, {
+  await gravarAuditoria(service, {
     actorId: adminCheck.adminId,
     targetUserId,
     action: "admin_edit_region",
@@ -613,7 +564,7 @@ export async function setSeasonMmrAdmin(
     );
   if (error) return { success: false, error: "Erro ao ajustar o MMR: " + error.message };
 
-  await insertAuditLog(service, {
+  await gravarAuditoria(service, {
     actorId: adminCheck.adminId,
     targetUserId,
     action: "admin_edit_season_mmr",
@@ -668,7 +619,7 @@ export async function setBanStatusAdmin(
   const { error } = await service.from("profiles").update(patch as never).eq("id", targetUserId);
   if (error) return { success: false, error: "Erro ao alterar conduta: " + error.message };
 
-  await insertAuditLog(service, {
+  await gravarAuditoria(service, {
     actorId: adminCheck.adminId,
     targetUserId,
     action: banned ? "admin_ban" : "admin_unban",
@@ -719,7 +670,7 @@ export async function setUserAccessAdmin(
     .eq("id", targetUserId);
   if (error) return { success: false, error: "Erro ao alterar acesso: " + error.message };
 
-  await insertAuditLog(service, {
+  await gravarAuditoria(service, {
     actorId: adminCheck.adminId,
     targetUserId,
     action: "admin_edit_access",

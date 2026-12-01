@@ -69,7 +69,7 @@ async function pessoa(t, check, pDono, pMenu) {
   check("na árvore, a foto abre o mini perfil no mouse e o botão direito nela traz as ações da sala", cartao && naFoto.includes("sala-expulsar") && naFoto.includes("perfil"), naFoto.join(", "));
 
   const daPlateia = await itensDoMenu(pMenu, `[data-sala-membro="${t.dono.id}"]`, "data-menu-acao");
-  const semModerar = !daPlateia.some((i) => ["sala-chamar", "sala-mutar", "sala-expulsar", "sala-banir"].includes(i));
+  const semModerar = !daPlateia.some((i) => ["sala-chamar", "sala-mutar", "sala-expulsar", "sala-banir", "sala-editar-nome"].includes(i));
   check("quem não é dono não vê moderação no menu: volume, bloquear, denunciar e o perfil", semModerar && ["sala-volume", "sala-bloquear", "sala-denunciar", "perfil"].every((i) => daPlateia.includes(i)), daPlateia.join(", "));
   await pMenu.evaluate(() => {
     window.__semRecarregar = true;
@@ -81,6 +81,28 @@ async function pessoa(t, check, pDono, pMenu) {
   check("Ver o perfil pelo menu abre o perfil sem recarregar a página, com a voz ligada", semRecarregar && (await naPagina(pMenu, '[data-painel-voz="na_sala"]', 20_000)));
   await pMenu.locator("[data-painel-voz-voltar]").click();
   await pMenu.locator('[data-sala-fase="na_sala"]').waitFor({ timeout: 30_000 });
+}
+
+/** "Editar nome" (pedido do PPA de 01/12/2026): o admin corrige o nick pelo botão direito, a troca grava a
+ *  auditoria e chega a quem está na sala sem recarregar (a sessão renova os nomes a cada minuto). */
+async function editarNome(t, check, pDono, pMenu) {
+  const linha = `[data-sala-membro="${t.menu.id}"]`;
+  const novo = "Nome Corrigido e2e";
+  const itens = await itensDoMenu(pDono, linha, "data-menu-acao");
+  check("o admin vê Editar nome no botão direito da pessoa", itens.includes("sala-editar-nome"), itens.join(", "));
+  await pDono.locator('[data-menu-acao="sala-editar-nome"]').click();
+  await pDono.locator("[data-editar-nome-campo]").fill(novo);
+  await pDono.locator("[data-editar-nome-salvar]").click();
+  const naArvore = await waitFor(async () => ((await pDono.locator(linha).first().innerText().catch(() => "")) ?? "").includes(novo), 15_000);
+  const { data: perfil } = await db.from("profiles").select("username, official_nick_set").eq("id", t.menu.id).single();
+  const { count } = await db.from("admin_audit_log").select("id", { count: "exact", head: true }).eq("target_user_id", t.menu.id).eq("action", "admin_edit_username");
+  check(
+    "Editar nome troca o nick na hora para quem corrigiu, marca como definido e grava quem trocou",
+    !!naArvore && perfil?.username === novo && perfil?.official_nick_set === true && count === 1,
+    `${perfil?.username}, definido ${perfil?.official_nick_set}, auditoria ${count}`,
+  );
+  const naOutraTela = await waitFor(async () => ((await pMenu.locator(linha).first().innerText().catch(() => "")) ?? "").includes(novo), 75_000);
+  check("quem está na sala vê o nick novo sem recarregar a página (em até um minuto)", !!naOutraTela);
 }
 
 async function canal(check, pDono, pMenu, canalId) {
@@ -183,6 +205,7 @@ export async function menus(t, check, made) {
   const pMenu = await s.enter(await t.ctx(t.menu), canalId, "menus-plateia");
   try {
     await pessoa(t, check, pDono, pMenu);
+    await editarNome(t, check, pDono, pMenu);
     await canal(check, pDono, pMenu, canalId);
     await mover(t, check, pDono, pMenu, canalId, destinoId);
     await mensagem(t, check, pDono, pMenu, canalId);

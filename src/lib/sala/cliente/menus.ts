@@ -4,12 +4,14 @@
 
 import type { MemberRole, RoomKind } from "../tipos";
 
-export type AcaoPessoa = "volume" | "chamar" | "devolver" | "mutar" | "liberar" | "mover" | "expulsar" | "banir" | "bloquear" | "denunciar";
+export type AcaoPessoa = "volume" | "chamar" | "devolver" | "mutar" | "liberar" | "editarNome" | "mover" | "expulsar" | "banir" | "bloquear" | "denunciar";
 
 export interface PessoaDoMenu {
   /** A linha é de quem olha: a sala não tem ação, ficam só as do perfil. */
   propria: boolean;
   souDono: boolean;
+  /** Admin do site: corrige o nick de quem está na sala. */
+  souAdmin: boolean;
   /** Canal de voz em modo palco: existe chamar e devolver. */
   palco: boolean;
   papel: MemberRole;
@@ -22,10 +24,14 @@ export interface PessoaDoMenu {
 export function acoesDaPessoa(p: PessoaDoMenu): AcaoPessoa[] {
   if (p.propria) return [];
   const out: AcaoPessoa[] = ["volume"];
-  if (p.souDono && p.papel !== "dono") {
+  const modera = p.souDono && p.papel !== "dono";
+  if (modera) {
     if (p.palco && p.papel === "ouvinte") out.push("chamar");
     if (p.palco && p.papel === "falante") out.push("devolver");
     if (p.papel !== "ouvinte") out.push(p.mutadoPeloDono ? "liberar" : "mutar");
+  }
+  if (p.souAdmin) out.push("editarNome");
+  if (modera) {
     if (p.destinos > 0) out.push("mover");
     out.push("expulsar", "banir");
   }

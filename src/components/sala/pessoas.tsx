@@ -9,7 +9,7 @@
 // e, depois delas, as do perfil (ver o perfil, mensagem, amizade, copiar o nome e o ID do Dota).
 
 import { useTranslations } from "next-intl";
-import { ArrowRightLeft, Ban, Crown, Flag, Gavel, Hand, Mic, MicOff, MonitorUp, UserMinus, UserPlus, UserX, Volume2, VolumeX } from "lucide-react";
+import { ArrowRightLeft, Ban, Crown, Flag, Gavel, Hand, Mic, MicOff, MonitorUp, PencilLine, UserMinus, UserPlus, UserX, Volume2, VolumeX } from "lucide-react";
 import { useState, type ReactNode } from "react";
 import { PersonMenu } from "@/components/profile/person-menu";
 import { useConfirm } from "@/components/ui/confirm";
@@ -29,6 +29,9 @@ export interface PessoasProps {
   pessoas: Record<string, Pessoa>;
   eu: string | null;
   souDono: boolean;
+  /** Admin do site: o botão direito traz "Editar nome". */
+  souAdmin: boolean;
+  onEditarNome: (userId: string, nome: string) => void;
   tipo: RoomKind;
   /** Canal de voz: palco (chamar e devolver) ou livre (todo mundo fala). */
   modo: VoiceMode;
@@ -112,7 +115,7 @@ function useAcoesDaSala(m: MembroEstado, nome: string, props: PessoasProps, abri
   const t = useTranslations("sala");
   return () => {
     const palco = props.tipo === "palco" && props.modo === "palco";
-    const acoes = acoesDaPessoa({ propria: m.userId === props.eu, souDono: props.souDono, palco, papel: m.papel, mutadoPeloDono: m.mutadoPeloDono, bloqueado: m.bloqueado, destinos: props.destinos.length });
+    const acoes = acoesDaPessoa({ propria: m.userId === props.eu, souDono: props.souDono, souAdmin: props.souAdmin, palco, papel: m.papel, mutadoPeloDono: m.mutadoPeloDono, bloqueado: m.bloqueado, destinos: props.destinos.length });
     const moderar = (acao: AcaoDono) => () => props.onModerar(m.userId, acao);
     const item: Record<Exclude<AcaoPessoa, "mover">, MenuAction> = {
       volume: { key: "volume", label: t("volumeDe", { nome }), icon: <Volume2 size={16} />, testId: "sala-volume", run: abrirVolume },
@@ -120,6 +123,7 @@ function useAcoesDaSala(m: MembroEstado, nome: string, props: PessoasProps, abri
       devolver: { key: "devolver", label: t("devolverPlateia"), icon: <UserMinus size={16} />, testId: "sala-devolver", run: moderar("ouvir") },
       mutar: { key: "mutar", label: t("mutarPeloDono"), icon: <VolumeX size={16} />, testId: "sala-mutar", run: moderar("mutar") },
       liberar: { key: "liberar", label: t("liberarMicrofone"), icon: <Volume2 size={16} />, testId: "sala-liberar", run: moderar("liberar") },
+      editarNome: { key: "editarNome", label: t("menuEditarNome"), icon: <PencilLine size={16} />, testId: "sala-editar-nome", run: () => props.onEditarNome(m.userId, nome) },
       expulsar: { key: "expulsar", label: t("expulsar"), icon: <UserX size={16} />, tone: "danger", separatorBefore: true, confirm: t("menuConfirmarExpulsar", { nome }), testId: "sala-expulsar", run: moderar("expulsar") },
       banir: { key: "banir", label: t("banir"), icon: <Gavel size={16} />, tone: "danger", confirm: t("menuConfirmarBanir", { nome }), testId: "sala-banir", run: moderar("banir") },
       bloquear: { key: "bloquear", label: t("bloquear"), icon: <Ban size={16} />, tone: "caution", separatorBefore: true, confirm: t("menuConfirmarBloquear", { nome }), testId: "sala-bloquear", run: () => props.onBloquear(m.userId) },

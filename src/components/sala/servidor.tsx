@@ -95,7 +95,7 @@ export function Servidor({ inicial, souDono, children }: { inicial: ListaDeCanai
   const salaAtual = ativa && naSala && !listada ? salaDaSessao(ativa.meta, snap) : null;
   // Para onde o dono pode mover alguém: os outros canais de voz do servidor.
   const destinos = (id: string) => lista.voz.filter((c) => c.id !== id && c.tipo === "palco").map((c) => ({ id: c.id, titulo: c.titulo }));
-  const pessoasDe = (id: string) => (ativa && naSala === id ? <PessoasDaSala sessao={ativa.sessao} snap={snap} destinos={destinos(id)} /> : null);
+  const pessoasDe = (id: string) => (ativa && naSala === id ? <PessoasDaSala sessao={ativa.sessao} snap={snap} destinos={destinos(id)} souAdmin={souDono} /> : null);
   // O endereço da página é o nome do canal (ou o código antigo): a lista marca o canal pelo id.
   const atual = canalPorEndereco(lista, params.id ?? null)?.id ?? params.id ?? null;
   return (

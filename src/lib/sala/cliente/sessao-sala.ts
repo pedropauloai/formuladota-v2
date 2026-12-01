@@ -11,6 +11,7 @@ import { comMinha, cursorDoChat, juntarChat } from "./chat-local";
 import { GuardaDaVoz } from "./guarda-voz";
 import { desmontarLigacao, montarLigacao, quemFala, type Ligacao } from "./ligacao";
 import { falhou } from "./microfone";
+import { NomesDaSala } from "./nomes-da-sala";
 import { Pulso } from "./pulso";
 import { estadoIntervalMs } from "./ritmo";
 import { Compartilhamento } from "./tela-local";
@@ -38,7 +39,7 @@ export class SessaoSala {
   private cursorChat = 0;
   private vistaAberta = false;
   private readonly pulso = new Pulso();
-  private readonly pedidas = new Set<string>();
+  private readonly nomes = new NomesDaSala((ids) => this.a.pessoas(ids), () => this.snap.pessoas, (novas) => this.set({ pessoas: { ...this.snap.pessoas, ...novas } }));
   private readonly a: ReturnType<typeof api>;
   private readonly listeners = new Set<() => void>();
   private readonly guarda = new GuardaDaVoz({ lig: () => this.lig, snap: () => this.snap, set: (patch) => this.set(patch), refazer: () => void this.refazer(), vozMudou: () => (this.pulso.mudou = true) });
@@ -149,16 +150,7 @@ export class SessaoSala {
     this.set({ estado, papel, mao, chat: juntarChat(this.snap.chat, estado.chat ?? [], estado.apagadas ?? [], resync, CHAT_GUARDA) });
     void this.guarda.garantir();
     const ids = [...(estado.membros ?? []).map((m) => m.userId), ...this.snap.chat.flatMap((m) => (m.userId ? [m.userId] : []))];
-    void this.buscarPessoas(ids);
-  }
-
-  private async buscarPessoas(ids: string[]): Promise<void> {
-    const faltam = [...new Set(ids)].filter((id) => !(id in this.snap.pessoas) && !this.pedidas.has(id)).slice(0, 60);
-    if (faltam.length === 0) return;
-    faltam.forEach((id) => this.pedidas.add(id));
-    const res = await this.a.pessoas(faltam);
-    if (res.ok) this.set({ pessoas: { ...this.snap.pessoas, ...res.data } });
-    else faltam.forEach((id) => this.pedidas.delete(id));
+    void this.nomes.garantir(ids);
   }
 
   private async medir(): Promise<void> {
@@ -241,6 +233,11 @@ export class SessaoSala {
 
   setVoiceVolume(volume: number): void {
     this.lig?.recepcao.setVoiceVolume(volume);
+  }
+
+  /** O nick que o admin acabou de corrigir aparece na hora para quem corrigiu. */
+  renovarPessoa(userId: string): void {
+    void this.nomes.renovar(userId);
   }
 
   async enviarMensagem(texto: string): Promise<{ ok: true } | { ok: false; code: string }> {

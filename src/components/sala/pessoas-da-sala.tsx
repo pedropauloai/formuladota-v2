@@ -9,12 +9,22 @@ import { useTranslations } from "next-intl";
 import type { AcaoDono } from "@/lib/sala/cliente/acoes";
 import type { SessaoSala, SessaoSnapshot } from "@/lib/sala/cliente/sessao-sala";
 import { Denuncia, type AlvoTela } from "./denuncia";
+import { EditarNome, type AlvoDoNome } from "./editar-nome";
 import { Pessoas } from "./pessoas";
 import { MODERAR_ERRO } from "./textos";
 
-export function PessoasDaSala({ sessao, snap, destinos }: { sessao: SessaoSala; snap: SessaoSnapshot; destinos: Array<{ id: string; titulo: string }> }) {
+interface Props {
+  sessao: SessaoSala;
+  snap: SessaoSnapshot;
+  destinos: Array<{ id: string; titulo: string }>;
+  /** Admin do site: corrige o nick de quem está na sala pelo botão direito. */
+  souAdmin: boolean;
+}
+
+export function PessoasDaSala({ sessao, snap, destinos, souAdmin }: Props) {
   const t = useTranslations("sala");
   const [alvo, setAlvo] = useState<({ userId: string } & AlvoTela) | null>(null);
+  const [editando, setEditando] = useState<AlvoDoNome | null>(null);
   const [erro, setErro] = useState<string | null>(null);
   const estado = snap.estado;
   if (!estado?.sala) return null;
@@ -31,6 +41,7 @@ export function PessoasDaSala({ sessao, snap, destinos }: { sessao: SessaoSala; 
     <>
       <Pessoas
         membros={estado.membros ?? []} pessoas={snap.pessoas} eu={estado.eu?.userId ?? null} souDono={snap.papel === "dono"}
+        souAdmin={souAdmin} onEditarNome={(id, nome) => setEditando({ userId: id, nome })}
         tipo={estado.sala.tipo} modo={estado.sala.modo} falando={snap.falando}
         onModerar={(id, acao) => void moderar(id, acao)} onBloquear={(id) => void sessao.bloquear(id)}
         destinos={destinos} onMover={(id, destino) => void mover(id, destino)}
@@ -38,6 +49,16 @@ export function PessoasDaSala({ sessao, snap, destinos }: { sessao: SessaoSala; 
         volumes={snap.volumes} onVolumeDe={(id, v) => sessao.setVolumeDe(id, v)}
       />
       {erro && <p role="alert" className="pl-6 text-xs text-error">{t(erro)}</p>}
+      {editando && (
+        <EditarNome
+          alvo={editando}
+          onFechar={() => setEditando(null)}
+          onSalvo={() => {
+            sessao.renovarPessoa(editando.userId);
+            setEditando(null);
+          }}
+        />
+      )}
       <Denuncia
         alvo={alvo}
         onClose={() => setAlvo(null)}
