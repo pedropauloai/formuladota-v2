@@ -14,8 +14,8 @@ export const IDAS_POR_RODADA = 3;
 export const ESPERA_MINIMA_MS = 2 * 60_000;
 /** O replay chega na Valve alguns minutos depois do fim da partida. */
 export const REPLAY_PRONTO_MS = 5 * 60_000;
-/** A Valve não guarda replay de partida comum por muito mais que isso. */
-export const REPLAY_EXPIRA_MS = 14 * 24 * 60 * 60_000;
+/** A Valve guarda o replay de partida comum por pelo menos 7 semanas (medido); 6 deixam folga. */
+export const REPLAY_EXPIRA_MS = 42 * 24 * 60 * 60_000;
 /** Sem a análise uma hora depois do pedido, pede de novo. */
 export const PEDIR_DE_NOVO_MS = 60 * 60_000;
 export const MAX_PEDIDOS = 3;

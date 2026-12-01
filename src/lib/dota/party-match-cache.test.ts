@@ -118,9 +118,10 @@ describe("a próxima ida ao OpenDota de cada partida", () => {
     expect(nextAction(s, T0 + 1 * MIN)).toBe("pedir_analise");
   });
 
-  it("replay com mais de 14 dias não existe mais na Valve: não pede a análise", () => {
-    expect(nextAction(estado({ endedAtMs: T0 - 15 * 24 * HORA }), T0 + 2 * MIN)).toBeNull();
-    expect(nextAction(estado({ endedAtMs: T0 - 13 * 24 * HORA }), T0 + 2 * MIN)).toBe("pedir_analise");
+  it("replay de partida comum dura semanas na Valve: pede a análise até 6 semanas depois", () => {
+    expect(nextAction(estado({ endedAtMs: T0 - 16 * 24 * HORA }), T0 + 2 * MIN)).toBe("pedir_analise");
+    expect(nextAction(estado({ endedAtMs: T0 - 41 * 24 * HORA }), T0 + 2 * MIN)).toBe("pedir_analise");
+    expect(nextAction(estado({ endedAtMs: T0 - 43 * 24 * HORA }), T0 + 2 * MIN)).toBeNull();
   });
 
   it("depois do pedido: confere 2, 4 e 8 minutos depois", () => {
