@@ -20,7 +20,8 @@ async function pelaBarra(t, check, c) {
   s.instrument(page, "barra");
   await page.goto(`${BASE}/meta`);
   await page.locator('a[href="/sala"]').first().click({ timeout: 30_000 });
-  await page.waitForURL((u) => /\/sala\/[0-9a-f-]{36}/.test(new URL(u).pathname), { timeout: 60_000 });
+  // O menu leva ao canal pelo nome dele (migration 207), como /sala/geral.
+  await page.waitForURL((u) => /^\/sala\/[a-z0-9-]+$/.test(new URL(u).pathname), { timeout: 60_000 });
   await page.locator(`[data-canal="${c.voz.id}"]`).click({ timeout: 30_000 });
   const fala = await naPagina(page, NO_AR, 40_000);
   const aviso = await page.locator("[data-sala-microfone]").getAttribute("data-sala-microfone", { timeout: 1_000 }).catch(() => "sem aviso");

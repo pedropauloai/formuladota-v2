@@ -4680,6 +4680,7 @@ export type Database = {
           kind: string
           live_session_id: string | null
           max_members: number
+          old_slugs: string[]
           owner_id: string
           screen_policy: string
           slug: string
@@ -4702,6 +4703,7 @@ export type Database = {
           kind: string
           live_session_id?: string | null
           max_members: number
+          old_slugs?: string[]
           owner_id: string
           screen_policy?: string
           slug?: string
@@ -4724,6 +4726,7 @@ export type Database = {
           kind?: string
           live_session_id?: string | null
           max_members?: number
+          old_slugs?: string[]
           owner_id?: string
           screen_policy?: string
           slug?: string

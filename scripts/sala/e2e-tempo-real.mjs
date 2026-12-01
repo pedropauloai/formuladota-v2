@@ -4,7 +4,7 @@
 // tela de quem trocou, ele também nunca aparece nos dois. Canais de teste (is_test), apagados no fim.
 
 const s = await import("./e2e-comum.mjs");
-const { BASE, sleep } = s;
+const { BASE, db, sleep } = s;
 
 const LIMITE_MS = 1_000;
 const noCanal = (canalId, userId) => `[data-canal-item="${canalId}"] [data-canal-pessoa="${userId}"], [data-canal-item="${canalId}"] [data-sala-membro="${userId}"]`;
@@ -24,8 +24,10 @@ async function acompanhar(page, de, para, userId, ms = 20_000) {
 }
 
 async function entrarPelaArvore(page, canalId) {
+  // A página do canal fica no nome dele (migration 207); o clique na árvore leva ao nome.
+  const { data: canal } = await db.from("voice_rooms").select("slug").eq("id", canalId).single();
   await page.locator(`[data-canal="${canalId}"]`).click({ timeout: 60_000 });
-  await page.waitForURL((u) => new URL(u).pathname === `/sala/${canalId}`, { timeout: 60_000 });
+  await page.waitForURL((u) => new URL(u).pathname === `/sala/${canal?.slug ?? canalId}`, { timeout: 60_000 });
   await page.locator('[data-sala-fase="na_sala"]').waitFor({ timeout: 60_000 });
 }
 
