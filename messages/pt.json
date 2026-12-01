@@ -565,12 +565,12 @@
     "partyLost": "Derrota",
     "partyPending": "Aguardando o OpenDota",
     "partyNoResult": "Sem resultado público",
-    "partyOpenDota": "OpenDota",
-    "partyOpenDotaAria": "Ver a partida {id} no OpenDota",
     "partyEmptyTitle": "Nenhuma partida registrada ainda",
     "partyEmptyBody": "A primeira entra aqui quando o PPA fechar uma partida com a galera na live.",
     "partyHowLink": "Como funciona a vaga",
-    "partyKills": "{party} x {enemy} abates"
+    "partyKills": "{party} x {enemy} abates",
+    "partyScoreboard": "Ver placar",
+    "partyScoreboardAria": "Ver o placar da partida {id}"
   },
   "ranking": {
     "metaTitle": "Ranking | FORMULADOTA",

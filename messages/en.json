@@ -565,12 +565,12 @@
     "partyLost": "Lost",
     "partyPending": "Waiting for OpenDota",
     "partyNoResult": "No public result",
-    "partyOpenDota": "OpenDota",
-    "partyOpenDotaAria": "View match {id} on OpenDota",
     "partyEmptyTitle": "No matches logged yet",
     "partyEmptyBody": "The first one shows up here when PPA finishes a match with the party on stream.",
     "partyHowLink": "How the spot works",
-    "partyKills": "{party}-{enemy} kills"
+    "partyKills": "{party}-{enemy} kills",
+    "partyScoreboard": "View scoreboard",
+    "partyScoreboardAria": "View the scoreboard of match {id}"
   },
   "ranking": {
     "metaTitle": "Ranking | FORMULADOTA",
