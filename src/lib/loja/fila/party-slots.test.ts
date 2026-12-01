@@ -26,7 +26,7 @@ const resumo = (over: Partial<SlotSummary> = {}): SlotSummary => ({
 });
 
 // Cada vaga como [herói, quem jogou]: o que a tela mostra, sem o resto do jogador.
-const vagas = (summary: SlotSummary | undefined, players: SlotPlayer[]) => partySlots(summary, players).map((s) => [s.heroId, s.player?.userId ?? null]);
+const vagas = (summary: SlotSummary | undefined, players: SlotPlayer[]) => partySlots(summary, players).map((s) => [s.heroId, s.player.userId]);
 
 describe("partySlots", () => {
   it("casa cada herói com quem jogou pela conta, e o PPA abre a lista mesmo numa conta emprestada", () => {
@@ -49,12 +49,21 @@ describe("partySlots", () => {
     ]);
   });
 
-  it("o herói de quem não tem conta no site fica sem jogador: anônimo ou Steam sem vínculo", () => {
+  it("o herói de quem não tem conta no site fica fora da lista: anônimo ou Steam sem vínculo", () => {
     expect(vagas(resumo({ partyAccounts: [CONTA_DA_LIVE, 101, null, 999, 104] }), [PPA, ALBINO, NUNCA])).toEqual([
       [TINKER, "ppa"],
       [LICH, "albino"],
-      [SLARDAR, null],
-      [SNIPER, null],
+      [WINTER_WYVERN, "nunca"],
+    ]);
+  });
+
+  it("quem vincula a Steam depois passa a aparecer, com o herói que jogou", () => {
+    const resumoDaPartida = resumo({ partyAccounts: [CONTA_DA_LIVE, 101, 102, 103, 104] });
+    expect(vagas(resumoDaPartida, [PPA, ALBINO, NUNCA]).map(([heroi]) => heroi)).toEqual([TINKER, LICH, WINTER_WYVERN]);
+    expect(vagas(resumoDaPartida, [PPA, ALBINO, NUNCA, TITICO])).toEqual([
+      [TINKER, "ppa"],
+      [LICH, "albino"],
+      [SLARDAR, "titico"],
       [WINTER_WYVERN, "nunca"],
     ]);
   });
@@ -64,7 +73,6 @@ describe("partySlots", () => {
     expect(vagas(resumo({ partyAccounts: [CONTA_DA_LIVE, 101, 555, 103, 104] }), [PPA, TITICO, ALBINO, semSteam, NASKY, NUNCA])).toEqual([
       [TINKER, "ppa"],
       [LICH, "albino"],
-      [SLARDAR, null],
       [SNIPER, "nasky"],
       [WINTER_WYVERN, "nunca"],
       [null, "titico"],
@@ -75,10 +83,6 @@ describe("partySlots", () => {
   it("resumo antigo, sem as contas: só o PPA casa, pelo herói dele, e a galera vai para o fim", () => {
     expect(vagas(resumo({ partyAccounts: null }), [PPA, ALBINO, TITICO])).toEqual([
       [TINKER, "ppa"],
-      [LICH, null],
-      [SLARDAR, null],
-      [SNIPER, null],
-      [WINTER_WYVERN, null],
       [null, "albino"],
       [null, "titico"],
     ]);

@@ -63,7 +63,7 @@ function MatchRow({ match, summary, locale, t }: { match: RegisteredPartyMatch; 
     <li className={cn("flex flex-wrap items-center gap-x-4 gap-y-3 px-4 py-3.5 transition-colors hover:bg-bg-elevated/60", COLUMNS)}>
       <ul aria-label={t("partyColPlayers")} className="flex flex-wrap gap-3">
         {partySlots(summary, match.players).map((slot) => (
-          <li key={slot.player?.userId ?? `heroi-${slot.heroId}`}>
+          <li key={slot.player.userId}>
             <PartySlotTile slot={slot} locale={locale} />
           </li>
         ))}
