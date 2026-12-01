@@ -1,4 +1,4 @@
-// Peças do e2e da sala de voz: usuários de teste com Steam e a marcação de 18 anos, salas de teste
+// Peças do e2e da sala de voz: usuários de teste com Steam, salas de teste
 // (mentoria de um pedido pago e sala pública), navegador com mídia falsa, chamadas diretas e a limpeza. Reaproveita o
 // servidor local, o login e o banco do e2e da loja. Nunca imprime credencial.
 

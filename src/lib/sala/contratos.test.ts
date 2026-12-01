@@ -8,7 +8,9 @@ describe("contrato entre as funções do banco e o servidor", () => {
   it("voice_room_access: a sala, a configuração e o vínculo da pessoa", () => {
     const f = Facts.parse(real.access);
     expect(f.room).toMatchObject({ kind: "palco", status: "aberta", audience: "todos", chat_open: true, max_members: 30 });
-    expect(f.settings).toMatchObject({ cap_gb_30d: 800, palco_max_speakers: 4 });
+    expect(f.settings).toMatchObject({ cap_gb_30d: 800 });
+    // O palco não tem limite desde 30/11/2026: a coluna antiga ainda sai do banco e o servidor descarta.
+    expect(f.settings).not.toHaveProperty("palco_max_speakers");
     expect(f.member).toMatchObject({ role: "ouvinte", status: "ativo", force_muted: true });
     expect(f.online_others).toBe(1);
   });

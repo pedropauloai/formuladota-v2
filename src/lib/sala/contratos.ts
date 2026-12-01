@@ -26,7 +26,6 @@ export const RoomFacts = z.object({
 const SettingsFacts = z.object({
   cap_gb_30d: z.number(),
   video_max_kbps: z.number(),
-  palco_max_speakers: z.number(),
   party_screen_enabled: z.boolean(),
   usage_bytes_30d: z.number(),
 });
@@ -51,7 +50,6 @@ export const Facts = z.object({
   party_now: z.boolean().default(false),
   battlepass: z.boolean().default(false),
   online_others: z.number().default(0),
-  speakers: z.number().default(0),
   blocked: z.array(z.string()).default([]),
 });
 

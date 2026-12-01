@@ -55,8 +55,6 @@ function action(over: Partial<StageActionInput> = {}): StageActionInput {
     voiceMode: "palco",
     targetIsOwner: false,
     target: { role: "ouvinte", status: "ativo" },
-    speakers: 0,
-    maxSpeakers: 4,
     ...over,
   };
 }
@@ -67,11 +65,11 @@ describe("decideStageAction (o dono modera)", () => {
   });
 
   it("devolve quem fala para a plateia", () => {
-    expect(decideStageAction(action({ action: "ouvir", target: { role: "falante", status: "ativo" }, speakers: 1 }))).toEqual({ ok: true, role: "ouvinte" });
+    expect(decideStageAction(action({ action: "ouvir", target: { role: "falante", status: "ativo" } }))).toEqual({ ok: true, role: "ouvinte" });
   });
 
-  it("chamar de novo quem já fala não muda nada e não conta o lugar duas vezes", () => {
-    expect(decideStageAction(action({ target: { role: "falante", status: "ativo" }, speakers: 4 }))).toEqual({ ok: true, role: "falante" });
+  it("chamar de novo quem já fala não muda nada", () => {
+    expect(decideStageAction(action({ target: { role: "falante", status: "ativo" } }))).toEqual({ ok: true, role: "falante" });
   });
 
   it("muta, expulsa e bane quem está na sala", () => {
@@ -98,7 +96,6 @@ describe("decideStageAction (o dono modera)", () => {
     ["mexer no próprio dono", { targetIsOwner: true }, "dono_nao_sai"],
     ["alvo fora da sala", { target: null }, "fora_da_sala"],
     ["chamar alvo já expulso", { target: { role: "ouvinte", status: "expulso" } }, "fora_da_sala"],
-    ["palco cheio", { speakers: 4 }, "palco_cheio"],
     ["chamar ao palco fora da sala pública", { roomKind: "mentoria", target: { role: "membro", status: "ativo" } }, "so_na_sala_publica"],
     ["devolver à plateia fora da sala pública", { action: "ouvir", roomKind: "party", target: { role: "membro", status: "ativo" } }, "so_na_sala_publica"],
   ];
@@ -165,7 +162,7 @@ describe("canais do servidor", () => {
   });
 
   it("chamar ao palco e devolver à plateia só no canal de voz em modo palco", () => {
-    const base: StageActionInput = { action: "falar", actorRole: "dono", roomKind: "palco", voiceMode: "palco", targetIsOwner: false, target: { role: "ouvinte", status: "ativo" }, speakers: 0, maxSpeakers: 4 };
+    const base: StageActionInput = { action: "falar", actorRole: "dono", roomKind: "palco", voiceMode: "palco", targetIsOwner: false, target: { role: "ouvinte", status: "ativo" } };
     expect(decideStageAction(base)).toEqual({ ok: true, role: "falante" });
     expect(decideStageAction({ ...base, voiceMode: "livre" })).toEqual({ ok: false, code: "so_na_sala_publica" });
     expect(decideStageAction({ ...base, action: "ouvir", voiceMode: "livre" })).toEqual({ ok: false, code: "so_na_sala_publica" });
@@ -173,7 +170,7 @@ describe("canais do servidor", () => {
   });
 
   it("no canal de texto e no de voz livre o dono expulsa e bane", () => {
-    const base: StageActionInput = { action: "expulsar", actorRole: "dono", roomKind: "texto", voiceMode: "palco", targetIsOwner: false, target: { role: "ouvinte", status: "ativo" }, speakers: 0, maxSpeakers: 4 };
+    const base: StageActionInput = { action: "expulsar", actorRole: "dono", roomKind: "texto", voiceMode: "palco", targetIsOwner: false, target: { role: "ouvinte", status: "ativo" } };
     expect(decideStageAction(base)).toEqual({ ok: true });
     expect(decideStageAction({ ...base, action: "banir", target: null })).toEqual({ ok: true });
     expect(decideStageAction({ ...base, roomKind: "palco", voiceMode: "livre", target: { role: "falante", status: "ativo" } })).toEqual({ ok: true });

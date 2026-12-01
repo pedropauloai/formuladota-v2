@@ -145,7 +145,8 @@ export function Palco(p: Props) {
         ) : p.tela ? (
           <Video stream={p.tela} muted={!!p.surdo} volume={p.volumeJogo} label={label} />
         ) : (
-          <div className="flex h-full flex-col items-center justify-center gap-4 overflow-y-auto py-6 text-text-muted">
+          // Centro seguro: com o palco cheio, a grade passa da altura e a rolagem começa na primeira fileira.
+          <div className="flex h-full flex-col items-center justify-center-safe gap-4 overflow-y-auto py-6 text-text-muted">
             {p.participantes || <MonitorUp className="size-10" aria-hidden="true" />}
           </div>
         )}

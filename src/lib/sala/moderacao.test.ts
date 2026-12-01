@@ -13,13 +13,15 @@ vi.mock("./sessoes", () => ({ closeUserSessions: vi.fn(), closeVoice: vi.fn(), c
 
 import { sendOpsAlert } from "@/lib/cron/alert";
 import type { CallContext } from "./contexto";
-import { report } from "./moderacao";
+import { getMemberRow, updateMember } from "./dados-sala";
+import { report, stageAction } from "./moderacao";
 
-/** O banco de mentira da denúncia: nenhuma denúncia na última hora, a gravação passa e os nomes existem. */
+/** O banco de mentira: nenhuma denúncia na última hora, a gravação passa, os nomes existem e 10 pessoas falam. */
 function banco(): CallContext["db"] {
   const respostas: Record<string, unknown> = {
     voice_room_reports: { count: 0, error: null },
     public_player_identities: { data: [{ id: "quem", username: "Quem" }, { id: "alvo", username: "Alvo" }], error: null },
+    voice_room_members: { count: 10, error: null },
   };
   const from = (tabela: string) => {
     const consulta = {
@@ -42,9 +44,8 @@ function contexto(isTest: boolean): CallContext {
       id: "sala", kind: "palco", title: "Live do PPA", status: "aberta", ownerId: "dono", isTest, maxMembers: 30,
       screenPolicy: "dono", audience: "todos", chatOpen: true, closesAt: "2100-01-01T00:00:00.000Z", voiceMode: "palco", channelPosition: 10,
     },
-    settings: { capGb30d: 800, videoMaxKbps: 6000, palcoMaxSpeakers: 4, partyScreenEnabled: true, usageBytes30d: 0 },
+    settings: { capGb30d: 800, videoMaxKbps: 6000, partyScreenEnabled: true, usageBytes30d: 0 },
     member: null,
-    speakers: 0,
     blocked: [],
     decision: { ok: true, role: "ouvinte" },
     db: banco(),
@@ -63,5 +64,16 @@ describe("report: o aviso da denúncia", () => {
   it("denúncia de verdade vai ao canal de vendas, marcando o PPA", async () => {
     expect(await report(contexto(false), { userId: "alvo", motivo: "spam", detalhes: "" })).toEqual({ ok: true });
     expect(sendOpsAlert).toHaveBeenCalledWith(expect.stringContaining("Quem denunciou Alvo"), true, false);
+  });
+});
+
+describe("stageAction: o palco não tem limite de pessoas (pedido do PPA de 30/11/2026)", () => {
+  afterEach(() => vi.clearAllMocks());
+
+  it("com 10 pessoas já falando, o dono chama mais uma ao palco", async () => {
+    vi.mocked(getMemberRow).mockResolvedValueOnce({ role: "ouvinte", status: "ativo" });
+    const ctx: CallContext = { ...contexto(false), userId: "dono", decision: { ok: true, role: "dono" } };
+    expect(await stageAction(ctx, "alvo", "falar")).toEqual({ ok: true });
+    expect(updateMember).toHaveBeenCalledWith(ctx.db, "sala", "alvo", { role: "falante", hand_raised_at: null });
   });
 });

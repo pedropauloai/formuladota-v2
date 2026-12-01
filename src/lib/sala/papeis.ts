@@ -32,7 +32,7 @@ export function canChat(role: MemberRole, roomKind: RoomKind, chatOpen: boolean)
 }
 
 export type StageAction = "falar" | "ouvir" | "mutar" | "liberar" | "expulsar" | "banir";
-export type StageDenyCode = "so_o_dono" | "dono_nao_sai" | "fora_da_sala" | "palco_cheio" | "so_na_sala_publica";
+export type StageDenyCode = "so_o_dono" | "dono_nao_sai" | "fora_da_sala" | "so_na_sala_publica";
 
 export interface StageActionInput {
   action: StageAction;
@@ -42,9 +42,6 @@ export interface StageActionInput {
   targetIsOwner: boolean;
   /** A linha do alvo nesta sala; banir vale também para quem já foi expulso. */
   target: { role: MemberRole; status: MemberStatus } | null;
-  /** Quantos falam agora, além do dono. */
-  speakers: number;
-  maxSpeakers: number;
 }
 
 export type StageDecision = { ok: true; role?: MemberRole } | { ok: false; code: StageDenyCode };
@@ -59,7 +56,6 @@ export function decideStageAction(input: StageActionInput): StageDecision {
   if (input.action === "falar" || input.action === "ouvir") {
     if (input.roomKind !== "palco" || input.voiceMode !== "palco") return { ok: false, code: "so_na_sala_publica" };
     if (input.action === "ouvir") return { ok: true, role: "ouvinte" };
-    if (t.role !== "falante" && input.speakers >= input.maxSpeakers) return { ok: false, code: "palco_cheio" };
     return { ok: true, role: "falante" };
   }
   return { ok: true };

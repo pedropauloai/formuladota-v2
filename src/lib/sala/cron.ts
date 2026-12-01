@@ -42,7 +42,7 @@ async function closeStale(db: Db, now: Date): Promise<number> {
   return stale.length;
 }
 
-/** Quem foi chamado ao palco e sumiu há mais de 5 minutos volta à plateia: não fica ocupando lugar. */
+/** Quem foi chamado ao palco e sumiu há mais de 5 minutos volta à plateia: ao voltar, entra ouvindo até o dono chamar de novo. */
 async function demoteGoneSpeakers(db: Db, now: Date): Promise<void> {
   const limite = new Date(now.getTime() - 5 * 60_000).toISOString();
   await db.from("voice_room_members").update({ role: "ouvinte", hand_raised_at: null })

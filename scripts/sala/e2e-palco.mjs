@@ -92,13 +92,29 @@ async function telaCheiaEVolumes(t, check, pOuv) {
   check("a coluna do chat se esconde e volta pela barra", !!escondida && !!deVolta);
 }
 
+/** O palco cheio pela regra que valeu até 30/11/2026 (o servidor contava quem fala e bateu nos últimos 30 s):
+ *  10 pessoas falando além do dono, online durante o teste. Devolve quantas o servidor contaria. */
+async function encherOPalco(t) {
+  const online = new Date(Date.now() + 10 * 60_000).toISOString();
+  const linhas = t.lotacao.map((u) => ({ room_id: t.palco.id, user_id: u.id, role: "falante", joined_via: "palco", last_seen_at: online }));
+  const { error } = await db.from("voice_room_members").insert(linhas);
+  if (error) throw new Error(`palco cheio de teste: ${error.message}`);
+  const desde = new Date(Date.now() - 30_000).toISOString();
+  const { count } = await db.from("voice_room_members").select("user_id", { count: "exact", head: true })
+    .eq("room_id", t.palco.id).eq("status", "ativo").eq("role", "falante").gt("last_seen_at", desde);
+  return count ?? 0;
+}
+
 async function palcoEModeracao(t, check, pDono, pOuv) {
   await pOuv.locator('[data-sala-mao="nao"]').click();
   const mao = await waitFor(async () => (await pDono.locator(`[data-sala-membro="${t.ouvinte.id}"][data-sala-mao-membro="sim"]`).count()) > 0, 15_000);
   check("o dono vê a mão levantada", !!mao);
+  const cheio = await encherOPalco(t);
+  check("o palco de teste já tem 10 pessoas falando além do dono", cheio >= 10, `${cheio} falando`);
   await pDono.locator(`[data-sala-chamar="${t.ouvinte.id}"]`).click();
   const fala = await waitFor(async () => (await pOuv.locator('[data-sala-papel="falante"][data-sala-voz="no_ar"]').count()) > 0, 25_000);
-  check("chamado ao palco, quem estava na plateia fala", !!fala);
+  check("com 10 já falando, o dono chama mais um ao palco e quem estava na plateia fala (palco sem limite)", !!fala);
+  await db.from("voice_room_members").delete().eq("room_id", t.palco.id).in("user_id", t.lotacao.map((u) => u.id));
   const donoOuve = await waitFor(async () => (await s.attr(pDono, "data-audio-bytes")) > 0, 30_000);
   check("o dono ouve quem chamou", !!donoOuve);
   await pDono.locator(`[data-sala-mutar="${t.ouvinte.id}"]`).click();
