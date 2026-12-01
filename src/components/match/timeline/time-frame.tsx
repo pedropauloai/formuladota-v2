@@ -1,0 +1,113 @@
+"use client";
+
+// A moldura do tempo: mede a largura uma vez e dá a mesma escala (segundo → pixel) ao gráfico e às faixas de
+// eventos embaixo dele, para tudo se alinhar. Passar o mouse mostra o instante; clicar ou arrastar fixa. A agulha
+// do tempo atravessa a moldura inteira.
+
+import { createContext, useContext, useEffect, useMemo, useRef, useState, type PointerEvent, type ReactNode } from "react";
+import { cn } from "@/lib/utils";
+import { clock } from "@/lib/dota/timeline/instant";
+import { minuteTicks, timeScale, type TimeScale } from "./chart-math";
+import type { TimelineApi } from "./use-timeline";
+
+const FrameContext = createContext<TimeScale | null>(null);
+
+export function useFrame(): TimeScale {
+  const scale = useContext(FrameContext);
+  if (!scale) throw new Error("useFrame fora de uma TimeFrame");
+  return scale;
+}
+
+function useWidth(ref: React.RefObject<HTMLDivElement | null>): number {
+  const [width, setWidth] = useState(0);
+  useEffect(() => {
+    const el = ref.current;
+    if (!el) return;
+    const observer = new ResizeObserver(([entry]) => setWidth(Math.round(entry?.contentRect.width ?? 0)));
+    observer.observe(el);
+    return () => observer.disconnect();
+  }, [ref]);
+  return width;
+}
+
+interface TimeFrameProps {
+  api: TimelineApi;
+  /** Espaço à esquerda (rótulos do eixo e das faixas) e à direita do desenho. */
+  left: number;
+  right: number;
+  label: string;
+  className?: string;
+  children: ReactNode;
+}
+
+export function TimeFrame({ api, left, right, label, className, children }: TimeFrameProps) {
+  const ref = useRef<HTMLDivElement>(null);
+  const width = useWidth(ref);
+  const scale = useMemo(() => timeScale(width, api.end, left, right), [width, api.end, left, right]);
+  const dragging = useRef(false);
+  const tAt = (e: PointerEvent<HTMLDivElement>) => {
+    const rect = e.currentTarget.getBoundingClientRect();
+    // Na tela de 1440 de altura a página tem zoom: o mouse vem em pixel da tela e o desenho mede em pixel da página.
+    return scale.tOf((e.clientX - rect.left) * (width / (rect.width || 1)));
+  };
+  const onDown = (e: PointerEvent<HTMLDivElement>) => {
+    if (e.button !== 0 || (e.target as HTMLElement).closest("button, a")) return;
+    dragging.current = true;
+    e.currentTarget.setPointerCapture(e.pointerId);
+    api.pin(tAt(e));
+  };
+  const onMove = (e: PointerEvent<HTMLDivElement>) => (dragging.current ? api.pin(tAt(e)) : api.preview(tAt(e)));
+  const onUp = () => {
+    dragging.current = false;
+  };
+  return (
+    <div
+      ref={ref}
+      onPointerDown={onDown}
+      onPointerMove={onMove}
+      onPointerUp={onUp}
+      onPointerCancel={onUp}
+      onPointerLeave={() => !dragging.current && api.preview(null)}
+      className={cn("relative cursor-crosshair touch-none select-none", className)}
+    >
+      <input
+        type="range"
+        min={0}
+        max={api.end}
+        step={10}
+        value={Math.round(api.pinned)}
+        onChange={(e) => api.pin(Number(e.target.value))}
+        aria-label={label}
+        aria-valuetext={clock(api.pinned)}
+        className="sr-only"
+      />
+      {width > 0 && <FrameContext.Provider value={scale}>{children}</FrameContext.Provider>}
+      {width > 0 && <Playhead x={scale.xOf(api.t)} label={clock(api.t)} pinned={!api.hovering} />}
+    </div>
+  );
+}
+
+function Playhead({ x, label, pinned }: { x: number; label: string; pinned: boolean }) {
+  return (
+    <div aria-hidden="true" className="pointer-events-none absolute inset-y-0 z-[var(--z-elevated)]" style={{ left: x }}>
+      <div className={cn("absolute inset-y-0 w-px -translate-x-1/2", pinned ? "bg-gold-bright" : "bg-text-display/70")} />
+      <span className="absolute -top-0.5 -translate-x-1/2 -translate-y-full rounded-sm bg-bg-deep/90 px-1.5 py-0.5 font-display-condensed text-sm leading-none tabular-nums text-gold-bright ring-1 ring-gold-muted/50">
+        {label}
+      </span>
+    </div>
+  );
+}
+
+/** Os minutos embaixo do gráfico, na escala da moldura. */
+export function TimeAxis() {
+  const scale = useFrame();
+  return (
+    <div aria-hidden="true" className="relative h-5 font-body text-[0.7rem] tabular-nums text-text-faded">
+      {minuteTicks(scale).map((t) => (
+        <span key={t} className="absolute top-1 -translate-x-1/2" style={{ left: scale.xOf(t) }}>
+          {clock(t)}
+        </span>
+      ))}
+    </div>
+  );
+}

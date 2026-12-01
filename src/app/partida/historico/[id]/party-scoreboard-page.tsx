@@ -10,11 +10,22 @@ import { ClientShell } from "@/components/client-shell/shell";
 import { MatchFrame, MatchScreen } from "@/components/match/match-screen";
 import { MatchHistoryHeader, PageTitle } from "@/components/match/match-history-header";
 import type { PartyScoreboard } from "@/lib/dota/party-scoreboard";
-import type { PartyScoreboardResult } from "@/lib/dota/party-scoreboard-server";
+import { loadPartyMatchJson, type PartyScoreboardResult } from "@/lib/dota/party-scoreboard-server";
+import { buildTimeline, namesFromPlayers, sourceFromMatch } from "@/lib/dota/timeline/build";
+import type { TimelineLab } from "@/lib/dota/timeline/lab";
+import type { TimelineData } from "@/lib/dota/timeline/types";
+import { graphsPanelFor } from "@/components/match/timeline/graphs-slot";
 
 const DATE_LOCALES: Record<string, string> = { pt: "pt-BR", en: "en-US", es: "es-ES" };
 
-async function Scoreboard({ s }: { s: PartyScoreboard }) {
+/** A linha do tempo só sai quando o admin pede uma versão: o JSON inteiro da partida não pesa para os outros. */
+async function timelineFor(lab: TimelineLab, s: PartyScoreboard): Promise<TimelineData | null> {
+  if (!lab.variant) return null;
+  const match = await loadPartyMatchJson(s.dotaMatchId);
+  return match ? buildTimeline(sourceFromMatch(match, namesFromPlayers(s.players))) : null;
+}
+
+async function Scoreboard({ s, lab }: { s: PartyScoreboard; lab: TimelineLab }) {
   const t = await getTranslations("scoreboard");
   const locale = await getLocale();
   const dateStr =
@@ -48,7 +59,8 @@ async function Scoreboard({ s }: { s: PartyScoreboard }) {
     tabs: s.tabs,
     showMmr: false,
   };
-  return <MatchScreen header={header} data={data} />;
+  const graphs = graphsPanelFor(lab, data, await timelineFor(lab, s));
+  return <MatchScreen header={header} data={data} graphs={graphs} initialTab={lab.variant ? "graphs" : undefined} />;
 }
 
 async function Pending({ dotaMatchId }: { dotaMatchId: string }) {
@@ -69,10 +81,10 @@ async function Pending({ dotaMatchId }: { dotaMatchId: string }) {
   );
 }
 
-export async function PartyScoreboardPage({ id, result }: { id: string; result: PartyScoreboardResult }) {
+export async function PartyScoreboardPage({ id, result, lab }: { id: string; result: PartyScoreboardResult; lab: TimelineLab }) {
   return (
     <ClientShell currentRoute={`/partida/historico/${id}`}>
-      {result.kind === "placar" ? <Scoreboard s={result.scoreboard} /> : <Pending dotaMatchId={result.dotaMatchId} />}
+      {result.kind === "placar" ? <Scoreboard s={result.scoreboard} lab={lab} /> : <Pending dotaMatchId={result.dotaMatchId} />}
     </ClientShell>
   );
 }

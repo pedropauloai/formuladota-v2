@@ -11,6 +11,8 @@ import { ReprocessMatchButton } from "@/components/match/reprocess-match-button"
 import { UserAvatar } from "@/components/ui/avatar";
 import { UserHoverCard } from "@/components/profile/user-hover-card";
 import type { MatchBan } from "@/lib/queries/match-bans";
+import { graphsPanelFor } from "@/components/match/timeline/graphs-slot";
+import type { TimelineLab } from "@/lib/dota/timeline/lab";
 import type { SiteMatch } from "./site-match";
 
 const DATE_LOCALES: Record<string, string> = { pt: "pt-BR", en: "en-US", es: "es-ES" };
@@ -39,7 +41,7 @@ async function BansNotice({ bans, avatars }: { bans: MatchBan[]; avatars: Map<st
   );
 }
 
-export async function SiteMatchPage({ id, match }: { id: string; match: SiteMatch }) {
+export async function SiteMatchPage({ id, match, lab }: { id: string; match: SiteMatch; lab: TimelineLab }) {
   const t = await getTranslations("scoreboard");
   const locale = await getLocale();
   const dateStr = match.enrichedAt
@@ -60,7 +62,13 @@ export async function SiteMatchPage({ id, match }: { id: string; match: SiteMatc
   );
   return (
     <ClientShell currentRoute={`/partida/historico/${id}`}>
-      <MatchScreen header={header} notice={match.bans.length > 0 ? <BansNotice bans={match.bans} avatars={match.avatars} /> : null} data={match.data} />
+      <MatchScreen
+        header={header}
+        notice={match.bans.length > 0 ? <BansNotice bans={match.bans} avatars={match.avatars} /> : null}
+        data={match.data}
+        graphs={graphsPanelFor(lab, match.data, match.timeline)}
+        initialTab={lab.variant ? "graphs" : undefined}
+      />
     </ClientShell>
   );
 }

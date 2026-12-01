@@ -67,8 +67,8 @@ function TabList({ tabs, active, label, onSelect }: TabListProps) {
   );
 }
 
-export function MatchTabs({ tabs, label }: { tabs: MatchTab[]; label: string }) {
-  const [active, setActive] = useState<MatchTabId | undefined>(tabs[0]?.id);
+export function MatchTabs({ tabs, label, initialTab }: { tabs: MatchTab[]; label: string; initialTab?: MatchTabId }) {
+  const [active, setActive] = useState<MatchTabId | undefined>(initialTab ?? tabs[0]?.id);
   const play = useSound();
   // A aba escolhida que esta partida não tem (sem a análise do replay) volta para a primeira.
   const current = tabs.find((tab) => tab.id === active) ?? tabs[0];

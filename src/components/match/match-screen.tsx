@@ -6,7 +6,7 @@ import type { ReactNode } from "react";
 import { getTranslations } from "next-intl/server";
 import { cn } from "@/lib/utils";
 import { v2Page } from "@/components/v2";
-import { MATCH_TABS } from "@/lib/dota/match-tabs";
+import { MATCH_TABS, type MatchTabId } from "@/lib/dota/match-tabs";
 import { MatchTabs } from "@/components/match/match-tabs";
 import { TAB_LABEL, renderPanel, type MatchData } from "@/components/match/match-panels";
 
@@ -17,16 +17,26 @@ function topGlow(radiantWin: boolean | null): string {
   return "bg-[radial-gradient(55%_65%_at_50%_0%,var(--color-brand-primary-glow),transparent_72%)]";
 }
 
-export async function MatchScreen({ header, notice, data }: { header: ReactNode; notice?: ReactNode; data: MatchData }) {
+interface MatchScreenProps {
+  header: ReactNode;
+  notice?: ReactNode;
+  data: MatchData;
+  /** Outro conteúdo para a aba Gráficos (a linha do tempo em teste do admin); sem ele, a de sempre. */
+  graphs?: ReactNode;
+  /** A aba que abre primeiro; sem ela, a visão geral. */
+  initialTab?: MatchTabId;
+}
+
+export async function MatchScreen({ header, notice, data, graphs, initialTab }: MatchScreenProps) {
   const t = await getTranslations("scoreboard");
   const ids = data.tabs ?? MATCH_TABS;
-  const tabs = ids.map((id) => ({ id, label: t(TAB_LABEL[id]), panel: renderPanel(id, data) }));
+  const tabs = ids.map((id) => ({ id, label: t(TAB_LABEL[id]), panel: id === "graphs" && graphs !== undefined ? graphs : renderPanel(id, data) }));
   return (
     <MatchFrame radiantWin={data.radiantWin}>
       {header}
       {notice}
       {/* Outra partida (pelo card ao lado) abre de novo na visão geral. */}
-      <MatchTabs key={data.dotaMatchId} tabs={tabs} label={t("tabsAria")} />
+      <MatchTabs key={data.dotaMatchId} tabs={tabs} label={t("tabsAria")} initialTab={initialTab} />
     </MatchFrame>
   );
 }

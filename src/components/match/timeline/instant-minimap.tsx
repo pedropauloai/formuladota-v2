@@ -1,0 +1,114 @@
+"use client";
+
+// O minimapa no instante do cursor: prédios de pé (os que caíram ficam só no contorno), wards vivas com o dono,
+// o Roshan na toca (no patch medido), a luta que está acontecendo e as mortes dos últimos 30 segundos com o herói.
+// Com heróis em foco, as wards dos outros apagam.
+
+import Image from "next/image";
+import { useTranslations } from "next-intl";
+import { Shield } from "lucide-react";
+import { gameCoordToPct } from "@/lib/dota/match-vision";
+import { buildingsAt, clock, fightAt, recentDeaths, roshanAt, wardsAt } from "@/lib/dota/timeline/instant";
+import type { BuildingLife, MapPoint, TimelineData, WardLife } from "@/lib/dota/timeline/types";
+import { cn } from "@/lib/utils";
+
+const RECENT = 30;
+
+const pct = (p: MapPoint) => {
+  const { leftPct, topPct } = gameCoordToPct(p.x, p.y);
+  return { x: leftPct, y: topPct };
+};
+
+const TEAM_FILL = { radiant: "fill-play-primary", dire: "fill-brand-primary" } as const;
+const TEAM_STROKE = { radiant: "stroke-play-primary", dire: "stroke-brand-text" } as const;
+
+function BuildingMark({ b, fallen }: { b: BuildingLife; fallen: boolean }) {
+  const { x, y } = pct(b.pos);
+  const size = b.kind === "fort" ? 3.6 : b.kind === "tower" ? 2.4 : 1.7;
+  return (
+    <rect
+      x={x - size / 2}
+      y={y - size / 2}
+      width={size}
+      height={size}
+      rx={0.3}
+      className={fallen ? "fill-none stroke-text-faded" : cn(TEAM_FILL[b.team], "stroke-bg-deep")}
+      strokeWidth={1}
+      strokeOpacity={fallen ? 0.55 : 1}
+      vectorEffect="non-scaling-stroke"
+    />
+  );
+}
+
+function WardMark({ w, dim, label }: { w: WardLife; dim: boolean; label: string }) {
+  const { x, y } = pct(w.pos);
+  return (
+    <g opacity={dim ? 0.3 : 1}>
+      <title>{label}</title>
+      {w.isObs ? (
+        <circle cx={x} cy={y} r={1.25} className={cn(TEAM_FILL[w.team], "stroke-bg-deep")} strokeWidth={1.5} vectorEffect="non-scaling-stroke" />
+      ) : (
+        <rect x={x - 1} y={y - 1} width={2} height={2} transform={`rotate(45 ${x} ${y})`} className={cn("fill-bg-deep/40", TEAM_STROKE[w.team])} strokeWidth={1.5} vectorEffect="non-scaling-stroke" />
+      )}
+    </g>
+  );
+}
+
+function FightRing({ data, t }: { data: TimelineData; t: number }) {
+  const fight = fightAt(data, t);
+  if (!fight?.center) return null;
+  const c = pct(fight.center);
+  const r = Math.max(4, ...fight.deaths.map((d) => Math.hypot(pct(d.pos).x - c.x, pct(d.pos).y - c.y) + 2.5));
+  return <circle cx={c.x} cy={c.y} r={r} className="fill-gold/10 stroke-gold-bright" strokeWidth={1.5} vectorEffect="non-scaling-stroke" />;
+}
+
+function DeathMarks({ data, t }: { data: TimelineData; t: number }) {
+  return (
+    <>
+      {recentDeaths(data, t, RECENT).map((d) => {
+        const { x, y } = pct(d.pos);
+        const icon = data.players[d.victim]?.heroIcon;
+        return (
+          <g key={`${d.victim}-${d.t}`} opacity={1 - ((t - d.t) / RECENT) * 0.55}>
+            {icon && <image href={icon} x={x - 2.4} y={y - 2.4} width={4.8} height={4.8} />}
+            <path d={`M${x - 2.6},${y - 2.6} L${x + 2.6},${y + 2.6} M${x + 2.6},${y - 2.6} L${x - 2.6},${y + 2.6}`} className="stroke-brand-text" strokeWidth={2} vectorEffect="non-scaling-stroke" />
+          </g>
+        );
+      })}
+    </>
+  );
+}
+
+function RoshanMark({ data, t }: { data: TimelineData; t: number }) {
+  const r = roshanAt(data, t);
+  if (!r.pos) return null;
+  const { x, y } = pct(r.pos);
+  return (
+    <g opacity={r.state === "alive" ? 1 : r.state === "maybe" ? 0.6 : 0.35}>
+      <circle cx={x} cy={y} r={2.6} className="fill-bg-deep/80 stroke-gold-bright" strokeWidth={1.5} vectorEffect="non-scaling-stroke" />
+      <Shield x={x - 1.6} y={y - 1.6} width={3.2} height={3.2} className="text-gold-bright" strokeWidth={2.5} aria-hidden="true" />
+    </g>
+  );
+}
+
+export function InstantMinimap({ data, t, selected, className }: { data: TimelineData; t: number; selected: number[]; className?: string }) {
+  const tr = useTranslations("linhaTempo");
+  const { standing, fallen } = buildingsAt(data, t);
+  const wardLabel = (w: WardLife) =>
+    tr(w.isObs ? "wardObs" : "wardSen", { hero: data.players[w.owner]?.heroName ?? "", from: clock(w.placed), to: clock(w.left) });
+  return (
+    <div className={cn("relative aspect-square w-full overflow-hidden rounded-sm bg-bg-deep", className)}>
+      <Image src="/dota/minimap/minimap.jpg" alt="" fill unoptimized className="object-cover" />
+      <svg viewBox="0 0 100 100" className="absolute inset-0 size-full" role="img" aria-label={tr("minimapAria", { time: clock(t) })}>
+        {fallen.map((b) => <BuildingMark key={b.id} b={b} fallen />)}
+        {standing.map((b) => <BuildingMark key={b.id} b={b} fallen={false} />)}
+        <RoshanMark data={data} t={t} />
+        {wardsAt(data, t).map((w) => (
+          <WardMark key={`${w.owner}-${w.placed}-${w.pos.x}-${w.isObs}`} w={w} dim={selected.length > 0 && !selected.includes(w.owner)} label={wardLabel(w)} />
+        ))}
+        <FightRing data={data} t={t} />
+        <DeathMarks data={data} t={t} />
+      </svg>
+    </div>
+  );
+}

@@ -1,0 +1,97 @@
+"use client";
+
+// O cartão do instante que segue o cursor (versão A): o minuto, a subpágina e os 10 jogadores na ordem do valor
+// naquele segundo, com quem está morto e quanto falta para voltar. Com dois heróis em foco, a diferença entre eles.
+
+import Image from "next/image";
+import { useTranslations } from "next-intl";
+import { Skull } from "lucide-react";
+import { advantageAt, clock, isTeamMetric, playerAt, rankingAt } from "@/lib/dota/timeline/instant";
+import type { SeriesKey, TimelineData } from "@/lib/dota/timeline/types";
+import { cn } from "@/lib/utils";
+import { useNumberFormats } from "./format";
+import { useFrame } from "./time-frame";
+import type { TimelineApi } from "./use-timeline";
+
+const CARD_WIDTH = 236;
+
+function TeamRows({ data, api }: { data: TimelineData; api: TimelineApi }) {
+  const t = useTranslations("linhaTempo");
+  const fmt = useNumberFormats();
+  const adv = advantageAt(data, api.metric as "advantage" | "xpAdvantage", api.t);
+  const team = adv >= 0 ? "radiant" : "dire";
+  return (
+    <div className="flex items-center justify-between px-2.5 py-2">
+      <span className={cn("font-display text-[0.7rem] font-semibold uppercase tracking-[0.12em]", team === "radiant" ? "text-play-primary" : "text-brand-text")}>
+        {t(team)}
+      </span>
+      <span className="font-display-condensed text-2xl leading-none tabular-nums text-text-display">{fmt.signed(Math.abs(adv))}</span>
+    </div>
+  );
+}
+
+function PlayerRows({ data, api }: { data: TimelineData; api: TimelineApi }) {
+  const fmt = useNumberFormats();
+  const rows = rankingAt(data, api.metric as SeriesKey, api.t);
+  return (
+    <ul className="py-1">
+      {rows.map((r) => {
+        const p = data.players[r.index];
+        const state = playerAt(data, r.index, api.t);
+        const focus = api.selected.includes(r.index);
+        return (
+          <li key={r.index} className={cn("flex h-5 items-center gap-2 px-2.5", focus && "bg-bg-elevated", api.selected.length > 0 && !focus && "opacity-45")}>
+            <span className="h-0.5 w-2.5 shrink-0 rounded-full" style={{ backgroundColor: p?.color }} aria-hidden="true" />
+            {p?.heroIcon && <Image src={p.heroIcon} alt="" width={16} height={16} unoptimized className="size-4 shrink-0 rounded-sm" />}
+            <span className="min-w-0 flex-1 truncate font-body text-[0.75rem] text-text-body">{p?.heroName}</span>
+            {state.respawnIn !== null && (
+              <span className="flex items-center gap-0.5 font-body text-[0.68rem] tabular-nums text-brand-text">
+                <Skull size={10} aria-hidden="true" />
+                {state.respawnIn}s
+              </span>
+            )}
+            <span className="font-body text-[0.75rem] font-semibold tabular-nums text-text-display">{fmt.full(r.value)}</span>
+          </li>
+        );
+      })}
+    </ul>
+  );
+}
+
+function CompareRow({ data, api }: { data: TimelineData; api: TimelineApi }) {
+  const fmt = useNumberFormats();
+  const [a, b] = api.selected;
+  if (a === undefined || b === undefined || isTeamMetric(api.metric)) return null;
+  const rows = rankingAt(data, api.metric as SeriesKey, api.t);
+  const value = (i: number) => rows.find((r) => r.index === i)?.value ?? 0;
+  return (
+    <div className="flex items-center justify-between border-t border-border-subtle/60 px-2.5 py-1.5 font-body text-[0.75rem]">
+      <span className="truncate text-text-muted">
+        {data.players[a]?.heroName} x {data.players[b]?.heroName}
+      </span>
+      <span className="font-semibold tabular-nums text-gold-bright">{fmt.signed(value(a) - value(b))}</span>
+    </div>
+  );
+}
+
+/** Segue o cursor enquanto o mouse anda ou a partida toca; parado, fica no alto à esquerda (onde as linhas ainda são baixas). */
+export function FloatingCard({ data, api, follow }: { data: TimelineData; api: TimelineApi; follow: boolean }) {
+  const t = useTranslations("linhaTempo");
+  const scale = useFrame();
+  const x = scale.xOf(api.t);
+  const flip = x + 16 + CARD_WIDTH > scale.width;
+  const left = follow ? (flip ? x - 16 - CARD_WIDTH : x + 16) : scale.left + 10;
+  return (
+    <div
+      className="pointer-events-none absolute top-2 z-[var(--z-elevated)] overflow-hidden rounded-sm border border-border-strong bg-bg-deep/95 shadow-[0_10px_28px_var(--color-bg-deep)]"
+      style={{ left, width: CARD_WIDTH }}
+    >
+      <div className="flex items-baseline justify-between border-b border-border-subtle/60 px-2.5 py-1.5">
+        <span className="font-display-condensed text-xl leading-none tabular-nums text-gold-bright">{clock(api.t)}</span>
+        <span className="font-display text-[0.65rem] font-semibold uppercase tracking-[0.12em] text-text-faded">{t(`metric.${api.metric}`)}</span>
+      </div>
+      {isTeamMetric(api.metric) ? <TeamRows data={data} api={api} /> : <PlayerRows data={data} api={api} />}
+      <CompareRow data={data} api={api} />
+    </div>
+  );
+}
