@@ -189,7 +189,6 @@ function CardCta({ href, label, external }: { href: string; label: string; exter
   );
 }
 
-
 /** "há 3 h", "há 2 dias": a partir do fim da partida (ou da hora em que foi registrada), no idioma de quem vê. */
 function sinceLabel(endedMs: number, locale: string, now: number): string {
   const minutes = Math.max(1, Math.round((now - endedMs) / 60_000));
@@ -200,7 +199,6 @@ function sinceLabel(endedMs: number, locale: string, now: number): string {
   return rtf.format(-Math.round(hours / 24), "day");
 }
 
-// Quem jogou, lado a lado e sem sobrepor, com o nome embaixo; o PPA primeiro, com o anel dourado.
 type CardPlayer = RegisteredPartyMatch["players"][number];
 
 /**
