@@ -1992,6 +1992,54 @@ export type Database = {
         }
         Relationships: []
       }
+      party_match_stratz: {
+        Row: {
+          attempts: number
+          checked_at: string | null
+          created_at: string
+          dota_match_id: number
+          duration_seconds: number | null
+          fetched_at: string | null
+          gave_up_at: string | null
+          gzip_bytes: number | null
+          json_bytes: number | null
+          last_error: string | null
+          positions: Json | null
+          positions_total: number | null
+          storage_path: string | null
+        }
+        Insert: {
+          attempts?: number
+          checked_at?: string | null
+          created_at?: string
+          dota_match_id: number
+          duration_seconds?: number | null
+          fetched_at?: string | null
+          gave_up_at?: string | null
+          gzip_bytes?: number | null
+          json_bytes?: number | null
+          last_error?: string | null
+          positions?: Json | null
+          positions_total?: number | null
+          storage_path?: string | null
+        }
+        Update: {
+          attempts?: number
+          checked_at?: string | null
+          created_at?: string
+          dota_match_id?: number
+          duration_seconds?: number | null
+          fetched_at?: string | null
+          gave_up_at?: string | null
+          gzip_bytes?: number | null
+          json_bytes?: number | null
+          last_error?: string | null
+          positions?: Json | null
+          positions_total?: number | null
+          storage_path?: string | null
+        }
+        Relationships: []
+      }
       party_members: {
         Row: {
           joined_at: string | null
