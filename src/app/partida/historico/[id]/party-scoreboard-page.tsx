@@ -1,13 +1,14 @@
-// Placar de uma partida com a galera (party_participacoes): o mesmo placar das partidas do site, montado do
-// JSON do OpenDota que o cron guarda, sem as partes de MMR. Sem a análise do replay, só as abas com dado;
-// sem o JSON ainda, o aviso de que o placar chega em alguns minutos.
+// Placar de uma partida com a galera (party_participacoes): o mesmo placar das partidas do site, montado do JSON do
+// OpenDota que o cron guarda, sem as partes de MMR. Sem a análise do replay, só as abas com dado; sem o JSON
+// ainda, o aviso de que o placar chega em alguns minutos.
 
 import { getLocale, getTranslations } from "next-intl/server";
-import { ArrowLeft, ExternalLink } from "lucide-react";
-import { Link } from "@/i18n/navigation";
+import { ExternalLink } from "lucide-react";
+import { cn } from "@/lib/utils";
+import { Panel, textLink } from "@/components/v2";
 import { ClientShell } from "@/components/client-shell/shell";
-import { MatchDetail } from "@/components/match/match-detail";
-import { MatchHistoryHeader } from "@/components/match/match-history-header";
+import { MatchFrame, MatchScreen } from "@/components/match/match-screen";
+import { MatchHistoryHeader, PageTitle } from "@/components/match/match-history-header";
 import type { PartyScoreboard } from "@/lib/dota/party-scoreboard";
 import type { PartyScoreboardResult } from "@/lib/dota/party-scoreboard-server";
 
@@ -19,75 +20,59 @@ async function Scoreboard({ s }: { s: PartyScoreboard }) {
   const dateStr =
     s.startTime === null
       ? null
-      : new Date(s.startTime * 1000).toLocaleDateString(DATE_LOCALES[locale] ?? "en-US", {
-          day: "2-digit",
-          month: "2-digit",
-          year: "numeric",
-          timeZone: "America/Sao_Paulo",
-        });
-  return (
-    <>
-      <MatchHistoryHeader
-        radiantWin={s.radiantWin}
-        radiantScore={s.radiantScore}
-        direScore={s.direScore}
-        durationMin={s.durationMin}
-        label={t("histPartyLabel")}
-        dateStr={dateStr}
-        dotaMatchId={s.dotaMatchId}
-      />
-      <MatchDetail
-        players={s.players}
-        advantage={s.advantage}
-        series={s.series}
-        wards={s.wards}
-        objectives={s.objectives}
-        teamfights={s.teamfights}
-        draft={s.draft}
-        radiantWin={s.radiantWin}
-        dotaMatchId={s.dotaMatchId}
-        mvpUserId={null}
-        heatmaps={s.heatmaps}
-        tabs={s.tabs}
-        showMmr={false}
-      />
-    </>
+      : new Date(s.startTime * 1000).toLocaleDateString(DATE_LOCALES[locale] ?? "en-US", { day: "2-digit", month: "2-digit", year: "numeric", timeZone: "America/Sao_Paulo" });
+  const header = (
+    <MatchHistoryHeader
+      radiantWin={s.radiantWin}
+      radiantScore={s.radiantScore}
+      direScore={s.direScore}
+      durationMin={s.durationMin}
+      label={t("histPartyLabel")}
+      dateStr={dateStr}
+      dotaMatchId={s.dotaMatchId}
+      backHref="/partidas"
+    />
   );
+  const data = {
+    players: s.players,
+    advantage: s.advantage,
+    series: s.series,
+    wards: s.wards,
+    objectives: s.objectives,
+    teamfights: s.teamfights,
+    draft: s.draft,
+    radiantWin: s.radiantWin,
+    dotaMatchId: s.dotaMatchId,
+    mvpUserId: null,
+    heatmaps: s.heatmaps,
+    tabs: s.tabs,
+    showMmr: false,
+  };
+  return <MatchScreen header={header} data={data} />;
 }
 
 async function Pending({ dotaMatchId }: { dotaMatchId: string }) {
   const t = await getTranslations("scoreboard");
   return (
-    <section className="rounded-[var(--radius-lg)] border border-border-subtle bg-bg-elevated/40 px-6 py-10 text-center">
-      <p className="font-display text-sm font-bold uppercase tracking-wide text-text-display">{t("histPartyLabel")}</p>
-      <p className="mt-2 font-body text-sm text-text-muted">{t("histPartyPending")}</p>
-      <a
-        href={`https://www.opendota.com/matches/${dotaMatchId}`}
-        target="_blank"
-        rel="noopener noreferrer"
-        className="mt-4 inline-flex items-center gap-1 font-display text-xs uppercase tracking-wide text-text-muted transition-colors hover:text-text-display"
-      >
-        OpenDota
-        <ExternalLink className="size-3.5" />
-      </a>
-    </section>
+    <MatchFrame>
+      <header className="flex items-center gap-4">
+        <PageTitle label={t("histPartyLabel")} backHref="/partidas" backLabel={t("histBack")} />
+      </header>
+      <Panel className="flex flex-col items-center gap-4 px-6 py-12 text-center">
+        <p className="font-body text-base text-text-body">{t("histPartyPending")}</p>
+        <a href={`https://www.opendota.com/matches/${dotaMatchId}`} target="_blank" rel="noopener noreferrer" className={cn(textLink, "gap-2")}>
+          OpenDota
+          <ExternalLink size={13} aria-hidden="true" />
+        </a>
+      </Panel>
+    </MatchFrame>
   );
 }
 
 export async function PartyScoreboardPage({ id, result }: { id: string; result: PartyScoreboardResult }) {
-  const t = await getTranslations("scoreboard");
   return (
     <ClientShell currentRoute={`/partida/historico/${id}`}>
-      <div className="mx-auto w-full max-w-7xl px-4 py-8">
-        <Link
-          href="/partidas"
-          className="mb-5 inline-flex items-center gap-1.5 font-display text-xs uppercase tracking-wide text-text-muted transition-colors hover:text-text-display"
-        >
-          <ArrowLeft className="size-3.5" />
-          {t("histBack")}
-        </Link>
-        {result.kind === "placar" ? <Scoreboard s={result.scoreboard} /> : <Pending dotaMatchId={result.dotaMatchId} />}
-      </div>
+      {result.kind === "placar" ? <Scoreboard s={result.scoreboard} /> : <Pending dotaMatchId={result.dotaMatchId} />}
     </ClientShell>
   );
 }

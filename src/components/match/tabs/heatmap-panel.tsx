@@ -1,43 +1,41 @@
 "use client";
 
-// Aba "Presença" — MAPA DE CALOR de posição por jogador (estilo STRATZ). Plota o
-// lane_pos (contagem de presença por célula) sobre o minimapa do Dota, num canvas com
-// blend aditivo: quanto mais o jogador ficou numa região, mais quente. Seletor por
-// jogador (herói + nome). Cobre a fase de rota (dado do OpenDota).
+// Aba Presença: o mapa de calor de onde cada jogador esteve na fase de rota (lane_pos do OpenDota) sobre o
+// minimapa, num canvas com mistura aditiva: quanto mais tempo numa região, mais quente. Ao lado, a escolha do
+// jogador por time (herói, foto e nome) e a escala de cor.
 
-import { useState, useRef, useEffect } from "react";
+import { useEffect, useRef, useState } from "react";
 import Image from "next/image";
 import { useTranslations } from "next-intl";
+import { cn } from "@/lib/utils";
+import { Panel, plate } from "@/components/v2";
+import { useSound } from "@/lib/sound/hooks";
 import type { PlayerHeatmap, HeatCell } from "@/lib/dota/match-heatmap";
 import { UserAvatar } from "@/components/ui/avatar";
+import { TeamHeading } from "@/components/match/shared";
+import type { Team } from "@/components/match/team";
 
-const SIZE = 512; // resolução interna do canvas (CSS escala pra 100%)
-const RADIANT = "#00C466";
-const DIRE = "#C42121";
+const SIZE = 512; // resolução interna do canvas (o CSS estica para a largura)
 
-// Colormap quente: verde (pouca presença) → amarelo → vermelho (muita).
+// Escala do calor: verde (pouco tempo), amarelo e vermelho (muito). A legenda repete a mesma escala.
 function colorFor(t: number): [number, number, number] {
-  if (t < 0.5) {
-    const u = t / 0.5;
-    return [Math.round(u * 255), 200, 40]; // verde → amarelo
-  }
-  const u = (t - 0.5) / 0.5;
-  return [255, Math.round(200 * (1 - u)), 30]; // amarelo → vermelho
+  if (t < 0.5) return [Math.round((t / 0.5) * 255), 200, 40];
+  return [255, Math.round(200 * (1 - (t - 0.5) / 0.5)), 30];
 }
+const SCALE = "linear-gradient(90deg, rgba(0,200,40,.7), rgba(255,200,40,.85), rgba(255,40,30,.95))";
 
 function drawHeatmap(canvas: HTMLCanvasElement, cells: HeatCell[]) {
   const ctx = canvas.getContext("2d");
   if (!ctx) return;
   ctx.clearRect(0, 0, SIZE, SIZE);
-  ctx.globalCompositeOperation = "lighter"; // acumula densidade onde há sobreposição
+  ctx.globalCompositeOperation = "lighter"; // soma onde as manchas se cruzam
   const radius = SIZE * 0.055;
   for (const c of cells) {
     const x = (c.leftPct / 100) * SIZE;
     const y = (c.topPct / 100) * SIZE;
     const [r, g, b] = colorFor(c.intensity);
-    const alpha = 0.12 + c.intensity * 0.5;
     const grad = ctx.createRadialGradient(x, y, 0, x, y, radius);
-    grad.addColorStop(0, `rgba(${r},${g},${b},${alpha})`);
+    grad.addColorStop(0, `rgba(${r},${g},${b},${0.12 + c.intensity * 0.5})`);
     grad.addColorStop(1, `rgba(${r},${g},${b},0)`);
     ctx.fillStyle = grad;
     ctx.beginPath();
@@ -46,12 +44,45 @@ function drawHeatmap(canvas: HTMLCanvasElement, cells: HeatCell[]) {
   }
 }
 
+function PlayerPick({ h, active, onPick }: { h: PlayerHeatmap; active: boolean; onPick: () => void }) {
+  return (
+    <button type="button" aria-pressed={active} onClick={onPick} className={cn(plate({ kind: "tab" }), "min-h-11 w-full justify-start gap-2 px-2 text-left normal-case tracking-normal")}>
+      {h.heroIcon ? (
+        <Image src={h.heroIcon} alt={h.heroName} width={24} height={24} unoptimized className="size-6 shrink-0 rounded-sm object-cover" />
+      ) : (
+        <span className="size-6 shrink-0 rounded-sm bg-bg-elevated" />
+      )}
+      <UserAvatar src={h.playerAvatar ?? undefined} alt="" fallback={h.playerName.slice(0, 2).toUpperCase()} size="xs" />
+      <span className="min-w-0 flex-1">
+        <span className="block truncate font-body text-sm font-medium text-text-display">{h.playerName}</span>
+        <span className="block truncate font-body text-xs text-text-muted">{h.heroName}</span>
+      </span>
+    </button>
+  );
+}
+
+function TeamPicks({ team, players, slot, onPick }: { team: Team; players: PlayerHeatmap[]; slot: number | null; onPick: (slot: number) => void }) {
+  if (players.length === 0) return null;
+  return (
+    <div className="flex min-w-0 flex-col gap-1.5">
+      <TeamHeading team={team} />
+      <ul className="flex flex-col gap-1">
+        {players.map((h) => (
+          <li key={h.slot}>
+            <PlayerPick h={h} active={h.slot === slot} onPick={() => onPick(h.slot)} />
+          </li>
+        ))}
+      </ul>
+    </div>
+  );
+}
+
 export function HeatmapPanel({ heatmaps }: { heatmaps: PlayerHeatmap[] }) {
   const t = useTranslations("scoreboard");
+  const play = useSound();
   const withData = heatmaps.filter((h) => h.hasData);
   const [slot, setSlot] = useState<number | null>(withData[0]?.slot ?? null);
   const canvasRef = useRef<HTMLCanvasElement>(null);
-
   const selected = withData.find((h) => h.slot === slot) ?? null;
 
   useEffect(() => {
@@ -60,118 +91,56 @@ export function HeatmapPanel({ heatmaps }: { heatmaps: PlayerHeatmap[] }) {
 
   if (withData.length === 0) {
     return (
-      <p className="py-16 text-center font-body text-sm text-text-muted">
-        {t("heatUnavailable")}
-      </p>
+      <Panel className="px-5 py-10 text-center">
+        <p className="font-body text-sm text-text-muted">{t("heatUnavailable")}</p>
+      </Panel>
     );
   }
 
-  const radiant = withData.filter((h) => h.team === "radiant");
-  const dire = withData.filter((h) => h.team === "dire");
+  const pick = (next: number) => {
+    if (next !== slot) play("click");
+    setSlot(next);
+  };
 
   return (
-    <div className="flex flex-col gap-5 lg:flex-row">
-      {/* Minimapa + heatmap sobreposto. */}
-      <div className="relative aspect-square w-full max-w-[460px] shrink-0 overflow-hidden rounded-[var(--radius-lg)] border border-border-subtle">
-        <Image
-          src="/dota/minimap/minimap.jpg"
-          alt={t("minimapAlt")}
-          fill
-          unoptimized
-          className="object-cover opacity-70"
-        />
-        <canvas
-          ref={canvasRef}
-          width={SIZE}
-          height={SIZE}
-          className="absolute inset-0 h-full w-full"
-        />
-      </div>
-
-      {/* Seletor de jogador + legenda. */}
-      <div className="flex min-w-0 flex-1 flex-col gap-4">
-        <div>
-          <p className="mb-2 font-display text-xs font-bold uppercase tracking-wide text-text-faded">
-            {t("heatPickPlayer")}
-          </p>
-          <div className="grid gap-3 sm:grid-cols-2">
-            <PlayerColumn title={t("teamRadiant")} tone={RADIANT} players={radiant} slot={slot} onPick={setSlot} />
-            <PlayerColumn title={t("teamDire")} tone={DIRE} players={dire} slot={slot} onPick={setSlot} />
-          </div>
+    <div className="grid grid-cols-1 gap-4 lg:grid-cols-[26rem_minmax(0,1fr)] 2xl:grid-cols-[28rem_minmax(0,1fr)]">
+      <Panel className="p-2">
+        <div className="relative aspect-square w-full overflow-hidden rounded-sm">
+          <Image src="/dota/minimap/minimap.jpg" alt={t("minimapAlt")} fill unoptimized className="object-cover opacity-70" />
+          <canvas ref={canvasRef} width={SIZE} height={SIZE} className="absolute inset-0 size-full" />
         </div>
-
-        {/* Legenda do gradiente. */}
-        <div className="flex items-center gap-2 font-body text-xs text-text-faded">
-          <span>{t("heatLess")}</span>
-          <span
-            className="h-2 flex-1 rounded-full"
-            style={{ background: "linear-gradient(90deg, rgba(0,200,40,.7), rgba(255,200,40,.85), rgba(255,40,30,.95))" }}
-          />
-          <span>{t("heatMore")}</span>
+      </Panel>
+      <div className="flex min-w-0 flex-col gap-4">
+        {selected && <Caption h={selected} />}
+        <div role="group" aria-label={t("heatPickPlayer")} className="grid gap-3 sm:grid-cols-2">
+          <TeamPicks team="radiant" players={withData.filter((h) => h.team === "radiant")} slot={slot} onPick={pick} />
+          <TeamPicks team="dire" players={withData.filter((h) => h.team === "dire")} slot={slot} onPick={pick} />
         </div>
-
-        <p className="max-w-md font-body text-xs leading-relaxed text-text-faded">
-          {t.rich("heatDesc", {
-            name: selected?.playerName ?? t("heatPlayerFallback"),
-            hero: selected?.heroName ?? "",
-            strong: (chunks) => <strong className="text-text-muted">{chunks}</strong>,
-          })}
-        </p>
+        <Legend />
       </div>
     </div>
   );
 }
 
-function PlayerColumn({
-  title,
-  tone,
-  players,
-  slot,
-  onPick,
-}: {
-  title: string;
-  tone: string;
-  players: PlayerHeatmap[];
-  slot: number | null;
-  onPick: (slot: number) => void;
-}) {
-  if (players.length === 0) return null;
+/** De quem é o mapa na tela: o nome, o herói e a fase que o dado cobre. */
+function Caption({ h }: { h: PlayerHeatmap }) {
+  const t = useTranslations("scoreboard");
   return (
-    <div>
-      <p className="mb-1.5 flex items-center gap-1.5 font-display text-[0.7rem] font-bold uppercase tracking-wide text-text-faded">
-        <span className="size-2 rounded-full" style={{ backgroundColor: tone }} />
-        {title}
-      </p>
-      <ul className="space-y-1">
-        {players.map((h) => {
-          const active = h.slot === slot;
-          return (
-            <li key={h.slot}>
-              <button
-                type="button"
-                onClick={() => onPick(h.slot)}
-                className={`flex w-full items-center gap-2 rounded-sm border px-2 py-1.5 text-left transition-colors ${
-                  active
-                    ? "border-brand-primary bg-brand-primary/10"
-                    : "border-border-subtle/50 hover:bg-bg-elevated/40"
-                }`}
-              >
-                {h.heroIcon ? (
-                  // eslint-disable-next-line @next/next/no-img-element
-                  <img src={h.heroIcon} alt={h.heroName} width={22} height={22} className="size-[22px] shrink-0 rounded-sm object-cover" />
-                ) : (
-                  <span className="size-[22px] shrink-0 rounded-sm bg-bg-elevated" />
-                )}
-                <UserAvatar src={h.playerAvatar ?? undefined} alt="" fallback={h.playerName.slice(0, 2).toUpperCase()} size="xs" className="size-[22px]" />
-                <span className="min-w-0 flex-1">
-                  <span className="block truncate font-body text-xs font-medium text-text-display">{h.playerName}</span>
-                  <span className="block truncate font-display text-[0.65rem] text-text-faded">{h.heroName}</span>
-                </span>
-              </button>
-            </li>
-          );
-        })}
-      </ul>
+    <p className="flex flex-wrap items-center gap-x-3 gap-y-1">
+      <span className="font-display-condensed text-[1.6rem] uppercase leading-none text-text-display">{h.playerName}</span>
+      <span className="font-body text-sm text-text-muted">{h.heroName}</span>
+      <span className={plate({ kind: "tag" })}>{t("lanePhase")}</span>
+    </p>
+  );
+}
+
+function Legend() {
+  const t = useTranslations("scoreboard");
+  return (
+    <div className="flex items-center gap-3 font-body text-xs text-text-muted">
+      <span>{t("heatLess")}</span>
+      <span className="h-2 flex-1 rounded-sm" style={{ background: SCALE }} />
+      <span>{t("heatMore")}</span>
     </div>
   );
 }

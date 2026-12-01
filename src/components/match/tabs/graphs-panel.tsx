@@ -1,67 +1,52 @@
-// Aba Gráficos — vantagem de ouro/XP do time (área com sinal) + linhas por jogador
-// de ouro/XP/last hits no tempo (estilo STRATZ/OpenDota).
+// Aba Gráficos: a chance de vitória, a vantagem de ouro e de XP do time (área com sinal) e as linhas de ouro, XP e
+// last hits de cada jogador no tempo. Em pares lado a lado, para caber mais na tela.
 
+import type { ReactNode } from "react";
 import { useTranslations } from "next-intl";
+import { cn } from "@/lib/utils";
+import { Panel } from "@/components/v2";
 import type { AdvantageSeries } from "@/lib/dota/match-stats";
 import type { PlayerSeries } from "@/lib/dota/match-series";
 import { SignedAreaChart } from "@/components/match/charts/signed-area-chart";
 import { MultiLineChart, type ChartLine } from "@/components/match/charts/multi-line-chart";
+import { PANEL_TITLE } from "@/components/match/shared";
 
-function Section({ title, children }: { title: string; children: React.ReactNode }) {
+function ChartPanel({ title, wide = false, children }: { title: string; wide?: boolean; children: ReactNode }) {
   return (
-    <section className="rounded-[var(--radius-lg)] border border-border-subtle bg-bg-elevated/40 p-3">
-      <h3 className="mb-2 font-display text-sm font-bold uppercase tracking-wide text-text-display">
-        {title}
-      </h3>
+    <Panel as="section" className="h-full p-4" wrapperClassName={cn("min-w-0", wide && "lg:col-span-2")}>
+      <h2 className={cn(PANEL_TITLE, "mb-3 text-[1.35rem]")}>{title}</h2>
       {children}
-    </section>
+    </Panel>
   );
 }
 
 function toLines(series: PlayerSeries[], pick: (s: PlayerSeries) => number[]): ChartLine[] {
-  return series.map((s) => ({
-    name: s.name,
-    color: s.color,
-    heroIcon: s.heroIcon,
-    values: pick(s),
-  }));
+  return series.map((s) => ({ name: s.name, color: s.color, heroIcon: s.heroIcon, values: pick(s) }));
 }
 
-export function GraphsPanel({
-  series,
-  advantage,
-}: {
-  series: PlayerSeries[];
-  advantage: AdvantageSeries;
-}) {
+export function GraphsPanel({ series, advantage }: { series: PlayerSeries[]; advantage: AdvantageSeries }) {
   const t = useTranslations("scoreboard");
   const rad = t("teamRadiant");
   return (
-    <div className="space-y-4">
-      <Section title={t("graphWinProb")}>
-        <SignedAreaChart
-          data={advantage.winProbRadiant.map((p) => p - 0.5)}
-          unit=""
-          format={(n) => `${Math.round((n + 0.5) * 100)}% ${rad}`}
-        />
-      </Section>
-      <div className="grid grid-cols-1 gap-3 lg:grid-cols-2">
-        <Section title={t("graphGoldAdv")}>
-          <SignedAreaChart data={advantage.goldAdv} unit={t("graphUnitGold")} />
-        </Section>
-        <Section title={t("graphXpAdv")}>
-          <SignedAreaChart data={advantage.xpAdv} unit="XP" />
-        </Section>
-      </div>
-      <Section title={t("graphGoldPerPlayer")}>
-        <MultiLineChart lines={toLines(series, (s) => s.gold)} />
-      </Section>
-      <Section title={t("graphXpPerPlayer")}>
-        <MultiLineChart lines={toLines(series, (s) => s.xp)} />
-      </Section>
-      <Section title={t("graphLhPerPlayer")}>
-        <MultiLineChart lines={toLines(series, (s) => s.lh)} />
-      </Section>
+    <div className="grid grid-cols-1 gap-4 lg:grid-cols-2">
+      <ChartPanel title={t("graphWinProb")} wide>
+        <SignedAreaChart id="vitoria" label={t("graphWinProb")} data={advantage.winProbRadiant.map((p) => p - 0.5)} format={(n) => `${Math.round((n + 0.5) * 100)}% ${rad}`} height={160} />
+      </ChartPanel>
+      <ChartPanel title={t("graphGoldAdv")}>
+        <SignedAreaChart id="ouro" label={t("graphGoldAdv")} data={advantage.goldAdv} unit={t("graphUnitGold")} />
+      </ChartPanel>
+      <ChartPanel title={t("graphXpAdv")}>
+        <SignedAreaChart id="xp" label={t("graphXpAdv")} data={advantage.xpAdv} unit="XP" />
+      </ChartPanel>
+      <ChartPanel title={t("graphGoldPerPlayer")}>
+        <MultiLineChart label={t("graphGoldPerPlayer")} lines={toLines(series, (s) => s.gold)} />
+      </ChartPanel>
+      <ChartPanel title={t("graphXpPerPlayer")}>
+        <MultiLineChart label={t("graphXpPerPlayer")} lines={toLines(series, (s) => s.xp)} />
+      </ChartPanel>
+      <ChartPanel title={t("graphLhPerPlayer")} wide>
+        <MultiLineChart label={t("graphLhPerPlayer")} lines={toLines(series, (s) => s.lh)} />
+      </ChartPanel>
     </div>
   );
 }

@@ -1,13 +1,20 @@
-// Gráfico de área com SINAL — SVG puro, zero dependência. Domínio simétrico em
-// torno de zero: acima (verde) = vantagem Iluminados, abaixo (vermelho) = Temidos.
-// Usado pra vantagem de ouro/XP no tempo. Presentational (server/client safe).
+// Gráfico de área com sinal, em SVG puro: acima do zero (verde) é vantagem dos Iluminados, abaixo (vermelho) dos
+// Temidos. Usado na vantagem de ouro e de XP e na chance de vitória. Sem estado; o pico e os minutos ficam em HTML
+// por cima do desenho, que estica para a largura sem deformar o texto.
+
+import { useTranslations } from "next-intl";
+import { MinuteAxis } from "./minute-axis";
 
 interface SignedAreaChartProps {
-  /** Valores por minuto (índice = minuto). */
+  /** Nome único na página: identifica o degradê do desenho. */
+  id: string;
+  /** O que o gráfico mostra, para o leitor de tela (o título do painel). */
+  label: string;
+  /** Valores por minuto (o índice é o minuto). */
   data: number[];
-  /** Rótulo do eixo Y (ex: "ouro"). */
+  /** Unidade do valor (ex.: "ouro"). */
   unit?: string;
-  /** Formata o valor do pico (ex: 12000 → "12k"). */
+  /** Formata o valor do pico (ex.: 12000 vira "12k"). */
   format?: (n: number) => string;
   height?: number;
 }
@@ -15,109 +22,53 @@ interface SignedAreaChartProps {
 const W = 800;
 
 function defaultFormat(n: number): string {
-  const abs = Math.abs(n);
-  if (abs >= 1000) return `${Math.round(n / 1000)}k`;
+  if (Math.abs(n) >= 1000) return `${Math.round(n / 1000)}k`;
   return String(Math.round(n));
 }
 
-export function SignedAreaChart({
-  data,
-  unit,
-  format = defaultFormat,
-  height = 200,
-}: SignedAreaChartProps) {
-  const H = height;
-  if (data.length < 2) {
-    return (
-      <div className="flex h-32 items-center justify-center font-body text-sm text-text-faded">
-        Sem dados de série temporal.
-      </div>
-    );
-  }
-
+function paths(data: number[], height: number) {
   const maxAbs = Math.max(1, ...data.map((v) => Math.abs(v)));
   const n = data.length;
   const x = (i: number) => (i / (n - 1)) * W;
-  const y = (v: number) => H / 2 - (v / maxAbs) * (H / 2 - 6); // 6px de respiro
+  const y = (v: number) => height / 2 - (v / maxAbs) * (height / 2 - 6);
+  const mid = (height / 2).toFixed(1);
+  return {
+    line: data.map((v, i) => `${x(i).toFixed(1)},${y(v).toFixed(1)}`).join(" "),
+    area: `M ${x(0).toFixed(1)},${mid} ${data.map((v, i) => `L ${x(i).toFixed(1)},${y(v).toFixed(1)}`).join(" ")} L ${x(n - 1).toFixed(1)},${mid} Z`,
+    ticks: Array.from({ length: Math.ceil(n / 5) }, (_, k) => x(k * 5)),
+  };
+}
 
-  const linePts = data.map((v, i) => `${x(i).toFixed(1)},${y(v).toFixed(1)}`).join(" ");
-  const areaPath =
-    `M ${x(0).toFixed(1)},${(H / 2).toFixed(1)} ` +
-    data.map((v, i) => `L ${x(i).toFixed(1)},${y(v).toFixed(1)}`).join(" ") +
-    ` L ${x(n - 1).toFixed(1)},${(H / 2).toFixed(1)} Z`;
-
-  // Marcas de minuto no eixo X (a cada 5 min).
-  const ticks: number[] = [];
-  for (let m = 0; m < n; m += 5) ticks.push(m);
-
+export function SignedAreaChart({ id, label, data, unit, format = defaultFormat, height = 180 }: SignedAreaChartProps) {
+  const t = useTranslations("scoreboard");
+  if (data.length < 2) {
+    return <p className="flex h-32 items-center justify-center font-body text-sm text-text-faded">{t("graphNoSeries")}</p>;
+  }
+  const { line, area, ticks } = paths(data, height);
   const peak = data.reduce((a, b) => (Math.abs(b) > Math.abs(a) ? b : a), 0);
-  const gid = `adv-grad-${unit ?? "x"}`;
-
+  const gradient = `vantagem-${id}`;
   return (
-    <svg
-      viewBox={`0 0 ${W} ${H}`}
-      width="100%"
-      height={H}
-      preserveAspectRatio="none"
-      role="img"
-      aria-label={`Vantagem de ${unit ?? ""} no tempo`}
-    >
-      <defs>
-        {/* Verde na metade de cima (vantagem Iluminados), vermelho embaixo. */}
-        <linearGradient id={gid} x1="0" y1="0" x2="0" y2="1">
-          <stop offset="0%" stopColor="#00C466" stopOpacity="0.45" />
-          <stop offset="50%" stopColor="#00C466" stopOpacity="0.05" />
-          <stop offset="50%" stopColor="#C42121" stopOpacity="0.05" />
-          <stop offset="100%" stopColor="#C42121" stopOpacity="0.45" />
-        </linearGradient>
-      </defs>
-
-      {/* Marcas verticais de minuto. */}
-      {ticks.map((m) => (
-        <line
-          key={m}
-          x1={x(m)}
-          y1={0}
-          x2={x(m)}
-          y2={H}
-          stroke="var(--color-border-subtle)"
-          strokeOpacity="0.4"
-          strokeWidth="1"
-        />
-      ))}
-
-      {/* Área preenchida (verde/vermelho). */}
-      <path d={areaPath} fill={`url(#${gid})`} />
-
-      {/* Linha zero (equilíbrio). */}
-      <line
-        x1={0}
-        y1={H / 2}
-        x2={W}
-        y2={H / 2}
-        stroke="var(--color-border-strong)"
-        strokeWidth="1.5"
-      />
-
-      {/* Linha da vantagem. */}
-      <polyline
-        points={linePts}
-        fill="none"
-        stroke="var(--color-text-display)"
-        strokeWidth="1.5"
-        vectorEffect="non-scaling-stroke"
-      />
-
-      {/* Rótulo do pico. */}
-      <text
-        x={W - 6}
-        y={peak >= 0 ? 14 : H - 6}
-        textAnchor="end"
-        className="fill-text-muted"
-        style={{ font: "600 13px var(--font-display)" }}
-      >
-        pico {format(peak)} {unit ?? ""}
-      </text>
-    </svg>
+    <figure className="relative">
+      <svg viewBox={`0 0 ${W} ${height}`} width="100%" height={height} preserveAspectRatio="none" role="img" aria-label={label} className="block">
+        <defs>
+          <linearGradient id={gradient} x1="0" y1="0" x2="0" y2="1">
+            <stop offset="0%" stopOpacity="0.45" style={{ stopColor: "var(--color-play-primary)" }} />
+            <stop offset="50%" stopOpacity="0.05" style={{ stopColor: "var(--color-play-primary)" }} />
+            <stop offset="50%" stopOpacity="0.05" style={{ stopColor: "var(--color-brand-primary)" }} />
+            <stop offset="100%" stopOpacity="0.45" style={{ stopColor: "var(--color-brand-primary)" }} />
+          </linearGradient>
+        </defs>
+        {ticks.map((tx) => (
+          <line key={tx} x1={tx} y1={0} x2={tx} y2={height} stroke="var(--color-border-strong)" strokeOpacity="0.5" strokeWidth="1" vectorEffect="non-scaling-stroke" />
+        ))}
+        <path d={area} fill={`url(#${gradient})`} />
+        <line x1={0} y1={height / 2} x2={W} y2={height / 2} stroke="var(--color-text-faded)" strokeOpacity="0.6" strokeWidth="1" vectorEffect="non-scaling-stroke" />
+        <polyline points={line} fill="none" stroke="var(--color-text-display)" strokeWidth="1.5" vectorEffect="non-scaling-stroke" />
+      </svg>
+      <figcaption className={`pointer-events-none absolute right-2 font-display text-xs font-semibold uppercase tracking-[0.1em] text-text-muted ${peak >= 0 ? "top-1" : "bottom-6"}`}>
+        {t("graphPeak", { value: `${format(peak)}${unit ? ` ${unit}` : ""}` })}
+      </figcaption>
+      <MinuteAxis minutes={data.length} />
+    </figure>
   );
 }

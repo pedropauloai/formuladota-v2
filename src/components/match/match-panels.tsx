@@ -1,0 +1,91 @@
+// O painel de cada aba do placar, montado no servidor: as abas chegam ao navegador como elementos prontos e só a
+// troca de aba roda lá. Os painéis com mouse e estado (mapas, presença, gráficos, MMR) são do navegador e recebem
+// só dados.
+
+import type { ReactNode } from "react";
+import type { PlayerFull, AdvantageSeries } from "@/lib/dota/match-stats";
+import type { PlayerSeries } from "@/lib/dota/match-series";
+import type { Ward } from "@/lib/dota/match-vision";
+import type { PlayerHeatmap } from "@/lib/dota/match-heatmap";
+import type { ObjectiveEvent, TeamfightView, DraftPick } from "@/lib/dota/match-objectives";
+import type { MatchTabId } from "@/lib/dota/match-tabs";
+import { MatchScoreboard } from "@/components/match/match-scoreboard";
+import { splitTeams } from "@/components/match/shared";
+import { PerformancePanel } from "@/components/match/tabs/performance-panel";
+import { GraphsPanel } from "@/components/match/tabs/graphs-panel";
+import { BuildsPanel } from "@/components/match/tabs/builds-panel";
+import { CombatPanel } from "@/components/match/tabs/combat-panel";
+import { MapsPanel } from "@/components/match/tabs/maps-panel";
+import { HeatmapPanel } from "@/components/match/tabs/heatmap-panel";
+import { BenchmarksPanel } from "@/components/match/tabs/benchmarks-panel";
+import { TeamfightsPanel } from "@/components/match/tabs/teamfights-panel";
+import { ObjectivesPanel } from "@/components/match/tabs/objectives-panel";
+import { DraftPanel } from "@/components/match/tabs/draft-panel";
+import { MmrPanel } from "@/components/match/tabs/mmr-panel";
+
+export interface MatchData {
+  players: PlayerFull[];
+  advantage: AdvantageSeries;
+  series: PlayerSeries[];
+  wards: Ward[];
+  objectives: ObjectiveEvent[];
+  teamfights: TeamfightView[];
+  draft: { radiant: DraftPick[]; dire: DraftPick[] };
+  radiantWin: boolean | null;
+  /** dota_match_id (a URL da partida): a aba MMR pergunta o estado por ele. */
+  dotaMatchId: string;
+  /** O MVP da partida (a coroa no placar). null = sem MVP. */
+  mvpUserId: string | null;
+  /** O mapa de calor de cada jogador: a aba Presença. */
+  heatmaps: PlayerHeatmap[];
+  /** Só estas abas, na ordem da barra (a partida com a galera mostra só as com dado, sem a de MMR). Sem a lista, todas. */
+  tabs?: readonly MatchTabId[];
+  /** A coluna de MMR no placar (a partida com a galera não tem MMR). */
+  showMmr?: boolean;
+}
+
+export const TAB_LABEL: Record<MatchTabId, string> = {
+  overview: "tabOverview",
+  mmr: "tabMmr",
+  performance: "tabPerformance",
+  graphs: "tabGraphs",
+  builds: "tabBuilds",
+  combat: "tabCombat",
+  maps: "tabMaps",
+  presence: "tabPresence",
+  teamfights: "tabTeamfights",
+  objectives: "tabObjectives",
+  draft: "tabDraft",
+  benchmarks: "tabBenchmarks",
+};
+
+export function renderPanel(id: MatchTabId, d: MatchData): ReactNode {
+  switch (id) {
+    case "overview": {
+      const { radiant, dire } = splitTeams(d.players);
+      return <MatchScoreboard radiant={radiant} dire={dire} radiantWin={d.radiantWin} mvpUserId={d.mvpUserId} showMmr={d.showMmr ?? true} />;
+    }
+    case "mmr":
+      return <MmrPanel dotaMatchId={d.dotaMatchId} />;
+    case "performance":
+      return <PerformancePanel players={d.players} />;
+    case "graphs":
+      return <GraphsPanel series={d.series} advantage={d.advantage} />;
+    case "builds":
+      return <BuildsPanel players={d.players} />;
+    case "combat":
+      return <CombatPanel players={d.players} />;
+    case "maps":
+      return <MapsPanel players={d.players} wards={d.wards} />;
+    case "presence":
+      return <HeatmapPanel heatmaps={d.heatmaps} />;
+    case "teamfights":
+      return <TeamfightsPanel teamfights={d.teamfights} />;
+    case "objectives":
+      return <ObjectivesPanel objectives={d.objectives} />;
+    case "draft":
+      return <DraftPanel radiant={d.draft.radiant} dire={d.draft.dire} />;
+    case "benchmarks":
+      return <BenchmarksPanel players={d.players} />;
+  }
+}

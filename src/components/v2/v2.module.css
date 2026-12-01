@@ -427,7 +427,7 @@
     box-shadow: inset 0 1px 0 var(--white-hi);
   }
 
-  /* Aba de filtro: botão de metal, aceso em vermelho por baixo quando escolhido. */
+  /* Aba de filtro ou de painel (role="tab"): botão de metal, aceso em vermelho por baixo quando escolhido. */
   .tab {
     min-height: 2.5rem;
     padding-inline: 1.1rem;
@@ -442,7 +442,8 @@
   }
 
   .tab[aria-pressed="true"],
-  .tab[aria-current="page"] {
+  .tab[aria-current="page"],
+  .tab[aria-selected="true"] {
     color: var(--color-text-display);
     background:
       linear-gradient(to top, color-mix(in oklab, var(--color-brand-primary) 45%, transparent), transparent 75%),

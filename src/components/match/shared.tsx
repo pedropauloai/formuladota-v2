@@ -1,16 +1,22 @@
-"use client";
-
-// Blocos compartilhados pelos painéis do placar (presentational, sem estado).
-// Mantém os painéis enxutos e a aparência consistente entre abas. Client porque
-// os painéis rodam no cliente (dentro de match-detail) e usam useTranslations.
+// Peças comuns das abas do placar, sem estado (servem no servidor e no navegador): os formatos de número, o
+// rótulo do jogador, a faixa de cada time e a tabela do cliente do Dota, com o cabeçalho das colunas uma vez
+// só e os dois times embaixo, cada um com a sua faixa. Numa tabela só, as colunas dos dois times se alinham.
 
 import Image from "next/image";
-import Link from "next/link";
+import type { ReactNode } from "react";
 import { useTranslations } from "next-intl";
+import { Trophy } from "lucide-react";
+import { Link } from "@/i18n/navigation";
+import { cn } from "@/lib/utils";
+import { Panel, plate } from "@/components/v2";
 import type { PlayerFull } from "@/lib/dota/match-stats";
-import { RoleIcon } from "@/components/match/match-scoreboard";
+import { RoleIcon } from "@/components/match/role-icon";
 import { UserAvatar } from "@/components/ui/avatar";
 import { UserHoverCard } from "@/components/profile/user-hover-card";
+import { TEAMS, TEAM_FILL, TEAM_NAME_KEY, TEAM_STRIP, TEAM_TEXT, type Team } from "@/components/match/team";
+
+/** Célula sem valor. */
+export const EMPTY = "-";
 
 export function fmtK(n: number): string {
   if (Math.abs(n) >= 1000) return `${(n / 1000).toFixed(1)}k`;
@@ -18,161 +24,153 @@ export function fmtK(n: number): string {
 }
 
 export function fmtPct(n: number | null): string {
-  if (n == null) return "—";
+  if (n == null) return EMPTY;
   return `${Math.round(n * 100)}%`;
 }
 
 export function mmss(totalSeconds: number): string {
   const neg = totalSeconds < 0;
   const s = Math.abs(Math.round(totalSeconds));
-  const mm = Math.floor(s / 60);
-  const ss = s % 60;
-  return `${neg ? "-" : ""}${mm}:${String(ss).padStart(2, "0")}`;
+  return `${neg ? "-" : ""}${Math.floor(s / 60)}:${String(s % 60).padStart(2, "0")}`;
 }
 
-// Rótulo compacto do jogador: ícone do herói, posição, foto e nome (abre o perfil).
-export function PlayerLabel({ p }: { p: PlayerFull }) {
-  const t = useTranslations("scoreboard");
-  const posLabel = t(`pos${Math.min(5, Math.max(1, p.positionSlot))}`);
-  const inner = (
-    <span className="flex min-w-0 items-center gap-2">
-      {p.heroIcon ? (
-        <Image
-          src={p.heroIcon}
-          alt={p.heroName}
-          title={p.heroName}
-          width={24}
-          height={24}
-          unoptimized
-          className="size-6 shrink-0 rounded-sm object-cover"
-        />
-      ) : (
-        <span className="size-6 shrink-0 rounded-sm bg-bg-elevated" aria-hidden="true" />
-      )}
-      <RoleIcon slot={p.positionSlot} size={15} className="ml-0.5" label={posLabel} />
-      <UserAvatar src={p.avatar ?? undefined} alt="" fallback={p.name.slice(0, 2).toUpperCase()} size="xs" />
-      <span className="min-w-0 truncate font-body text-sm text-text-display">{p.name}</span>
-    </span>
-  );
-  if (p.userId) {
-    return (
-      <UserHoverCard userId={p.userId} className="transition-opacity hover:opacity-80">
-        {inner}
-      </UserHoverCard>
-    );
-  }
-  if (p.profileHref) {
-    return (
-      <Link href={p.profileHref} className="transition-opacity hover:opacity-80">
-        {inner}
-      </Link>
-    );
-  }
-  return inner;
-}
+/** Cabeçalho de coluna: caixa-alta pequena e apagada, como a lista do /partidas. */
+export const TH = "whitespace-nowrap px-2 py-2 font-display text-[0.7rem] font-semibold uppercase tracking-[0.12em] text-text-faded";
 
-// Cabeçalho de time (Iluminados/Temidos) com faixa de cor.
-export function TeamHeader({ team }: { team: "radiant" | "dire" }) {
-  const t = useTranslations("scoreboard");
-  const isRadiant = team === "radiant";
-  return (
-    <h3
-      className={`mb-2 font-display text-base font-bold uppercase tracking-wide ${
-        isRadiant ? "text-[#00C466]" : "text-brand-primary"
-      }`}
-    >
-      {isRadiant ? t("teamRadiant") : t("teamDire")}
-    </h3>
-  );
-}
+/** Número de tabela: algarismos de largura igual, alinhados à direita. */
+export const NUM = "px-2 py-1.5 text-right font-body text-sm tabular-nums";
 
-// Coluna de cabeçalho numérico (alinhado à direita).
-export function ThNum({ children }: { children: React.ReactNode }) {
-  return (
-    <th className="px-2 py-2 text-right font-display text-[0.62rem] font-bold uppercase tracking-wide text-text-faded">
-      {children}
-    </th>
-  );
-}
+/** Linha de jogador: acende de leve no mouse, como as linhas do cliente. */
+export const ROW = "transition-colors duration-(--motion-duration-micro) hover:bg-bg-elevated/60";
 
-export function TdNum({
-  children,
-  accent = "text-text-muted",
-}: {
-  children: React.ReactNode;
-  accent?: string;
-}) {
-  return (
-    <td className={`px-2 py-2 text-right font-mono text-sm tabular-nums ${accent}`}>
-      {children}
-    </td>
-  );
-}
+/** Título de painel dentro de uma aba. */
+export const PANEL_TITLE = "font-display-condensed text-[1.6rem] uppercase leading-none text-text-display";
 
-// Agrupa por time preservando a ordem de slot.
-export function splitTeams(players: PlayerFull[]) {
+export function splitTeams(players: PlayerFull[]): Record<Team, PlayerFull[]> {
   return {
     radiant: players.filter((p) => p.team === "radiant"),
     dire: players.filter((p) => p.team === "dire"),
   };
 }
 
-export interface StatColumn {
-  /** Chave i18n no namespace `scoreboard` (ex.: "colPerfTeamfight"). */
-  labelKey: string;
-  render: (p: PlayerFull) => React.ReactNode;
-  accent?: string;
+/** Rótulo compacto do jogador: o ícone do herói, a posição, a foto e o nome (abre o perfil). */
+export function PlayerLabel({ p }: { p: PlayerFull }) {
+  const t = useTranslations("scoreboard");
+  const inner = (
+    <span className="flex min-w-0 items-center gap-2">
+      {p.heroIcon ? (
+        <Image src={p.heroIcon} alt={p.heroName} title={p.heroName} width={24} height={24} unoptimized className="size-6 shrink-0 rounded-sm object-cover" />
+      ) : (
+        <span className="size-6 shrink-0 rounded-sm bg-bg-elevated" aria-hidden="true" />
+      )}
+      <RoleIcon slot={p.positionSlot} size={15} label={t(`pos${Math.min(5, Math.max(1, p.positionSlot))}`)} />
+      <UserAvatar src={p.avatar ?? undefined} alt="" fallback={p.name.slice(0, 2).toUpperCase()} size="xs" />
+      <span className="min-w-0 truncate font-body text-sm font-medium text-text-display">{p.name}</span>
+    </span>
+  );
+  const link = "flex min-w-0 rounded-sm transition-opacity duration-(--motion-duration-micro) hover:opacity-80";
+  if (p.userId) return <UserHoverCard userId={p.userId} className={link}>{inner}</UserHoverCard>;
+  if (p.profileHref) return <Link href={p.profileHref} className={link}>{inner}</Link>;
+  return inner;
 }
 
-// Tabela densa reutilizável: 1ª coluna = jogador, demais = números à direita.
-// Renderiza os dois times empilhados, cada um sob seu cabeçalho.
-export function StatTable({
-  players,
-  columns,
-}: {
-  players: PlayerFull[];
-  columns: StatColumn[];
-}) {
+/** Vitória em ouro com o troféu, derrota em metal: as etiquetas inclinadas do kit. */
+export function ResultTag({ won }: { won: boolean }) {
   const t = useTranslations("scoreboard");
-  const { radiant, dire } = splitTeams(players);
   return (
-    <div className="space-y-5">
-      {(["radiant", "dire"] as const).map((team) => {
-        const list = team === "radiant" ? radiant : dire;
-        return (
-          <div key={team}>
-            <TeamHeader team={team} />
-            <div className="overflow-x-auto rounded-[var(--radius-lg)] border border-border-subtle bg-bg-elevated/40">
-              <table className="w-full min-w-[640px] border-collapse">
-                <thead>
-                  <tr className="border-b border-border-subtle/60">
-                    <th className="px-3 py-2 text-left font-display text-[0.62rem] font-bold uppercase tracking-wide text-text-faded">
-                      {t("colPlayer")}
-                    </th>
-                    {columns.map((c) => (
-                      <ThNum key={c.labelKey}>{t(c.labelKey)}</ThNum>
-                    ))}
-                  </tr>
-                </thead>
-                <tbody className="divide-y divide-border-subtle/40">
-                  {list.map((p, i) => (
-                    <tr key={p.userId ?? `${team}-${i}`} className="hover:bg-bg-surface/40">
-                      <td className="px-3 py-2">
-                        <PlayerLabel p={p} />
-                      </td>
-                      {columns.map((c) => (
-                        <TdNum key={c.labelKey} accent={c.accent}>
-                          {c.render(p)}
-                        </TdNum>
-                      ))}
-                    </tr>
-                  ))}
-                </tbody>
-              </table>
-            </div>
-          </div>
-        );
-      })}
+    <span className={cn(plate({ kind: "tag", tone: won ? "gold" : "neutral" }), "gap-1.5")}>
+      {won && <Trophy size={11} aria-hidden="true" />}
+      {won ? t("won") : t("lost")}
+    </span>
+  );
+}
+
+function TeamName({ team }: { team: Team }) {
+  const t = useTranslations("scoreboard");
+  return (
+    <span className={cn("font-display-condensed text-[1.35rem] uppercase leading-none tracking-[0.06em]", TEAM_TEXT[team])}>
+      {t(TEAM_NAME_KEY[team])}
+    </span>
+  );
+}
+
+/** A faixa do time numa tabela: a primeira linha do grupo de cada time. */
+export function TeamRow({ team, colSpan, won = null }: { team: Team; colSpan: number; won?: boolean | null }) {
+  return (
+    <tr>
+      <th scope="rowgroup" colSpan={colSpan} className={cn("relative px-3 py-1.5 text-left", TEAM_STRIP[team])}>
+        <span aria-hidden="true" className={cn("absolute inset-y-0 left-0 w-[3px]", TEAM_FILL[team])} />
+        <span className="flex items-center gap-3">
+          <TeamName team={team} />
+          {won != null && <ResultTag won={won} />}
+        </span>
+      </th>
+    </tr>
+  );
+}
+
+/** A mesma faixa fora de tabela: o topo da coluna de cada time. */
+export function TeamHeading({ team, children }: { team: Team; children?: ReactNode }) {
+  return (
+    <div className={cn("relative flex items-center gap-3 px-3 py-2", TEAM_STRIP[team])}>
+      <span aria-hidden="true" className={cn("absolute inset-y-0 left-0 w-[3px]", TEAM_FILL[team])} />
+      <h3>
+        <TeamName team={team} />
+      </h3>
+      {children}
     </div>
+  );
+}
+
+export interface StatColumn {
+  /** Chave do texto no grupo "scoreboard" (ex.: "colPerfTeamfight"). */
+  labelKey: string;
+  render: (p: PlayerFull) => ReactNode;
+  accent?: string;
+  /** Coluna de texto (a rota): à esquerda e com a largura própria, em vez do número à direita. */
+  text?: string;
+}
+
+/** A tabela do cliente: jogador na primeira coluna, números à direita, os dois times num bloco só. */
+export function StatTable({ players, columns, numCol = "w-24", className }: { players: PlayerFull[]; columns: StatColumn[]; numCol?: string; className?: string }) {
+  const t = useTranslations("scoreboard");
+  const teams = splitTeams(players);
+  return (
+    <Panel className="overflow-hidden" wrapperClassName={className}>
+      <div className="overflow-x-auto">
+        <table className="w-full min-w-[640px] table-fixed border-collapse">
+          <colgroup>
+            <col />
+            {columns.map((c) => <col key={c.labelKey} className={c.text ?? numCol} />)}
+          </colgroup>
+          <thead>
+            <tr className="border-b border-border-subtle/60">
+              <th scope="col" className={cn(TH, "pl-3 text-left align-bottom")}>{t("colPlayer")}</th>
+              {/* Coluna estreita quebra o rótulo em duas linhas em vez de invadir a vizinha. */}
+              {columns.map((c) => (
+                <th key={c.labelKey} scope="col" className={cn(TH, "whitespace-normal align-bottom leading-tight", c.text ? "pl-4 text-left" : "text-right")}>
+                  {t(c.labelKey)}
+                </th>
+              ))}
+            </tr>
+          </thead>
+          {TEAMS.map((team) => (
+            <tbody key={team} className="divide-y divide-border-subtle/40 border-t border-border-subtle/60">
+              <TeamRow team={team} colSpan={columns.length + 1} />
+              {teams[team].map((p) => (
+                <tr key={p.slot} className={ROW}>
+                  <td className="py-1.5 pl-3 pr-2"><PlayerLabel p={p} /></td>
+                  {columns.map((c) => (
+                    <td key={c.labelKey} className={cn(NUM, c.text && "truncate pl-4 text-left", c.accent ?? "text-text-body")}>
+                      {c.render(p)}
+                    </td>
+                  ))}
+                </tr>
+              ))}
+            </tbody>
+          ))}
+        </table>
+      </div>
+    </Panel>
   );
 }
