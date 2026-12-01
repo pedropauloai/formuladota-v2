@@ -243,6 +243,7 @@
     "community": "Community",
     "discordOfficial": "Official Discord",
     "codeOfConduct": "Code of Conduct",
+    "termsAndPrivacy": "Terms and privacy",
     "collection": "Collection",
     "plans": "Plans",
     "news": "What's new",
@@ -4386,6 +4387,7 @@
     "loginRequired": "Sign in with Discord to buy.",
     "login": "Sign in with Discord",
     "securePayment": "Payment processed by Mercado Pago. The site never sees or stores your card number.",
+    "termsLink": "Purchase terms",
     "orderTitle": "Order {product}",
     "orderTest": "Test order",
     "statusPendente": "Waiting for payment",
@@ -4635,6 +4637,7 @@
     "previewExit": "Exit preview",
     "previewLabel": "Buyer preview",
     "previewLocked": "Buying is locked in the preview.",
+    "termsLink": "Purchase terms",
     "doneTitle": "You played with PPA"
   },
   "sala": {

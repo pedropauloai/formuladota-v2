@@ -59,6 +59,7 @@ Para fixes pequenos: `/gsd-quick`. Para debug: `/gsd-debug`.
 ### Validação
 - Zod em todos os inputs de API e Server Actions
 - RLS policies obrigatórias em todas as tables Supabase
+- `profiles` tem leitura por coluna (migration 216): visitante e usuário não leem o `email`. Coluna nova em `profiles` precisa de `grant select (coluna) on public.profiles to anon, authenticated`, senão a leitura dela falha
 - Validar webhooks (assinatura HMAC)
 
 ### UI — Hierarquia de design (LEI, decidida por Pedro 2026-06-11)
