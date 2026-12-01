@@ -2,7 +2,8 @@
 // (dev) responde 404 em produção. Mora em /party porque essa rota é aberta no middleware, então abre
 // sem login e sem banco. A moldura imita a casca do admin (barra de cima e menu do admin, sem a barra
 // de baixo) nas mesmas medidas. ?cena= escolhe o momento: completar (padrão), jogando, sem-live, vazia;
-// ?cena=estados mostra o "Partida terminou" com a partida achada, que só aparece com o banco.
+// ?cena=estados mostra o "Partida terminou" com a partida achada e o "Registrar Pix" com a pessoa já
+// escolhida, que só aparecem com o banco.
 // A maioria das vagas é do dia (migration 194); a cortesia e uma vaga comprada antes seguem por partida.
 
 import type { AdminFinishedEntry, AdminQueue, AdminQueueEntry } from "@/lib/loja/fila/admin";
@@ -10,8 +11,12 @@ import type { HistoryMatch } from "@/lib/loja/fila/admin-history";
 import { matchesUntilTurn, remainingMatches, type QueueLive } from "@/lib/loja/fila/model";
 import { FoundMatch, type Found } from "@/app/admin/loja/fila/match-end";
 import { AdminQueuePanel } from "@/app/admin/loja/fila/panel";
+import { PixForm } from "@/app/admin/loja/fila/pix-fora";
+import type { PlayerHit } from "@/lib/loja/fila/admin-search";
 
 const MIN = 60_000;
+/** O preço da loja na prévia: R$ 15 a partida, 10 por R$ 120. */
+const OFFER = { priceCents: 1500, volumeMin: 10, volumePriceCents: 1200 };
 
 interface Seed {
   name: string;
@@ -153,15 +158,30 @@ function foundCases(party: AdminQueueEntry[]): { title: string; match: Found }[]
   ];
 }
 
-/** O "Partida terminou" com a partida achada, que na mesa de verdade só aparece com o banco. */
+/** O "Registrar Pix" com a pessoa escolhida: com a Steam e um LivePix, e sem a Steam no preço do pacote. */
+const PIX_CASES: { title: string; player: PlayerHit; amount: string }[] = [
+  { title: "LivePix de quem tem a Steam", player: { userId: "previa-pix-1", name: "Neto Carry", avatarUrl: null, steamPersona: "neto", dotaId: "377120558" }, amount: "52,50" },
+  { title: "Pix direto de quem não vinculou a Steam", player: { userId: "previa-pix-2", name: "Tavinho", avatarUrl: null, steamPersona: null, dotaId: null }, amount: "120" },
+];
+
+/** O "Partida terminou" com a partida achada e o "Registrar Pix", que na mesa de verdade só aparecem com o banco. */
 function States({ party, cases }: { party: AdminQueueEntry[]; cases: { title: string; match: Found }[] }) {
+  const card = "rounded-md border border-white/10 bg-bg-elevated shadow-[0_16px_40px_rgba(0,0,0,0.6)]";
   return (
     <div className="flex flex-wrap items-start gap-8 p-8">
       {cases.map((c) => (
         <div key={c.title} className="space-y-2">
           <p className="text-sm text-text-muted">{c.title}</p>
-          <div className="w-[420px] rounded-md border border-white/10 bg-bg-elevated shadow-[0_16px_40px_rgba(0,0,0,0.6)]">
+          <div className={`w-[420px] ${card}`}>
             <FoundMatch match={c.match} party={party} />
+          </div>
+        </div>
+      ))}
+      {PIX_CASES.map((c) => (
+        <div key={c.title} className="space-y-2" data-previa-pix>
+          <p className="text-sm text-text-muted">{c.title}</p>
+          <div className={`w-[460px] ${card}`}>
+            <PixForm player={c.player} offer={OFFER} defaultAmount={c.amount} />
           </div>
         </div>
       ))}
@@ -178,7 +198,7 @@ export default async function MesaPreviaPage({ searchParams }: { searchParams: P
   const { data, history: hist } = scene(cena);
   return (
     <Chrome>
-      <AdminQueuePanel data={data} history={hist} accounts={[{ accountId: 1667196039, label: "n tenho inimigos", kind: "propria", createdAt: "2026-11-24T00:00:00Z" }, { accountId: 1865993258, label: "August's", kind: "emprestada", createdAt: "2026-11-24T00:00:01Z" }]} />
+      <AdminQueuePanel data={data} history={hist} offer={OFFER} accounts={[{ accountId: 1667196039, label: "n tenho inimigos", kind: "propria", createdAt: "2026-11-24T00:00:00Z" }, { accountId: 1865993258, label: "August's", kind: "emprestada", createdAt: "2026-11-24T00:00:01Z" }]} />
     </Chrome>
   );
 }

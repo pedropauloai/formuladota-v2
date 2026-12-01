@@ -8,6 +8,7 @@ import { createClient } from "@/lib/supabase/server";
 import { isTestMode } from "@/lib/mercadopago";
 import { getIdentityMap } from "@/lib/queries/identities";
 import { steam64To32 } from "@/lib/dota/opendota";
+import type { PixForaOrigem } from "@/lib/loja/pix-fora";
 import { getQueueSnapshot } from "./server";
 import { queuePositions, toQueueExit, type QueueExit, type QueueLive, type QueueState } from "./model";
 
@@ -181,6 +182,37 @@ async function rpc<T>(name: string, args: Record<string, unknown>): Promise<T> {
   return data;
 }
 
+/** O Pix que chegou fora da loja (decisão 31), como o PPA registra na mesa. */
+export interface OutsidePix {
+  userId: string;
+  amountCents: number;
+  matches: number;
+  origem: PixForaOrigem;
+  paidAt: string;
+  observacao?: string;
+}
+
+/**
+ * Pedido pago com o jeito de pagamento pix_fora e a reserva na fila, como a compra do site, sem aviso de
+ * venda; devolve o pedido, ou null quando o banco recusa (fora dos limites, ou quem registra não é admin).
+ */
+async function registerOutsidePix(pix: OutsidePix, adminId: string): Promise<string | null> {
+  const { data, error } = await createServiceClient().rpc("party_fila_registrar_pix_fora", {
+    p_user_id: pix.userId,
+    p_amount_cents: pix.amountCents,
+    p_matches: pix.matches,
+    p_origem: pix.origem,
+    p_paid_at: pix.paidAt,
+    p_is_test: isTestMode(),
+    p_admin_id: adminId,
+    p_observacao: pix.observacao,
+  });
+  if (error) throw new Error(`party_fila_registrar_pix_fora falhou: ${error.message}`);
+  // O tipo gerado do banco não marca, mas a função devolve null quando recusa.
+  const orderId: string | null = data;
+  return orderId;
+}
+
 /** Um tamanho só: o que o Pedro põe na live vale também para a fila aberta, fora dela. */
 async function mirrorToOpenQueue(isTest: boolean, queueSize: number, seatsPerMatch: number): Promise<void> {
   const { error } = await createServiceClient()
@@ -222,6 +254,7 @@ export const queueOps = {
    */
   setBalance: (bookingId: string, balance: number, adminId: string) =>
     rpc<number | null>("party_fila_mudar_saldo", { p_booking_id: bookingId, p_saldo: balance, p_admin_id: adminId }),
+  registerOutsidePix,
 };
 
 /**

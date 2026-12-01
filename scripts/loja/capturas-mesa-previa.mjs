@@ -1,6 +1,6 @@
 // Fotos da mesa da fila sem banco: a prévia de desenvolvimento (/party/mesa-previa, dados de exemplo)
 // em todas as cenas, em 1920x1080 e 3440x1440, e os estados abertos (troca, menu, detalhe, cortesia,
-// ajustes, partida terminou). Para revisar o desenho a cada mudança; com dados reais, use
+// Pix fora da loja, ajustes, partida terminou). Para revisar o desenho a cada mudança; com dados reais, use
 // capturas-painel-fila.mjs. Rode com o servidor local de pé (pnpm dev):
 // LOJA_E2E_PORT=3104 node scripts/loja/capturas-mesa-previa.mjs <pasta>
 
@@ -18,8 +18,10 @@ const SCENES = ["completar", "jogando", "sem-live", "vazia"];
 const STATES = {
   trocar: (page) => page.locator("[data-fila-trocar]").first().click(),
   menu: (page) => page.locator("[data-fila-lugar='ocupado']").first().getByRole("button", { name: /Ações de/ }).click(),
-  detalhe: (page) => page.locator("[data-fila-linha] > [role=button]").nth(1).click(),
+  // A linha fica dentro do gatilho do menu do botão direito (um span), então não é filha direta do li.
+  detalhe: (page) => page.locator("[data-fila-linha] [role=button][aria-expanded]").nth(1).click(),
   cortesia: (page) => page.locator("[data-fila-por-na-fila]").click(),
+  pix: (page) => page.locator("[data-fila-registrar-pix]").click(),
   ajustes: (page) => page.locator("[data-fila-ajustes]").click(),
   partida: (page) => page.locator("[data-fila-partida-terminou]").click(),
 };
@@ -42,6 +44,10 @@ try {
       await open(page, scene);
       await page.screenshot({ path: `${OUT}/${scene}-${width}.png` });
     }
+    // O segundo toque do Pix fora da loja: o botão vira "Confirmar" com o valor e as partidas.
+    await page.locator("[data-previa-pix] [data-fila-pix-registrar]").first().click();
+    await page.waitForTimeout(300);
+    await page.screenshot({ path: `${OUT}/estados-${width}-pix-confirmar.png` });
     for (const [name, act] of Object.entries(STATES)) {
       await open(page, "jogando");
       await act(page);

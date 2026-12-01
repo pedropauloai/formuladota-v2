@@ -7,7 +7,7 @@
 
 import { forwardRef, useState, type ButtonHTMLAttributes, type ReactNode } from "react";
 import { cva, type VariantProps } from "class-variance-authority";
-import { Check, Copy } from "lucide-react";
+import { Check, Copy, Minus, Plus } from "lucide-react";
 import { v2Page } from "@/components/v2";
 import type { AdminQueueEntry } from "@/lib/loja/fila/admin";
 import { cn } from "@/lib/utils";
@@ -150,6 +150,24 @@ export function MatchPips({ playedToday }: { playedToday: number }) {
         <b className="font-semibold text-text-display">{playedToday + 1}ª</b> partida hoje
       </span>
     </span>
+  );
+}
+
+/** Partidas de 1 a `max`, com − e +: a cortesia e o Pix fora da loja. */
+export function MatchStepper({ value, onChange, label, max = 20 }: { value: number; onChange: (n: number) => void; label: string; max?: number }) {
+  const step = "inline-flex size-9 items-center justify-center rounded-[var(--radius-button)] border border-white/10 text-text-display hover:border-white/25 disabled:opacity-30";
+  return (
+    <div className="flex items-center gap-2">
+      <button type="button" className={step} disabled={value <= 1} onClick={() => onChange(value - 1)} aria-label="Uma partida a menos">
+        <Minus size={15} aria-hidden="true" />
+      </button>
+      <output aria-label={label} className="w-9 text-center font-display-condensed text-[1.75rem] leading-none tabular-nums text-gold">
+        {value}
+      </output>
+      <button type="button" className={step} disabled={value >= max} onClick={() => onChange(value + 1)} aria-label="Uma partida a mais">
+        <Plus size={15} aria-hidden="true" />
+      </button>
+    </div>
   );
 }
 

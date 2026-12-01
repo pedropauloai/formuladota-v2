@@ -3,6 +3,7 @@
 
 import { getAdminQueue } from "@/lib/loja/fila/admin";
 import { getMatchHistory } from "@/lib/loja/fila/admin-history";
+import { readOffer } from "@/lib/loja/fila/server";
 import { isTestMode } from "@/lib/mercadopago";
 import { listPpaAccounts } from "@/lib/loja/ppa-accounts";
 import { AdminQueuePanel } from "./panel";
@@ -13,6 +14,12 @@ export const dynamic = "force-dynamic";
 
 export default async function AdminFilaPage() {
   await requireAdminPage();
-  const [data, history, accounts] = await Promise.all([getAdminQueue(), getMatchHistory(isTestMode()), listPpaAccounts().catch(() => [])]);
-  return <AdminQueuePanel data={data} history={history} accounts={accounts} />;
+  // Sem o preço da loja, o Pix fora da loja só não sugere as partidas: a mesa abre do mesmo jeito.
+  const [data, history, accounts, offer] = await Promise.all([
+    getAdminQueue(),
+    getMatchHistory(isTestMode()),
+    listPpaAccounts().catch(() => []),
+    readOffer().catch(() => null),
+  ]);
+  return <AdminQueuePanel data={data} history={history} accounts={accounts} offer={offer} />;
 }

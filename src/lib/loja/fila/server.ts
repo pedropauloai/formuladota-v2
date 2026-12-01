@@ -148,8 +148,11 @@ interface OfferRow {
 const OFFER_TTL_MS = 30_000;
 let offerMemo: { at: number; value: PublicOffer | null } | null = null;
 
-/** As partidas à venda agora, como a página vende: o produto ativo, o preço da primeira opção ativa e o de volume. */
-async function readOffer(): Promise<PublicOffer | null> {
+/**
+ * As partidas à venda agora, como a página vende: o produto ativo, o preço da primeira opção ativa e o de
+ * volume. A mesa da fila sugere por ele as partidas de um Pix que chegou fora da loja.
+ */
+export async function readOffer(): Promise<PublicOffer | null> {
   if (offerMemo && Date.now() - offerMemo.at < OFFER_TTL_MS) return offerMemo.value;
   let query = createServiceClient()
     .from("store_products")
