@@ -13,7 +13,7 @@ export async function readStatement(userId: string, isTest: boolean): Promise<St
   const [orders, bookings, plays, changes] = await Promise.all([
     db
       .from("store_orders")
-      .select("id, quantity, amount_cents, paid_amount_cents, paid_at, created_at, variant_label, store_products!inner (slug)")
+      .select("id, quantity, amount_cents, paid_amount_cents, paid_at, created_at, variant_label, payment_method, details, store_products!inner (slug)")
       .eq("user_id", userId)
       .eq("is_test", isTest)
       .in("status", ["pago", "reembolsado"])

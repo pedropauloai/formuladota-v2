@@ -1,8 +1,8 @@
 "use client";
 
 // A fila na mesa, em grupos pela vez de cada um (entram agora, na próxima partida, depois), com
-// busca (tecla /), filtro por origem e o "Pôr na fila" sem pagamento (tecla A). Numa troca, o topo
-// diz quem sai e cada linha oferece "Entrar no lugar".
+// busca (tecla /), filtro por origem, o "Registrar Pix" que chegou fora da loja (tecla P) e o "Pôr na
+// fila" sem pagamento (tecla A). Numa troca, o topo diz quem sai e cada linha oferece "Entrar no lugar".
 
 import { useMemo, useState, type RefObject } from "react";
 import { Search } from "lucide-react";
@@ -10,8 +10,10 @@ import { panel } from "@/components/v2";
 import type { AdminQueueEntry } from "@/lib/loja/fila/admin";
 import { turnGroup } from "@/lib/loja/fila/mesa";
 import type { QueueLive } from "@/lib/loja/fila/model";
+import type { PartyPrice } from "@/lib/loja/pix-fora";
 import { cn } from "@/lib/utils";
 import { AddPlayer } from "./add-player";
+import { OutsidePix } from "./pix-fora";
 import { QueueRow, type RowContext } from "./queue-row";
 import { Kbd, OpButton, SectionTitle, originOf, type Origin } from "./ui";
 
@@ -99,10 +101,14 @@ interface QueueListProps {
   searchRef: RefObject<HTMLInputElement | null>;
   addOpen: boolean;
   setAddOpen: (open: boolean) => void;
+  pixOpen: boolean;
+  setPixOpen: (open: boolean) => void;
+  /** O preço da partida na loja, que sugere as partidas do Pix fora da loja. */
+  offer: PartyPrice | null;
   className?: string;
 }
 
-export function QueueList({ live, waiting, partyCount, swapFor, onCancelSwap, now, searchRef, addOpen, setAddOpen, className }: QueueListProps) {
+export function QueueList({ live, waiting, partyCount, swapFor, onCancelSwap, now, searchRef, addOpen, setAddOpen, pixOpen, setPixOpen, offer, className }: QueueListProps) {
   const [query, setQuery] = useState("");
   const [filter, setFilter] = useState<Filter>("todos");
   const [expandedId, setExpandedId] = useState<string | null>(null);
@@ -119,7 +125,10 @@ export function QueueList({ live, waiting, partyCount, swapFor, onCancelSwap, no
           <SectionTitle>
             Fila <span className="tabular-nums text-gold">{waiting.length}</span>
           </SectionTitle>
-          <AddPlayer open={addOpen} setOpen={setAddOpen} />
+          <div className="flex items-center gap-2">
+            <OutsidePix open={pixOpen} setOpen={setPixOpen} offer={offer} />
+            <AddPlayer open={addOpen} setOpen={setAddOpen} />
+          </div>
         </div>
         <Toolbar query={query} setQuery={setQuery} filter={filter} setFilter={setFilter} searchRef={searchRef} />
       </header>

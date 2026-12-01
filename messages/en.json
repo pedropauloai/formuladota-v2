@@ -4616,6 +4616,7 @@
     "statementEmpty": "Nothing in your statement yet.",
     "statementCapped": "Showing the {count} most recent.",
     "stmtBought": "Purchase of {count, plural, one {# match} other {# matches}} · {price}",
+    "stmtPixOutside": "Pix outside the store{origin, select, livepix { (LivePix)} pix { (direct Pix)} other {}}: {count, plural, one {# match} other {# matches}} · {price}",
     "stmtDayPass": "Day pass · {price}, which became 2 matches",
     "stmtRefunded": "Purchase from {date} cancelled or refunded",
     "stmtRefundedUndated": "Purchase cancelled or refunded",

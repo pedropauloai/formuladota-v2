@@ -29,6 +29,7 @@ import {
   toQueueExit,
   toQueueSource,
 } from "./model";
+import { lastPurchases } from "./ultima-compra";
 
 /** Produto das partidas na party (catálogo da versão B). */
 export const PARTY_PRODUCT_SLUG = "vaga-na-party";
@@ -148,8 +149,11 @@ interface OfferRow {
 const OFFER_TTL_MS = 30_000;
 let offerMemo: { at: number; value: PublicOffer | null } | null = null;
 
-/** As partidas à venda agora, como a página vende: o produto ativo, o preço da primeira opção ativa e o de volume. */
-async function readOffer(): Promise<PublicOffer | null> {
+/**
+ * As partidas à venda agora, como a página vende: o produto ativo, o preço da primeira opção ativa e o de
+ * volume. A mesa da fila sugere por ele as partidas de um Pix que chegou fora da loja.
+ */
+export async function readOffer(): Promise<PublicOffer | null> {
   if (offerMemo && Date.now() - offerMemo.at < OFFER_TTL_MS) return offerMemo.value;
   let query = createServiceClient()
     .from("store_products")
@@ -180,8 +184,10 @@ export async function getQueueSnapshot(): Promise<QueueSnapshot> {
 export async function getPublicQueue(snapshot?: QueueSnapshot): Promise<PublicQueue> {
   const current = snapshot ?? (await getQueueSnapshot());
   const ids = current.entries.map((e) => e.userId).filter((id): id is string => !!id);
-  const [identities, members, offer] = await Promise.all([getIdentityMap(await createClient(), ids), battlepassMembers(ids), readOffer()]);
-  return toPublicQueue(current, (id) => (id ? identities.get(id) : undefined), new Date(), (id) => !!id && members.has(id), offer);
+  const [identities, members, offer, compras] = await Promise.all([
+    getIdentityMap(await createClient(), ids), battlepassMembers(ids), readOffer(), lastPurchases(ids, isTestMode()),
+  ]);
+  return toPublicQueue(current, (id) => (id ? identities.get(id) : undefined), new Date(), (id) => !!id && members.has(id), offer, (id) => (id ? compras.get(id) : undefined));
 }
 
 export interface ViewerSteam {

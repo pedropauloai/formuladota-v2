@@ -3,8 +3,9 @@
 // Mesa de operação da fila da party, feita para o computador do PPA durante a live (1920 e 3440).
 // A tela cabe inteira na janela, sem rolar a página: à esquerda a party (o próximo passo em verde
 // no topo dela) e o histórico; à direita a fila, que rola por dentro. Na tela de 1440 de altura,
-// cresce 1,33x como o resto do site (v2Page). Atalhos: C completa a party,
-// T marca a partida, A põe alguém na fila sem pagamento, / busca na fila e Esc cancela a troca.
+// cresce 1,33x como o resto do site (v2Page). Atalhos: C completa a party, T marca a partida,
+// A põe alguém na fila sem pagamento, P registra um Pix que chegou fora da loja, / busca na fila e
+// Esc cancela a troca.
 // Os avisos são do sonner, e não os do site, porque os do site tocam som (vazaria para a live) e
 // não têm o "Desfazer"; ficam embaixo e no centro, como os do site (o admin não tem a barra de baixo).
 
@@ -16,6 +17,7 @@ import type { AdminQueue } from "@/lib/loja/fila/admin";
 import type { HistoryMatch } from "@/lib/loja/fila/admin-history";
 import { nextStep } from "@/lib/loja/fila/mesa";
 import { FILA_SEM_LIMITE } from "@/lib/loja/fila/model";
+import type { PartyPrice } from "@/lib/loja/pix-fora";
 import { cn } from "@/lib/utils";
 import { completarParty } from "./actions";
 import { LiveSettings } from "./live-settings";
@@ -89,13 +91,22 @@ function Header({ data, now }: { data: AdminQueue; now: number }) {
   );
 }
 
-export function AdminQueuePanel({ data, history, accounts }: { data: AdminQueue; history: HistoryMatch[]; accounts: PpaAccount[] }) {
+interface PanelProps {
+  data: AdminQueue;
+  history: HistoryMatch[];
+  accounts: PpaAccount[];
+  /** O preço da partida na loja (null fora de venda): sugere as partidas do Pix fora da loja. */
+  offer: PartyPrice | null;
+}
+
+export function AdminQueuePanel({ data, history, accounts, offer }: PanelProps) {
   const live = data.live;
   const party = data.entries.filter((e) => e.state === "na_party");
   const waiting = data.entries.filter((e) => e.state === "aguardando");
   const [swapId, setSwapId] = useState<string | null>(null);
   const [matchEndOpen, setMatchEndOpen] = useState(false);
   const [addOpen, setAddOpen] = useState(false);
+  const [pixOpen, setPixOpen] = useState(false);
   const searchRef = useRef<HTMLInputElement>(null);
   const fill = useAction();
   const now = useNow(30_000);
@@ -111,6 +122,7 @@ export function AdminQueuePanel({ data, history, accounts }: { data: AdminQueue;
     c: step === "completar" ? doFill : null,
     t: live?.status === "ao_vivo" && party.length > 0 ? () => setMatchEndOpen(true) : null,
     a: () => setAddOpen(true),
+    p: () => setPixOpen(true),
     "/": () => searchRef.current?.focus(),
     Escape: swapFor ? () => setSwapId(null) : null,
   });
@@ -153,6 +165,9 @@ export function AdminQueuePanel({ data, history, accounts }: { data: AdminQueue;
           searchRef={searchRef}
           addOpen={addOpen}
           setAddOpen={setAddOpen}
+          pixOpen={pixOpen}
+          setPixOpen={setPixOpen}
+          offer={offer}
           className="xl:h-full"
         />
       </div>

@@ -1,11 +1,13 @@
 "use client";
 
 // Peças da auditoria de compras: data, dinheiro, status do pedido com a cor da função (verde pago, âmbar
-// esperando, apagado o que não virou venda) e o código do pagamento no Mercado Pago, que copia num clique.
+// esperando, apagado o que não virou venda) e o código do pagamento no Mercado Pago, que copia num clique;
+// no Pix que chegou fora da loja, no lugar do código, de onde ele veio.
 
 import { useState } from "react";
 import { Check, Copy } from "lucide-react";
-import { STATUS_ROTULO, type StatusPedido } from "@/lib/admin/compras/modelo";
+import { STATUS_ROTULO, type PedidoAuditoria, type StatusPedido } from "@/lib/admin/compras/modelo";
+import { PIX_FORA, paymentMethodLabel } from "@/lib/loja/pix-fora";
 import { cn } from "@/lib/utils";
 
 const DATA_HORA = new Intl.DateTimeFormat("pt-BR", { day: "2-digit", month: "2-digit", year: "2-digit", hour: "2-digit", minute: "2-digit", timeZone: "America/Sao_Paulo" });
@@ -15,7 +17,7 @@ const BRL = new Intl.NumberFormat("pt-BR", { style: "currency", currency: "BRL" 
 export const quando = (iso: string | null) => (iso ? DATA_HORA.format(new Date(iso)) : "-");
 export const dia = (iso: string | null) => (iso ? DATA.format(new Date(iso)) : "-");
 export const reais = (cents: number) => BRL.format(cents / 100).replace(/\s/g, " ");
-export const metodo = (m: string) => (m === "cartao" ? "Cartão" : "Pix");
+export const metodo = (m: string) => paymentMethodLabel(m);
 
 const TOM: Record<StatusPedido, string> = {
   pago: "text-play-primary",
@@ -57,5 +59,15 @@ export function CodigoMp({ codigo }: { codigo: string | null }) {
       {codigo}
       {copiado ? <Check size={13} aria-hidden="true" className="text-play-primary" /> : <Copy size={13} aria-hidden="true" />}
     </button>
+  );
+}
+
+/** Onde achar o pagamento: o código no Mercado Pago ou, no Pix fora da loja, de onde ele veio. */
+export function Pagamento({ pedido }: { pedido: Pick<PedidoAuditoria, "metodo" | "mp_id" | "pixFora"> }) {
+  if (pedido.metodo !== PIX_FORA) return <CodigoMp codigo={pedido.mp_id} />;
+  return (
+    <span className="text-sm text-text-muted" data-compra-pix-fora={pedido.pixFora?.origem ?? "sem-origem"}>
+      {paymentMethodLabel(pedido.metodo, pedido.pixFora?.origem)}
+    </span>
   );
 }

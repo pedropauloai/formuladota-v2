@@ -11,6 +11,8 @@ const order = (id: string, over: Partial<StatementRows["orders"][number]> = {}) 
   paid_at: "2026-11-29T23:00:00.000Z",
   created_at: "2026-11-29T22:59:00.000Z",
   variant_label: "Partida",
+  payment_method: "pix",
+  details: null,
   ...over,
 });
 
@@ -75,6 +77,21 @@ describe("buildStatement", () => {
       plays: [{ booking_id: "d1", played_at: "2026-11-25T22:00:00.000Z", dota_match_id: 1 }, { booking_id: null, played_at: "2026-11-25T23:00:00.000Z", dota_match_id: 2 }],
     };
     expect(buildStatement(rows)).toEqual([{ kind: "compra", at: "2026-11-29T23:00:00.000Z", quantity: 1, cents: 2500, diaria: true }]);
+  });
+
+  it("o Pix fora da loja entra como tal, com a origem que o PPA registrou", () => {
+    const rows: StatementRows = {
+      ...empty,
+      orders: [
+        order("o1", { quantity: 3, amount_cents: 5250, paid_amount_cents: 5250, variant_label: "3 partidas", payment_method: "pix_fora", details: { origem: "livepix", registrado_por: "a1" }, paid_at: "2026-11-30T23:00:00.000Z" }),
+        order("o2", { quantity: 1, amount_cents: 1500, paid_amount_cents: 1500, variant_label: "1 partida", payment_method: "pix_fora", details: {}, paid_at: "2026-11-28T20:00:00.000Z" }),
+      ],
+      bookings: [booking("b1", { order_id: "o1" }), booking("b2", { order_id: "o2" })],
+    };
+    expect(buildStatement(rows)).toEqual([
+      { kind: "pix_fora", at: "2026-11-30T23:00:00.000Z", quantity: 3, cents: 5250, origem: "livepix" },
+      { kind: "pix_fora", at: "2026-11-28T20:00:00.000Z", quantity: 1, cents: 1500, origem: null },
+    ]);
   });
 
   it("guarda só as linhas mais recentes", () => {

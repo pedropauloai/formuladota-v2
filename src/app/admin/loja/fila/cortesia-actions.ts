@@ -1,8 +1,8 @@
 "use server";
 
-// Ações da cortesia e do saldo no painel da fila: o PPA põe alguém na fila sem pagamento, muda de uma vez
-// o saldo de quem já está nela e lê o extrato da pessoa. Cada ação confere se é admin (ação de servidor é
-// endpoint público).
+// Ações da cortesia e do saldo no painel da fila: o PPA põe alguém na fila sem pagamento, registra o Pix que
+// chegou fora da loja, muda de uma vez o saldo de quem já está nela e lê o extrato da pessoa. Cada ação
+// confere se é admin (ação de servidor é endpoint público).
 
 import { revalidatePath } from "next/cache";
 import { z } from "zod";
@@ -12,6 +12,7 @@ import { MAX_BALANCE } from "@/lib/loja/fila/mesa";
 import { readStatementForBooking } from "@/lib/loja/fila/statement-server";
 import type { StatementEvent } from "@/lib/loja/fila/statement";
 import { syncFilaPartySafely } from "@/lib/loja/fila/social-party";
+import { PIX_FORA_MAX_CENTS, PIX_FORA_MAX_MATCHES, PIX_FORA_ORIGENS, paidAtProblem } from "@/lib/loja/pix-fora";
 import { isTestMode } from "@/lib/mercadopago";
 import type { FilaAdminResult } from "./actions";
 
@@ -30,10 +31,11 @@ async function guarded(what: string, action: (adminId: string) => Promise<string
   }
 }
 
-export async function buscarJogadores(query: string): Promise<PlayerHit[]> {
+/** Com `semSteam`, acha também quem não vinculou a Steam (o Pix fora da loja; a cortesia precisa dela). */
+export async function buscarJogadores(query: string, semSteam = false): Promise<PlayerHit[]> {
   if (!(await isAdminUser()) || typeof query !== "string") return [];
   try {
-    return await searchPlayers(query);
+    return await searchPlayers(query, { withoutSteam: semSteam === true });
   } catch (err) {
     console.error("[admin/fila] buscar jogador falhou:", err instanceof Error ? err.message : err);
     return [];
@@ -46,6 +48,35 @@ export async function darCortesia(userId: string, matches: number): Promise<Fila
   return guarded("pôr na fila", async (adminId) =>
     (await queueOps.addCourtesy(userId, matches, adminId)) ? null : "Não entrou: a pessoa precisa da Steam vinculada, e a cortesia vai até 20 partidas."
   );
+}
+
+const PixFora = z.object({
+  userId: uuid,
+  amountCents: z.number().int().min(1).max(PIX_FORA_MAX_CENTS),
+  matches: z.number().int().min(1).max(PIX_FORA_MAX_MATCHES),
+  origem: z.enum(PIX_FORA_ORIGENS),
+  /** null = agora, pela hora do servidor. */
+  paidAt: z.string().max(40).nullable(),
+  observacao: z.string().max(300),
+});
+
+export type PixForaInput = z.infer<typeof PixFora>;
+
+/**
+ * Registra o Pix que chegou fora da loja (decisão 31): vira um pedido pago, que entra na receita, e o saldo
+ * de partidas da pessoa na fila, com quem registrou. Não sai aviso de venda.
+ */
+export async function registrarPixFora(input: PixForaInput): Promise<FilaAdminResult> {
+  const parsed = PixFora.safeParse(input);
+  if (!parsed.success) return { ok: false, error: "Escolha a pessoa, um valor até R$ 5.000 e de 1 a 20 partidas." };
+  const { paidAt, observacao, ...pix } = parsed.data;
+  const at = paidAt ?? new Date().toISOString();
+  const problem = paidAtProblem(at, Date.now());
+  if (problem) return { ok: false, error: problem };
+  return guarded("registrar o Pix", async (adminId) => {
+    const orderId = await queueOps.registerOutsidePix({ ...pix, paidAt: at, observacao: observacao.trim() || undefined }, adminId);
+    return orderId ? null : "Não registrou o Pix. Confira a pessoa e tente de novo.";
+  });
 }
 
 /** Muda o saldo da pessoa para `saldo` (0 tira da fila e da party) e grava no histórico quem mudou. */

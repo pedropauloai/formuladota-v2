@@ -186,6 +186,40 @@ async function swapAndCount(page, player, other, ids) {
   check("com a party vazia depois da partida, o grupo do PPA some", gone === true);
 }
 
+const pixOrderOf = async (userId) =>
+  (await db.from("store_orders").select("id, status, amount_cents, quantity, details, is_test, notified_at").eq("user_id", userId).eq("payment_method", "pix_fora").maybeSingle()).data;
+
+/**
+ * "Registrar Pix" (decisão 31): o PPA acha a pessoa, digita o valor que recebeu fora da loja, confere as partidas que
+ * vêm pelo preço da loja e confirma no segundo toque. Vira pedido pago pix_fora, sem aviso de venda, com a reserva na
+ * fila como a compra do site. O pedido e a reserva de teste saem no fim (state).
+ */
+async function pixFora(page, pagador, adminId, state) {
+  await page.goto(`${BASE}/admin/loja/fila`);
+  await page.locator("[data-fila-registrar-pix]").click();
+  await page.getByPlaceholder("Nome do Discord, nome da Steam ou ID do Dota").fill(pagador.name);
+  await page.getByRole("button", { name: new RegExp(`^${pagador.name}`) }).click();
+  const form = page.locator("[data-fila-pix-form]");
+  await form.locator("[data-fila-pix-valor]").fill("52,50");
+  const sugestao = await form.locator("[data-fila-pix-sugestao]").getAttribute("data-fila-pix-sugestao", { timeout: 10_000 }).catch(() => null);
+  check("Registrar Pix: R$ 52,50 sugere 3 partidas pelo preço da loja", sugestao === "3", `sugestão ${sugestao}`);
+  const registrar = form.locator("[data-fila-pix-registrar]");
+  await registrar.click();
+  const armou = (await registrar.innerText()).includes("Confirmar");
+  await registrar.click();
+  const pedido = await waitFor(async () => pixOrderOf(pagador.id), 20_000);
+  if (pedido) state.pixOrder = pedido.id;
+  const reserva = pedido ? (await db.from("store_bookings").select("id, seats, source, queue_state").eq("order_id", pedido.id).maybeSingle()).data : null;
+  if (reserva) state.pixBooking = reserva.id;
+  check(
+    "o Pix fora da loja pede o segundo toque e vira pedido pago, sem aviso de venda, com a reserva na fila",
+    armou && pedido?.status === "pago" && pedido.amount_cents === 5250 && pedido.quantity === 3 && pedido.is_test === true
+      && pedido.details?.origem === "livepix" && pedido.details?.registrado_por === adminId && pedido.notified_at !== null
+      && reserva?.seats === 3 && reserva.source === "pedido" && reserva.queue_state === "aguardando",
+    `${pedido?.status} ${pedido?.amount_cents} ${pedido?.quantity} ${reserva?.queue_state}`,
+  );
+}
+
 async function run() {
   const server = await startServer();
   const state = { users: [] };
@@ -219,6 +253,9 @@ async function run() {
     await playerPage.locator("[data-fila-posicao='1']").waitFor({ timeout: 30_000 });
     check("o jogador vê a própria posição na /party", true);
     await zeroOut(adminPage, player, booking.id);
+    const pagador = await createTestBuyer(`e2e.pix.${RUN}@formuladota.com.br`, `PixFora ${RUN}`);
+    state.users.push(pagador.id);
+    await pixFora(adminPage, pagador, admin.id, state);
     // Botão direito sobre um jogador do placar (partida registrada com os 10 com conta no site).
     await playerPage.goto(`${BASE}/partida/historico/8881277429`);
     await playerPage.locator("a[href^='/perfil/u/']").first().click({ button: "right" });
@@ -231,6 +268,8 @@ async function run() {
     if (open) await db.rpc("party_fila_encerrar_live", { p_live_id: open.id });
     if (state.seatsWas !== undefined) await db.from("store_live_sessions").update({ seats_per_match: state.seatsWas }).eq("is_test", true).eq("status", "fila");
     await db.from("store_bookings").update({ queue_state: "removido" }).eq("is_test", true).in("queue_state", ["aguardando", "na_party"]);
+    if (state.pixBooking) await db.from("store_bookings").delete().eq("id", state.pixBooking).eq("is_test", true);
+    if (state.pixOrder) await db.from("store_orders").delete().eq("id", state.pixOrder).eq("is_test", true);
     if (state.users.length) await db.from("parties").delete().in("leader_id", state.users);
     // O admin de teste perde o acesso antes de ser apagado, mesmo se a exclusão falhar.
     if (state.users.length) await db.from("profiles").update({ is_admin: false }).in("id", state.users);

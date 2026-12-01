@@ -4,28 +4,15 @@
 // a data e o que aconteceu. Na mesa, a partida jogada leva o ID dela, para conferir na OpenDota.
 
 import { useLocale, useTranslations } from "next-intl";
-import { formatPrice } from "@/lib/loja/money";
 import { STATEMENT_LIMIT, type StatementEvent } from "@/lib/loja/fila/statement";
+import { statementText } from "@/lib/loja/fila/statement-text";
 import { cn } from "@/lib/utils";
 
 function useEventText() {
   const t = useTranslations("fila");
   const locale = useLocale();
   const day = new Intl.DateTimeFormat(locale, { day: "2-digit", month: "2-digit", year: "numeric", timeZone: "America/Sao_Paulo" });
-  return (event: StatementEvent): string => {
-    switch (event.kind) {
-      case "compra":
-        return event.diaria ? t("stmtDayPass", { price: formatPrice(event.cents) }) : t("stmtBought", { count: event.quantity, price: formatPrice(event.cents) });
-      case "reembolso":
-        return event.boughtAt ? t("stmtRefunded", { date: day.format(new Date(event.boughtAt)) }) : t("stmtRefundedUndated");
-      case "cortesia":
-        return event.matches === null ? t("stmtCourtesyOld") : t("stmtCourtesy", { count: event.matches });
-      case "ajuste":
-        return t("stmtAdjusted", { before: event.before, after: event.after });
-      case "jogou":
-        return t("stmtPlayed");
-    }
-  };
+  return (event: StatementEvent): string => statementText(event, (key, values) => t(key, values), (iso) => day.format(new Date(iso)));
 }
 
 export function StatementList({ events, showMatchId = false, className }: { events: StatementEvent[]; showMatchId?: boolean; className?: string }) {

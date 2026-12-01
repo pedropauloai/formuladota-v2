@@ -17,6 +17,7 @@ function pedido(over: Partial<PedidoAuditoria>): PedidoAuditoria {
     entregue_em: null,
     utm_source: null,
     referrer_host: null,
+    pixFora: null,
     ...over,
   };
 }

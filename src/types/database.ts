@@ -5307,6 +5307,19 @@ export type Database = {
         }
         Returns: number
       }
+      party_fila_registrar_pix_fora: {
+        Args: {
+          p_admin_id: string
+          p_amount_cents: number
+          p_is_test: boolean
+          p_matches: number
+          p_observacao?: string
+          p_origem: string
+          p_paid_at: string
+          p_user_id: string
+        }
+        Returns: string
+      }
       party_fila_remover: { Args: { p_booking_id: string }; Returns: boolean }
       party_fila_sair: {
         Args: { p_booking_id: string; p_user_id: string }
