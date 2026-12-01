@@ -2,10 +2,19 @@ import { describe, expect, it } from "vitest";
 import { acoesDaMensagem, acoesDaPessoa, acoesDoCanal, type CanalDoMenu, type PessoaDoMenu } from "./menus";
 
 const pessoa = (p: Partial<PessoaDoMenu>): PessoaDoMenu => ({
-  propria: false, souDono: false, palco: false, papel: "falante", mutadoPeloDono: false, bloqueado: false, destinos: 0, ...p,
+  propria: false, souDono: false, souAdmin: false, palco: false, papel: "falante", mutadoPeloDono: false, bloqueado: false, destinos: 0, ...p,
 });
 
 describe("acoesDaPessoa (botão direito numa pessoa da sala)", () => {
+  it("o admin corrige o nick de quem está na sala, depois de mutar e antes de mover (pedido do PPA de 01/12/2026)", () => {
+    expect(acoesDaPessoa(pessoa({ souDono: true, souAdmin: true, papel: "falante", destinos: 1 }))).toEqual(["volume", "mutar", "editarNome", "mover", "expulsar", "banir", "bloquear", "denunciar"]);
+  });
+
+  it("só o admin edita o nome: dono de sala sem ser admin não vê, e ninguém edita o próprio pela sala", () => {
+    expect(acoesDaPessoa(pessoa({ souDono: true, papel: "falante" }))).not.toContain("editarNome");
+    expect(acoesDaPessoa(pessoa({ souAdmin: true, propria: true }))).toEqual([]);
+  });
+
   it("na própria linha, a sala não tem ação (ficam as do perfil)", () => {
     expect(acoesDaPessoa(pessoa({ propria: true, souDono: true }))).toEqual([]);
   });
