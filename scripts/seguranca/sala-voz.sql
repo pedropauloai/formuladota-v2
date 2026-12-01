@@ -1,4 +1,4 @@
--- Teste de regressão das regras do banco da sala de voz (migrations 196 a 207). Monta três salas públicas de
+-- Teste de regressão das regras do banco da sala de voz (migrations 196 a 207 e 209). Monta três salas públicas de
 -- teste e confere o que visitante, logado de fora, membro e expulso leem e escrevem, a marcação de 18
 -- anos e as funções do batimento fechadas ao navegador. Termina SEMPRE num erro proposital
 -- (RESULTADO: ...), então a transação inteira volta e nada fica gravado.
@@ -23,6 +23,8 @@ declare
   e2 uuid;
   e3 uuid;
   e4 uuid;
+  e5 uuid;
+  antigos text[];
   s1 text;
   s2 text;
   antes bigint;
@@ -178,6 +180,33 @@ begin
     r := array_append(r, (case when s1 = 'forjada-' || tok then 'EN6_endereco_sempre_do_nome=ok' else 'EN6_endereco_sempre_do_nome=FALHOU(' || coalesce(s1, 'null') || ')' end)::text);
   exception when others then
     r := array_append(r, ('EN6_endereco_sempre_do_nome=FALHOU(' || sqlerrm || ')')::text);
+  end;
+  -- EN7 a EN9 (migration 209): o endereço que sai ao renomear fica guardado, e o link antigo acha o canal;
+  -- voltar ao nome antigo o tira do histórico; o histórico não vem pronto na criação.
+  begin
+    insert into public.voice_rooms (kind, title, owner_id, max_members, closes_at, is_test)
+    values ('palco', 'Velho ' || tok, u1, 30, now() + interval '2 hours', true) returning id into e5;
+    update public.voice_rooms set title = 'Novo ' || tok where id = e5 returning slug, old_slugs into s1, antigos;
+    select count(*) into n from public.voice_rooms where old_slugs @> array['velho-' || tok] and is_test and id = e5;
+    r := array_append(r, (case when s1 = 'novo-' || tok and antigos = array['velho-' || tok] and n = 1
+      then 'EN7_renomear_guarda_o_endereco_antigo=ok' else 'EN7_renomear_guarda_o_endereco_antigo=FALHOU(' || coalesce(s1, 'null') || ',' || coalesce(array_to_string(antigos, '|'), 'null') || ')' end)::text);
+  exception when others then
+    r := array_append(r, ('EN7_renomear_guarda_o_endereco_antigo=FALHOU(' || sqlerrm || ')')::text);
+  end;
+  begin
+    update public.voice_rooms set title = 'Velho ' || tok where id = e5 returning slug, old_slugs into s1, antigos;
+    r := array_append(r, (case when s1 = 'velho-' || tok and antigos = array['novo-' || tok]
+      then 'EN8_voltar_ao_nome_tira_do_historico=ok' else 'EN8_voltar_ao_nome_tira_do_historico=FALHOU(' || coalesce(s1, 'null') || ',' || coalesce(array_to_string(antigos, '|'), 'null') || ')' end)::text);
+  exception when others then
+    r := array_append(r, ('EN8_voltar_ao_nome_tira_do_historico=FALHOU(' || sqlerrm || ')')::text);
+  end;
+  begin
+    insert into public.voice_rooms (kind, title, owner_id, max_members, closes_at, is_test, old_slugs)
+    values ('palco', 'Forjada Dois ' || tok, u1, 30, now() + interval '2 hours', true, array['velho-' || tok]) returning old_slugs into antigos;
+    r := array_append(r, (case when antigos = '{}' then 'EN9_historico_nao_vem_pronto_na_criacao=ok'
+      else 'EN9_historico_nao_vem_pronto_na_criacao=FALHOU(' || array_to_string(antigos, '|') || ')' end)::text);
+  exception when others then
+    r := array_append(r, ('EN9_historico_nao_vem_pronto_na_criacao=FALHOU(' || sqlerrm || ')')::text);
   end;
 
   -- A partir daqui, um jogador logado: u2, ouvinte da sala 1.
