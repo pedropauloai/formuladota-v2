@@ -153,7 +153,8 @@ export function assembleMatch(
       // Imagem OFICIAL do CDN (landscape), não o corte portrait.
       heroPortrait: hero?.image_full ?? null,
       level: r.level, // nível do herói na partida
-      accountLevel: id?.level ?? 1, // nível da conta (identidade)
+      // Nível da conta (identidade); quem não tem conta no site não tem nível.
+      accountLevel: r.user_id ? id?.level ?? 1 : null,
       accountXpPct: id?.xpPct ?? 0, // progresso do nível → anel de XP
 
       mmr: id?.mmr ?? null, // MMR FormulaDota (identidade)

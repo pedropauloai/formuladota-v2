@@ -5,18 +5,24 @@
 // A tabela `matches` (duração, link OpenDota) é lida em best-effort: admin enxerga
 // via RLS, público degrada sem quebrar. Vitória e placar (soma de kills por time =
 // placar real do Dota) são derivados dos próprios jogadores.
+//
+// Partida com a galera (party_participacoes) não tem match_details: o placar sai do
+// cache do OpenDota que o cron guarda (party-scoreboard-page.tsx), sem MMR.
 
 import type { Metadata } from "next";
 import Link from "next/link";
+import { cache } from "react";
 import { getTranslations, getLocale } from "next-intl/server";
 import { notFound } from "next/navigation";
-import { ArrowLeft, ExternalLink, Clock, Ban } from "lucide-react";
+import { ArrowLeft, Ban } from "lucide-react";
 import { createClient, getCurrentUser } from "@/lib/supabase/server";
 import { getAssignedPositionsByDotaMatchId } from "@/lib/queries/assigned-roles";
 import { ClientShell } from "@/components/client-shell/shell";
 import { MatchDetail } from "@/components/match/match-detail";
-import { CopyMatchId } from "@/components/match/copy-match-id";
+import { MatchHistoryHeader } from "@/components/match/match-history-header";
 import { ReprocessMatchButton } from "@/components/match/reprocess-match-button";
+import { loadPartyScoreboard } from "@/lib/dota/party-scoreboard-server";
+import { PartyScoreboardPage } from "./party-scoreboard-page";
 import { getMatchBans } from "@/lib/queries/match-bans";
 import { xpProgress } from "@/lib/levels";
 import {
@@ -36,6 +42,30 @@ import { UserHoverCard } from "@/components/profile/user-hover-card";
 
 export const dynamic = "force-dynamic";
 
+const UUID_RE = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
+
+/**
+ * match_details é pública e tem dota_match_id → resolve o ID real da Valve (URL
+ * canônica) pro match_id interno (UUID). matches tem RLS restrita, então NÃO dá pra
+ * resolver por lá pro público. null = não é partida do site (pode ser com a galera).
+ * Cache da requisição: a metadata e a página resolvem uma vez só.
+ */
+const siteMatchUuid = cache(async (id: string): Promise<string | null> => {
+  // URL canônica = dota_match_id (ex 8873698944). Aceita UUID interno como fallback.
+  if (UUID_RE.test(id)) return id;
+  const supabase = await createClient();
+  // Cast: tabela nova (migration 069), fora dos tipos na época.
+  const md = supabase.from("match_details" as never) as unknown as {
+    select: (q: string) => {
+      eq: (c: string, v: string) => {
+        maybeSingle: () => PromiseLike<{ data: { match_id?: string } | null }>;
+      };
+    };
+  };
+  const { data } = await md.select("match_id").eq("dota_match_id", id).maybeSingle();
+  return data?.match_id ?? null;
+});
+
 // OG tags pro desdobramento no Discord/redes. A imagem rica (card do placar) vem
 // automática do opengraph-image.tsx co-localizado; aqui só título + descrição.
 export async function generateMetadata({
@@ -46,7 +76,8 @@ export async function generateMetadata({
   const { id } = await params;
   const t = await getTranslations("scoreboard");
   const title = t("histMetaTitle", { id });
-  const description = t("histMetaDescription");
+  const isSiteMatch = (await siteMatchUuid(id)) !== null;
+  const description = isSiteMatch ? t("histMetaDescription") : t("histPartyMetaDescription");
   return {
     title,
     description,
@@ -66,22 +97,25 @@ export default async function HistoricoPartidaPage({
   params: Promise<{ id: string }>;
 }) {
   const { id } = await params;
+  const matchUuid = await siteMatchUuid(id);
+  if (!matchUuid) {
+    // Partida com a galera: o placar sai do cache do OpenDota. ID que não é de partida nenhuma dá 404.
+    const party = await loadPartyScoreboard(id);
+    if (!party) notFound();
+    return <PartyScoreboardPage id={id} result={party} />;
+  }
+
   const t = await getTranslations("scoreboard");
   const locale = await getLocale();
   const dateLocale = { pt: "pt-BR", en: "en-US", es: "es-ES" }[locale] ?? "en-US";
   const supabase = await createClient();
 
-  const isUuid = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(id);
-
-  // match_details é pública e tem dota_match_id → resolve o ID real da Valve
-  // (URL canônica) pro match_id interno (UUID). matches tem RLS restrita, então
-  // NÃO dá pra resolver por lá pro público. Cast: tabela nova (migration 069).
+  // Cast: tabela nova (migration 069).
   const mdTable = supabase.from("match_details" as never) as unknown as {
     select: (q: string) => {
       eq: (c: string, v: string) => {
         maybeSingle: () => PromiseLike<{
           data: {
-            match_id?: string;
             teamfights?: unknown;
             objectives?: unknown;
             picks_bans?: unknown;
@@ -91,17 +125,6 @@ export default async function HistoricoPartidaPage({
       };
     };
   };
-
-  // URL canônica = dota_match_id (ex 8873698944). Aceita UUID interno como fallback.
-  let matchUuid = id;
-  if (!isUuid) {
-    const { data: resolved } = await mdTable
-      .select("match_id")
-      .eq("dota_match_id", id)
-      .maybeSingle();
-    if (!resolved?.match_id) notFound();
-    matchUuid = resolved.match_id;
-  }
 
   // Após ter o matchUuid, tudo abaixo é independente → UM Promise.all em vez
   // de ~4 round-trips em série (players, meta, details, viewer).
@@ -267,82 +290,16 @@ export default async function HistoricoPartidaPage({
           {t("histBack")}
         </Link>
 
-        <header className="mb-6 overflow-hidden rounded-[var(--radius-lg)] border border-border-subtle bg-bg-elevated/40">
-          {/* Banner: times flanqueando o placar central (estilo STRATZ). */}
-          <div className="flex items-center justify-between gap-3 px-4 py-5 sm:gap-6 sm:px-8">
-            {/* Iluminados (esquerda). */}
-            <div className="flex-1 text-right">
-              <p className="font-display text-xl font-bold uppercase tracking-wide text-[#00C466] sm:text-2xl">
-                {t("teamRadiant")}
-              </p>
-              {radiantWin != null && (
-                <p
-                  className={`font-display text-xs font-bold uppercase tracking-wide ${
-                    radiantWin ? "text-[#00C466]" : "text-text-faded"
-                  }`}
-                >
-                  {radiantWin ? t("won") : t("lost")}
-                </p>
-              )}
-            </div>
-
-            {/* Placar + duração no centro. */}
-            <div className="shrink-0 text-center">
-              <div className="flex items-center gap-2 font-display text-4xl font-bold tabular-nums sm:text-5xl">
-                <span className={radiantWin ? "text-[#00C466]" : "text-text-muted"}>
-                  {radiantScore}
-                </span>
-                <span className="text-text-faded">:</span>
-                <span className={radiantWin === false ? "text-brand-primary" : "text-text-muted"}>
-                  {direScore}
-                </span>
-              </div>
-              {duration != null && (
-                <span className="mt-1 inline-flex items-center gap-1 rounded-sm bg-bg-surface px-2 py-0.5 font-mono text-xs tabular-nums text-text-muted">
-                  <Clock className="size-3" />
-                  {duration}min
-                </span>
-              )}
-            </div>
-
-            {/* Temidos (direita). */}
-            <div className="flex-1 text-left">
-              <p className="font-display text-xl font-bold uppercase tracking-wide text-brand-primary sm:text-2xl">
-                {t("teamDire")}
-              </p>
-              {radiantWin != null && (
-                <p
-                  className={`font-display text-xs font-bold uppercase tracking-wide ${
-                    radiantWin === false ? "text-brand-primary" : "text-text-faded"
-                  }`}
-                >
-                  {radiantWin === false ? t("won") : t("lost")}
-                </p>
-              )}
-            </div>
-          </div>
-
-          {/* Barra de metadados. */}
-          <div className="flex flex-wrap items-center gap-x-4 gap-y-1.5 border-t border-border-subtle bg-bg-surface/40 px-4 py-2 font-display text-xs uppercase tracking-wide text-text-muted sm:px-8">
-            <span>{t("histMatchLabel")}</span>
-            {dateStr && <span className="text-text-faded">{dateStr}</span>}
-            {dotaMatchId && <CopyMatchId matchId={dotaMatchId} />}
-            {viewerIsAdmin && (
-              <ReprocessMatchButton matchId={matchUuid} dotaMatchId={id} />
-            )}
-            {dotaMatchId && (
-              <a
-                href={`https://www.opendota.com/matches/${dotaMatchId}`}
-                target="_blank"
-                rel="noopener noreferrer"
-                className="ml-auto inline-flex items-center gap-1 normal-case text-text-muted transition-colors hover:text-text-display"
-              >
-                OpenDota
-                <ExternalLink className="size-3.5" />
-              </a>
-            )}
-          </div>
-        </header>
+        <MatchHistoryHeader
+          radiantWin={radiantWin}
+          radiantScore={radiantScore}
+          direScore={direScore}
+          durationMin={duration}
+          label={t("histMatchLabel")}
+          dateStr={dateStr}
+          dotaMatchId={dotaMatchId}
+          actions={viewerIsAdmin ? <ReprocessMatchButton matchId={matchUuid} dotaMatchId={id} /> : null}
+        />
 
         {/* Aviso público de banimento nesta partida (anti-anonimato — visível a todos). */}
         {matchBans.length > 0 && (

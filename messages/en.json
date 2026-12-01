@@ -4141,7 +4141,10 @@
     "histMatchLabel": "FormulaDota match",
     "histBansTitle": "{count, plural, one {Player banned in this match} other {Players banned in this match}}",
     "histMetaTitle": "Match {id} · FORMULADOTA",
-    "histMetaDescription": "Full scoreboard: heroes, roles, KDA, MMR and match medals."
+    "histMetaDescription": "Full scoreboard: heroes, roles, KDA, MMR and match medals.",
+    "histPartyLabel": "Party match",
+    "histPartyPending": "This match's scoreboard arrives in a few minutes.",
+    "histPartyMetaDescription": "Party match scoreboard: heroes, KDA, items, gold and XP."
   },
   "chat": {
     "chat": "Chat",
