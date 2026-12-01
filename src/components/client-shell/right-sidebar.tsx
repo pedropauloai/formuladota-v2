@@ -195,6 +195,20 @@ function sinceLabel(endedMs: number, locale: string, now: number): string {
   return rtf.format(-Math.round(hours / 24), "day");
 }
 
+// Quem jogou, lado a lado e sem sobrepor, com o nome embaixo; o PPA primeiro, com o anel dourado.
+function PartyFaces({ players }: { players: RegisteredPartyMatch["players"] }) {
+  return (
+    <span className="mt-2 flex gap-1">
+      {players.slice(0, 5).map((p) => (
+        <span key={p.userId} className="flex w-12 min-w-0 flex-col items-center gap-1">
+          <UserAvatar src={p.avatarUrl ?? undefined} alt="" fallback={p.name.slice(0, 2)} size="xs" className={p.owner ? "ring-1 ring-gold" : undefined} />
+          <span className="w-full truncate text-center font-body text-[11px] leading-tight text-text-muted">{p.name}</span>
+        </span>
+      ))}
+    </span>
+  );
+}
+
 function PartyMatchesCard({
   matches,
   summaries,
@@ -231,21 +245,15 @@ function PartyMatchesCard({
                   href={`${OPENDOTA}/matches/${m.matchId}`}
                   target="_blank"
                   rel="noreferrer"
-                  className="flex items-center gap-2.5 px-3 py-2 transition-colors hover:bg-bg-elevated"
+                  className="block px-3 py-2.5 transition-colors hover:bg-bg-elevated"
                 >
-                  <PartyHeroes ids={summary?.partyHeroIds ?? []} locale={locale} max={5} size={22} />
-                  <span className="min-w-0 flex-1">
-                    <span className="flex items-center -space-x-1" title={withPlayers(m.players.length)}>
-                      {m.players.slice(0, 4).map((p) => (
-                        <UserAvatar key={p.userId} src={p.avatarUrl ?? undefined} alt={p.name} fallback={p.name.slice(0, 2)} size="xs" className="ring-1 ring-bg-base" />
-                      ))}
-                    </span>
-                    {/* Os avatares já mostram quantos jogaram: a linha fica só com o tempo, e a contagem vai para o leitor de tela. */}
-                    <span className="mt-0.5 block truncate font-body text-xs text-text-faded">
-                      <span className="sr-only">{withPlayers(m.players.length)}, </span>
-                      {sinceLabel(ended, locale, now)}
-                    </span>
+                  {/* Os nomes já mostram quem jogou: a contagem vai só para o leitor de tela. */}
+                  <span className="flex items-center gap-2">
+                    <span className="sr-only">{withPlayers(m.players.length)}, </span>
+                    <PartyHeroes ids={summary?.partyHeroIds ?? []} locale={locale} max={5} size={22} />
+                    <span className="ml-auto shrink-0 font-body text-xs text-text-faded">{sinceLabel(ended, locale, now)}</span>
                   </span>
+                  <PartyFaces players={m.players} />
                 </a>
               </li>
             );
