@@ -10,6 +10,7 @@ import type { PlayerSeries } from "@/lib/dota/match-series";
 import { SignedAreaChart } from "@/components/match/charts/signed-area-chart";
 import { MultiLineChart, type ChartLine } from "@/components/match/charts/multi-line-chart";
 import { PANEL_TITLE } from "@/components/match/shared";
+import { winProbPeakLabel } from "@/lib/dota/win-prob-label";
 
 function ChartPanel({ title, wide = false, children }: { title: string; wide?: boolean; children: ReactNode }) {
   return (
@@ -27,10 +28,11 @@ function toLines(series: PlayerSeries[], pick: (s: PlayerSeries) => number[]): C
 export function GraphsPanel({ series, advantage }: { series: PlayerSeries[]; advantage: AdvantageSeries }) {
   const t = useTranslations("scoreboard");
   const rad = t("teamRadiant");
+  const dire = t("teamDire");
   return (
     <div className="grid grid-cols-1 gap-4 lg:grid-cols-2">
       <ChartPanel title={t("graphWinProb")} wide>
-        <SignedAreaChart id="vitoria" label={t("graphWinProb")} data={advantage.winProbRadiant.map((p) => p - 0.5)} format={(n) => `${Math.round((n + 0.5) * 100)}% ${rad}`} height={160} />
+        <SignedAreaChart id="vitoria" label={t("graphWinProb")} data={advantage.winProbRadiant.map((p) => p - 0.5)} format={(n) => winProbPeakLabel(n, rad, dire)} height={160} />
       </ChartPanel>
       <ChartPanel title={t("graphGoldAdv")}>
         <SignedAreaChart id="ouro" label={t("graphGoldAdv")} data={advantage.goldAdv} unit={t("graphUnitGold")} />
