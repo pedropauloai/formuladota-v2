@@ -4719,7 +4719,6 @@
     "liberarMicrofone": "Allow their microphone",
     "banir": "Ban",
     "banirConfirma": "Ban {nome}? They leave now and cannot join any of your rooms until you unban them in the panel.",
-    "palcoCheio": "The stage is full. Move someone back to the audience before inviting another person.",
     "moderarErro": "That did not work right now. Try again.",
     "moverCheio": "The destination channel is full.",
     "moverSemAcesso": "This person cannot join that channel.",

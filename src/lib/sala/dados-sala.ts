@@ -24,7 +24,6 @@ export interface VoiceSettings {
   capGb30d: number;
   videoMaxKbps: number;
   palcoMaxMembers: number;
-  palcoMaxSpeakers: number;
   mentoriaMaxMembers: number;
   partyMaxMembers: number;
   partyScreenEnabled: boolean;
@@ -74,7 +73,6 @@ export async function getSettings(db: Db): Promise<VoiceSettings> {
     capGb30d: data.cap_gb_30d,
     videoMaxKbps: data.video_max_kbps,
     palcoMaxMembers: data.palco_max_members,
-    palcoMaxSpeakers: data.palco_max_speakers,
     mentoriaMaxMembers: data.mentoria_max_members,
     partyMaxMembers: data.party_max_members,
     partyScreenEnabled: data.party_screen_enabled,

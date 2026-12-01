@@ -191,7 +191,7 @@ Migration `196_sala_voz.sql`, com RLS em todas as tabelas. O navegador não escr
 
 | Tabela | Para que | Colunas principais |
 |---|---|---|
-| `voice_settings` | configuração única, editável pelo admin | `cap_gb_30d`, `video_max_kbps`, lugares por tipo (`palco_max_members`, `palco_max_speakers`, `mentoria_max_members`, `party_max_members`), `party_screen_enabled`, `chat_retention_days`, consumo calculado e o último aviso |
+| `voice_settings` | configuração única, editável pelo admin | `cap_gb_30d`, `video_max_kbps`, lugares por tipo (`palco_max_members`, `mentoria_max_members`, `party_max_members`; `palco_max_speakers` sem uso desde 30/11/2026), `party_screen_enabled`, `chat_retention_days`, consumo calculado e o último aviso |
 | `voice_rooms` | a sala | `kind` (`palco`, `mentoria`, `party`), `title`, `owner_id`, `booking_id` ou `live_session_id`, `status`, `max_members`, `screen_policy`, `audience` (`todos`, `beneficio`), `chat_open`, `closes_at`, convite (só o hash), `is_test` |
 | `voice_room_members` | quem está ou esteve | `role` (`dono`, `membro`, `falante`, `ouvinte`), `status` (`ativo`, `expulso`), `joined_via`, `muted`, `force_muted`, `hand_raised_at`, `last_seen_at`, `turn_username` |
 | `voice_bans` | banidos das salas de um dono | `owner_id`, `user_id`, `reason`, `created_by`, `created_at` |
@@ -232,7 +232,7 @@ Uma função pura (`decideRoomAccess`, testada no Vitest) decide toda entrada e 
 | Chamar, devolver, mutar, expulsar, banir, apagar mensagem | sim | não | não | não |
 | Bloquear e denunciar | sim | sim | sim | sim |
 
-Na sala pública, até `palco_max_speakers` pessoas falam ao mesmo tempo além do dono. Devolver à plateia ou mutar pelo dono fecha a faixa de voz da pessoa no SFU na hora.
+Na sala pública, o dono chama ao palco quantas pessoas quiser (decisão do PPA de 30/11/2026: "Eu quero colocar quantas pessoas eu quiser aqui no palco"). A coluna `palco_max_speakers` ficou no banco sem uso. Quem some por mais de 5 minutos volta à plateia e, ao voltar, entra ouvindo até o dono chamar de novo. Devolver à plateia ou mutar pelo dono fecha a faixa de voz da pessoa no SFU na hora.
 
 ## 9. Idade e moderação
 
@@ -394,7 +394,7 @@ As rotas para a barra de cima (sessão de design): `/sala` (sala pública da liv
 | 8 | Qualidade da tela | **Decidido pelo PPA em 23/11/2026:** ele escolhe na hora de compartilhar, vendo o consumo por hora de cada opção. |
 | 9 | Sala pública aberta a todos ou benefício | **Espera o PPA.** A: aberta a todos. B: só Battlepass e quem tem vaga na party do dia. C (recomendado): aberta a todos com lugares contados, e o Battlepass entra mesmo com a sala cheia. |
 | 10 | Lugares da sala pública | **Espera o PPA.** Recomendado: 30 (cabe no teto grátis com a plateia na camada leve). |
-| 11 | Quem fala na sala pública | **Espera o PPA.** Recomendado: o PPA chama quem levantou a mão, até 4 falando além dele, e devolve à plateia quando quiser. |
+| 11 | Quem fala na sala pública | **Decidido pelo PPA em 30/11/2026:** ele chama ao palco quantas pessoas quiser, sem limite (era até 4 além dele), e devolve à plateia quando quiser. Seção 8. |
 
 ### A escolha 9 e o efeito nas lives do YouTube e da Twitch
 
@@ -415,7 +415,7 @@ As rotas para a barra de cima (sessão de design): `/sala` (sala pública da liv
 |---|---|---|
 | Sala sem pedir idade | menor de 18 na sala com adultos (o Discord do login pede 13) | decisão do PPA (30/11/2026); conta identificada, no palco só fala quem o PPA chama, denúncia e banimento; se a ANPD regulamentar verificação para esse tipo de serviço, voltar a pedir a idade |
 | Plateia saindo das plataformas | menos descoberta e anúncio no YouTube e na Twitch | lugares contados e o teste de 14 dias da escolha 9 |
-| Custo da sala pública | conta acima do grátis | camada leve por padrão, lugares, teto e avisos; o PPA escolhe o orçamento |
+| Custo da sala pública | conta acima do grátis | camada leve por padrão, lugares, teto e avisos; o PPA escolhe o orçamento. Com o palco sem limite, cada pessoa chamada soma uma voz (até 64 kbps) para cada um na sala, e o teto conta essa voz |
 | Credencial de TURN usada fora da sala | tráfego cobrado que o teto não vê | credencial só para quem entra, marcada com a sala e revogada ao expulsar e ao encerrar |
 | Upload do PPA com duas camadas e o OBS | tela travando | medir `qualityLimitationReason` no teste real; baixar a qualidade escolhida |
 | partytracks sem manutenção | cliente sem correção | o módulo `src/lib/sala/cliente/` isola a troca |

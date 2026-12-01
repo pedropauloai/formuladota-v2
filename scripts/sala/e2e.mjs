@@ -39,6 +39,9 @@ async function setup() {
     nomes.map((n) => s.createUser(n, { admin: n === "dono" }))
   );
   made.users.push(dono, aluno, fora, novato, convidado, ouvinte, ouvinte2, barra, negado, pedindo, trocou, olha, falante, escuta, menu);
+  // O palco cheio do e2e do palco: 10 pessoas falando além do dono antes de ele chamar mais uma.
+  const lotacao = await Promise.all(Array.from({ length: 10 }, (_, i) => s.createUser(`lotado${i + 1}`)));
+  made.users.push(...lotacao);
   const sala = await s.createRoom(dono, [aluno]);
   const sala3 = await s.createRoom(dono, [], { invite: true });
   const palco = await s.createPalco(dono);
@@ -47,7 +50,7 @@ async function setup() {
   made.orders.push(sala.orderId, sala3.orderId);
   browser = await chromium.launch({ channel: "chrome", headless: true, args: s.CHROME_ARGS });
   const ctx = async (u) => s.buyerContext(browser, u, { desktop: true });
-  return { dono, aluno, fora, novato, convidado, ouvinte, ouvinte2, barra, negado, pedindo, trocou, olha, falante, escuta, menu, sala, sala3, palco, palco2, ctx };
+  return { dono, aluno, fora, novato, convidado, ouvinte, ouvinte2, barra, negado, pedindo, trocou, olha, falante, escuta, menu, lotacao, sala, sala3, palco, palco2, ctx };
 }
 
 async function voiceAndScreen(t) {

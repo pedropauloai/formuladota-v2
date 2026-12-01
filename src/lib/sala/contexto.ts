@@ -46,7 +46,6 @@ export async function authInfo(): Promise<AuthInfo | null> {
 export interface SalaSettings {
   capGb30d: number;
   videoMaxKbps: number;
-  palcoMaxSpeakers: number;
   partyScreenEnabled: boolean;
   usageBytes30d: number;
 }
@@ -66,7 +65,6 @@ export interface Verdict {
   room: RoomInfo | null;
   settings: SalaSettings | null;
   member: MemberState | null;
-  speakers: number;
   blocked: string[];
   decision: AccessDecision;
 }
@@ -86,7 +84,7 @@ function verdictFrom(auth: AuthInfo, flagOn: boolean, now: Date, raw: unknown): 
   };
   const s = f.settings;
   const settings: SalaSettings | null = s && {
-    capGb30d: s.cap_gb_30d, videoMaxKbps: s.video_max_kbps, palcoMaxSpeakers: s.palco_max_speakers,
+    capGb30d: s.cap_gb_30d, videoMaxKbps: s.video_max_kbps,
     partyScreenEnabled: s.party_screen_enabled, usageBytes30d: s.usage_bytes_30d,
   };
   const m = f.member;
@@ -102,11 +100,11 @@ function verdictFrom(auth: AuthInfo, flagOn: boolean, now: Date, raw: unknown): 
     onlineOthers: f.online_others,
     alreadyIn: isPresent(member, now),
   });
-  return { userId: auth.userId, room, settings, member, speakers: f.speakers, blocked: f.blocked, decision };
+  return { userId: auth.userId, room, settings, member, blocked: f.blocked, decision };
 }
 
 function deniedVerdict(userId: string | null, code: DenyCode): Verdict {
-  return { userId, room: null, settings: null, member: null, speakers: 0, blocked: [], decision: { ok: false, code } };
+  return { userId, room: null, settings: null, member: null, blocked: [], decision: { ok: false, code } };
 }
 
 export type Rpc = { fn: "access" } | { fn: "tick"; muted: boolean; hand: boolean };
@@ -132,5 +130,5 @@ export async function loadCallContext(roomId: string): Promise<CallContext> {
 }
 
 export function verdictOf(ctx: CallContext): Verdict {
-  return { userId: ctx.userId, room: ctx.room, settings: ctx.settings, member: ctx.member, speakers: ctx.speakers, blocked: ctx.blocked, decision: ctx.decision };
+  return { userId: ctx.userId, room: ctx.room, settings: ctx.settings, member: ctx.member, blocked: ctx.blocked, decision: ctx.decision };
 }
