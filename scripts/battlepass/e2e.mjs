@@ -14,7 +14,7 @@
 //   soma mais 30 e a notificação repetida não soma de novo; o cartão abre a assinatura de R$ 120 no
 //   Mercado Pago, o navegador chega ao checkout, a volta espera a primeira cobrança, e a assinatura
 //   abandonada é cancelada no Mercado Pago.
-// - Nos dois casos: o assinante ativo vê na /party a compra de partidas, como todo mundo, e nenhuma
+// - Nos dois casos: o assinante ativo vê na /fila a compra de partidas, como todo mundo, e nenhuma
 //   entrada pelo Battlepass (migration 203); o painel dele continua na /planos, e a garantia encerra o
 //   acesso e avisa o PPA.
 // O sandbox só autoriza cartão com conta de comprador de teste do Mercado Pago: a primeira cobrança
@@ -97,7 +97,7 @@ async function offSaleFlow(browser, buyer) {
   check("fora de venda: nenhum botão de assinar nem de pagar", (await page.locator("[data-bp-assinar-cartao], [data-bp-pagar-pix], [data-bp-estado]").count()) === 0);
   const cta = offSale.locator("[data-bp-jogar-com-o-ppa]");
   const href = (await cta.getAttribute("href")) ?? "";
-  check("fora de venda: \"Jogar com o PPA\" leva à /party", href.endsWith("/party") && ((await cta.textContent()) ?? "").includes("Jogar com o PPA"), href);
+  check("fora de venda: \"Jogar com o PPA\" leva à /fila", href.endsWith("/fila") && ((await cta.textContent()) ?? "").includes("Jogar com o PPA"), href);
   check("fora de venda: o preço de uma partida, do catálogo, ao lado da chamada", (await offSale.getByText("por partida", { exact: true }).count()) === 1);
   await context.close();
 }
@@ -156,7 +156,7 @@ async function pixFlow(browser, buyer) {
   return [paid, paid2];
 }
 
-/** Party fora do Battlepass (migration 203): o assinante ativo compra partidas na /party como todo mundo. */
+/** Party fora do Battlepass (migration 203): o assinante ativo compra partidas na /fila como todo mundo. */
 async function partyFlow(browser, subscriber) {
   const { data: active } = await db.rpc("battlepass_ativo", { p_user_id: subscriber.id, p_is_test: true });
   check("party: o comprador do Pix está com o Battlepass ativo", active === true);
@@ -166,9 +166,9 @@ async function partyFlow(browser, subscriber) {
     await openTestLive(4, 1);
     const context = await buyerContext(browser, subscriber, { desktop: true });
     const page = await context.newPage();
-    await page.goto(`${BASE}/party`, { waitUntil: "domcontentloaded" });
+    await page.goto(`${BASE}/fila`, { waitUntil: "domcontentloaded" });
     await page.locator("[data-fila-comprar]").first().waitFor({ timeout: 30_000 });
-    check("party: o assinante ativo vê a compra de partidas na /party", true);
+    check("party: o assinante ativo vê a compra de partidas na /fila", true);
     check("party: nenhuma entrada na fila pelo Battlepass", (await page.locator("[data-fila-battlepass]").count()) === 0);
     await context.close();
   } finally {

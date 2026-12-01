@@ -22,7 +22,7 @@ type SearchParams = Promise<Record<string, string | string[] | undefined>>;
 
 export async function generateMetadata(): Promise<Metadata> {
   const t = await getTranslations("fila");
-  return pagePreview({ title: t("metaTitle"), description: t("metaDescription"), path: "/party" });
+  return pagePreview({ title: t("metaTitle"), description: t("metaDescription"), path: "/fila" });
 }
 
 async function redirectHomeKeepingUtm(searchParams: SearchParams): Promise<never> {
@@ -60,7 +60,7 @@ export default async function PartyPage({ searchParams }: { searchParams: Search
   const viewer: FilaViewer = { loggedIn: !!user, hasSteam: !!steam, dotaId: steam?.dotaId ?? null, mpPublicKey: process.env.MP_PUBLIC_KEY ?? null };
 
   return (
-    <ClientShell currentRoute="/party" hideRightSidebar hideBottomBar>
+    <ClientShell currentRoute="/fila" hideRightSidebar hideBottomBar>
       <PartyQueuePage initial={view} viewer={viewer} offer={offer} initialQuantity={initialQuantity} howItWorks={<HowItWorks />} />
     </ClientShell>
   );

@@ -58,7 +58,7 @@ export async function buySeat(args: BuySeatArgs): Promise<BuySeatResult> {
   // Um Pix pendente por pessoa: tocar de novo (ou chamar a ação em série) devolve o mesmo Pix, sem
   // segurar mais vagas.
   const pending = await readPendingOrder(args.userId, isTestMode());
-  if (pending && (pending.pix || pending.method === "cartao")) return { ok: true, orderId: pending.id, method: pending.method, redirectUrl: "/party" };
+  if (pending && (pending.pix || pending.method === "cartao")) return { ok: true, orderId: pending.id, method: pending.method, redirectUrl: "/fila" };
   if (!args.email) return { ok: false, error: "email" };
   const price = priceOrder(product, variant, { quantity: args.quantity });
   if (!price.ok) return { ok: false, error: "quantidade" };
@@ -77,7 +77,7 @@ export async function buySeat(args: BuySeatArgs): Promise<BuySeatResult> {
     paymentMinutes: AGENDA.paymentMinutes,
     holdMinutes: FILA_HOLD_MINUTES,
   };
-  const result = await openStoreOrder(order, { userId: args.userId, origin: args.origin, returnPath: () => "/party" }, { kind: "fila" });
+  const result = await openStoreOrder(order, { userId: args.userId, origin: args.origin, returnPath: () => "/fila" }, { kind: "fila" });
   if (result.ok) return { ok: true, orderId: result.orderId, method: args.method, redirectUrl: result.redirectUrl };
   // A reserva recusada marca o campo da quantidade (fora de 1 a 20).
   return { ok: false, error: result.fieldErrors?.quantity ? "quantidade" : "pagamento" };

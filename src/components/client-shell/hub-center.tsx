@@ -145,7 +145,7 @@ function Actions({ isVisitor, showRankedComPro, showLiga, prosOnlineCount }: Req
         </Link>
       )}
       {/* Terceiro nível: o link de texto do kit, com a seta em ícone que anda no mouse. */}
-      <Link href="/party" className={textLink}>
+      <Link href="/fila" className={textLink}>
         {t("whyLink")}
         <ArrowRight size={14} aria-hidden="true" />
       </Link>

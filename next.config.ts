@@ -113,6 +113,9 @@ const config: NextConfig = {
       // Atalhos da loja para bio e chat ("formuladota.com.br/ig"): levam à loja com a origem
       // na URL, e o beacon de visita conta de qual rede a pessoa veio.
       ...TRACKED_LINKS.map((link) => ({ source: link.shortPath, destination: link.target, permanent: false })),
+      // A fila da party mora em /fila desde 01/12/2026 (pedido do PPA); /party e o /grupo do espanhol levam para lá.
+      { source: "/party", destination: "/fila", permanent: false },
+      { source: "/grupo", destination: "/fila", permanent: false },
       // Link curto do Battlepass para a live (chat e QR). Antes do proxy: chega sem login e sem
       // passar pela sessão. A página fica no slug em português, o público da live.
       { source: "/battlepass", destination: "/planos?utm_source=live&utm_medium=chat&utm_campaign=battlepass", permanent: false },

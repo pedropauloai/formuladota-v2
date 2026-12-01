@@ -80,7 +80,7 @@ export default async function ProdutoPage({ params, searchParams }: PageProps) {
   // com login e Steam (o Pedro convida pela Steam, e a pessoa vê a própria vez).
   if (product.liveSeat === "party") {
     const qtd = quantityFrom(query.qtd);
-    redirect(qtd > 1 ? `/party?qtd=${qtd}` : "/party");
+    redirect(qtd > 1 ? `/fila?qtd=${qtd}` : "/fila");
   }
 
   const supabase = await createClient();

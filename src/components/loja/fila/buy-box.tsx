@@ -11,7 +11,7 @@ import { CalendarClock, LogIn, Minus, Plus } from "lucide-react";
 import { useSound } from "@/lib/sound/hooks";
 import { formatPrice } from "@/lib/loja/money";
 import { unitCentsFor, type VolumePrice } from "@/lib/loja/pricing";
-import { garantirVaga } from "@/app/party/actions";
+import { garantirVaga } from "@/app/fila/actions";
 import type { PublicLive, QueueView } from "@/lib/loja/fila/model";
 import { CtaWarp, Panel, Price, plate } from "@/components/v2";
 import { cn } from "@/lib/utils";

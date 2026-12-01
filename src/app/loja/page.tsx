@@ -74,7 +74,7 @@ export default async function LojaPage({ searchParams }: { searchParams: Promise
                 priceCents={party.fromPriceCents}
                 volume={party.volume}
                 maxQuantity={party.maxQuantity}
-                queueHref={onAir ? "/party" : undefined}
+                queueHref={onAir ? "/fila" : undefined}
               />
             </Panel>
           ) : (

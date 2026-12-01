@@ -96,8 +96,8 @@ async function anelDeQuemFala(t, check, pA, pB) {
   check("quando ela muta, o anel apaga na árvore e no palco", (await anel(pB, arvore, false, 10_000)) && (await anel(pB, quadro, false, 5_000)));
   await pA.locator('[data-sala-mudo="sim"]').click();
   check("ao desmutar e voltar a falar, o anel acende de novo", await anel(pB, arvore, true, 20_000));
-  await pB.locator('a[href="/party"]').first().click({ timeout: 20_000 });
-  await pB.waitForURL((u) => new URL(u).pathname === "/party", { timeout: 60_000 });
+  await pB.locator('a[href="/fila"]').first().click({ timeout: 20_000 });
+  await pB.waitForURL((u) => new URL(u).pathname === "/fila", { timeout: 60_000 });
   check("no painel de voz do canto, o rosto de quem fala acende do mesmo jeito", await anel(pB, `[data-painel-voz-lugar="canto"] [data-painel-voz-rosto="${a}"]`, true, 30_000));
   await pB.locator("[data-painel-voz-config]").click();
   await pB.locator("[data-sala-config-voz]").waitFor({ timeout: 10_000 });
@@ -157,9 +157,9 @@ async function guardaNaVolta(check, pA, outro) {
   await pA.locator("[data-sala-config-fechar]").click();
 }
 
-/** Página recarregada fora da sala (no /party): o microfone vale no site inteiro, e as configurações funcionam. */
+/** Página recarregada fora da sala (no /fila): o microfone vale no site inteiro, e as configurações funcionam. */
 async function foraDaSala(check, pB) {
-  await pB.goto(`${BASE}/party`);
+  await pB.goto(`${BASE}/fila`);
   await pB.locator('[data-painel-voz="na_sala"]').waitFor({ timeout: 45_000 });
   await pB.locator("[data-painel-voz-config]").click();
   await pB.locator("[data-sala-config-voz]").waitFor({ timeout: 10_000 });

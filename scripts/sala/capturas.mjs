@@ -91,7 +91,7 @@ async function falar(page, texto) {
 
 /** O painel de voz em outras páginas (no canto, em cima da party). */
 async function painelForaDaSala(page) {
-  for (const rota of ["/meta", "/party"]) {
+  for (const rota of ["/meta", "/fila"]) {
     await page.locator(`a[href="${rota}"]`).first().click({ timeout: 20_000 });
     await page.waitForURL((u) => new URL(u).pathname === rota, { timeout: 60_000 });
     await page.locator('[data-painel-voz="na_sala"]').waitFor({ timeout: 30_000 });

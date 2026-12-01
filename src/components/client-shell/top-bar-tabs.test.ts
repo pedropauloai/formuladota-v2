@@ -7,11 +7,11 @@ const hrefs = (flags: Partial<TopBarTabFlags> = {}) => principalTabDefs({ ...HOJ
 
 describe("abas principais do topbar", () => {
   it("abre com a Fila da party, e sem a liga ficam Fila, Partidas, Meta e Loja", () => {
-    expect(hrefs()).toEqual(["/party", "/partidas", "/meta", "/loja"]);
+    expect(hrefs()).toEqual(["/fila", "/partidas", "/meta", "/loja"]);
   });
 
   it("Fila e Loja seguem a flag loja (sem loja não há fila da party)", () => {
-    expect(hrefs({ showLoja: false })).not.toContain("/party");
+    expect(hrefs({ showLoja: false })).not.toContain("/fila");
     expect(hrefs({ showLoja: false })).not.toContain("/loja");
     expect(hrefs({ showLoja: false, showRankedComPro: true })).not.toContain("/loja");
   });
@@ -23,7 +23,7 @@ describe("abas principais do topbar", () => {
 
   it("mantém Subir MMR preso à flag ranked_com_pro, antes da Fila", () => {
     expect(hrefs({ showRankedComPro: true })[0]).toBe("/ranked-com-pro");
-    expect(hrefs({ showRankedComPro: true })[1]).toBe("/party");
+    expect(hrefs({ showRankedComPro: true })[1]).toBe("/fila");
     expect(hrefs()).not.toContain("/ranked-com-pro");
   });
 
@@ -39,7 +39,7 @@ describe("abas principais do topbar", () => {
   it("a Sala de voz vem logo depois da Fila, só com a flag sala_voz", () => {
     expect(hrefs()).not.toContain("/sala");
     const list = hrefs({ showSala: true });
-    expect(list.indexOf("/sala")).toBe(list.indexOf("/party") + 1);
+    expect(list.indexOf("/sala")).toBe(list.indexOf("/fila") + 1);
     expect(hrefs({ showSala: true, showLoja: false })[0]).toBe("/sala");
   });
 

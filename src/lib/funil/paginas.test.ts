@@ -18,6 +18,7 @@ describe("pageviewPath", () => {
 
 describe("isQueuePath", () => {
   it("a fila é a /party, e a /grupo em espanhol", () => {
+    expect(isQueuePath("/fila")).toBe(true);
     expect(isQueuePath("/party")).toBe(true);
     expect(isQueuePath("/grupo")).toBe(true);
     expect(isQueuePath("/party/home-previa")).toBe(false);

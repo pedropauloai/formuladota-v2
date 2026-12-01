@@ -2,7 +2,7 @@
 // sem pagamento, muda o saldo de uma vez (digitando no saldo da linha e pelo "Mudar saldo" do menu, com
 // desfazer), põe na party com a live fora do ar (o que abre a live sozinho) e tira de volta, completa a
 // party, troca quem está nela por quem espera e conta a partida sem o ID. A pessoa vê a própria posição
-// na /party, e no fim o saldo zero, com o segundo toque, tira a pessoa da fila.
+// na /fila, e no fim o saldo zero, com o segundo toque, tira a pessoa da fila.
 // Tudo de teste: o admin e os jogadores são usuários de teste criados e apagados aqui. Spec:
 // docs/loja/fila-da-party.md. Sai com código diferente de zero se qualquer verificação falhar.
 // Nunca imprime credencial.
@@ -149,7 +149,7 @@ async function putAndTakeBack(page, player, bookingId, admin, openPlayerPage) {
   const [group, adminGroup] = await Promise.all([groupOf(player.id), groupOf(admin.id)]);
   check("quem entra na party da fila entra no grupo do PPA no site", group?.leaderId === admin.id && adminGroup?.partyId === group.partyId);
   const playerPage = await openPlayerPage();
-  await playerPage.goto(`${BASE}/party`);
+  await playerPage.goto(`${BASE}/fila`);
   await playerPage.locator(`[aria-label="${admin.name}"]`).first().waitFor({ timeout: 60_000 });
   check("o mini perfil de quem entrou mostra o PPA no grupo", true);
   await playerPage.context().close();
@@ -249,9 +249,9 @@ async function run() {
     state.liveId = await putAndTakeBack(adminPage, player, booking.id, admin, openPlayerPage);
     await swapAndCount(adminPage, player, other, { player: booking.id, other: otherBooking.id, live: state.liveId, admin: admin.id });
     const playerPage = await (await buyerContext(browser, player)).newPage();
-    await playerPage.goto(`${BASE}/party`);
+    await playerPage.goto(`${BASE}/fila`);
     await playerPage.locator("[data-fila-posicao='1']").waitFor({ timeout: 30_000 });
-    check("o jogador vê a própria posição na /party", true);
+    check("o jogador vê a própria posição na /fila", true);
     await zeroOut(adminPage, player, booking.id);
     const pagador = await createTestBuyer(`e2e.pix.${RUN}@formuladota.com.br`, `PixFora ${RUN}`);
     state.users.push(pagador.id);

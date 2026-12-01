@@ -59,7 +59,7 @@ export function BattlepassOffSale({ seatCents, pollYes }: OffSaleProps) {
           <p className={LEAD}>{t("offSaleText")}</p>
         </header>
         <div className="flex flex-wrap items-center gap-x-6 gap-y-3">
-          <Link href="/party" data-bp-jogar-com-o-ppa className={plate({ kind: "cta", large: true })}>
+          <Link href="/fila" data-bp-jogar-com-o-ppa className={plate({ kind: "cta", large: true })}>
             <CtaWarp />
             <Play size={18} aria-hidden="true" />
             {t("offSaleCta")}

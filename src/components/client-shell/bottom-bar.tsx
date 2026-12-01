@@ -167,7 +167,7 @@ function Cta({
     if (hidePartyCta) return null;
     return (
       <Link
-        href="/party"
+        href="/fila"
         data-cta="jogar-com-o-ppa"
         onClick={() => play("click")}
         style={{ marginRight: "2.5rem" }}

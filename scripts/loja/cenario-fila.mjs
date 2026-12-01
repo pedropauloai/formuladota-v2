@@ -1,5 +1,5 @@
 // Cenário visual da fila da party: abre uma live de teste com gente na party e na fila, tira as
-// capturas da /party (logado na fila e visitante) e do painel /admin/loja/fila em 1920x1080,
+// capturas da /fila (logado na fila e visitante) e do painel /admin/loja/fila em 1920x1080,
 // celular (390x844) e 3440x1440, e apaga tudo no fim. Tudo de teste (is_test): o site de produção
 // nunca mostra. O admin do painel é um usuário de teste criado e apagado na mesma execução.
 // Rodar com o servidor local de pé: LOJA_E2E_PORT=3101 node scripts/loja/cenario-fila.mjs <pasta>
@@ -102,8 +102,8 @@ async function run() {
     await paidSeat(users[4], liveId, 1);
     await paidSeat(users[5], liveId, 3);
 
-    await capture(browser, await cookiesFor(viewer), "/party", "party-na-fila");
-    await capture(browser, [], "/party", "party-visitante");
+    await capture(browser, await cookiesFor(viewer), "/fila", "party-na-fila");
+    await capture(browser, [], "/fila", "party-visitante");
     await capture(browser, await cookiesFor(admin), "/admin/loja/fila", "painel");
   } finally {
     await browser.close().catch(() => undefined);

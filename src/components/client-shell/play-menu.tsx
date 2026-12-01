@@ -908,7 +908,7 @@ function MenuView({
           >
             <p className="mb-2.5 font-body text-sm leading-relaxed text-text-muted">{t("partyDesc")}</p>
             <Link
-              href="/party"
+              href="/fila"
               data-cta="jogar-com-o-ppa"
               className="flex w-full items-center justify-center gap-2 rounded-[var(--radius-md)] border border-play-primary/60 bg-play-primary/15 px-2.5 py-2 font-display text-sm font-bold uppercase tracking-wide text-play-primary transition-colors hover:bg-play-primary/25"
             >

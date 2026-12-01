@@ -9,7 +9,7 @@ import { ChevronDown } from "lucide-react";
 import { plate } from "@/components/v2";
 import type { StatementEvent } from "@/lib/loja/fila/statement";
 import { cn } from "@/lib/utils";
-import { meuExtrato } from "@/app/party/actions";
+import { meuExtrato } from "@/app/fila/actions";
 import { StatementList } from "./statement-list";
 
 export function MyStatement() {

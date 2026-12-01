@@ -28,8 +28,8 @@ const dia = (iso) => new Date(`${iso}T00:00:00-03:00`);
 const desde = arg("--desde") ? dia(arg("--desde")) : new Date(Date.now() - 14 * 86_400_000);
 const ate = arg("--ate") ? new Date(dia(arg("--ate")).getTime() + 86_400_000) : new Date();
 
-// Mesma regra de src/lib/funil/paginas.ts (isQueuePath): a fila é a /party, e a /grupo em espanhol.
-const QUEUE_PATHS = new Set(["/party", "/grupo"]);
+// Mesma regra de src/lib/funil/paginas.ts (isQueuePath): a fila é a /fila; /party e /grupo, os endereços de antes.
+const QUEUE_PATHS = new Set(["/fila", "/party", "/grupo"]);
 const PARTY_SLUG = "vaga-na-party";
 
 async function todas(tabela, colunas, filtro) {

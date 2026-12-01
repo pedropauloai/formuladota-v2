@@ -90,9 +90,9 @@ async function sobe(page, antes) {
 async function navegar(t, pAluno) {
   await pAluno.evaluate(() => { window.__mesmaPagina = true; });
   let antes = await audioBytes(pAluno);
-  await irPelaBarra(pAluno, "/party");
+  await irPelaBarra(pAluno, "/fila");
   const painel = await pAluno.locator('[data-painel-voz="na_sala"]').waitFor({ timeout: 20_000 }).then(() => true).catch(() => false);
-  check("no /party, o painel de voz aparece e o áudio continua chegando", painel && (await sobe(pAluno, antes)), `${await audioBytes(pAluno)} bytes`);
+  check("no /fila, o painel de voz aparece e o áudio continua chegando", painel && (await sobe(pAluno, antes)), `${await audioBytes(pAluno)} bytes`);
   const leve = await waitFor(async () => (await s.videoLayerOf(t.sala.id, t.aluno.id)) === "h", 20_000);
   check("fora da sala, a tela segue chegando na camada leve (custo menor)", !!leve, String(await s.videoLayerOf(t.sala.id, t.aluno.id)));
   antes = await audioBytes(pAluno);

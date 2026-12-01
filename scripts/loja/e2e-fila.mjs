@@ -76,7 +76,7 @@ async function cleanup(state) {
 }
 
 async function buyTwoMatches(page, buyer, campaign, queueId) {
-  await page.goto(`${BASE}/party?utm_source=live&utm_medium=qr&utm_campaign=${campaign}`);
+  await page.goto(`${BASE}/fila?utm_source=live&utm_medium=qr&utm_campaign=${campaign}`);
   await page.locator("[data-fila-live='fila'] [data-fila-comprar='pix']").waitFor({ timeout: 60_000 });
   check("sem live no ar, a página vende partidas na fila aberta", true);
   check("o preço vem por partida, com o pacote de 10 ao lado", (await page.getByText("por partida", { exact: true }).isVisible()) && (await page.locator(`[data-fila-pacote='${PACK.count}']`).isVisible()));
@@ -194,17 +194,17 @@ async function checkShell(page) {
     await play.click();
     await page.locator("[data-modalidade='party']").click();
     await party.waitFor({ timeout: 15_000 });
-    check("a party do PPA está no menu Jogar e leva para a fila", (await party.getAttribute("href"))?.endsWith("/party") === true);
+    check("a party do PPA está no menu Jogar e leva para a fila", (await party.getAttribute("href"))?.endsWith("/fila") === true);
   } else {
     // Busca pausada: o botão principal da barra de baixo é o JOGAR COM O PPA, direto para a fila.
     await party.waitFor({ timeout: 30_000 });
     check(
       "com a busca pausada, o botão principal da barra de baixo é o JOGAR COM O PPA e leva para a fila",
-      (await party.count()) === 1 && (await party.getAttribute("href"))?.endsWith("/party") === true
+      (await party.count()) === 1 && (await party.getAttribute("href"))?.endsWith("/fila") === true
     );
     check("o JOGAR DOTA não disputa o lugar com ele", (await page.locator("[data-cta='jogar-dota']").count()) === 0);
   }
-  check("aba Fila com o ponto de ao vivo", (await page.locator("header a[href$='/party'] [data-aba-ao-vivo]").count()) > 0);
+  check("aba Fila com o ponto de ao vivo", (await page.locator("header a[href$='/fila'] [data-aba-ao-vivo]").count()) > 0);
   await checkLiga(page, busca?.enabled === true);
   // Sala de voz: a aba existe só com a flag sala_voz (sem a linha no banco, desligada).
   const { data: sala } = await db.from("feature_flags").select("enabled").eq("key", "sala_voz").maybeSingle();
@@ -231,7 +231,7 @@ async function checkLiga(page, liga) {
 
 /** Fim da live: quem está na party com saldo volta para a fila, que vale para a próxima live. */
 async function endOfLive(page, liveId, bookingId) {
-  await page.goto(`${BASE}/party`);
+  await page.goto(`${BASE}/fila`);
   await page.locator("[data-fila-vez='na_party']").waitFor({ timeout: 30_000 });
   await db.rpc("party_fila_encerrar_live", { p_live_id: liveId });
   await page.locator("[data-fila-live='fila'] [data-fila-vez='aguardando'] [data-fila-saldo='1']").waitFor({ timeout: 20_000 });
@@ -268,8 +268,8 @@ async function checkStatement(page) {
 
 async function checkStoreLinks(page) {
   const withQty = await fetch(`${BASE}/loja/vaga-na-party?qtd=${SHOWCASE_QTY}`, { redirect: "manual" });
-  check("a quantidade escolhida na vitrine segue para a fila", (withQty.headers.get("location") ?? "").endsWith(`/party?qtd=${SHOWCASE_QTY}`));
-  await page.goto(`${BASE}/party?qtd=${SHOWCASE_QTY}`);
+  check("a quantidade escolhida na vitrine segue para a fila", (withQty.headers.get("location") ?? "").endsWith(`/fila?qtd=${SHOWCASE_QTY}`));
+  await page.goto(`${BASE}/fila?qtd=${SHOWCASE_QTY}`);
   const buy = page.locator("[data-fila-comprar='pix']");
   await buy.waitFor({ timeout: 30_000 });
   const total = await buy.getAttribute("data-fila-total");
@@ -279,7 +279,7 @@ async function checkStoreLinks(page) {
     `${total} centavos`
   );
   const product = await fetch(`${BASE}/loja/vaga-na-party`, { redirect: "manual" });
-  check("produto da vaga na loja leva para a fila", product.status >= 300 && product.status < 400 && (product.headers.get("location") ?? "").endsWith("/party"), `${product.status}`);
+  check("produto da vaga na loja leva para a fila", product.status >= 300 && product.status < 400 && (product.headers.get("location") ?? "").endsWith("/fila"), `${product.status}`);
 }
 
 /** O servidor cobra o pacote: o pedido de 10 por Pix grava R$ 120 (o Pix fica em aberto e a limpeza vence). */
