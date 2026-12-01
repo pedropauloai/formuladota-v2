@@ -4,6 +4,7 @@ import { createClient } from "@/lib/supabase/server";
 import { STEAM_NEXT_COOKIE, validateAndFetchSteam } from "@/lib/steam";
 import { safeInternalPath } from "@/lib/safe-next";
 import { seedSeasonMmrForUser } from "@/lib/queries/seed-season-mmr";
+import { nickDaSteamAoLigar } from "@/lib/steam-nick";
 
 // Callback do Steam OpenID 2.0 — Steam redireciona aqui após user autorizar.
 // Esta rota está em AUTH_FLOW_PATHS no middleware → não é bloqueada
@@ -49,6 +50,9 @@ export async function GET(request: NextRequest): Promise<NextResponse> {
       console.error("[steam/callback] upsert steam_links:", dbErr.message);
       return NextResponse.redirect(`${origin}/vincular/steam?error=db_failed`);
     }
+
+    // Quem nunca escolheu o nick passa a usar o nome da Steam, uma vez (src/lib/steam-nick.ts).
+    await nickDaSteamAoLigar(user.id, profile.persona);
 
     // Semeia o MMR de temporada pela medalha Valve (busca o career na OpenDota).
     // Best-effort: nunca quebra o vínculo — sem isto a medalha FORMULADOTA sai
