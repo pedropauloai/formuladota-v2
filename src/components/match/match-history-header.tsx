@@ -1,104 +1,121 @@
-// Cabeçalho do placar pós-jogo: os dois times flanqueando o placar de abates (estilo STRATZ) e a barra
-// de metadados (rótulo, data, ID da partida e o link do OpenDota). Server Component; as partidas do
-// site e as com a galera usam o mesmo.
+// Topo do placar pós-jogo: a linha do título (voltar, o nome da partida, a data, o ID e o OpenDota) e a faixa do
+// placar, com os dois times nas pontas, o placar de abates no meio e o lado vencedor aceso na cor dele, como a
+// tela de fim de partida do cliente. Serve às partidas do site e às com a galera.
 
 import type { ReactNode } from "react";
 import { getTranslations } from "next-intl/server";
-import { Clock, ExternalLink } from "lucide-react";
+import { ArrowLeft, Clock, ExternalLink } from "lucide-react";
+import { Link } from "@/i18n/navigation";
+import { cn } from "@/lib/utils";
+import { Panel, plate, textLink } from "@/components/v2";
 import { CopyMatchId } from "@/components/match/copy-match-id";
+import { ResultTag } from "@/components/match/shared";
+import { TEAM_NAME_KEY, TEAM_TEXT, teamWon, type Team } from "@/components/match/team";
 
-export async function MatchHistoryHeader({
-  radiantWin,
-  radiantScore,
-  direScore,
-  durationMin,
-  label,
-  dateStr,
-  dotaMatchId,
-  actions,
-}: {
+type T = Awaited<ReturnType<typeof getTranslations>>;
+
+// O brilho sai do lado de quem venceu; sem resultado, nenhum lado acende.
+const WINNER_GLOW: Record<Team, string> = {
+  radiant: "bg-[radial-gradient(45%_140%_at_0%_50%,var(--color-play-primary-glow),transparent_75%)]",
+  dire: "bg-[radial-gradient(45%_140%_at_100%_50%,var(--color-brand-primary-glow),transparent_75%)]",
+};
+
+function TeamSide({ team, radiantWin, t }: { team: Team; radiantWin: boolean | null; t: T }) {
+  const won = teamWon(team, radiantWin);
+  return (
+    <div className={cn("flex min-w-0 flex-wrap items-center gap-x-3 gap-y-2", team === "dire" && "flex-row-reverse text-right")}>
+      <p className={cn("truncate font-display-condensed text-[1.6rem] uppercase leading-none tracking-[0.04em] sm:text-[2.2rem] md:text-[2.6rem]", TEAM_TEXT[team])}>
+        {t(TEAM_NAME_KEY[team])}
+      </p>
+      {won != null && <ResultTag won={won} />}
+    </div>
+  );
+}
+
+function Score({ radiantWin, radiantScore, direScore, durationMin, t }: { radiantWin: boolean | null; radiantScore: number; direScore: number; durationMin: number | null; t: T }) {
+  const tone = (team: Team) => {
+    const won = teamWon(team, radiantWin);
+    return won == null ? "text-text-display" : won ? TEAM_TEXT[team] : "text-text-muted";
+  };
+  return (
+    // No celular o placar sobe para a primeira linha e os times dividem a de baixo.
+    <div className="order-first col-span-2 flex flex-col items-center gap-1.5 sm:order-none sm:col-span-1">
+      <p className="flex items-center gap-3 font-display-condensed text-[3.4rem] leading-[0.85] tabular-nums md:text-[4.2rem]">
+        <span className={tone("radiant")}>{radiantScore}</span>
+        <span aria-hidden="true" className="text-[0.6em] text-text-faded">:</span>
+        <span className={tone("dire")}>{direScore}</span>
+      </p>
+      {durationMin != null && (
+        <p className="flex items-center gap-1.5 font-display text-xs font-semibold uppercase tracking-[0.14em] text-text-muted">
+          <Clock size={12} aria-hidden="true" />
+          {t("durationMin", { min: durationMin })}
+        </p>
+      )}
+    </div>
+  );
+}
+
+/** O voltar em placa de metal e o nome da partida: o começo da linha do título (também na partida que espera o placar). */
+export function PageTitle({ label, backHref, backLabel }: { label: string; backHref: string; backLabel: string }) {
+  return (
+    <>
+      <Link href={backHref} aria-label={backLabel} title={backLabel} className={cn(plate({ kind: "ghost", small: true }), "size-9 min-h-9 px-0")}>
+        <ArrowLeft size={16} aria-hidden="true" />
+      </Link>
+      <h1 className="font-display-condensed text-[2.4rem] uppercase leading-none text-text-display">{label}</h1>
+    </>
+  );
+}
+
+function MatchLinks({ dotaMatchId, actions }: { dotaMatchId: string | null; actions?: ReactNode }) {
+  return (
+    <div className="ml-auto flex flex-wrap items-center gap-x-5 gap-y-2">
+      {dotaMatchId && <CopyMatchId matchId={dotaMatchId} />}
+      {actions}
+      {dotaMatchId && (
+        <a href={`https://www.opendota.com/matches/${dotaMatchId}`} target="_blank" rel="noopener noreferrer" className={cn(textLink, "gap-2")}>
+          OpenDota
+          <ExternalLink size={13} aria-hidden="true" />
+        </a>
+      )}
+    </div>
+  );
+}
+
+interface MatchHistoryHeaderProps {
   radiantWin: boolean | null;
   radiantScore: number;
   direScore: number;
   durationMin: number | null;
+  /** O nome da partida (o título da página). */
   label: string;
   dateStr: string | null;
   /** ID da Valve: copiar e abrir no OpenDota. null esconde os dois. */
   dotaMatchId: string | null;
   /** Ações depois do ID (ex.: o reprocessar do admin). */
   actions?: ReactNode;
-}) {
+  /** Para onde o voltar leva. */
+  backHref: string;
+}
+
+export async function MatchHistoryHeader({ radiantWin, radiantScore, direScore, durationMin, label, dateStr, dotaMatchId, actions, backHref }: MatchHistoryHeaderProps) {
   const t = await getTranslations("scoreboard");
+  const winner: Team | null = radiantWin == null ? null : radiantWin ? "radiant" : "dire";
   return (
-    <header className="mb-6 overflow-hidden rounded-[var(--radius-lg)] border border-border-subtle bg-bg-elevated/40">
-      {/* Banner: times flanqueando o placar central (estilo STRATZ). */}
-      <div className="flex items-center justify-between gap-3 px-4 py-5 sm:gap-6 sm:px-8">
-        {/* Iluminados (esquerda). */}
-        <div className="flex-1 text-right">
-          <p className="font-display text-xl font-bold uppercase tracking-wide text-[#00C466] sm:text-2xl">
-            {t("teamRadiant")}
-          </p>
-          {radiantWin != null && (
-            <p
-              className={`font-display text-xs font-bold uppercase tracking-wide ${
-                radiantWin ? "text-[#00C466]" : "text-text-faded"
-              }`}
-            >
-              {radiantWin ? t("won") : t("lost")}
-            </p>
-          )}
-        </div>
-
-        {/* Placar + duração no centro. */}
-        <div className="shrink-0 text-center">
-          <div className="flex items-center gap-2 font-display text-4xl font-bold tabular-nums sm:text-5xl">
-            <span className={radiantWin ? "text-[#00C466]" : "text-text-muted"}>{radiantScore}</span>
-            <span className="text-text-faded">:</span>
-            <span className={radiantWin === false ? "text-brand-primary" : "text-text-muted"}>{direScore}</span>
-          </div>
-          {durationMin != null && (
-            <span className="mt-1 inline-flex items-center gap-1 rounded-sm bg-bg-surface px-2 py-0.5 font-mono text-xs tabular-nums text-text-muted">
-              <Clock className="size-3" />
-              {durationMin}min
-            </span>
-          )}
-        </div>
-
-        {/* Temidos (direita). */}
-        <div className="flex-1 text-left">
-          <p className="font-display text-xl font-bold uppercase tracking-wide text-brand-primary sm:text-2xl">
-            {t("teamDire")}
-          </p>
-          {radiantWin != null && (
-            <p
-              className={`font-display text-xs font-bold uppercase tracking-wide ${
-                radiantWin === false ? "text-brand-primary" : "text-text-faded"
-              }`}
-            >
-              {radiantWin === false ? t("won") : t("lost")}
-            </p>
-          )}
-        </div>
+    <header className="flex flex-col gap-3">
+      <div className="flex flex-wrap items-center gap-x-4 gap-y-2">
+        <PageTitle label={label} backHref={backHref} backLabel={t("histBack")} />
+        {dateStr && <span className={plate({ kind: "tag" })}>{dateStr}</span>}
+        <MatchLinks dotaMatchId={dotaMatchId} actions={actions} />
       </div>
-
-      {/* Barra de metadados. */}
-      <div className="flex flex-wrap items-center gap-x-4 gap-y-1.5 border-t border-border-subtle bg-bg-surface/40 px-4 py-2 font-display text-xs uppercase tracking-wide text-text-muted sm:px-8">
-        <span>{label}</span>
-        {dateStr && <span className="text-text-faded">{dateStr}</span>}
-        {dotaMatchId && <CopyMatchId matchId={dotaMatchId} />}
-        {actions}
-        {dotaMatchId && (
-          <a
-            href={`https://www.opendota.com/matches/${dotaMatchId}`}
-            target="_blank"
-            rel="noopener noreferrer"
-            className="ml-auto inline-flex items-center gap-1 normal-case text-text-muted transition-colors hover:text-text-display"
-          >
-            OpenDota
-            <ExternalLink className="size-3.5" />
-          </a>
-        )}
-      </div>
+      <Panel className="relative overflow-hidden px-5 py-3 md:px-8">
+        {winner && <span aria-hidden="true" className={cn("pointer-events-none absolute inset-0 z-[var(--z-atmosphere)]", WINNER_GLOW[winner])} />}
+        <div className="grid grid-cols-2 items-center gap-x-4 gap-y-3 sm:grid-cols-[minmax(0,1fr)_auto_minmax(0,1fr)] md:gap-x-8">
+          <TeamSide team="radiant" radiantWin={radiantWin} t={t} />
+          <Score radiantWin={radiantWin} radiantScore={radiantScore} direScore={direScore} durationMin={durationMin} t={t} />
+          <TeamSide team="dire" radiantWin={radiantWin} t={t} />
+        </div>
+      </Panel>
     </header>
   );
 }

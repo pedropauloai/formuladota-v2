@@ -1,5 +1,4 @@
-// Aba Visão — wards de observação/sentinela colocadas e destruídas, mais camps
-// stackados (controle de mapa). Dados de obs/sen do raw_opendota.
+// Resumo de visão: observadoras e sentinelas colocadas e destruídas, e os acampamentos stackados (controle de mapa).
 
 import type { PlayerFull } from "@/lib/dota/match-stats";
 import { StatTable, type StatColumn } from "@/components/match/shared";
@@ -14,5 +13,5 @@ const COLUMNS: StatColumn[] = [
 ];
 
 export function VisionPanel({ players }: { players: PlayerFull[] }) {
-  return <StatTable players={players} columns={COLUMNS} />;
+  return <StatTable players={players} columns={COLUMNS} numCol="w-[12%]" />;
 }

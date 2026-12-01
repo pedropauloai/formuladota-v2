@@ -1,59 +1,47 @@
-// Aba Combate — dano causado/recebido, cura, maior golpe, melhor multi-kill/streak,
-// e a matriz "quem matou quem" (assinatura do OpenDota).
+// Aba Combate: o dano causado e recebido, a cura, o maior golpe, o melhor multi-kill e a maior sequência de cada
+// jogador, e a matriz de quem matou quem (a casa acende na cor de quem matou, mais forte quanto mais abates).
 
 import Image from "next/image";
 import { useTranslations } from "next-intl";
+import { Panel } from "@/components/v2";
 import type { PlayerFull } from "@/lib/dota/match-stats";
-import { StatTable, splitTeams, fmtK, type StatColumn } from "@/components/match/shared";
+import { EMPTY, PANEL_TITLE, StatTable, fmtK, splitTeams, type StatColumn } from "@/components/match/shared";
+import type { Team } from "@/components/match/team";
 
 const COLUMNS: StatColumn[] = [
-  { labelKey: "colCombatHeroDmg", render: (p) => fmtK(p.combat.heroDamage), accent: "text-brand-primary" },
+  { labelKey: "colCombatHeroDmg", render: (p) => fmtK(p.combat.heroDamage), accent: "text-brand-text" },
   { labelKey: "colCombatDmgTaken", render: (p) => fmtK(p.combat.damageTaken) },
-  { labelKey: "colCombatHealing", render: (p) => fmtK(p.combat.heroHealing), accent: "text-[#00C466]" },
+  { labelKey: "colCombatHealing", render: (p) => fmtK(p.combat.heroHealing), accent: "text-play-primary" },
   { labelKey: "colCombatMaxHit", render: (p) => fmtK(p.combat.maxHeroHit) },
   { labelKey: "colCombatHeroHits", render: (p) => p.combat.heroHits },
-  { labelKey: "colCombatMultiKill", render: (p) => (p.combat.bestMultiKill > 1 ? `${p.combat.bestMultiKill}x` : "—") },
-  { labelKey: "colCombatStreak", render: (p) => (p.combat.bestKillStreak > 2 ? p.combat.bestKillStreak : "—") },
+  { labelKey: "colCombatMultiKill", render: (p) => (p.combat.bestMultiKill > 1 ? `${p.combat.bestMultiKill}x` : EMPTY) },
+  { labelKey: "colCombatStreak", render: (p) => (p.combat.bestKillStreak > 2 ? p.combat.bestKillStreak : EMPTY) },
 ];
 
-function HeroIconCell({ p }: { p: PlayerFull }) {
+// A casa acende na cor do time de quem matou.
+const KILL_TINT: Record<Team, string> = { radiant: "var(--color-play-primary)", dire: "var(--color-brand-primary)" };
+
+function HeroIcon({ p }: { p: PlayerFull }) {
   return p.heroIcon ? (
-    <Image
-      src={p.heroIcon}
-      alt={p.heroName}
-      title={p.heroName}
-      width={22}
-      height={22}
-      unoptimized
-      className="size-[22px] rounded-sm object-cover"
-    />
+    <Image src={p.heroIcon} alt={p.heroName} title={p.heroName} width={26} height={26} unoptimized className="size-[26px] rounded-sm object-cover" />
   ) : (
-    <span className="size-[22px] rounded-sm bg-bg-elevated" aria-hidden="true" />
+    <span className="block size-[26px] rounded-sm bg-bg-elevated" aria-hidden="true" />
   );
 }
 
-// Matriz de abates: linhas = atacantes de um time, colunas = vítimas do outro.
-function KillMatrix({
-  attackers,
-  victims,
-  title,
-}: {
-  attackers: PlayerFull[];
-  victims: PlayerFull[];
-  title: string;
-}) {
+// Matriz de abates: as linhas são quem matou (um time), as colunas, quem morreu (o outro).
+function KillMatrix({ attackers, victims, title }: { attackers: PlayerFull[]; victims: PlayerFull[]; title: string }) {
+  const max = Math.max(1, ...attackers.flatMap((a) => victims.map((v) => a.killsVsEnemies[v.slot] ?? 0)));
   return (
-    <div className="overflow-x-auto">
-      <p className="mb-2 font-display text-xs font-bold uppercase tracking-wide text-text-muted">
-        {title}
-      </p>
-      <table className="border-collapse">
+    <div className="min-w-0">
+      <h3 className="mb-2 font-display text-xs font-semibold uppercase tracking-[0.14em] text-text-muted">{title}</h3>
+      <table className="border-separate border-spacing-1">
         <thead>
           <tr>
-            <th className="p-1" />
+            <td />
             {victims.map((v) => (
-              <th key={v.slot} className="p-1">
-                <HeroIconCell p={v} />
+              <th key={v.slot} scope="col">
+                <HeroIcon p={v} />
               </th>
             ))}
           </tr>
@@ -61,19 +49,15 @@ function KillMatrix({
         <tbody>
           {attackers.map((a) => (
             <tr key={a.slot}>
-              <td className="p-1">
-                <HeroIconCell p={a} />
-              </td>
+              <th scope="row">
+                <HeroIcon p={a} />
+              </th>
               {victims.map((v) => {
                 const k = a.killsVsEnemies[v.slot] ?? 0;
+                const tint = `color-mix(in oklab, ${KILL_TINT[a.team]} ${Math.round(12 + (k / max) * 48)}%, transparent)`;
                 return (
-                  <td
-                    key={v.slot}
-                    className={`min-w-9 p-1 text-center font-mono text-sm tabular-nums ${
-                      k > 0 ? "text-text-display" : "text-text-faded/40"
-                    }`}
-                  >
-                    {k > 0 ? k : "·"}
+                  <td key={v.slot} className="size-[34px] rounded-sm bg-bg-deep/60 text-center font-body text-sm font-semibold tabular-nums text-text-display" style={k > 0 ? { backgroundColor: tint } : undefined}>
+                    {k > 0 ? k : <span className="text-text-faded/50">·</span>}
                   </td>
                 );
               })}
@@ -91,17 +75,15 @@ export function CombatPanel({ players }: { players: PlayerFull[] }) {
   const rad = t("teamRadiant");
   const dir = t("teamDire");
   return (
-    <div className="space-y-6">
-      <StatTable players={players} columns={COLUMNS} />
-      <section className="rounded-[var(--radius-lg)] border border-border-subtle bg-bg-elevated/40 p-4">
-        <h3 className="mb-3 font-display text-base font-bold uppercase tracking-wide text-text-display">
-          {t("killMatrixTitle")}
-        </h3>
-        <div className="flex flex-wrap gap-x-10 gap-y-6">
+    <div className="flex flex-col gap-4">
+      <StatTable players={players} columns={COLUMNS} numCol="w-28" />
+      <Panel as="section" className="p-4">
+        <h2 className={PANEL_TITLE}>{t("killMatrixTitle")}</h2>
+        <div className="mt-3 flex flex-wrap gap-x-12 gap-y-6">
           <KillMatrix attackers={radiant} victims={dire} title={t("combatOver", { a: rad, b: dir })} />
           <KillMatrix attackers={dire} victims={radiant} title={t("combatOver", { a: dir, b: rad })} />
         </div>
-      </section>
+      </Panel>
     </div>
   );
 }

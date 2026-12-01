@@ -1,8 +1,12 @@
-// Aba Objetivos — timeline de torres, barracas, roshan e first blood.
+// Aba Objetivos: a linha do tempo de torres, barracas, Roshan e first blood, cada uma na cor do time que fez.
+// Em duas colunas na tela larga, para a partida inteira caber sem rolar.
 
-import { Castle, Swords, Crown, Droplet, Shield } from "lucide-react";
+import { Castle, Crown, Droplet, Shield, Swords } from "lucide-react";
 import { useTranslations } from "next-intl";
+import { cn } from "@/lib/utils";
+import { Panel } from "@/components/v2";
 import type { ObjectiveEvent } from "@/lib/dota/match-objectives";
+import { TEAM_NAME_KEY, TEAM_TEXT } from "@/components/match/team";
 
 const ICON = {
   tower: Castle,
@@ -12,40 +16,38 @@ const ICON = {
   aegis: Swords,
 } as const;
 
-function teamColor(team: "radiant" | "dire" | null): string {
-  if (team === "radiant") return "text-[#00C466]";
-  if (team === "dire") return "text-brand-primary";
-  return "text-text-muted";
+function EventRow({ o }: { o: ObjectiveEvent }) {
+  const t = useTranslations("scoreboard");
+  const Icon = ICON[o.kind];
+  const tone = o.team ? TEAM_TEXT[o.team] : "text-gold";
+  return (
+    <li className="grid break-inside-avoid grid-cols-[4.5rem_1.75rem_minmax(0,1fr)_auto] items-center gap-3 border-b border-border-subtle/40 py-2">
+      <span className="font-body text-sm font-semibold tabular-nums text-text-muted">{t("durationMin", { min: o.min })}</span>
+      <span className="flex size-7 items-center justify-center rounded-sm bg-bg-deep/70 ring-1 ring-border-subtle">
+        <Icon size={14} className={tone} aria-hidden="true" />
+      </span>
+      <span className="truncate font-body text-sm font-medium text-text-display">{o.text}</span>
+      {o.team && <span className={cn("font-display text-xs font-semibold uppercase tracking-[0.12em]", tone)}>{t(TEAM_NAME_KEY[o.team])}</span>}
+    </li>
+  );
 }
 
 export function ObjectivesPanel({ objectives }: { objectives: ObjectiveEvent[] }) {
   const t = useTranslations("scoreboard");
-  const teamLabel = (team: "radiant" | "dire" | null): string =>
-    team === "radiant" ? t("teamRadiant") : team === "dire" ? t("teamDire") : "";
   if (!objectives.length) {
-    return <p className="font-body text-sm text-text-faded">{t("objectivesEmpty")}</p>;
+    return (
+      <Panel className="px-5 py-4">
+        <p className="font-body text-sm text-text-muted">{t("objectivesEmpty")}</p>
+      </Panel>
+    );
   }
   return (
-    <ol className="relative space-y-1 border-l border-border-subtle pl-4">
-      {objectives.map((o, i) => {
-        const Icon = ICON[o.kind];
-        return (
-          <li key={i} className="flex items-center gap-3 py-1.5">
-            <span className="absolute -left-[9px] flex size-4 items-center justify-center rounded-full bg-bg-base ring-1 ring-border-subtle">
-              <Icon className={`size-2.5 ${teamColor(o.team)}`} />
-            </span>
-            <span className="w-12 shrink-0 font-mono text-sm tabular-nums text-text-muted">
-              {o.min}min
-            </span>
-            <span className="font-body text-sm text-text-display">{o.text}</span>
-            {o.team && (
-              <span className={`font-display text-xs uppercase tracking-wide ${teamColor(o.team)}`}>
-                {teamLabel(o.team)}
-              </span>
-            )}
-          </li>
-        );
-      })}
-    </ol>
+    <Panel className="px-5 py-3">
+      <ol className="gap-x-10 lg:columns-2">
+        {objectives.map((o, i) => (
+          <EventRow key={i} o={o} />
+        ))}
+      </ol>
+    </Panel>
   );
 }

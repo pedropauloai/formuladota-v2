@@ -1,20 +1,16 @@
-"use client";
+// Placar da visão geral, como o pós-jogo do cliente do Dota: uma tabela só, com as colunas uma vez em cima e
+// os dois times embaixo, cada um com a faixa da cor dele, o resultado e a linha de totais. Recebe os jogadores
+// já resolvidos (identidade, herói e itens); sem estado.
 
-// Placar pós-jogo de uma partida FormulaDota — estilo cliente Dota 2 / Dotabuff.
-// Recebe os jogadores já resolvidos (identidade + herói + itens) e renderiza os dois
-// times com TODAS as estatísticas de match_players. Denso e compacto por decisão de
-// design (cliente real). É client component porque o pai (match-detail) é client — os
-// rótulos vêm do i18n via useTranslations (hook client).
-
-import Image from "next/image";
 import { useTranslations } from "next-intl";
-import { itemImageUrl } from "@/lib/queries/items";
-import { XpAvatarRing } from "@/components/ui/xp-avatar-ring";
-import { MvpBadge } from "@/components/ui/mvp-badge";
-import { UserHoverCard } from "@/components/profile/user-hover-card";
-import { UserAvatar } from "@/components/ui/avatar";
-import { SeasonRankMedal } from "@/components/ui/season-rank-medal";
-import { type PlayerRole } from "@/lib/mmr";
+import { cn } from "@/lib/utils";
+import { Panel } from "@/components/v2";
+import type { PlayerRole } from "@/lib/mmr";
+import { EMPTY, NUM, ROW, TH, TeamRow, fmtK } from "@/components/match/shared";
+import { ItemRow, KdaCell, MmrCell, NetWorthCell, PlayerCell } from "@/components/match/scoreboard-cells";
+import { teamWon, type Team } from "@/components/match/team";
+
+export { RoleIcon } from "@/components/match/role-icon";
 
 export interface ScoreboardPlayer {
   userId: string | null;
@@ -25,17 +21,17 @@ export interface ScoreboardPlayer {
   heroPortrait: string | null;
   /** Nível DO HERÓI na partida (in-game). */
   level: number;
-  /** Nível DA CONTA FormulaDota (identidade), o badge no anel de XP. null = sem conta no site. */
+  /** Nível DA CONTA no site (o número no anel de XP). null = sem conta no site. */
   accountLevel: number | null;
-  /** Progresso 0..1 do nível da conta — preenche o anel de XP. */
+  /** Progresso 0..1 do nível da conta: preenche o anel de XP. */
   accountXpPct: number;
-  /** MMR FormulaDota da temporada (identidade). null = sem MMR ainda. */
+  /** MMR da temporada no site (identidade). null = sem MMR ainda. */
   mmr: number | null;
-  /** Colocação 1-based na season — medalha de leaderboard (#N) igual ao /ranking. */
+  /** Colocação 1-based na temporada: a medalha de leaderboard (#N) igual à do /ranking. */
   position: number | null;
-  /** Função detectada por net worth (core/support) — perfil de avaliação do perf. */
+  /** Função pelo patrimônio (core ou suporte): o perfil de avaliação do desempenho. */
   role: PlayerRole;
-  /** Posição 1-5 (rank de net worth no time) — ícone da role específica. */
+  /** Posição 1-5 no time: o ícone da posição. */
   positionSlot: number;
   kills: number;
   deaths: number;
@@ -48,386 +44,103 @@ export interface ScoreboardPlayer {
   heroDamage: number;
   towerDamage: number;
   heroHealing: number;
-  /** Participação em teamfights (0..1) — coluna "Lutas %". */
+  /** Participação em lutas (0..1): a coluna "Lutas %". */
   teamfightPct: number | null;
-  /** Delta de MMR desta partida (+/-). null = não ranqueado (ex.: pré-temporada). */
+  /** MMR que a partida deu ou tirou. null = não valia MMR (pré-temporada, jogador de fora). */
   mmrChange: number | null;
-  /** 6 slots de inventário (ids; 0 = vazio). */
+  /** Os 6 lugares do inventário (ids; 0 = vazio). */
   inventory: number[];
   /** Item neutro (id; null = nenhum). */
   neutral: number | null;
 }
 
-// Formata números grandes (18234 → "18.2k"). Mantém legibilidade no placar denso.
-function fmtK(n: number): string {
-  if (n >= 1000) return `${(n / 1000).toFixed(1)}k`;
-  return String(n);
-}
+type ColumnId = "kda" | "mmr" | "fights" | "lhdn" | "gpm" | "xpm" | "nw" | "dmg" | "towers" | "heal" | "items";
 
-// Um slot de item (ícone ou caixa vazia). Itens NÃO são avatar → não seguem a
-// regra do rounded-sm de usuário, mas mantemos rounded-sm pra coerência visual.
-function ItemSlot({ id, neutral = false }: { id: number | null; neutral?: boolean }) {
-  const url = itemImageUrl(id);
-  const ring = neutral ? "ring-1 ring-gold/50" : "";
-  if (!url) {
-    return (
-      <span
-        className={`block h-[22px] w-[30px] shrink-0 rounded-sm border border-border-subtle/60 bg-bg-surface ${ring}`}
-        aria-hidden="true"
-      />
-    );
-  }
+// Larguras fixas: a coluna do jogador fica com o resto e os números não se espalham pela tela.
+const COLUMNS: { id: ColumnId; labelKey: string; width: string; titleKey?: string }[] = [
+  { id: "kda", labelKey: "colKda", width: "w-24" },
+  { id: "mmr", labelKey: "colMmr", width: "w-12" },
+  { id: "fights", labelKey: "colFights", width: "w-16", titleKey: "colFightsTitle" },
+  { id: "lhdn", labelKey: "colLhDn", width: "w-18" },
+  { id: "gpm", labelKey: "colGpm", width: "w-14" },
+  { id: "xpm", labelKey: "colXpm", width: "w-14" },
+  { id: "nw", labelKey: "colNetWorth", width: "w-18" },
+  { id: "dmg", labelKey: "colDamage", width: "w-15" },
+  { id: "towers", labelKey: "colTowers", width: "w-15" },
+  { id: "heal", labelKey: "colHealing", width: "w-15" },
+  { id: "items", labelKey: "colItems", width: "w-58" },
+];
+
+function PlayerRow({ p, maxNw, showMmr, isMvp }: { p: ScoreboardPlayer; maxNw: number; showMmr: boolean; isMvp: boolean }) {
+  const t = useTranslations("scoreboard");
   return (
-    <Image
-      src={url}
-      alt=""
-      width={30}
-      height={22}
-      unoptimized
-      className={`h-[22px] w-[30px] shrink-0 rounded-sm object-cover ${ring}`}
-    />
+    <tr className={ROW}>
+      <td className="py-1 pl-3 pr-2">
+        <PlayerCell p={p} isMvp={isMvp} posLabel={t(`pos${Math.min(5, Math.max(1, p.positionSlot))}`)} />
+      </td>
+      <KdaCell k={p.kills} d={p.deaths} a={p.assists} />
+      {showMmr && <MmrCell value={p.mmrChange} />}
+      <td className={cn(NUM, "text-text-muted")}>{p.teamfightPct != null ? `${Math.round(p.teamfightPct * 100)}%` : EMPTY}</td>
+      <td className={cn(NUM, "text-text-body")}>
+        {p.lastHits}
+        <span className="text-text-faded"> / </span>
+        {p.denies}
+      </td>
+      <td className={cn(NUM, "text-gold")}>{p.gpm}</td>
+      <td className={cn(NUM, "text-text-body")}>{p.xpm}</td>
+      <NetWorthCell value={p.netWorth} max={maxNw} />
+      <td className={cn(NUM, "text-text-body")}>{fmtK(p.heroDamage)}</td>
+      <td className={cn(NUM, "text-text-body")}>{fmtK(p.towerDamage)}</td>
+      <td className={cn(NUM, "text-text-body")}>{fmtK(p.heroHealing)}</td>
+      <td className="py-1 pl-3 pr-3">
+        <ItemRow inventory={p.inventory} neutral={p.neutral} />
+      </td>
+    </tr>
   );
 }
 
-function ItemRow({ inventory, neutral }: { inventory: number[]; neutral: number | null }) {
-  const slots = [...inventory];
-  while (slots.length < 6) slots.push(0);
+function TotalsRow({ players, showMmr }: { players: ScoreboardPlayer[]; showMmr: boolean }) {
+  const t = useTranslations("scoreboard");
+  const sum = (pick: (p: ScoreboardPlayer) => number) => players.reduce((acc, p) => acc + pick(p), 0);
   return (
-    <div className="flex items-center gap-0.5">
-      {slots.slice(0, 6).map((id, i) => (
-        <ItemSlot key={i} id={id || null} />
-      ))}
-      <span className="mx-0.5 h-4 w-px bg-border-subtle/60" aria-hidden="true" />
-      <ItemSlot id={neutral} neutral />
-    </div>
+    <tr className="bg-bg-deep/40">
+      <th scope="row" className={cn(TH, "pl-3 text-left")}>{t("totals")}</th>
+      <td className={cn(NUM, "font-semibold text-text-display")}>
+        {sum((p) => p.kills)} / {sum((p) => p.deaths)} / {sum((p) => p.assists)}
+      </td>
+      {showMmr && <td />}
+      <td />
+      <td className={cn(NUM, "text-text-body")}>{sum((p) => p.lastHits)}</td>
+      <td className={cn(NUM, "text-gold")}>{sum((p) => p.gpm)}</td>
+      <td />
+      <td className={cn(NUM, "text-gold")}>{fmtK(sum((p) => p.netWorth))}</td>
+      <td className={cn(NUM, "text-text-body")}>{fmtK(sum((p) => p.heroDamage))}</td>
+      <td />
+      <td className={cn(NUM, "text-text-body")}>{fmtK(sum((p) => p.heroHealing))}</td>
+      <td />
+    </tr>
   );
 }
 
-// Cabeçalho de coluna — uppercase condensado, alinhado à direita pros números.
-// `title` vira tooltip nativo (ex.: "Lutas %" explica que é participação em teamfight).
-function Th({
-  children,
-  className = "",
-  title,
-}: {
-  children: React.ReactNode;
-  className?: string;
-  title?: string;
-}) {
-  return (
-    <th
-      title={title}
-      className={`px-2 py-2 text-right font-display text-[0.65rem] font-bold uppercase tracking-wide text-text-faded ${title ? "cursor-help" : ""} ${className}`}
-    >
-      {children}
-    </th>
-  );
-}
-
-// Ícone da POSIÇÃO específica (1-5 pela ordem de net worth no time) — a role que o
-// jogador estava jogando. Pos 1-3 = core, 4-5 = suporte (mesmo corte do perf score).
-const POSITION_LABEL: Record<number, string> = {
-  1: "Posição 1 (safelane / carry)",
-  2: "Posição 2 (meio)",
-  3: "Posição 3 (offlane)",
-  4: "Posição 4 (suporte)",
-  5: "Posição 5 (suporte dedicado)",
-};
-export function RoleIcon({
-  slot,
-  className = "",
-  size = 16,
-  label,
-}: {
-  slot: number;
-  className?: string;
-  size?: number;
-  /** Rótulo (alt/title) já traduzido. Consumidores fora do placar podem omitir
-      — cai no fallback PT de POSITION_LABEL até serem ligados ao i18n. */
-  label?: string;
-}) {
-  const s = Math.min(5, Math.max(1, slot));
-  const text = label ?? POSITION_LABEL[s] ?? `Posição ${s}`;
-  return (
-    <Image
-      src={`/dota/positions/pos-${s}.png`}
-      alt={text}
-      title={text}
-      width={size}
-      height={size}
-      unoptimized
-      className={`shrink-0 object-contain ${className}`}
-    />
-  );
-}
-
-function PlayerCell({
-  p,
-  isMvp = false,
-  posLabel,
-}: {
-  p: ScoreboardPlayer;
-  isMvp?: boolean;
-  /** Rótulo da posição já traduzido (pos1..pos5). */
-  posLabel?: string;
-}) {
-  const inner = (
-    <span className="flex items-center gap-2.5">
-      {/* Herói: imagem OFICIAL do CDN (landscape) + nível do herói na partida. */}
-      <span className="relative shrink-0">
-        {p.heroPortrait ? (
-          <Image
-            src={p.heroPortrait}
-            alt={p.heroName}
-            title={p.heroName}
-            width={64}
-            height={36}
-            unoptimized
-            className="h-9 w-16 rounded-sm object-cover"
-          />
-        ) : (
-          <span className="block h-9 w-16 rounded-sm bg-bg-elevated" aria-hidden="true" />
-        )}
-        <span className="absolute -bottom-1.5 left-1/2 -translate-x-1/2 rounded-sm bg-bg-base px-1 font-display text-[0.6rem] font-bold tabular-nums text-gold ring-1 ring-border-subtle">
-          {p.level}
-        </span>
-      </span>
-      {/* Identidade: avatar com anel de XP + NÍVEL da conta (não o do herói); quem não
-          tem conta no site fica só com a foto, sem nível. O selo de MVP NÃO fica sobre
-          a foto: vai ao lado do nome (abaixo). */}
-      <span className="relative isolate shrink-0">
-        {p.accountLevel == null ? (
-          <span className="flex size-11 items-center justify-center">
-            <UserAvatar src={p.avatar ?? undefined} alt={p.name} fallback={p.name.slice(0, 2).toUpperCase()} size="sm" />
-          </span>
-        ) : (
-          <XpAvatarRing
-            src={p.avatar ?? undefined}
-            alt={p.name}
-            fallback={p.name.slice(0, 2).toUpperCase()}
-            level={p.accountLevel}
-            pct={p.accountXpPct}
-            size={32}
-          />
-        )}
-      </span>
-      {/* Medalha do RANK FormulaDota — MESMA do /ranking (variante de leaderboard + #N
-          pela colocação na season), entre a foto e o nome. */}
-      {p.mmr != null && (
-        <SeasonRankMedal mmr={p.mmr} position={p.position} size="md" className="shrink-0" />
-      )}
-      <span className="min-w-0">
-        <span className="flex items-center gap-1.5 truncate font-body text-sm font-medium text-text-display">
-          {p.name}
-          {/* MVP — selo SVG único, ao lado do nome (não sobre a foto). */}
-          {isMvp && <MvpBadge inline width={30} />}
-        </span>
-        {/* Herói + ícone da posição (role específica) + MMR FormulaDota (identidade). */}
-        <span className="flex items-center gap-1.5 truncate font-display text-[0.7rem] uppercase tracking-wide text-text-muted">
-          <RoleIcon slot={p.positionSlot} size={15} label={posLabel} />
-          {p.heroName}
-          {p.mmr != null && (
-            <span className="ml-0.5 text-gold tabular-nums">{p.mmr} MMR</span>
-          )}
-        </span>
-      </span>
-    </span>
-  );
-
-  // Hover rico (medalhas + winrate + presença) e link pro perfil — igual ao resto
-  // do app. Substitui o <Link> simples que não abria hover.
-  if (p.userId) {
-    return (
-      <UserHoverCard userId={p.userId} className="inline-flex transition-opacity hover:opacity-80">
-        {inner}
-      </UserHoverCard>
-    );
-  }
-  return inner;
-}
-
-// Delta de MMR da partida: +N verde (ganhou) / -N vermelho (perdeu) / "—" se não
-// ranqueado (pré-temporada ou jogador de fora da plataforma).
-function MmrCell({ value }: { value: number | null }) {
-  if (value == null) {
-    return (
-      <td className="px-2 py-2.5 text-right font-mono text-sm tabular-nums text-text-faded">—</td>
-    );
-  }
-  const pos = value >= 0;
-  return (
-    <td
-      className={`px-2 py-2.5 text-right font-display text-sm font-bold tabular-nums ${
-        pos ? "text-play-primary" : "text-error"
-      }`}
-    >
-      {pos ? "+" : ""}
-      {value}
-    </td>
-  );
-}
-
-function NetWorthCell({ value, max }: { value: number; max: number }) {
-  const pct = Math.max(4, Math.min(100, Math.round((value / Math.max(1, max)) * 100)));
-  return (
-    <td className="px-2 py-2.5 text-right">
-      <span className="block font-mono text-sm tabular-nums text-gold">{fmtK(value)}</span>
-      <span className="mt-1 block h-1 w-full overflow-hidden rounded-sm bg-bg-surface">
-        <span className="block h-full bg-gold/70" style={{ width: `${pct}%` }} />
-      </span>
-    </td>
-  );
-}
-
-function TeamTable({
-  title,
-  accent,
-  won,
-  players,
-  mvpUserId,
-  showMmr,
-}: {
-  title: string;
-  accent: string;
-  won: boolean | null;
+interface TeamBodyProps {
+  team: Team;
   players: ScoreboardPlayer[];
+  won: boolean | null;
+  colSpan: number;
   mvpUserId: string | null;
   showMmr: boolean;
-}) {
-  const t = useTranslations("scoreboard");
-  const maxNw = Math.max(1, ...players.map((p) => p.netWorth));
-  const tot = players.reduce(
-    (a, p) => ({
-      k: a.k + p.kills,
-      d: a.d + p.deaths,
-      as: a.as + p.assists,
-      lh: a.lh + p.lastHits,
-      gpm: a.gpm + p.gpm,
-      nw: a.nw + p.netWorth,
-      dmg: a.dmg + p.heroDamage,
-      heal: a.heal + p.heroHealing,
-    }),
-    { k: 0, d: 0, as: 0, lh: 0, gpm: 0, nw: 0, dmg: 0, heal: 0 }
-  );
+}
 
+function TeamBody({ team, players, won, colSpan, mvpUserId, showMmr }: TeamBodyProps) {
+  const maxNw = Math.max(1, ...players.map((p) => p.netWorth));
   return (
-    <section className="overflow-hidden rounded-[var(--radius-lg)] border border-border-subtle bg-bg-elevated/40">
-      <header className="flex items-center justify-between gap-3 border-b border-border-subtle px-3 py-2.5">
-        <h2 className={`font-display text-lg font-bold uppercase tracking-wide ${accent}`}>
-          {title}
-        </h2>
-        {won != null && (
-          <span
-            className={`rounded-sm px-2 py-0.5 font-display text-xs font-bold uppercase tracking-wide ${
-              won ? "bg-play-primary/15 text-play-primary" : "bg-error/15 text-error"
-            }`}
-          >
-            {won ? t("won") : t("lost")}
-          </span>
-        )}
-      </header>
-      <div className="overflow-x-auto">
-        <table className="w-full min-w-[960px] border-collapse">
-          <thead>
-            <tr className="border-b border-border-subtle/60">
-              <th className="px-3 py-2 text-left font-display text-[0.65rem] font-bold uppercase tracking-wide text-text-faded">
-                {t("colPlayer")}
-              </th>
-              <Th>{t("colKda")}</Th>
-              {showMmr && <Th>{t("colMmr")}</Th>}
-              <Th title={t("colFightsTitle")}>{t("colFights")}</Th>
-              <Th>{t("colLhDn")}</Th>
-              <Th>{t("colGpm")}</Th>
-              <Th>{t("colXpm")}</Th>
-              <Th>{t("colNetWorth")}</Th>
-              <Th>{t("colDamage")}</Th>
-              <Th>{t("colTowers")}</Th>
-              <Th>{t("colHealing")}</Th>
-              <th className="px-3 py-2 text-left font-display text-[0.65rem] font-bold uppercase tracking-wide text-text-faded">
-                {t("colItems")}
-              </th>
-            </tr>
-          </thead>
-          <tbody className="divide-y divide-border-subtle/40">
-            {players.map((p, i) => (
-              <tr key={p.userId ?? `${title}-${i}`} className="hover:bg-bg-surface/40">
-                <td className="px-3 py-2.5">
-                  <PlayerCell
-                    p={p}
-                    isMvp={p.userId != null && p.userId === mvpUserId}
-                    posLabel={t(`pos${Math.min(5, Math.max(1, p.positionSlot))}`)}
-                  />
-                </td>
-                <td className="px-2 py-2.5 text-right font-display text-sm font-bold tabular-nums text-text-display">
-                  <span className="text-play-primary">{p.kills}</span>
-                  <span className="text-text-faded"> / </span>
-                  <span className="text-error">{p.deaths}</span>
-                  <span className="text-text-faded"> / </span>
-                  <span className="text-gold">{p.assists}</span>
-                </td>
-                {showMmr && <MmrCell value={p.mmrChange} />}
-                <td className="px-2 py-2.5 text-right font-mono text-sm tabular-nums text-text-muted">
-                  {p.teamfightPct != null ? `${Math.round(p.teamfightPct * 100)}%` : "—"}
-                </td>
-                <td className="px-2 py-2.5 text-right font-display text-sm tabular-nums text-text-muted">
-                  {p.lastHits}
-                  <span className="text-text-faded"> / </span>
-                  {p.denies}
-                </td>
-                <td className="px-2 py-2.5 text-right font-mono text-sm tabular-nums text-gold">
-                  {p.gpm}
-                </td>
-                <td className="px-2 py-2.5 text-right font-mono text-sm tabular-nums text-text-muted">
-                  {p.xpm}
-                </td>
-                <NetWorthCell value={p.netWorth} max={maxNw} />
-                <td className="px-2 py-2.5 text-right font-mono text-sm tabular-nums text-text-muted">
-                  {fmtK(p.heroDamage)}
-                </td>
-                <td className="px-2 py-2.5 text-right font-mono text-sm tabular-nums text-text-muted">
-                  {fmtK(p.towerDamage)}
-                </td>
-                <td className="px-2 py-2.5 text-right font-mono text-sm tabular-nums text-text-muted">
-                  {fmtK(p.heroHealing)}
-                </td>
-                <td className="px-3 py-2.5">
-                  <ItemRow inventory={p.inventory} neutral={p.neutral} />
-                </td>
-              </tr>
-            ))}
-            {/* Totais do time. */}
-            <tr className="border-t border-border-subtle bg-bg-surface/30 font-bold">
-              <td className="px-3 py-2 font-display text-xs uppercase tracking-wide text-text-muted">
-                {t("totals")}
-              </td>
-              <td className="px-2 py-2 text-right font-display text-sm tabular-nums text-text-display">
-                {tot.k} / {tot.d} / {tot.as}
-              </td>
-              {showMmr && <td />}{/* MMR (sem total) */}
-              <td />{/* CA */}
-              <td className="px-2 py-2 text-right font-mono text-sm tabular-nums text-text-muted">
-                {tot.lh}
-              </td>
-              <td className="px-2 py-2 text-right font-mono text-sm tabular-nums text-gold">
-                {tot.gpm}
-              </td>
-              <td />
-              <td className="px-2 py-2 text-right font-mono text-sm tabular-nums text-gold">
-                {fmtK(tot.nw)}
-              </td>
-              <td className="px-2 py-2 text-right font-mono text-sm tabular-nums text-text-muted">
-                {fmtK(tot.dmg)}
-              </td>
-              <td />
-              <td className="px-2 py-2 text-right font-mono text-sm tabular-nums text-text-muted">
-                {fmtK(tot.heal)}
-              </td>
-              <td />
-            </tr>
-          </tbody>
-        </table>
-      </div>
-    </section>
+    <tbody className="divide-y divide-border-subtle/40 border-t border-border-subtle/60">
+      <TeamRow team={team} colSpan={colSpan} won={won} />
+      {players.map((p, i) => (
+        <PlayerRow key={p.userId ?? `${team}-${i}`} p={p} maxNw={maxNw} showMmr={showMmr} isMvp={p.userId != null && p.userId === mvpUserId} />
+      ))}
+      <TotalsRow players={players} showMmr={showMmr} />
+    </tbody>
   );
 }
 
@@ -442,28 +155,34 @@ export function MatchScoreboard({
   dire: ScoreboardPlayer[];
   radiantWin: boolean | null;
   mvpUserId?: string | null;
-  /** Coluna do ganho de MMR da partida (partida com a galera não tem). */
+  /** A coluna do MMR da partida (a partida com a galera não tem). */
   showMmr?: boolean;
 }) {
   const t = useTranslations("scoreboard");
+  const columns = showMmr ? COLUMNS : COLUMNS.filter((c) => c.id !== "mmr");
+  const body = { colSpan: columns.length + 1, mvpUserId, showMmr };
   return (
-    <div className="space-y-4">
-      <TeamTable
-        title={t("teamRadiant")}
-        accent="text-[#00C466]"
-        won={radiantWin == null ? null : radiantWin}
-        players={radiant}
-        mvpUserId={mvpUserId}
-        showMmr={showMmr}
-      />
-      <TeamTable
-        title={t("teamDire")}
-        accent="text-brand-primary"
-        won={radiantWin == null ? null : !radiantWin}
-        players={dire}
-        mvpUserId={mvpUserId}
-        showMmr={showMmr}
-      />
-    </div>
+    <Panel className="overflow-hidden">
+      <div className="overflow-x-auto">
+        <table className="w-full min-w-[1200px] table-fixed border-collapse">
+          <colgroup>
+            <col />
+            {columns.map((c) => <col key={c.id} className={c.width} />)}
+          </colgroup>
+          <thead>
+            <tr>
+              <th scope="col" className={cn(TH, "pl-3 text-left")}>{t("colPlayer")}</th>
+              {columns.map((c) => (
+                <th key={c.id} scope="col" title={c.titleKey ? t(c.titleKey) : undefined} className={cn(TH, c.id === "items" ? "pl-3 text-left" : "text-right", c.titleKey && "cursor-help")}>
+                  {t(c.labelKey)}
+                </th>
+              ))}
+            </tr>
+          </thead>
+          <TeamBody team="radiant" players={radiant} won={teamWon("radiant", radiantWin)} {...body} />
+          <TeamBody team="dire" players={dire} won={teamWon("dire", radiantWin)} {...body} />
+        </table>
+      </div>
+    </Panel>
   );
 }
