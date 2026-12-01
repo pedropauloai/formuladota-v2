@@ -243,6 +243,7 @@
     "community": "Comunidade",
     "discordOfficial": "Discord oficial",
     "codeOfConduct": "Código de Conduta",
+    "termsAndPrivacy": "Termos e privacidade",
     "collection": "Coleção",
     "plans": "Planos",
     "news": "Novidades",
@@ -4386,6 +4387,7 @@
     "loginRequired": "Entre com o Discord para comprar.",
     "login": "Entrar com o Discord",
     "securePayment": "Pagamento processado pelo Mercado Pago. O site não vê nem guarda o número do seu cartão.",
+    "termsLink": "Termos da compra",
     "orderTitle": "Pedido {product}",
     "orderTest": "Pedido de teste",
     "statusPendente": "Aguardando pagamento",
@@ -4635,6 +4637,7 @@
     "previewExit": "Sair da prévia",
     "previewLabel": "Prévia de comprador",
     "previewLocked": "Na prévia, a compra fica travada.",
+    "termsLink": "Termos da compra",
     "doneTitle": "Você jogou com o PPA"
   },
   "sala": {

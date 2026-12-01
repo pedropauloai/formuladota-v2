@@ -14,6 +14,7 @@
 // Gate is_admin em todas — ver ./admin-gate.ts.
 
 import { createClient } from "@/lib/supabase/server";
+import { createServiceClient } from "@/lib/supabase/service";
 import { validateOpendotaMatch } from "@/lib/dota/opendota";
 import { sendPTConfirmedEmail } from "@/lib/resend";
 import {
@@ -137,7 +138,8 @@ async function notifyPTParticipants(matchId: string): Promise<void> {
       .eq("status", "consumed");
     if (!entries || entries.length === 0) return;
 
-    const { data: profiles } = await supabase
+    // O e-mail do perfil só o servidor lê (migration 216).
+    const { data: profiles } = await createServiceClient()
       .from("profiles")
       .select("id, email, username")
       .in("id", entries.map((e) => e.user_id));

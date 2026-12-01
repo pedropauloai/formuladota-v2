@@ -10,7 +10,7 @@ import { getFeatureFlags } from "@/lib/queries/feature-flags";
 import { LIGA_PATHS } from "@/lib/liga";
 
 // Espelho de PUBLIC_PATHS (src/lib/supabase/middleware.ts), só com as páginas que existem.
-// /privacidade e /cookies saíram: davam 404 (a página de privacidade espera o texto do Pedro).
+// /cookies saiu: dava 404.
 const PUBLIC_ROUTES: { path: string; priority: number }[] = [
   { path: "/", priority: 1 },
   { path: "/loja", priority: 0.9 },
@@ -26,6 +26,8 @@ const PUBLIC_ROUTES: { path: string; priority: number }[] = [
   { path: "/mural", priority: 0.3 },
   { path: "/novidades", priority: 0.4 },
   { path: "/codigo-de-conduta", priority: 0.4 },
+  { path: "/termos", priority: 0.3 },
+  { path: "/privacidade", priority: 0.3 },
 ];
 
 async function productPaths(): Promise<string[]> {

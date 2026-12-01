@@ -10,6 +10,7 @@ import { useState, useTransition } from "react";
 import { useTranslations } from "next-intl";
 import { CalendarClock, CreditCard, LogIn, Minus, Plus } from "lucide-react";
 import { useSound } from "@/lib/sound/hooks";
+import { Link } from "@/i18n/navigation";
 import { formatPrice } from "@/lib/loja/money";
 import { unitCentsFor, type VolumePrice } from "@/lib/loja/pricing";
 import { garantirVaga } from "@/app/fila/actions";
@@ -182,7 +183,12 @@ function Pay({ count, total, locked, onBought, setError }: PayProps) {
         <CreditCard size={20} aria-hidden="true" />
         {buying === "cartao" ? t("buyingCard") : t("payCard")}
       </button>
-      <p className="text-xs leading-relaxed text-text-muted">{locked ? t("previewLocked") : t("buyNote")}</p>
+      <p className="text-xs leading-relaxed text-text-muted">
+        {locked ? t("previewLocked") : t("buyNote")}{" "}
+        <Link href="/termos" className="underline underline-offset-2 hover:text-text-body">
+          {t("termsLink")}
+        </Link>
+      </p>
     </div>
   );
 }

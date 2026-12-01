@@ -14,6 +14,7 @@
 
 import { revalidatePath } from "next/cache";
 import { createClient } from "@/lib/supabase/server";
+import { createServiceClient } from "@/lib/supabase/service";
 import {
   fetchOpenDotaMatch,
   normalizePlayers,
@@ -228,7 +229,8 @@ async function sendPTEmailsToParticipants(
     if (!entries || entries.length === 0) return;
 
     const userIds = entries.map((e) => e.user_id);
-    const { data: profiles } = await supabase
+    // O e-mail do perfil só o servidor lê (migration 216).
+    const { data: profiles } = await createServiceClient()
       .from("profiles")
       .select("id, email, username")
       .in("id", userIds);

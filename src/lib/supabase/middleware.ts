@@ -28,6 +28,7 @@ const PUBLIC_PATHS = [
   "/manifesto", // landing/manifesto "Por que FormulaDota" — vitrine de conversão
   "/codigo-de-conduta",
   "/privacidade",
+  "/termos", // termos da compra: quem vende, preço, saldo e reembolso
   "/cookies",
   "/metodologia",
   "/ranking",

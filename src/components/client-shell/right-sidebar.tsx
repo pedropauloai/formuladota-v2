@@ -14,6 +14,7 @@ import {
   ArrowRight,
   MessageSquare,
   BookOpen,
+  FileText,
   History,
   Trophy,
   Gavel,
@@ -160,6 +161,7 @@ export async function DashboardRightSidebar({
             external
           />
           <CommunityLink icon={BookOpen} label={t("codeOfConduct")} href="/codigo-de-conduta" />
+          <CommunityLink icon={FileText} label={t("termsAndPrivacy")} href="/termos" />
         </div>
       </article>
     </aside>

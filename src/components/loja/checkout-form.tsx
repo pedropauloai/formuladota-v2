@@ -9,6 +9,7 @@ import { useRouter } from "next/navigation";
 import { useTranslations } from "next-intl";
 import { QrCode, CreditCard, Lock, Minus, Plus } from "lucide-react";
 import { Button } from "@/components/ui/button";
+import { Link } from "@/i18n/navigation";
 import { cn } from "@/lib/utils";
 import { formatPrice } from "@/lib/loja/money";
 import { quantityLabel, type MmrTier } from "@/lib/loja/pricing";
@@ -190,7 +191,12 @@ export function CheckoutForm({ slug, variants, formFields, maxQuantity, priceUni
       </Button>
       <p className="flex items-start gap-2 text-xs leading-relaxed text-text-faded">
         <Lock size={13} aria-hidden="true" className="mt-0.5 shrink-0" />
-        {t("securePayment")}
+        <span>
+          {t("securePayment")}{" "}
+          <Link href="/termos" className="underline underline-offset-2 hover:text-text-body">
+            {t("termsLink")}
+          </Link>
+        </span>
       </p>
     </form>
   );
