@@ -4616,6 +4616,7 @@
     "statementEmpty": "Nada no extrato ainda.",
     "statementCapped": "Mostrando as {count} mais recentes.",
     "stmtBought": "Compra de {count, plural, one {# partida} other {# partidas}} · {price}",
+    "stmtPixOutside": "Pix fora da loja{origin, select, livepix { (LivePix)} pix { (Pix direto)} other {}}: {count, plural, one {# partida} other {# partidas}} · {price}",
     "stmtDayPass": "Vaga do dia · {price}, que virou 2 partidas",
     "stmtRefunded": "Compra de {date} cancelada ou reembolsada",
     "stmtRefundedUndated": "Compra cancelada ou reembolsada",

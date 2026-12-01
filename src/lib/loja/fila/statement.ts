@@ -1,11 +1,14 @@
 // Extrato do saldo de partidas (decisão 30 de docs/loja/fila-da-party.md): o que mexeu no saldo de uma
-// pessoa, do mais novo para o mais antigo. Cada linha é um fato gravado no banco (compra, reembolso,
-// cortesia, mudança do PPA, partida jogada). Não há coluna de soma: o histórico de antes do extrato
-// (cortesia antiga, vaga do dia que virou 2 partidas) não fecha a conta, e o saldo que vale é o da fila.
-// Sem banco aqui: quem lê é statement-server.ts.
+// pessoa, do mais novo para o mais antigo. Cada linha é um fato gravado no banco (compra, Pix fora da loja,
+// reembolso, cortesia, mudança do PPA, partida jogada). Não há coluna de soma: o histórico de antes do
+// extrato (cortesia antiga, vaga do dia que virou 2 partidas) não fecha a conta, e o saldo que vale é o da
+// fila. Sem banco aqui: quem lê é statement-server.ts, e a frase de cada linha sai de statement-text.ts.
+
+import { PIX_FORA, pixForaInfo, type PixForaOrigem } from "@/lib/loja/pix-fora";
 
 export type StatementEvent =
   | { kind: "compra"; at: string; quantity: number; cents: number; diaria: boolean }
+  | { kind: "pix_fora"; at: string; quantity: number; cents: number; origem: PixForaOrigem | null }
   | { kind: "reembolso"; at: string; boughtAt: string | null }
   | { kind: "cortesia"; at: string; matches: number | null }
   | { kind: "ajuste"; at: string; before: number; after: number }
@@ -19,6 +22,9 @@ export interface StatementOrderRow {
   paid_at: string | null;
   created_at: string;
   variant_label: string | null;
+  payment_method: string;
+  /** No Pix fora da loja, guarda a origem (migration 210). */
+  details: unknown;
 }
 
 export interface StatementBookingRow {
@@ -60,13 +66,12 @@ export const STATEMENT_LIMIT = 60;
 const isDayPass = (label: string | null): boolean => /\bdia\b/i.test(label ?? "");
 
 function purchases(orders: readonly StatementOrderRow[]): StatementEvent[] {
-  return orders.map((o) => ({
-    kind: "compra",
-    at: o.paid_at ?? o.created_at,
-    quantity: o.quantity,
-    cents: o.paid_amount_cents ?? o.amount_cents,
-    diaria: isDayPass(o.variant_label),
-  }));
+  return orders.map((o): StatementEvent => {
+    const paid = { at: o.paid_at ?? o.created_at, quantity: o.quantity, cents: o.paid_amount_cents ?? o.amount_cents };
+    // O Pix que o PPA registrou na mesa aparece com a origem, e não como compra pela página.
+    if (o.payment_method === PIX_FORA) return { kind: "pix_fora", ...paid, origem: pixForaInfo(o.details).origem };
+    return { kind: "compra", ...paid, diaria: isDayPass(o.variant_label) };
+  });
 }
 
 /** Compra que saiu da fila por cancelamento ou reembolso do pedido. */
