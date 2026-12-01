@@ -6,15 +6,15 @@ import { ArrowRight, ExternalLink } from "lucide-react";
 import { Link } from "@/i18n/navigation";
 import { cn } from "@/lib/utils";
 import { panel, textLink } from "@/components/v2";
-import { UserAvatar } from "@/components/ui/avatar";
-import { PartyHeroes } from "@/components/match/party-heroes";
 import { getOwnerProof } from "@/lib/loja/owner-proof";
 import { getRegisteredPartyMatches, type RegisteredPartyMatch } from "@/lib/loja/fila/party-matches";
 import type { PartyMatchSummary } from "@/lib/loja/fila/party-match";
+import { partySlots } from "@/lib/loja/fila/party-slots";
+import { PartySlotTile } from "./party-slot";
 
 const OPENDOTA = "https://www.opendota.com";
-// Heróis, resultado, duração, quando, quem jogou e o link: as colunas do histórico do cliente do Dota.
-const COLUMNS = "md:grid md:grid-cols-[148px_150px_80px_120px_minmax(0,1fr)_auto] md:gap-x-5";
+// Quem jogou (cada herói com quem jogou com ele), resultado, duração, quando e o link, como o histórico do cliente do Dota.
+const COLUMNS = "md:grid md:grid-cols-[minmax(0,1fr)_130px_64px_104px_auto] md:gap-x-5";
 
 type T = Awaited<ReturnType<typeof getTranslations>>;
 
@@ -56,33 +56,18 @@ function Result({ summary, t }: { summary: PartyMatchSummary | undefined; t: T }
   );
 }
 
-function Players({ players, locale }: { players: RegisteredPartyMatch["players"]; locale: string }) {
-  const names = new Intl.ListFormat(locale, { type: "conjunction" }).format(players.map((p) => p.name));
-  return (
-    <span className="flex min-w-0 items-center gap-3">
-      <span className="flex shrink-0 -space-x-1.5">
-        {players.slice(0, 5).map((p) => (
-          <Link key={p.userId} href={`/perfil/u/${p.userId}`} title={p.name} className="rounded-sm focus-visible:outline-2 focus-visible:outline-text-display">
-            <UserAvatar src={p.avatarUrl ?? undefined} alt={p.name} fallback={p.name.slice(0, 2)} size="sm" className="ring-2 ring-bg-base" />
-          </Link>
-        ))}
-      </span>
-      <span className="line-clamp-2 min-w-0 font-body text-sm text-text-body">{names}</span>
-    </span>
-  );
-}
-
 function MatchRow({ match, summary, locale, t }: { match: RegisteredPartyMatch; summary: PartyMatchSummary | undefined; locale: string; t: T }) {
-  const heroIds = summary?.partyHeroIds ?? [];
   const at = summary?.startTime ? new Date(summary.startTime * 1000) : new Date(match.playedAt);
   const when = new Intl.DateTimeFormat(locale, { day: "2-digit", month: "2-digit", hour: "2-digit", minute: "2-digit", timeZone: "America/Sao_Paulo" });
   return (
-    <li className={cn("flex flex-wrap items-center gap-x-4 gap-y-2 px-4 py-3 transition-colors hover:bg-bg-elevated/60", COLUMNS)}>
-      {heroIds.length > 0 ? (
-        <PartyHeroes ids={heroIds} locale={locale} max={5} size={26} />
-      ) : (
-        <span className="font-body text-xs text-text-faded">{t("partyHeroUnknown")}</span>
-      )}
+    <li className={cn("flex flex-wrap items-center gap-x-4 gap-y-3 px-4 py-3.5 transition-colors hover:bg-bg-elevated/60", COLUMNS)}>
+      <ul aria-label={t("partyColPlayers")} className="flex flex-wrap gap-3">
+        {partySlots(summary, match.players).map((slot) => (
+          <li key={slot.player?.userId ?? `heroi-${slot.heroId}`}>
+            <PartySlotTile slot={slot} locale={locale} />
+          </li>
+        ))}
+      </ul>
       <Result summary={summary} t={t} />
       <span className="font-body text-sm tabular-nums text-text-muted">
         <span className="sr-only">{t("partyColDuration")}: </span>
@@ -91,7 +76,6 @@ function MatchRow({ match, summary, locale, t }: { match: RegisteredPartyMatch; 
       <time dateTime={at.toISOString()} className="font-body text-sm tabular-nums text-text-muted">
         {when.format(at)}
       </time>
-      <Players players={match.players} locale={locale} />
       <a
         href={`${OPENDOTA}/matches/${match.matchId}`}
         target="_blank"
@@ -139,11 +123,10 @@ export async function PartyMatchesSection() {
       ) : (
         <div className={cn(panel("neutral"), "overflow-hidden")}>
           <div aria-hidden="true" className={cn("hidden whitespace-nowrap border-b border-border-subtle/60 px-4 py-2.5 font-display text-xs font-semibold uppercase tracking-[0.14em] text-text-faded", COLUMNS)}>
-            <span>{t("partyColHero")}</span>
+            <span>{t("partyColPlayers")}</span>
             <span>{t("partyColResult")}</span>
             <span>{t("partyColDuration")}</span>
             <span>{t("partyColWhen")}</span>
-            <span>{t("partyColPlayers")}</span>
             <span />
           </div>
           <ul className="divide-y divide-border-subtle/40">
