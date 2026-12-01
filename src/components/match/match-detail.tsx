@@ -27,6 +27,7 @@ import { ObjectivesPanel } from "@/components/match/tabs/objectives-panel";
 import { DraftPanel } from "@/components/match/tabs/draft-panel";
 import { MmrPanel } from "@/components/match/tabs/mmr-panel";
 import { useTranslations } from "next-intl";
+import type { MatchTabId } from "@/lib/dota/match-tabs";
 
 // id = chave estável (lógica/data-tab, não muda com idioma); labelKey = chave i18n.
 const TABS = [
@@ -42,7 +43,7 @@ const TABS = [
   { id: "objectives", labelKey: "tabObjectives" },
   { id: "draft", labelKey: "tabDraft" },
   { id: "benchmarks", labelKey: "tabBenchmarks" },
-] as const;
+] as const satisfies readonly { id: MatchTabId; labelKey: string }[];
 type Tab = (typeof TABS)[number]["id"];
 
 export interface MatchDetailData {
@@ -60,6 +61,10 @@ export interface MatchDetailData {
   mvpUserId: string | null;
   /** Mapa de calor de posição por jogador — aba "Presença". */
   heatmaps: PlayerHeatmap[];
+  /** Só estas abas, na ordem da barra (partida com a galera: as com dado, sem a de MMR). Sem a lista, todas. */
+  tabs?: readonly MatchTabId[];
+  /** Coluna de MMR no placar (partida com a galera não tem MMR). */
+  showMmr?: boolean;
 }
 
 export function MatchDetail({
@@ -74,10 +79,13 @@ export function MatchDetail({
   dotaMatchId,
   mvpUserId,
   heatmaps,
+  tabs,
+  showMmr = true,
 }: MatchDetailData) {
   const t = useTranslations("scoreboard");
   const [tab, setTab] = useState<Tab>("overview");
   const { radiant, dire } = splitTeams(players);
+  const visibleTabs = tabs ? TABS.filter((tabDef) => tabs.includes(tabDef.id)) : TABS;
 
   // Indicador que DESLIZA sob a aba ativa (micro-fx §3.4: "indicador que desliza, não
   // pisca"). Mede posição/largura da aba ativa e anima left/width. Reage a troca de aba
@@ -100,7 +108,7 @@ export function MatchDetail({
     <div>
       {/* Barra de abas. */}
       <div ref={tabsRef} className="relative mb-5 flex gap-1 overflow-x-auto border-b border-border-subtle">
-        {TABS.map((tabDef) => {
+        {visibleTabs.map((tabDef) => {
           const active = tabDef.id === tab;
           return (
             <button
@@ -126,7 +134,7 @@ export function MatchDetail({
 
       {/* Painel ativo. */}
       {tab === "overview" && (
-        <MatchScoreboard radiant={radiant} dire={dire} radiantWin={radiantWin} mvpUserId={mvpUserId} />
+        <MatchScoreboard radiant={radiant} dire={dire} radiantWin={radiantWin} mvpUserId={mvpUserId} showMmr={showMmr} />
       )}
       {tab === "mmr" && <MmrPanel dotaMatchId={dotaMatchId} />}
       {tab === "performance" && <PerformancePanel players={players} />}

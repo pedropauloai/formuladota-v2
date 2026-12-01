@@ -12,6 +12,7 @@ import { itemImageUrl } from "@/lib/queries/items";
 import { XpAvatarRing } from "@/components/ui/xp-avatar-ring";
 import { MvpBadge } from "@/components/ui/mvp-badge";
 import { UserHoverCard } from "@/components/profile/user-hover-card";
+import { UserAvatar } from "@/components/ui/avatar";
 import { SeasonRankMedal } from "@/components/ui/season-rank-medal";
 import { type PlayerRole } from "@/lib/mmr";
 
@@ -24,8 +25,8 @@ export interface ScoreboardPlayer {
   heroPortrait: string | null;
   /** Nível DO HERÓI na partida (in-game). */
   level: number;
-  /** Nível DA CONTA FormulaDota (identidade) — badge no anel de XP. */
-  accountLevel: number;
+  /** Nível DA CONTA FormulaDota (identidade), o badge no anel de XP. null = sem conta no site. */
+  accountLevel: number | null;
   /** Progresso 0..1 do nível da conta — preenche o anel de XP. */
   accountXpPct: number;
   /** MMR FormulaDota da temporada (identidade). null = sem MMR ainda. */
@@ -191,17 +192,24 @@ function PlayerCell({
           {p.level}
         </span>
       </span>
-      {/* Identidade: avatar com anel de XP + NÍVEL da conta (não o do herói).
-          O selo de MVP NÃO fica sobre a foto — vai ao lado do nome (abaixo). */}
+      {/* Identidade: avatar com anel de XP + NÍVEL da conta (não o do herói); quem não
+          tem conta no site fica só com a foto, sem nível. O selo de MVP NÃO fica sobre
+          a foto: vai ao lado do nome (abaixo). */}
       <span className="relative isolate shrink-0">
-        <XpAvatarRing
-          src={p.avatar ?? undefined}
-          alt={p.name}
-          fallback={p.name.slice(0, 2).toUpperCase()}
-          level={p.accountLevel}
-          pct={p.accountXpPct}
-          size={32}
-        />
+        {p.accountLevel == null ? (
+          <span className="flex size-11 items-center justify-center">
+            <UserAvatar src={p.avatar ?? undefined} alt={p.name} fallback={p.name.slice(0, 2).toUpperCase()} size="sm" />
+          </span>
+        ) : (
+          <XpAvatarRing
+            src={p.avatar ?? undefined}
+            alt={p.name}
+            fallback={p.name.slice(0, 2).toUpperCase()}
+            level={p.accountLevel}
+            pct={p.accountXpPct}
+            size={32}
+          />
+        )}
       </span>
       {/* Medalha do RANK FormulaDota — MESMA do /ranking (variante de leaderboard + #N
           pela colocação na season), entre a foto e o nome. */}
@@ -277,12 +285,14 @@ function TeamTable({
   won,
   players,
   mvpUserId,
+  showMmr,
 }: {
   title: string;
   accent: string;
   won: boolean | null;
   players: ScoreboardPlayer[];
   mvpUserId: string | null;
+  showMmr: boolean;
 }) {
   const t = useTranslations("scoreboard");
   const maxNw = Math.max(1, ...players.map((p) => p.netWorth));
@@ -324,7 +334,7 @@ function TeamTable({
                 {t("colPlayer")}
               </th>
               <Th>{t("colKda")}</Th>
-              <Th>{t("colMmr")}</Th>
+              {showMmr && <Th>{t("colMmr")}</Th>}
               <Th title={t("colFightsTitle")}>{t("colFights")}</Th>
               <Th>{t("colLhDn")}</Th>
               <Th>{t("colGpm")}</Th>
@@ -355,7 +365,7 @@ function TeamTable({
                   <span className="text-text-faded"> / </span>
                   <span className="text-gold">{p.assists}</span>
                 </td>
-                <MmrCell value={p.mmrChange} />
+                {showMmr && <MmrCell value={p.mmrChange} />}
                 <td className="px-2 py-2.5 text-right font-mono text-sm tabular-nums text-text-muted">
                   {p.teamfightPct != null ? `${Math.round(p.teamfightPct * 100)}%` : "—"}
                 </td>
@@ -393,7 +403,7 @@ function TeamTable({
               <td className="px-2 py-2 text-right font-display text-sm tabular-nums text-text-display">
                 {tot.k} / {tot.d} / {tot.as}
               </td>
-              <td />{/* MMR (sem total) */}
+              {showMmr && <td />}{/* MMR (sem total) */}
               <td />{/* CA */}
               <td className="px-2 py-2 text-right font-mono text-sm tabular-nums text-text-muted">
                 {tot.lh}
@@ -426,11 +436,14 @@ export function MatchScoreboard({
   dire,
   radiantWin,
   mvpUserId = null,
+  showMmr = true,
 }: {
   radiant: ScoreboardPlayer[];
   dire: ScoreboardPlayer[];
   radiantWin: boolean | null;
   mvpUserId?: string | null;
+  /** Coluna do ganho de MMR da partida (partida com a galera não tem). */
+  showMmr?: boolean;
 }) {
   const t = useTranslations("scoreboard");
   return (
@@ -441,6 +454,7 @@ export function MatchScoreboard({
         won={radiantWin == null ? null : radiantWin}
         players={radiant}
         mvpUserId={mvpUserId}
+        showMmr={showMmr}
       />
       <TeamTable
         title={t("teamDire")}
@@ -448,6 +462,7 @@ export function MatchScoreboard({
         won={radiantWin == null ? null : !radiantWin}
         players={dire}
         mvpUserId={mvpUserId}
+        showMmr={showMmr}
       />
     </div>
   );

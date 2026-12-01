@@ -4141,7 +4141,10 @@
     "histMatchLabel": "Partida de FormulaDota",
     "histBansTitle": "{count, plural, one {Jugador baneado en esta partida} other {Jugadores baneados en esta partida}}",
     "histMetaTitle": "Partida {id} · FORMULADOTA",
-    "histMetaDescription": "Marcador completo: héroes, roles, KDA, MMR y medallas de la partida."
+    "histMetaDescription": "Marcador completo: héroes, roles, KDA, MMR y medallas de la partida.",
+    "histPartyLabel": "Partida en grupo",
+    "histPartyPending": "El marcador de esta partida llega en unos minutos.",
+    "histPartyMetaDescription": "Marcador de la partida en grupo: héroes, KDA, objetos, oro y XP."
   },
   "chat": {
     "chat": "Chat",

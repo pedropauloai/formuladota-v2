@@ -6,6 +6,7 @@
 // - Fila da party: encerra a live esquecida aberta há mais de 12 horas.
 // - Battlepass: confere Pix pendente e cartão com o Mercado Pago (ativa e renova sem o webhook).
 // - Sala de voz: fecha sessão sem sinal, encerra sala vencida e cuida do teto de tráfego.
+// - Placar das partidas com a galera: guarda o JSON do OpenDota e pede a análise do replay (até 3 idas).
 // Separado do cron de partidas para que pausar aquele job (bots parados) não pause a loja.
 // Alguma tarefa falhou → 500, e o aviso no Discord sai pelo estado em cron_task_status.
 
@@ -20,6 +21,7 @@ import { syncChangelogToDiscord } from "@/lib/changelog/discord-sync";
 import { closeStaleLives } from "@/lib/loja/fila/live-auto-server";
 import { reconcileBattlepass } from "@/lib/battlepass/reconcile";
 import { sweepVoiceRooms } from "@/lib/sala/cron";
+import { refreshPartyMatchCache } from "@/lib/dota/party-match-cache-server";
 
 export const dynamic = "force-dynamic";
 export const runtime = "nodejs";
@@ -39,6 +41,8 @@ export async function POST(req: Request) {
     runTask("fila-da-party", () => closeStaleLives()),
     runTask("battlepass", () => reconcileBattlepass()),
     runTask("sala-voz", () => sweepVoiceRooms()),
+    // Rodada sem ida ao OpenDota não diz nada sobre a saúde da tarefa.
+    runTask("placar-party", () => refreshPartyMatchCache(), { isNeutral: (round) => round.idas === 0 }),
   ]);
   return finishCronRun(outcomes);
 }

@@ -1959,6 +1959,39 @@ export type Database = {
           },
         ]
       }
+      party_match_raw: {
+        Row: {
+          checked_at: string
+          created_at: string
+          data: Json | null
+          dota_match_id: number
+          fetched_at: string | null
+          parse_requested_at: string | null
+          parse_requests: number
+          parsed: boolean
+        }
+        Insert: {
+          checked_at?: string
+          created_at?: string
+          data?: Json | null
+          dota_match_id: number
+          fetched_at?: string | null
+          parse_requested_at?: string | null
+          parse_requests?: number
+          parsed?: boolean
+        }
+        Update: {
+          checked_at?: string
+          created_at?: string
+          data?: Json | null
+          dota_match_id?: number
+          fetched_at?: string | null
+          parse_requested_at?: string | null
+          parse_requests?: number
+          parsed?: boolean
+        }
+        Relationships: []
+      }
       party_members: {
         Row: {
           joined_at: string | null
