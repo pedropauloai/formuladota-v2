@@ -183,7 +183,8 @@ async function gates(t) {
   check("o mesmo convite não vale de novo", !!(await pFora.getByText("Este convite já foi usado").waitFor({ timeout: 15_000 }).then(() => true).catch(() => false)));
   const fixa = await pFora.goto(`${BASE}/sala`);
   const destino = pFora.url();
-  check("o endereço fixo /sala responde (leva à sala pública aberta ou diz que ela abre na live)", fixa?.ok() === true && (/\/sala\/[0-9a-f-]{36}/.test(destino) || (await pFora.locator('[data-sala-publica="fechada"]').count()) === 1), destino);
+  // O endereço fixo leva a um canal pelo nome dele (migration 207), como /sala/geral.
+  check("o endereço fixo /sala responde (leva a um canal pelo nome ou diz que o servidor está vazio)", fixa?.ok() === true && (/^\/sala\/[a-z0-9-]+$/.test(new URL(destino).pathname) || (await pFora.locator('[data-sala-publica="fechada"]').count()) === 1), destino);
 }
 
 async function flagOff(t, pDono) {
