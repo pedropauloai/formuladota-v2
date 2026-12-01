@@ -8,9 +8,23 @@ import type { RawOD } from "@/lib/dota/match-stats";
 
 // Transform idêntico ao do OpenDota (gameCoordToUV): offset 64, grade 0..127,
 // Y invertido (origem do jogo é embaixo-esquerda; da imagem é cima-esquerda).
-// Usar a MESMA fórmula garante que os wards casem com a imagem minimap.jpg deles.
+// As duas imagens do mapa usam esse mesmo enquadramento, então a fórmula vale para as duas.
 const MAP_MIN = 64;
 const MAP_GRID = 127;
+
+// O desenho do mapa muda quando a Valve mexe nele: o 7.42 (patch 61 do OpenDota) mudou os portais. A do 7.42 sai
+// dos arquivos do jogo (scripts/dota/extrair-minimapa.py); a anterior é a detailed_740 do OpenDota.
+const MINIMAPS: { fromPatch: number; src: string }[] = [
+  { fromPatch: 61, src: "/dota/minimap/minimap-742.jpg" },
+  { fromPatch: 0, src: "/dota/minimap/minimap-740.jpg" },
+];
+
+/** A imagem do minimapa do patch da partida; sem patch, a mais nova. */
+export function minimapSrc(patch: number | null): string {
+  const newest = MINIMAPS[0]?.src ?? "";
+  if (patch === null) return newest;
+  return MINIMAPS.find((m) => patch >= m.fromPatch)?.src ?? newest;
+}
 
 export interface Ward {
   /** Posição percentual (0..100) sobre o minimapa. */

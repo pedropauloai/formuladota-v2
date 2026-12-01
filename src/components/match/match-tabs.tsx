@@ -57,7 +57,11 @@ function TabList({ tabs, active, label, onSelect }: TabListProps) {
           aria-controls={`painel-${tab.id}`}
           tabIndex={tab.id === active ? 0 : -1}
           data-tab={tab.id}
-          onClick={() => onSelect(tab.id)}
+          onClick={(event) => {
+            onSelect(tab.id);
+            // Com o mouse, a aba não guarda o foco: as setas ficam para o que está dentro dela (o tempo na aba Gráficos).
+            if (event.detail > 0) event.currentTarget.blur();
+          }}
           className={cn(plate({ kind: "tab" }), "min-h-9 px-3 text-base")}
         >
           {tab.label}
@@ -67,8 +71,8 @@ function TabList({ tabs, active, label, onSelect }: TabListProps) {
   );
 }
 
-export function MatchTabs({ tabs, label, initialTab }: { tabs: MatchTab[]; label: string; initialTab?: MatchTabId }) {
-  const [active, setActive] = useState<MatchTabId | undefined>(initialTab ?? tabs[0]?.id);
+export function MatchTabs({ tabs, label }: { tabs: MatchTab[]; label: string }) {
+  const [active, setActive] = useState<MatchTabId | undefined>(tabs[0]?.id);
   const play = useSound();
   // A aba escolhida que esta partida não tem (sem a análise do replay) volta para a primeira.
   const current = tabs.find((tab) => tab.id === active) ?? tabs[0];

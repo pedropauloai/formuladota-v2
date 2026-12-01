@@ -1,11 +1,10 @@
 "use client";
 
-// O cartão do instante que segue o cursor (versão A): o minuto, a subpágina e os 10 jogadores na ordem do valor
-// naquele segundo, com quem está morto e quanto falta para voltar. Com dois heróis em foco, a diferença entre eles.
+// O cartão do instante que segue o cursor: o minuto, a subpágina e os 10 jogadores na ordem do valor naquele
+// segundo, com quem está no box (morto) e quanto falta para voltar. Com dois heróis em foco, a diferença entre eles.
 
 import Image from "next/image";
 import { useTranslations } from "next-intl";
-import { Skull } from "lucide-react";
 import { advantageAt, clock, isTeamMetric, playerAt, rankingAt } from "@/lib/dota/timeline/instant";
 import type { SeriesKey, TimelineData } from "@/lib/dota/timeline/types";
 import { cn } from "@/lib/utils";
@@ -31,6 +30,7 @@ function TeamRows({ data, api }: { data: TimelineData; api: TimelineApi }) {
 }
 
 function PlayerRows({ data, api }: { data: TimelineData; api: TimelineApi }) {
+  const t = useTranslations("linhaTempo");
   const fmt = useNumberFormats();
   const rows = rankingAt(data, api.metric as SeriesKey, api.t);
   return (
@@ -45,9 +45,8 @@ function PlayerRows({ data, api }: { data: TimelineData; api: TimelineApi }) {
             {p?.heroIcon && <Image src={p.heroIcon} alt="" width={16} height={16} unoptimized className="size-4 shrink-0 rounded-sm" />}
             <span className="min-w-0 flex-1 truncate font-body text-[0.75rem] text-text-body">{p?.heroName}</span>
             {state.respawnIn !== null && (
-              <span className="flex items-center gap-0.5 font-body text-[0.68rem] tabular-nums text-brand-text">
-                <Skull size={10} aria-hidden="true" />
-                {state.respawnIn}s
+              <span className="rounded-[2px] bg-brand-primary px-1 font-display text-[0.58rem] font-bold leading-4 tracking-[0.08em] text-text-display">
+                {t("box", { s: state.respawnIn })}
               </span>
             )}
             <span className="font-body text-[0.75rem] font-semibold tabular-nums text-text-display">{fmt.full(r.value)}</span>
@@ -74,13 +73,16 @@ function CompareRow({ data, api }: { data: TimelineData; api: TimelineApi }) {
   );
 }
 
-/** Segue o cursor enquanto o mouse anda ou a partida toca; parado, fica no alto à esquerda (onde as linhas ainda são baixas). */
+/**
+ * Fica à direita do cursor, por cima do que ainda não aconteceu (apagado). Sem espaço ali, com o mouse andando passa
+ * para a esquerda do cursor; parado no fim, vai para o alto à esquerda, onde as linhas ainda são baixas.
+ */
 export function FloatingCard({ data, api, follow }: { data: TimelineData; api: TimelineApi; follow: boolean }) {
   const t = useTranslations("linhaTempo");
   const scale = useFrame();
   const x = scale.xOf(api.t);
-  const flip = x + 16 + CARD_WIDTH > scale.width;
-  const left = follow ? (flip ? x - 16 - CARD_WIDTH : x + 16) : scale.left + 10;
+  const fitsRight = x + 16 + CARD_WIDTH <= scale.width;
+  const left = fitsRight ? x + 16 : follow ? x - 16 - CARD_WIDTH : scale.left + 10;
   return (
     <div
       className="pointer-events-none absolute top-2 z-[var(--z-elevated)] overflow-hidden rounded-sm border border-border-strong bg-bg-deep/95 shadow-[0_10px_28px_var(--color-bg-deep)]"

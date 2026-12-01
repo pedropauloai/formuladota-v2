@@ -28,12 +28,12 @@ function RoshanLine({ data, t }: { data: TimelineData; t: number }) {
     <>
       <div className={ROW}>
         <Shield size={14} className={cn("shrink-0", r.state === "alive" ? "text-gold-bright" : "text-text-faded")} aria-hidden="true" />
-        <span>{text}</span>
+        <span className="min-w-0 flex-1">{text}</span>
       </div>
       {holder && (
         <div className={cn(ROW, "text-gold-bright")}>
           {holder.heroIcon && <Image src={holder.heroIcon} alt="" width={16} height={16} unoptimized className="size-4 shrink-0 rounded-sm" />}
-          <span>{tr("aegisWith", { hero: holder.heroName })}</span>
+          <span className="min-w-0 flex-1">{tr("aegisWith", { hero: holder.heroName })}</span>
         </div>
       )}
     </>

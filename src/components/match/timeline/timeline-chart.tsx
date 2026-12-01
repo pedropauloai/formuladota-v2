@@ -1,8 +1,8 @@
 "use client";
 
-// O gráfico único da linha do tempo: uma linha por jogador (ou a vantagem do time), a grade, os pontos no
-// instante e, quando a versão pede, o ícone do herói na ponta da linha e as paradas no box. O que ainda não
-// aconteceu pode ficar apagado (fade), sumir (hide, a corrida) ou aparecer inteiro (show).
+// O gráfico único da linha do tempo: uma linha por jogador (ou a vantagem do time), a grade, os pontos no instante
+// e as paradas no box marcadas nas linhas (com o preço das mais caras de quem está em foco). O que ainda não
+// aconteceu pode ficar apagado (fade), sumir (hide) ou aparecer inteiro (show).
 
 import { useMemo } from "react";
 import { useTranslations } from "next-intl";
@@ -10,7 +10,7 @@ import { isTeamMetric } from "@/lib/dota/timeline/instant";
 import { valueAt } from "@/lib/dota/timeline/series";
 import type { MetricId, SeriesKey, TimelineData } from "@/lib/dota/timeline/types";
 import { seriesPath, valueDomain } from "./chart-math";
-import { Grid, HeroHeads, SignedArea, StopMarks, type Head, type Plot, type StopMark } from "./chart-parts";
+import { Grid, SignedArea, StopMarks, type Plot, type StopMark } from "./chart-parts";
 import { useNumberFormats, type NumberFormats } from "./format";
 import { useFrame } from "./time-frame";
 import type { TimelineApi } from "./use-timeline";
@@ -22,7 +22,6 @@ interface ChartProps {
   api: TimelineApi;
   height: number;
   future: FutureMode;
-  heads?: boolean;
   stops?: boolean;
 }
 
@@ -76,11 +75,6 @@ function CursorDots({ data, rows, plot, api, team }: { data: TimelineData; rows:
   );
 }
 
-function headsOf(data: TimelineData, rows: number[][], plot: Plot, api: TimelineApi): Head[] {
-  const x = plot.scale.xOf(api.t);
-  return data.players.map((player, i) => ({ player, x, y: plot.y(valueAt(rows[i] ?? [], api.t)), focus: api.selected.includes(i) }));
-}
-
 // Preço escrito só nas paradas mais caras de quem está em foco: número em toda parada vira ruído (a lista embaixo
 // tem todas).
 const PRICE_LABELS = 3;
@@ -88,11 +82,9 @@ const PRICE_LABELS = 3;
 function stopMarks(data: TimelineData, rows: number[][], plot: Plot, api: TimelineApi, fmt: NumberFormats, future: FutureMode): StopMark[] {
   const visible = data.deaths.filter((d) => future !== "hide" || d.t <= api.t);
   const focus = api.selected[0];
-  const cursor = plot.scale.xOf(api.t);
   const labeled = new Set(
     visible
-      // Colado no cursor fica o ícone do herói: o preço ali encostaria nele.
-      .filter((d) => d.victim === focus && d.price !== null && cursor - plot.scale.xOf(d.t) > 40)
+      .filter((d) => d.victim === focus && d.price !== null)
       .sort((a, b) => (b.price ?? 0) - (a.price ?? 0))
       .slice(0, PRICE_LABELS),
   );
@@ -106,7 +98,7 @@ function stopMarks(data: TimelineData, rows: number[][], plot: Plot, api: Timeli
   }));
 }
 
-export function TimelineChart({ data, api, height, future, heads = false, stops = false }: ChartProps) {
+export function TimelineChart({ data, api, height, future, stops = false }: ChartProps) {
   const t = useTranslations("linhaTempo");
   const fmt = useNumberFormats();
   const team = isTeamMetric(api.metric);
@@ -125,7 +117,6 @@ export function TimelineChart({ data, api, height, future, heads = false, stops 
       )}
       {stops && !team && <StopMarks marks={stopMarks(data, rows, plot, api, fmt, future)} />}
       <CursorDots data={data} rows={rows} plot={plot} api={api} team={team} />
-      {heads && !team && <HeroHeads heads={headsOf(data, rows, plot, api)} plot={plot} />}
     </svg>
   );
 }

@@ -3,9 +3,9 @@
 // só dados.
 
 import type { ReactNode } from "react";
-import type { PlayerFull, AdvantageSeries } from "@/lib/dota/match-stats";
-import type { PlayerSeries } from "@/lib/dota/match-series";
+import type { PlayerFull } from "@/lib/dota/match-stats";
 import type { Ward } from "@/lib/dota/match-vision";
+import type { TimelineData } from "@/lib/dota/timeline/types";
 import type { PlayerHeatmap } from "@/lib/dota/match-heatmap";
 import type { ObjectiveEvent, TeamfightView, DraftPick } from "@/lib/dota/match-objectives";
 import type { MatchTabId } from "@/lib/dota/match-tabs";
@@ -25,8 +25,10 @@ import { MmrPanel } from "@/components/match/tabs/mmr-panel";
 
 export interface MatchData {
   players: PlayerFull[];
-  advantage: AdvantageSeries;
-  series: PlayerSeries[];
+  /** A linha do tempo da aba Gráficos; null sem a análise do replay (sem série por minuto). */
+  timeline: TimelineData | null;
+  /** A imagem do minimapa do patch da partida (abas Mapas, Presença e Gráficos). */
+  minimap: string;
   wards: Ward[];
   objectives: ObjectiveEvent[];
   teamfights: TeamfightView[];
@@ -70,15 +72,15 @@ export function renderPanel(id: MatchTabId, d: MatchData): ReactNode {
     case "performance":
       return <PerformancePanel players={d.players} />;
     case "graphs":
-      return <GraphsPanel series={d.series} advantage={d.advantage} />;
+      return <GraphsPanel timeline={d.timeline} />;
     case "builds":
       return <BuildsPanel players={d.players} />;
     case "combat":
       return <CombatPanel players={d.players} />;
     case "maps":
-      return <MapsPanel players={d.players} wards={d.wards} />;
+      return <MapsPanel players={d.players} wards={d.wards} minimap={d.minimap} />;
     case "presence":
-      return <HeatmapPanel heatmaps={d.heatmaps} />;
+      return <HeatmapPanel heatmaps={d.heatmaps} minimap={d.minimap} />;
     case "teamfights":
       return <TeamfightsPanel teamfights={d.teamfights} />;
     case "objectives":
