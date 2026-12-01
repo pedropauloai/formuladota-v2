@@ -1,4 +1,4 @@
--- Teste de regressão das regras da fila da party (migrations 174 a 179, 194 e 203 a 206). Abre uma live de teste,
+-- Teste de regressão das regras da fila da party (migrations 174 a 179, 194, 203 a 206 e 210). Abre uma live de teste,
 -- reserva, paga, chama, joga, pula, muda o saldo e encerra, e termina SEMPRE num erro proposital
 -- (RESULTADO: ...), então a transação inteira volta e nada fica gravado.
 -- PASSA quando todos os itens do RESULTADO dizem "=ok"; cada "=FALHOU" é uma regressão.
@@ -62,6 +62,9 @@ declare
   o18 uuid;
   live5 uuid;
   nl int;
+  adm uuid;
+  pf uuid;
+  pfn int;
   v2 uuid;
   v uuid;
   st text;
@@ -763,9 +766,49 @@ begin
     r := array_append(r, ('EX2_motivo_fechado=FALHOU(' || sqlerrm || ')')::text);
   end;
 
+  -- PF1 e PF2 (migration 210): o Pix que chegou fora da loja vira pedido pago (pix_fora, sem aviso de venda) e
+  --   saldo na fila, como a compra do site; a função recusa quantidade, valor, origem e data sem sentido, e
+  --   quem registra tem de ser admin.
+  begin
+    select id into adm from public.profiles where is_admin order by created_at limit 1;
+    pf := public.party_fila_registrar_pix_fora(u2, 5250, 3, 'livepix', now() - interval '1 day', true, adm, 'teste do e2e');
+    select count(*) into pfn from public.store_orders o join public.store_bookings b on b.order_id = o.id
+     where o.id = pf and o.status = 'pago' and o.payment_method = 'pix_fora' and o.amount_cents = 5250
+       and o.paid_amount_cents = 5250 and o.quantity = 3 and o.variant_label = '3 partidas' and o.user_id = u2
+       and o.notified_at is not null and o.paid_at < now() - interval '23 hours' and o.is_test
+       and o.details->>'origem' = 'livepix' and o.details->>'registrado_por' = adm::text
+       and b.seats = 3 and b.matches_played = 0 and b.source = 'pedido' and b.queue_state = 'aguardando' and b.user_id = u2 and b.is_test;
+    r := array_append(r, (case when pf is not null and pfn = 1 then 'PF1_pix_fora_vira_pedido_e_saldo=ok'
+      else 'PF1_pix_fora_vira_pedido_e_saldo=FALHOU(' || coalesce(pf::text, 'null') || ',' || coalesce(pfn::text, 'null') || ')' end)::text);
+  exception when others then
+    r := array_append(r, ('PF1_pix_fora_vira_pedido_e_saldo=FALHOU(' || sqlerrm || ')')::text);
+  end;
+  begin
+    r := array_append(r, (case when public.party_fila_registrar_pix_fora(u2, 5250, 0, 'livepix', now(), true, adm) is null
+        and public.party_fila_registrar_pix_fora(u2, 5250, 21, 'livepix', now(), true, adm) is null
+        and public.party_fila_registrar_pix_fora(u2, 0, 3, 'livepix', now(), true, adm) is null
+        and public.party_fila_registrar_pix_fora(u2, 5250, 3, 'cartao', now(), true, adm) is null
+        and public.party_fila_registrar_pix_fora(u2, 5250, 3, 'livepix', now() + interval '1 day', true, adm) is null
+        and public.party_fila_registrar_pix_fora(u2, 5250, 3, 'livepix', now() - interval '90 days', true, adm) is null
+        and public.party_fila_registrar_pix_fora(u2, 5250, 3, 'livepix', now(), true, u) is null
+        and public.party_fila_registrar_pix_fora(u2, 5250, 3, 'livepix', now(), true, adm) is not null
+      then 'PF2_recusa_o_que_nao_faz_sentido=ok' else 'PF2_recusa_o_que_nao_faz_sentido=FALHOU' end)::text);
+  exception when others then
+    r := array_append(r, ('PF2_recusa_o_que_nao_faz_sentido=FALHOU(' || sqlerrm || ')')::text);
+  end;
+
   -- O. Logado comum não opera a fila, não reserva direto e não lê as reservas.
   set local role authenticated;
   perform set_config('request.jwt.claims', json_build_object('sub', u, 'role', 'authenticated')::text, true);
+  -- PF3 (migration 210): logado comum não registra Pix fora da loja.
+  begin
+    perform public.party_fila_registrar_pix_fora(u, 5250, 3, 'livepix', now(), true, u);
+    r := array_append(r, 'PF3_logado_nao_registra_pix=FALHOU(executou)'::text);
+  exception when insufficient_privilege then
+    r := array_append(r, 'PF3_logado_nao_registra_pix=ok'::text);
+  when others then
+    r := array_append(r, ('PF3_logado_nao_registra_pix=FALHOU(' || sqlerrm || ')')::text);
+  end;
   begin
     perform public.party_fila_chamar(live, null);
     r := array_append(r, 'O_logado_chama=FALHOU(executou)'::text);

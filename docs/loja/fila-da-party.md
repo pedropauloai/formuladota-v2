@@ -86,6 +86,12 @@ Cada uma com o porquê em uma linha.
    - A cortesia entra no histórico do saldo (`store_saldo_ajustes.motivo = 'cortesia'`, com quem deu e o saldo antes e depois): `party_fila_adicionar_cortesia` ganhou `p_admin_id`. As cortesias de antes da 206 aparecem sem a quantidade.
    - Os detalhes da linha da mesa deixaram a linha "Você mudou o saldo" (decisão 28): o extrato mostra cada mudança.
    - Prova: `scripts/seguranca/fila-da-party.sql` (casos EX1 e EX2, vermelhos sem a 206), Vitest de `statement.ts`, e os e2e da mesa (o extrato nos detalhes da linha) e da fila (o extrato de quem comprou).
+31. **Pix fora da loja vira saldo** (migration 210). O PPA, em 01/12/2026: "Às vezes também tem usuários que mandam um Pix fora da loja... E eu gostaria de poder registrar esses Pix também, para contabilizar saldo de partidas para eles."
+   - O PPA registra na mesa a pessoa, o valor que recebeu, quantas partidas ele vale (de 1 a 20), de onde veio (LivePix, Pix direto ou outro) e quando chegou (até 60 dias atrás). `party_fila_registrar_pix_fora` cria um pedido pago com o jeito de pagamento `pix_fora` e a reserva da fila, como a compra do site: entra na receita do painel, na auditoria e no extrato. Não sai aviso de venda (quem registrou foi o próprio PPA). Só a chave de serviço chama a função, e quem registra tem de ser admin.
+   - Não exige a Steam vinculada, ao contrário da cortesia: o dinheiro chegou e precisa ficar registrado. Quem não vinculou entra na fila sem a conferência da Steam na partida.
+   - Doação não é compra: partida dada de graça a quem apoia segue pela cortesia (decisão 21), que não entra na receita.
+   - Primeiro uso: o LivePix de R$ 52,50 do albinomoreno em 30/11, 3 partidas, registrado pelo banco junto com as 3 partidas daquela live que não tinham sido marcadas.
+   - Prova: `scripts/seguranca/fila-da-party.sql` (casos PF1 a PF3; cinco mutações da migration, cada uma pega pelo caso certo).
 
 ## Limite conhecido
 
