@@ -5,7 +5,7 @@
 // rodar só de propósito, com pnpm stratz:recuperar.
 
 import { describe, expect, it, vi } from "vitest";
-import { positionTimes } from "@/lib/dota/stratz-replay";
+import { coverageByPlayer } from "@/lib/dota/stratz-replay";
 import { REPLAY_BUCKET, readReplayFile } from "@/lib/dota/stratz-replay-file";
 import { refreshStratzReplays } from "@/lib/dota/stratz-replay-server";
 import { createServiceClient } from "@/lib/supabase/service";
@@ -34,9 +34,13 @@ async function conferir(matchId: number, path: string): Promise<{ partida: unkno
   const bytes = new Uint8Array(await data.arrayBuffer());
   const file = await readReplayFile(bytes);
   if (!file) throw new Error(`${path} não tem a forma de uma reprodução`);
-  const players = Array.isArray(file.match.players) ? file.match.players : [];
-  const posicoes = players.reduce((total: number, p: unknown) => total + positionTimes(p).length, 0);
-  console.log(`${matchId}: arquivo de ${Math.round(bytes.byteLength / 1024)} KB com ${posicoes} posições`);
+  const cobertura = coverageByPlayer(file.match);
+  const posicoes = cobertura.reduce((total, c) => total + c.positions, 0);
+  const semPosicao = Math.max(...cobertura.map((c) => (c.seconds > 0 ? c.missing / c.seconds : 1)));
+  console.log(
+    `${matchId}: arquivo de ${Math.round(bytes.byteLength / 1024)} KB com ${posicoes} posições; ` +
+      `jogador com menos: ${Math.min(...cobertura.map((c) => c.positions))}; pior jogador sem posição: ${(semPosicao * 100).toFixed(1)}% dos segundos`
+  );
   return { partida: file.match.id, posicoes, gzipBytes: bytes.byteLength };
 }
 
