@@ -42,9 +42,14 @@ describe("suggestMatches", () => {
     expect(suggestMatches(12000, { ...loja, volumeMin: null, volumePriceCents: null })).toBe(8);
   });
 
-  it("não passa de 20 partidas, e o valor que não paga uma devolve zero", () => {
-    expect(suggestMatches(30000, loja)).toBe(20);
+  it("não passa de 200 partidas (o teto de uma reserva), e o valor que não paga uma devolve zero", () => {
+    expect(suggestMatches(30000, loja)).toBe(25);
+    expect(suggestMatches(500000, loja)).toBe(200);
     expect(suggestMatches(1000, loja)).toBe(0);
+  });
+
+  it("o LivePix de R$ 500 do Nunca desís paga 41 partidas pelo preço de volume (01/12/2026)", () => {
+    expect(suggestMatches(50000, loja)).toBe(41);
   });
 
   it("sem preço da loja, não sugere", () => {

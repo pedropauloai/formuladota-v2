@@ -785,7 +785,7 @@ begin
   end;
   begin
     r := array_append(r, (case when public.party_fila_registrar_pix_fora(u2, 5250, 0, 'livepix', now(), true, adm) is null
-        and public.party_fila_registrar_pix_fora(u2, 5250, 21, 'livepix', now(), true, adm) is null
+        and public.party_fila_registrar_pix_fora(u2, 5250, 201, 'livepix', now(), true, adm) is null
         and public.party_fila_registrar_pix_fora(u2, 0, 3, 'livepix', now(), true, adm) is null
         and public.party_fila_registrar_pix_fora(u2, 5250, 3, 'cartao', now(), true, adm) is null
         and public.party_fila_registrar_pix_fora(u2, 5250, 3, 'livepix', now() + interval '1 day', true, adm) is null
@@ -795,6 +795,16 @@ begin
       then 'PF2_recusa_o_que_nao_faz_sentido=ok' else 'PF2_recusa_o_que_nao_faz_sentido=FALHOU' end)::text);
   exception when others then
     r := array_append(r, ('PF2_recusa_o_que_nao_faz_sentido=FALHOU(' || sqlerrm || ')')::text);
+  end;
+  -- PF4 (migration 212): um Pix grande, de R$ 500, vira 41 partidas num registro só (o pedido guarda as 41).
+  begin
+    pf := public.party_fila_registrar_pix_fora(u2, 50000, 41, 'livepix', now() - interval '2 hours', true, adm);
+    select count(*) into pfn from public.store_orders o join public.store_bookings b on b.order_id = o.id
+     where o.id = pf and o.quantity = 41 and o.variant_label = '41 partidas' and b.seats = 41;
+    r := array_append(r, (case when pf is not null and pfn = 1 then 'PF4_pix_grande_ate_200_partidas=ok'
+      else 'PF4_pix_grande_ate_200_partidas=FALHOU(' || coalesce(pf::text, 'null') || ')' end)::text);
+  exception when others then
+    r := array_append(r, ('PF4_pix_grande_ate_200_partidas=FALHOU(' || sqlerrm || ')')::text);
   end;
 
   -- O. Logado comum não opera a fila, não reserva direto e não lê as reservas.

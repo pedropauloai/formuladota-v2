@@ -12,9 +12,9 @@ export type PixForaOrigem = (typeof PIX_FORA_ORIGENS)[number];
 
 export const PIX_FORA_ORIGEM_ROTULO: Record<PixForaOrigem, string> = { livepix: "LivePix", pix: "Pix direto", outro: "Outro" };
 
-/** Os limites da função do banco: até R$ 5.000, de 1 a 20 partidas, até 60 dias atrás. */
+/** Os limites da função do banco: até R$ 5.000, de 1 a 200 partidas (o teto de uma reserva), até 60 dias atrás. */
 export const PIX_FORA_MAX_CENTS = 500_000;
-export const PIX_FORA_MAX_MATCHES = 20;
+export const PIX_FORA_MAX_MATCHES = 200;
 export const PIX_FORA_MAX_DAYS = 60;
 /** O banco aceita até 5 minutos à frente, para o relógio de quem registra. */
 const FUTURE_SLACK_MS = 5 * 60 * 1000;
