@@ -17,6 +17,8 @@
 
 import { createClient } from "@/lib/supabase/server";
 import { fetchSteamPersona } from "@/lib/steam";
+import { ownerProfileId } from "@/lib/loja/owner-profile";
+import { avatarDaConta } from "./avatar-da-conta";
 
 /**
  * Atualiza steam_links.persona e steam_links.avatar_url do user com os dados
@@ -40,16 +42,18 @@ export async function refreshSteamIdentity(
     // Sem Steam vinculada — nada a atualizar
     if (!link) return false;
 
-    const fresh = await fetchSteamPersona(link.steam_id_64, opts);
+    const [fresh, ownerId] = await Promise.all([fetchSteamPersona(link.steam_id_64, opts), ownerProfileId()]);
+    // A conta do PPA guarda o retrato da loja no lugar da foto da Steam (avatar-da-conta.ts).
+    const avatar = avatarDaConta(fresh.avatarUrl, userId === ownerId);
 
     // Nada mudou → evita um write no banco a cada visita ao /me
-    if (fresh.persona === link.persona && fresh.avatarUrl === link.avatar_url) {
+    if (fresh.persona === link.persona && avatar === link.avatar_url) {
       return false;
     }
 
     await supabase
       .from("steam_links")
-      .update({ persona: fresh.persona, avatar_url: fresh.avatarUrl })
+      .update({ persona: fresh.persona, avatar_url: avatar })
       .eq("user_id", userId);
     return true;
   } catch {

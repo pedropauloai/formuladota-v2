@@ -5,6 +5,8 @@ import { STEAM_NEXT_COOKIE, validateAndFetchSteam } from "@/lib/steam";
 import { safeInternalPath } from "@/lib/safe-next";
 import { seedSeasonMmrForUser } from "@/lib/queries/seed-season-mmr";
 import { nickDaSteamAoLigar } from "@/lib/steam-nick";
+import { ownerProfileId } from "@/lib/loja/owner-profile";
+import { avatarDaConta } from "@/lib/steam/avatar-da-conta";
 
 // Callback do Steam OpenID 2.0 — Steam redireciona aqui após user autorizar.
 // Esta rota está em AUTH_FLOW_PATHS no middleware → não é bloqueada
@@ -30,13 +32,14 @@ export async function GET(request: NextRequest): Promise<NextResponse> {
 
   try {
     const profile = await validateAndFetchSteam(searchParams, expectedState);
+    const ownerId = await ownerProfileId();
 
     const { error: dbErr } = await supabase.from("steam_links").upsert(
       {
         user_id: user.id,
         steam_id_64: profile.steamId64,
         persona: profile.persona,
-        avatar_url: profile.avatarUrl,
+        avatar_url: avatarDaConta(profile.avatarUrl, user.id === ownerId),
         verified_at: new Date().toISOString(),
       },
       { onConflict: "user_id" }
