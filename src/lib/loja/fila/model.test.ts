@@ -111,6 +111,13 @@ describe("toPublicQueue", () => {
     expect(queue.updatedAt).toBe("2026-11-19T16:30:00.000Z");
   });
 
+  it("leva as partidas e a hora da última compra paga de cada um, para o aviso de compra no chat da live", () => {
+    const ultima = new Map([["user-p", { matches: 3, at: "2026-11-19T16:20:00.000Z" }]]);
+    const body = toPublicQueue(snapshot, (id) => (id ? names.get(id) : undefined), new Date("2026-11-19T16:30:00.000Z"), () => false, null, (id) => (id ? ultima.get(id) : undefined));
+    expect(body.party[0]).toMatchObject({ lastPurchaseMatches: 3, lastPurchaseAt: "2026-11-19T16:20:00.000Z" });
+    expect(body.queue[0]).toMatchObject({ lastPurchaseMatches: null, lastPurchaseAt: null });
+  });
+
   it("não leva id de usuário nem contato para o JSON", () => {
     const json = JSON.stringify(queue);
     expect(json).not.toContain("user-p");
@@ -137,7 +144,7 @@ const OFFER: PublicOffer = { priceCents: 1500, volumeMin: 10, volumePriceCents: 
 
 describe("partySeatsView (lugares livres da party, iguais aos dos overlays)", () => {
   const publicLive = { status: "ao_vivo" as const, startsAt: null, onAirAt: null, queueSize: 8, seatsOpen: 0, semLimite: true, seatsPerMatch: 4, youtubeVideoId: null, matchesDone: 0 };
-  const member = (id: string) => ({ id, name: id, avatarUrl: null, battlepass: false, playedToday: 0 });
+  const member = (id: string) => ({ id, name: id, avatarUrl: null, battlepass: false, playedToday: 0, lastPurchaseMatches: null, lastPurchaseAt: null });
   const waiting = (id: string, matchesUntilTurn: number, position: number) => ({ ...member(id), position, matchesUntilTurn });
   const queueOf = (party: number, turns: number[], offer: PublicOffer | null = OFFER): PublicQueue => ({
     live: publicLive,

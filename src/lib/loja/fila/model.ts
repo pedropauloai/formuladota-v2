@@ -54,7 +54,10 @@ export interface QueueSnapshot {
   entries: QueueEntry[];
 }
 
-/** Nome, foto e partidas de hoje: o saldo comprado de cada um não sai do servidor. */
+/**
+ * Nome, foto, partidas de hoje e a última compra paga: o saldo de cada um não sai do servidor. A última compra
+ * (partidas e hora) sai para o aviso de compra no chat da live (pedido do PPA de 01/12/2026: "quantas partidas foram").
+ */
 export interface PublicEntry {
   id: string;
   name: string;
@@ -62,6 +65,16 @@ export interface PublicEntry {
   /** Tem o Battlepass ativo: o selo ao lado do nome. */
   battlepass: boolean;
   playedToday: number;
+  /** Partidas da última compra paga; null sem compra (cortesia, Battlepass). */
+  lastPurchaseMatches: number | null;
+  /** Hora do pagamento dessa compra; muda quando a pessoa compra de novo. */
+  lastPurchaseAt: string | null;
+}
+
+/** A última compra paga de alguém: as partidas que ela creditou e quando foi paga. */
+export interface LastPurchase {
+  matches: number;
+  at: string;
 }
 
 export interface PublicQueuedEntry extends PublicEntry {
@@ -307,12 +320,17 @@ export function toPublicQueue(
   identity: (userId: string | null) => PublicIdentity | undefined,
   now = new Date(),
   isMember: (userId: string | null) => boolean = () => false,
-  offer: PublicOffer | null = null
+  offer: PublicOffer | null = null,
+  lastPurchase: (userId: string | null) => LastPurchase | undefined = () => undefined
 ): PublicQueue {
   const positions = queuePositions(snapshot);
   const publicEntry = (e: QueueEntry): PublicEntry => {
     const who = identity(e.userId);
-    return { id: e.id, name: who?.name || FALLBACK_NAME, avatarUrl: who?.avatarUrl ?? null, battlepass: isMember(e.userId), playedToday: e.playedToday ?? 0 };
+    const compra = lastPurchase(e.userId);
+    return {
+      id: e.id, name: who?.name || FALLBACK_NAME, avatarUrl: who?.avatarUrl ?? null, battlepass: isMember(e.userId), playedToday: e.playedToday ?? 0,
+      lastPurchaseMatches: compra?.matches ?? null, lastPurchaseAt: compra?.at ?? null,
+    };
   };
   const live = snapshot.live;
   return {
