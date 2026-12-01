@@ -56,6 +56,13 @@ async function accountLevels(supabase: ServerClient, userIds: string[]): Promise
   return new Map((data ?? []).map((l) => [l.user_id, xpProgress(l.total_xp_earned ?? 0)]));
 }
 
+/** A linha guardada da partida, lida uma vez por visita (o placar e a linha do tempo do admin usam a mesma). */
+const readPartyRow = cache(async (dotaMatchId: number) => {
+  const supabase = await createClient();
+  const { data } = await supabase.from("party_match_raw").select("data").eq("dota_match_id", dotaMatchId).maybeSingle();
+  return data;
+});
+
 /**
  * O placar montado; "aguardando" para a partida registrada que o OpenDota ainda não mandou; null quando o
  * ID não é de partida com a galera (a página responde 404).
@@ -63,9 +70,15 @@ async function accountLevels(supabase: ServerClient, userIds: string[]): Promise
 export const loadPartyScoreboard = cache(async (id: string): Promise<PartyScoreboardResult | null> => {
   if (!/^\d{6,15}$/.test(id)) return null;
   const dotaMatchId = Number(id);
-  const supabase = await createClient();
-  const { data: row } = await supabase.from("party_match_raw").select("data").eq("dota_match_id", dotaMatchId).maybeSingle();
+  const row = await readPartyRow(dotaMatchId);
   const match = completeMatch(row?.data ?? null, dotaMatchId);
-  if (match) return { kind: "placar", scoreboard: await scoreboardFor(match, supabase) };
+  if (match) return { kind: "placar", scoreboard: await scoreboardFor(match, await createClient()) };
   return row || (await isRegisteredPartyMatch(dotaMatchId)) ? { kind: "aguardando", dotaMatchId: id } : null;
 });
+
+/** O JSON completo da partida, para a linha do tempo; null sem ele. */
+export async function loadPartyMatchJson(id: string): Promise<Record<string, unknown> | null> {
+  if (!/^\d{6,15}$/.test(id)) return null;
+  const row = await readPartyRow(Number(id));
+  return completeMatch(row?.data ?? null, Number(id));
+}
