@@ -27,12 +27,15 @@ import { getOwnerProof } from "@/lib/loja/owner-proof";
 import { getRegisteredPartyMatches, type RegisteredPartyMatch } from "@/lib/loja/fila/party-matches";
 import type { PartyMatchSummary } from "@/lib/loja/fila/party-match";
 import { UserAvatar } from "@/components/ui/avatar";
-import { PartyHeroes } from "@/components/match/party-heroes";
+import Image from "next/image";
+import { getHeroById } from "@/lib/queries/heroes";
+import { partySlots, type PartySlot } from "@/lib/loja/fila/party-slots";
 import { XpAvatarRing } from "@/components/ui/xp-avatar-ring";
 import { DotaRankMedal } from "@/components/ui/dota-rank-medal";
 import { mmrToDotaRank } from "@/components/queue/queue-helpers";
 import { mmrToTier, IMMORTAL_FLOOR, IMMORTAL_ELITE_TOP, IMMORTAL_LEADERBOARD_TOP } from "@/lib/mmr";
 import { lerEnqueteDeQuemVe } from "@/lib/enquete/server";
+import { partyMatchHref } from "@/lib/dota/match-href";
 import { CardHeader } from "./sidebar-card-header";
 import { EnqueteLigaCard } from "./enquete-liga-card";
 
@@ -183,7 +186,6 @@ function CardCta({ href, label, external }: { href: string; label: string; exter
   );
 }
 
-const OPENDOTA = "https://www.opendota.com";
 
 /** "há 3 h", "há 2 dias": a partir do fim da partida (ou da hora em que foi registrada), no idioma de quem vê. */
 function sinceLabel(endedMs: number, locale: string, now: number): string {
@@ -196,15 +198,38 @@ function sinceLabel(endedMs: number, locale: string, now: number): string {
 }
 
 // Quem jogou, lado a lado e sem sobrepor, com o nome embaixo; o PPA primeiro, com o anel dourado.
-function PartyFaces({ players }: { players: RegisteredPartyMatch["players"] }) {
+type CardPlayer = RegisteredPartyMatch["players"][number];
+
+/**
+ * Cada herói da party em cima da foto de quem jogou com ele, uma coluna por vaga (pedido do PPA de
+ * 01/12/2026). Herói de quem não tem conta no site: o lugar da foto fica vazio e o nome é o do herói.
+ * Quem jogou com outra conta da Steam: o lugar do herói fica vazio.
+ */
+function PartyColumns({ slots, locale }: { slots: PartySlot<CardPlayer>[]; locale: string }) {
   return (
-    <span className="mt-2 flex gap-1">
-      {players.slice(0, 5).map((p) => (
-        <span key={p.userId} className="flex w-12 min-w-0 flex-col items-center gap-1">
-          <UserAvatar src={p.avatarUrl ?? undefined} alt="" fallback={p.name.slice(0, 2)} size="xs" className={p.owner ? "ring-1 ring-gold" : undefined} />
-          <span className="w-full truncate text-center font-body text-[11px] leading-tight text-text-muted">{p.name}</span>
-        </span>
-      ))}
+    <span className="mt-1.5 grid grid-cols-5 gap-1">
+      {slots.slice(0, 5).map((slot, i) => {
+        const hero = slot.heroId ? getHeroById(slot.heroId) : null;
+        const heroName = hero ? (locale === "pt" ? hero.name_pt : hero.name_en) : null;
+        const player = slot.player;
+        return (
+          <span key={`${slot.heroId ?? "sem-heroi"}-${player?.userId ?? i}`} className="flex min-w-0 flex-col items-center gap-1" title={[player?.name, heroName].filter(Boolean).join(" · ")}>
+            {hero ? (
+              <Image src={hero.image_icon} alt={heroName ?? ""} width={24} height={24} unoptimized className="size-6 shrink-0 rounded-sm" />
+            ) : (
+              <span aria-hidden="true" className="size-6 shrink-0 rounded-sm border border-border-subtle bg-bg-elevated/60" />
+            )}
+            {player ? (
+              <UserAvatar src={player.avatarUrl ?? undefined} alt="" fallback={player.name.slice(0, 2)} size="xs" className={player.owner ? "ring-1 ring-gold" : undefined} />
+            ) : (
+              <span aria-hidden="true" className="size-6 shrink-0 rounded-sm border border-dashed border-border-subtle" />
+            )}
+            <span className={cn("w-full truncate text-center font-body text-[11px] leading-tight", player ? "text-text-muted" : "text-text-faded")}>
+              {player?.name ?? heroName}
+            </span>
+          </span>
+        );
+      })}
     </span>
   );
 }
@@ -241,20 +266,14 @@ function PartyMatchesCard({
             const ended = summary?.startTime ? (summary.startTime + summary.duration) * 1000 : Date.parse(m.playedAt);
             return (
               <li key={m.matchId}>
-                <a
-                  href={`${OPENDOTA}/matches/${m.matchId}`}
-                  target="_blank"
-                  rel="noreferrer"
-                  className="block px-3 py-2.5 transition-colors hover:bg-bg-elevated"
-                >
+                <Link href={partyMatchHref(m.matchId)} className="block px-3 py-2.5 transition-colors hover:bg-bg-elevated">
                   {/* Os nomes já mostram quem jogou: a contagem vai só para o leitor de tela. */}
-                  <span className="flex items-center gap-2">
+                  <span className="flex items-center justify-end">
                     <span className="sr-only">{withPlayers(m.players.length)}, </span>
-                    <PartyHeroes ids={summary?.partyHeroIds ?? []} locale={locale} max={5} size={22} />
-                    <span className="ml-auto shrink-0 font-body text-xs text-text-faded">{sinceLabel(ended, locale, now)}</span>
+                    <span className="font-body text-xs text-text-faded">{sinceLabel(ended, locale, now)}</span>
                   </span>
-                  <PartyFaces players={m.players} />
-                </a>
+                  <PartyColumns slots={partySlots(summary, m.players)} locale={locale} />
+                </Link>
               </li>
             );
           })}

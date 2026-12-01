@@ -13,11 +13,13 @@ import { CtaWarp, Panel, plate } from "@/components/v2";
 import { remainingMatches, type MyQueue, type MyQueueEntry } from "@/lib/loja/fila/model";
 import type { StatementEvent } from "@/lib/loja/fila/statement";
 import { meuExtrato } from "@/app/fila/actions";
+import { partyMatchHref } from "@/lib/dota/match-href";
 import { StatementList } from "./statement-list";
 
 /** Abre o Dota pela Steam no computador; no celular o link não faz nada, por isso some lá. */
 const OPEN_DOTA_URL = "steam://rungameid/570";
-const matchHref = (id: string) => `https://www.opendota.com/matches/${id}`;
+// A partida jogada abre no placar do site.
+const matchHref = (id: string) => partyMatchHref(id);
 
 function Called({ dotaId }: { dotaId: string | null }) {
   const t = useTranslations("fila");

@@ -271,7 +271,7 @@ async function staysInQueue(page, bookingId) {
 async function checkStatement(page) {
   const lines = page.locator("[data-fila-extrato] [data-fila-extrato-linha]");
   await lines.first().waitFor({ timeout: 15_000 });
-  check("a partida jogada leva o link para ver a partida", (await page.locator(`[data-fila-extrato-linha='jogou'] a[href$='/matches/${MATCH_ID}']`).count()) === 1);
+  check("a partida jogada leva o link para ver a partida", (await page.locator(`[data-fila-extrato-linha='jogou'] a[href$='/partida/historico/${MATCH_ID}']`).count()) === 1);
   const kinds = await lines.evaluateAll((items) => items.map((li) => li.getAttribute("data-fila-extrato-linha")).join(","));
   const bought = ((await page.locator("[data-fila-extrato-linha='compra']").textContent()) ?? "").replace(/\s+/g, " ");
   check("o extrato mostra a partida jogada e a compra de 2 partidas por R$ 30", kinds === "jogou,compra" && bought.includes("Compra de 2 partidas · R$ 30"), `${kinds} | ${bought.trim()}`);

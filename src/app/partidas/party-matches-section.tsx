@@ -2,7 +2,7 @@
 // OpenDota (store_owner_proof): a página só lê o banco, nunca chama o OpenDota na visita.
 
 import { getLocale, getTranslations } from "next-intl/server";
-import { ArrowRight, ExternalLink } from "lucide-react";
+import { ArrowRight } from "lucide-react";
 import { Link } from "@/i18n/navigation";
 import { cn } from "@/lib/utils";
 import { panel, textLink } from "@/components/v2";
@@ -10,9 +10,9 @@ import { getOwnerProof } from "@/lib/loja/owner-proof";
 import { getRegisteredPartyMatches, type RegisteredPartyMatch } from "@/lib/loja/fila/party-matches";
 import type { PartyMatchSummary } from "@/lib/loja/fila/party-match";
 import { partySlots } from "@/lib/loja/fila/party-slots";
+import { partyMatchHref } from "@/lib/dota/match-href";
 import { PartySlotTile } from "./party-slot";
 
-const OPENDOTA = "https://www.opendota.com";
 // Quem jogou (cada herói com quem jogou com ele), resultado, duração, quando e o link, como o histórico do cliente do Dota.
 const COLUMNS = "md:grid md:grid-cols-[minmax(0,1fr)_130px_64px_104px_auto] md:gap-x-5";
 
@@ -76,16 +76,10 @@ function MatchRow({ match, summary, locale, t }: { match: RegisteredPartyMatch; 
       <time dateTime={at.toISOString()} className="font-body text-sm tabular-nums text-text-muted">
         {when.format(at)}
       </time>
-      <a
-        href={`${OPENDOTA}/matches/${match.matchId}`}
-        target="_blank"
-        rel="noreferrer"
-        aria-label={t("partyOpenDotaAria", { id: match.matchId })}
-        className={cn(textLink, "justify-self-end")}
-      >
-        {t("partyOpenDota")}
-        <ExternalLink size={14} aria-hidden="true" />
-      </a>
+      <Link href={partyMatchHref(match.matchId)} aria-label={t("partyScoreboardAria", { id: match.matchId })} className={cn(textLink, "justify-self-end")}>
+        {t("partyScoreboard")}
+        <ArrowRight size={14} aria-hidden="true" />
+      </Link>
     </li>
   );
 }

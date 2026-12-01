@@ -44,8 +44,9 @@ export function StatementList({ events, showMatchId = false, matchHref, classNam
               {matchHref && event.kind === "jogou" && event.matchId && (
                 <a
                   href={matchHref(event.matchId)}
-                  target="_blank"
-                  rel="noreferrer"
+                  // O placar do site abre na mesma aba; um endereço de fora, em outra.
+                  target={matchHref(event.matchId).startsWith("http") ? "_blank" : undefined}
+                  rel={matchHref(event.matchId).startsWith("http") ? "noreferrer" : undefined}
                   aria-label={t("matchLinkAria", { id: event.matchId })}
                   className="ml-1.5 tabular-nums text-gold underline-offset-2 hover:underline"
                 >
