@@ -6,6 +6,8 @@ import { parsePartyMatchSummary, type PartyMatchSummary } from "./fila/party-mat
 
 /** Quantas partidas registradas o cron resume e guarda (a página /partidas mostra todas). */
 export const PARTY_MATCHES_CACHED = 30;
+/** Idas ao OpenDota por rodada do cron, que tem 30 s: o que ficar de fora vai na rodada seguinte. */
+export const OPENDOTA_FETCHES_PER_RUN = 8;
 /** Resumo sem resultado (perfis privados) para de ser pedido ao OpenDota um dia depois da partida. */
 const RETRY_NO_RESULT_MS = 24 * 60 * 60 * 1000;
 
@@ -45,9 +47,19 @@ export function buildOwnerProofData(player: unknown, now: Date, partyMatches: re
  * depois de um dia.
  */
 export function reuseSummary(hit: PartyMatchSummary | undefined, nowMs: number): hit is PartyMatchSummary {
-  if (!hit || hit.partyHeroIds === null || hit.teammates === null) return false;
+  if (!hit || hit.partyHeroIds === null || hit.partyAccounts === null || hit.teammates === null) return false;
   if (hit.ppaHeroId !== null) return true;
   return hit.won === null && nowMs - (hit.startTime + hit.duration) * 1000 > RETRY_NO_RESULT_MS;
+}
+
+/** As partidas que vão ao OpenDota nesta rodada: as sem resumo que sirva, na ordem dada (a mais nova primeiro), até o limite. */
+export function matchesToFetch(
+  ids: readonly number[],
+  cached: ReadonlyMap<number, PartyMatchSummary>,
+  nowMs: number,
+  max = OPENDOTA_FETCHES_PER_RUN
+): number[] {
+  return ids.filter((id) => !reuseSummary(cached.get(id), nowMs)).slice(0, max);
 }
 
 /** Registro gravado no banco; null quando o formato não serve. */

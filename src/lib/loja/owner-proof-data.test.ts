@@ -1,8 +1,8 @@
 import { describe, it, expect } from "vitest";
-import { buildOwnerProofData, parseOwnerProofData, PARTY_MATCHES_CACHED, reuseSummary } from "./owner-proof-data";
+import { buildOwnerProofData, matchesToFetch, OPENDOTA_FETCHES_PER_RUN, parseOwnerProofData, PARTY_MATCHES_CACHED, reuseSummary } from "./owner-proof-data";
 
 const NOW = new Date("2026-11-18T15:00:00Z");
-const resumo = (matchId: number) => ({ matchId, startTime: 1795460000, duration: 2400, won: true, radiant: false, radiantScore: 21, direScore: 36, ppaHeroId: 34, partyHeroIds: [34] as number[] | null, teammates: [98765] as number[] | null });
+const resumo = (matchId: number) => ({ matchId, startTime: 1795460000, duration: 2400, won: true, radiant: false, radiantScore: 21, direScore: 36, ppaHeroId: 34, partyHeroIds: [34] as number[] | null, partyAccounts: [1123609219] as (number | null)[] | null, teammates: [98765] as number[] | null });
 
 describe("buildOwnerProofData", () => {
   it("lê a medalha e a posição no ranking do OpenDota", () => {
@@ -57,10 +57,33 @@ describe("reuseSummary", () => {
     expect(reuseSummary(r, fim(r) + horas(48))).toBe(false);
   });
 
+  it("resumo de antes do grupo da party, sem quem jogou cada herói, volta ao OpenDota", () => {
+    const r = { ...resumo(1), partyAccounts: null };
+    expect(reuseSummary(r, fim(r) + horas(48))).toBe(false);
+  });
+
   it("sem resultado, tenta de novo no primeiro dia e para depois dele", () => {
     const r = { ...resumo(1), won: null, radiant: null, ppaHeroId: null };
     expect(reuseSummary(r, fim(r) + horas(23))).toBe(false);
     expect(reuseSummary(r, fim(r) + horas(25))).toBe(true);
+  });
+});
+
+describe("matchesToFetch", () => {
+  const depois = (horasDepois: number) => (resumo(1).startTime + resumo(1).duration) * 1000 + horasDepois * 60 * 60 * 1000;
+
+  it(`vai ao OpenDota só pelo que não tem resumo que sirva, das mais novas, até ${OPENDOTA_FETCHES_PER_RUN} por rodada`, () => {
+    const ids = Array.from({ length: 12 }, (_, i) => 200 - i);
+    const guardados = new Map([[199, resumo(199)], [190, { ...resumo(190), partyAccounts: null }]]);
+    const lista = matchesToFetch(ids, guardados, depois(1));
+    expect(lista).toHaveLength(OPENDOTA_FETCHES_PER_RUN);
+    expect(lista[0]).toBe(200);
+    expect(lista).not.toContain(199);
+    expect(matchesToFetch(ids, guardados, depois(1), 20)).toContain(190);
+  });
+
+  it("com tudo resumido, ninguém vai ao OpenDota", () => {
+    expect(matchesToFetch([1], new Map([[1, resumo(1)]]), depois(1))).toEqual([]);
   });
 });
 

@@ -8,13 +8,17 @@ import { createServiceClient } from "@/lib/supabase/service";
 import { createClient } from "@/lib/supabase/server";
 import { getIdentityMap } from "@/lib/queries/identities";
 import { PARTY_MATCHES_CACHED, parseOwnerProofData } from "@/lib/loja/owner-proof-data";
+import { ownerProfileId } from "@/lib/loja/owner-profile";
+import { OWNER } from "@/lib/loja/owner";
+import { partyPlayerIds } from "./party-players";
 
 const STEAM_BASE = BigInt("76561197960265728");
 
 export interface RegisteredPartyMatch {
   matchId: number;
   playedAt: string;
-  players: { userId: string; name: string; avatarUrl: string | null }[];
+  /** O PPA primeiro (owner), depois a galera. */
+  players: { userId: string; name: string; avatarUrl: string | null; owner: boolean }[];
 }
 
 interface Row {
@@ -60,25 +64,26 @@ async function linkedUsers(accounts: number[]): Promise<Map<number, string>> {
 }
 
 /**
- * Quem jogou: os da party registrados na fila e, sozinho, quem do time do PPA tem conta no site
+ * Quem jogou: o PPA, os da party registrados na fila e, sozinho, quem da party tem conta no site
  * (a OpenDota mostra a conta, a Steam vinculada diz quem é), mesmo sem ter passado pela fila.
  */
 export async function getRegisteredPartyMatches(limit = PARTY_MATCHES_CACHED): Promise<RegisteredPartyMatch[]> {
-  const [registered, teams] = await Promise.all([latestRows(limit), cachedTeams()]);
+  const [registered, teams, ownerId] = await Promise.all([latestRows(limit), cachedTeams(), ownerProfileId()]);
   const users = await linkedUsers([...new Set([...teams.values()].flat())]);
   const rows = registered.map((r) => {
     const fromTeam = (teams.get(r.matchId) ?? []).flatMap((a) => {
       const id = users.get(a);
       return id ? [id] : [];
     });
-    return { ...r, userIds: [...new Set([...r.userIds, ...fromTeam])] };
+    return { ...r, userIds: partyPlayerIds(ownerId, r.userIds, fromTeam) };
   });
   const identities = await getIdentityMap(await createClient(), [...new Set(rows.flatMap((r) => r.userIds))]);
-  return rows.map((r) => ({
-    matchId: r.matchId,
-    playedAt: r.playedAt,
-    players: r.userIds.map((id) => ({ userId: id, name: identities.get(id)?.name ?? "Jogador", avatarUrl: identities.get(id)?.avatarUrl ?? null })),
-  }));
+  // O PPA aparece como na party da /fila: o retrato e o nick curto da loja.
+  const person = (id: string) =>
+    id === ownerId
+      ? { userId: id, name: OWNER.short, avatarUrl: OWNER.avatar, owner: true }
+      : { userId: id, name: identities.get(id)?.name ?? "Jogador", avatarUrl: identities.get(id)?.avatarUrl ?? null, owner: false };
+  return rows.map((r) => ({ matchId: r.matchId, playedAt: r.playedAt, players: r.userIds.map(person) }));
 }
 
 /** Para o cron: as partidas registradas e as contas da Steam (32 bits) de quem jogou cada uma. */

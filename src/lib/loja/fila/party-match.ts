@@ -19,17 +19,61 @@ export interface PartyMatchSummary {
   /** Heróis da party nessa partida (o do PPA primeiro); null no resumo antigo do cache, que se refaz. */
   partyHeroIds: number[] | null;
   /**
-   * As contas (32 bits) de quem jogou no time do PPA, sem ele e sem as anônimas: o site reconhece
-   * quem delas tem conta no FORMULADOTA. null no resumo antigo, gravado antes desta lista.
+   * Quem jogou cada herói de partyHeroIds, na mesma ordem: a conta (32 bits) ou null quando joga
+   * anônimo. null no resumo de antes do grupo da party, que o cron refaz.
+   */
+  partyAccounts: (number | null)[] | null;
+  /**
+   * As contas (32 bits) de quem jogou com o PPA, sem ele e sem as anônimas: o site reconhece quem
+   * delas tem conta no FORMULADOTA. null no resumo antigo, gravado antes desta lista.
    */
   teammates: number[] | null;
 }
+
+type Player = Record<string, unknown>;
 
 const ANONYMOUS = 4294967295;
 
 const int = (value: unknown): number | null => (typeof value === "number" && Number.isFinite(value) ? Math.trunc(value) : null);
 const record = (value: unknown): Record<string, unknown> | null =>
   value && typeof value === "object" && !Array.isArray(value) ? (value as Record<string, unknown>) : null;
+/** Iluminados (slot abaixo de 128) ou Temidos; null sem o slot. */
+const radiantSide = (p: Player): boolean | null => {
+  const slot = int(p.player_slot);
+  return slot === null ? null : slot < 128;
+};
+/** A conta (32 bits) de quem jogou; null quando joga anônimo. */
+const accountOf = (p: Player): number | null => {
+  const account = int(p.account_id);
+  return account !== null && account > 0 && account !== ANONYMOUS ? account : null;
+};
+
+/**
+ * A party na partida, o PPA primeiro: do lado dele, o grupo com que ele entrou na fila do Dota
+ * (party_id, que pega até quem joga anônimo) e quem o site conhece (a conta do PPA e a Steam de quem
+ * ele registrou na fila). Sem o grupo no dado, só quem o site conhece.
+ */
+function partyOf(players: Player[], anchor: Player, owner: Player | undefined, partyAccountIds: readonly number[]): Player[] {
+  const side = radiantSide(anchor);
+  const group = int(anchor.party_id);
+  const inGroup = (p: Player) => group !== null && int(p.party_id) === group;
+  const known = (p: Player) => {
+    const account = int(p.account_id);
+    return p === owner || (account !== null && partyAccountIds.includes(account));
+  };
+  return players
+    .filter((p) => side !== null && radiantSide(p) === side && (inGroup(p) || known(p)))
+    .sort((a, b) => Number(b === owner) - Number(a === owner));
+}
+
+/** Com o grupo da fila no dado, o time do PPA é a party; sem ele, todo mundo do lado dele. */
+function teammatesOf(players: Player[], anchor: Player, owner: Player | undefined, party: Player[]): number[] {
+  const pool = int(anchor.party_id) !== null ? party : players.filter((p) => radiantSide(p) === radiantSide(anchor));
+  return pool
+    .filter((p) => p !== owner)
+    .map(accountOf)
+    .filter((a): a is number => a !== null);
+}
 
 /**
  * O lado da party sai de qualquer conta em que o PPA joga; sem nenhuma delas na partida, de quem da
@@ -45,17 +89,8 @@ export function summarizePartyMatch(match: unknown, ownerAccountIds: readonly nu
   const known = owner ?? players.find((p) => partyAccountIds.includes(int(p.account_id) ?? -1));
   const slot = known ? int(known.player_slot) : null;
   const radiantWin = typeof m.radiant_win === "boolean" ? m.radiant_win : null;
-  // Do lado da party, os heróis de quem o site conhece: a conta do PPA e as Steam vinculadas de quem jogou.
-  const ofParty = (p: Record<string, unknown>) => {
-    const account = int(p.account_id);
-    const pSlot = int(p.player_slot);
-    return slot !== null && pSlot !== null && (pSlot < 128) === (slot < 128) && account !== null && (p === owner || partyAccountIds.includes(account));
-  };
-  const partyHeroIds = players
-    .filter(ofParty)
-    .sort((a, b) => Number(b === owner) - Number(a === owner))
-    .map((p) => int(p.hero_id))
-    .filter((h): h is number => h !== null && h > 0);
+  const party = known && slot !== null ? partyOf(players, known, owner, partyAccountIds) : [];
+  const withHero = party.filter((p) => (int(p.hero_id) ?? 0) > 0);
   return {
     matchId,
     startTime: int(m.start_time) ?? 0,
@@ -65,16 +100,16 @@ export function summarizePartyMatch(match: unknown, ownerAccountIds: readonly nu
     radiantScore: int(m.radiant_score) ?? 0,
     direScore: int(m.dire_score) ?? 0,
     ppaHeroId: owner ? int(owner.hero_id) : null,
-    partyHeroIds,
-    teammates: slot === null ? [] : teamAccounts(players, owner, slot < 128),
+    partyHeroIds: withHero.map((p) => int(p.hero_id) ?? 0),
+    partyAccounts: withHero.map(accountOf),
+    teammates: known && slot !== null ? teammatesOf(players, known, owner, party) : [],
   };
 }
 
-function teamAccounts(players: Record<string, unknown>[], owner: Record<string, unknown> | undefined, radiant: boolean): number[] {
-  return players
-    .filter((p) => p !== owner && ((int(p.player_slot) ?? 0) < 128) === radiant)
-    .map((p) => int(p.account_id))
-    .filter((a): a is number => a !== null && a > 0 && a !== ANONYMOUS);
+/** Quem jogou cada herói, alinhado com os heróis; fora de formato, null (o cron refaz). */
+function parseAccounts(value: unknown, heroes: number[] | null): (number | null)[] | null {
+  if (!Array.isArray(value) || !heroes || value.length !== heroes.length) return null;
+  return value.map(int);
 }
 
 /** Resumo já gravado no cache; null quando o formato não serve. */
@@ -82,6 +117,7 @@ export function parsePartyMatchSummary(value: unknown): PartyMatchSummary | null
   const v = record(value);
   const matchId = int(v?.matchId);
   if (!v || !matchId) return null;
+  const partyHeroIds = Array.isArray(v.partyHeroIds) ? v.partyHeroIds.map(int).filter((h): h is number => h !== null && h > 0) : null;
   return {
     matchId,
     startTime: int(v.startTime) ?? 0,
@@ -91,7 +127,8 @@ export function parsePartyMatchSummary(value: unknown): PartyMatchSummary | null
     radiantScore: int(v.radiantScore) ?? 0,
     direScore: int(v.direScore) ?? 0,
     ppaHeroId: int(v.ppaHeroId),
-    partyHeroIds: Array.isArray(v.partyHeroIds) ? v.partyHeroIds.map(int).filter((h): h is number => h !== null && h > 0) : null,
+    partyHeroIds,
+    partyAccounts: parseAccounts(v.partyAccounts, partyHeroIds),
     teammates: Array.isArray(v.teammates) ? v.teammates.map(int).filter((a): a is number => a !== null) : null,
   };
 }
