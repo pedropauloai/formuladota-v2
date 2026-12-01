@@ -13,6 +13,8 @@ import { gravarAuditoria } from "@/lib/admin/auditoria";
 import { renomearJogador } from "@/lib/admin/renomear";
 import { createClient } from "@/lib/supabase/server";
 import { createServiceClient } from "@/lib/supabase/service";
+import { ownerProfileId } from "@/lib/loja/owner-profile";
+import { avatarDaConta } from "@/lib/steam/avatar-da-conta";
 import { isGameRegion } from "@/lib/regions";
 
 // ====================================================
@@ -411,11 +413,12 @@ export async function swapSteamLink(
     .maybeSingle();
 
   // Upsert (PK = user_id): troca o steam_id, zera persona/avatar (re-sync), verified agora.
+  const ownerId = await ownerProfileId();
   const { error } = await service.from("steam_links").upsert({
     user_id: targetUserId,
     steam_id_64: sid,
     persona: null,
-    avatar_url: null,
+    avatar_url: avatarDaConta(null, targetUserId === ownerId),
     verified_at: new Date().toISOString(),
   } as never);
   if (error) {

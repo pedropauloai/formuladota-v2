@@ -9,6 +9,8 @@ export const OWNER = {
   /** Recorte quadrado do rosto: 256 px para miniatura, 512 px para destaque. */
   avatar: "/loja/ppa-avatar-256.webp",
   avatarLarge: "/loja/ppa-avatar-512.webp",
+  /** O mesmo retrato com o endereço inteiro: é a foto da conta dele no site, e vale também fora dele (overlays, Discord). */
+  accountAvatarUrl: "https://www.formuladota.com.br/loja/ppa-avatar-256.webp",
   /** Retrato inteiro, 1222x1287. */
   portrait: "/loja/ppa-retrato.webp",
   /** twitch.tv/formuladota */

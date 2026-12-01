@@ -233,7 +233,7 @@ function PartyMatchesCard({
                   rel="noreferrer"
                   className="flex items-center gap-2.5 px-3 py-2 transition-colors hover:bg-bg-elevated"
                 >
-                  <PartyHeroes ids={summary?.partyHeroIds ?? []} locale={locale} max={3} size={22} />
+                  <PartyHeroes ids={summary?.partyHeroIds ?? []} locale={locale} max={5} size={22} />
                   <span className="min-w-0 flex-1">
                     <span className="flex items-center -space-x-1" title={withPlayers(m.players.length)}>
                       {m.players.slice(0, 4).map((p) => (

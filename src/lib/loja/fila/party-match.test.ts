@@ -5,6 +5,51 @@ const PPA = 1123609219;
 const AMIGO = 98765;
 
 // Formato do OpenDota /matches/{id}: player_slot abaixo de 128 joga pelos Iluminados.
+// Partidas reais (OpenDota /matches/9112625071 e /matches/9094694514): party_id é o grupo com que
+// cada um entrou na fila, numerado dentro da partida.
+const CONTA_DA_LIVE = 1667196039;
+const jogador = (account_id: number, player_slot: number, hero_id: number, party_id: number, party_size: number) => ({ account_id, player_slot, hero_id, party_id, party_size });
+const PARTY_FECHADA = {
+  match_id: 9112625071,
+  start_time: 1796090000,
+  duration: 2100,
+  radiant_win: true,
+  radiant_score: 40,
+  dire_score: 22,
+  players: [
+    jogador(CONTA_DA_LIVE, 0, 34, 0, 5),
+    jogador(103780867, 1, 76, 0, 5),
+    jogador(4294967295, 2, 110, 0, 5),
+    jogador(1428231742, 3, 67, 0, 5),
+    jogador(102908703, 4, 68, 0, 5),
+    jogador(1920210463, 128, 71, 1, 5),
+    jogador(15676974, 129, 8, 1, 5),
+    jogador(55975399, 130, 50, 1, 5),
+    jogador(1922052696, 131, 97, 1, 5),
+    jogador(115341797, 132, 106, 1, 5),
+  ],
+};
+const DUPLA = {
+  match_id: 9094694514,
+  start_time: 1795400000,
+  duration: 2300,
+  radiant_win: false,
+  radiant_score: 25,
+  dire_score: 30,
+  players: [
+    jogador(137250824, 0, 1, 0, 1),
+    jogador(114992202, 1, 26, 1, 2),
+    jogador(144153824, 2, 119, 1, 2),
+    jogador(90087182, 3, 76, 2, 1),
+    jogador(101625824, 4, 60, 3, 1),
+    jogador(205783694, 128, 33, 4, 2),
+    jogador(126934348, 129, 27, 4, 2),
+    jogador(CONTA_DA_LIVE, 130, 68, 5, 2),
+    jogador(1865993258, 131, 105, 5, 2),
+    jogador(171663033, 132, 54, 6, 1),
+  ],
+};
+
 const partida = (over: Record<string, unknown> = {}) => ({
   match_id: 9097240074,
   start_time: 1795460000,
@@ -32,6 +77,7 @@ describe("summarizePartyMatch", () => {
       direScore: 36,
       ppaHeroId: 34,
       partyHeroIds: [34, 5],
+      partyAccounts: [PPA, AMIGO],
       teammates: [AMIGO],
     });
   });
@@ -78,6 +124,32 @@ describe("summarizePartyMatch", () => {
     expect(summarizePartyMatch(misturada, [PPA], [AMIGO])).toMatchObject({ partyHeroIds: [34] });
   });
 
+  it("party fechada de 5: os 5 heróis, mesmo de quem não vinculou a Steam ou joga anônimo", () => {
+    expect(summarizePartyMatch(PARTY_FECHADA, [CONTA_DA_LIVE], [1428231742])).toMatchObject({
+      won: true,
+      radiant: true,
+      ppaHeroId: 34,
+      partyHeroIds: [34, 76, 110, 67, 68],
+      partyAccounts: [CONTA_DA_LIVE, 103780867, null, 1428231742, 102908703],
+      teammates: [103780867, 1428231742, 102908703],
+    });
+  });
+
+  it("party de 2 no meio de desconhecidos: só os do grupo do PPA, no herói e no time", () => {
+    expect(summarizePartyMatch(DUPLA, [CONTA_DA_LIVE], [])).toMatchObject({
+      partyHeroIds: [68, 105],
+      partyAccounts: [CONTA_DA_LIVE, 1865993258],
+      teammates: [1865993258],
+    });
+  });
+
+  it("quem o PPA registrou na fila entra mesmo fora do grupo, se jogou do lado dele", () => {
+    expect(summarizePartyMatch(DUPLA, [CONTA_DA_LIVE], [171663033])).toMatchObject({
+      partyHeroIds: [68, 105, 54],
+      teammates: [1865993258, 171663033],
+    });
+  });
+
   it("resposta sem o ID da partida não vira resumo", () => {
     expect(summarizePartyMatch({ players: [] }, [PPA], [])).toBeNull();
     expect(summarizePartyMatch(null, [PPA], [])).toBeNull();
@@ -86,8 +158,11 @@ describe("summarizePartyMatch", () => {
 
 describe("parsePartyMatchSummary", () => {
   it("lê o resumo gravado e recusa o que veio estragado", () => {
-    const gravado = { matchId: 1, startTime: 2, duration: 3, won: false, radiant: true, radiantScore: 4, direScore: 5, ppaHeroId: null, partyHeroIds: [7, 8], teammates: [7] };
+    const gravado = { matchId: 1, startTime: 2, duration: 3, won: false, radiant: true, radiantScore: 4, direScore: 5, ppaHeroId: null, partyHeroIds: [7, 8], partyAccounts: [70, null], teammates: [7] };
     expect(parsePartyMatchSummary(gravado)).toEqual(gravado);
+    // Resumo de antes do grupo da party (sem quem jogou cada herói), ou com as listas desencontradas: o cron refaz.
+    expect(parsePartyMatchSummary({ ...gravado, partyAccounts: undefined })?.partyAccounts).toBeNull();
+    expect(parsePartyMatchSummary({ ...gravado, partyAccounts: [70] })?.partyAccounts).toBeNull();
     // Resumo antigo, sem os heróis ou sem a lista do time: fica marcado como incompleto para o cron completar.
     expect(parsePartyMatchSummary({ ...gravado, partyHeroIds: undefined })?.partyHeroIds).toBeNull();
     expect(parsePartyMatchSummary({ ...gravado, teammates: undefined })).toMatchObject({ teammates: null });

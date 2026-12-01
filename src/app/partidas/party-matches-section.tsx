@@ -110,7 +110,8 @@ export async function PartyMatchesSection() {
   const [t, locale, matches, owner] = await Promise.all([getTranslations("matchesFeed"), getLocale(), loadMatches(), getOwnerProof()]);
   const byId = new Map((owner?.partyMatches ?? []).map((s) => [s.matchId, s]));
   const wins = matches.filter((m) => byId.get(m.matchId)?.won === true).length;
-  const players = new Set(matches.flatMap((m) => m.players.map((p) => p.userId))).size;
+  // Jogadores da galera: o PPA está em todas e não conta.
+  const players = new Set(matches.flatMap((m) => m.players.filter((p) => !p.owner).map((p) => p.userId))).size;
 
   return (
     <section aria-labelledby="partidas-com-a-galera" className="space-y-5 md:space-y-6">
