@@ -20,7 +20,7 @@ export interface PrincipalTabDef {
 
 const PRINCIPAL_TAB_DEFS: readonly PrincipalTabDef[] = [
   { href: "/ranked-com-pro", key: "subirMmr" },
-  { href: "/party", key: "fila" },
+  { href: "/fila", key: "fila" },
   { href: "/sala", key: "sala" },
   { href: "/partidas", key: "partidas" },
   { href: "/meta", key: "meta" },

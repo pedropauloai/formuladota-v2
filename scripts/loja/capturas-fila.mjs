@@ -1,4 +1,4 @@
-// Capturas da fila da party no localhost para a conferência visual: a página /party e a barra
+// Capturas da fila da party no localhost para a conferência visual: a página /fila e a barra
 // inferior da /loja, em 1920x1080, celular (390x844) e 3440x1440. Rode com o servidor local de pé
 // e uma live de teste aberta: BASE=http://localhost:3101 node scripts/loja/capturas-fila.mjs <pasta>
 // Com COOKIES=<arquivo json> (cookies de sessão do roteiro e2e), captura também logado.
@@ -15,7 +15,7 @@ const SIZES = [
   { name: "celular", width: 390, height: 844, mobile: true },
   { name: "3440", width: 3440, height: 1440 },
 ];
-const PAGES = (process.env.PAGES ?? "/party,/loja").split(",");
+const PAGES = (process.env.PAGES ?? "/fila,/loja").split(",");
 const sessionCookies = process.env.COOKIES ? JSON.parse(readFileSync(process.env.COOKIES, "utf8")) : [];
 
 mkdirSync(OUT, { recursive: true });

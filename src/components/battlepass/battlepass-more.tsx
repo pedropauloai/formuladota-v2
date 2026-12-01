@@ -36,7 +36,7 @@ export function BattlepassFree({ seatCents, doctrineOn }: { seatCents: number | 
             <li className="flex flex-wrap items-start gap-x-2.5 gap-y-1 text-sm text-text-body sm:col-span-2">
               <Check size={16} className="mt-0.5 shrink-0 text-play-primary" aria-hidden="true" />
               <span>{t("freeSeat", { price: formatPrice(seatCents) })}</span>
-              <Link href="/party" className="inline-flex items-center gap-1 text-gold underline-offset-4 hover:underline">
+              <Link href="/fila" className="inline-flex items-center gap-1 text-gold underline-offset-4 hover:underline">
                 {t("partyLink")}
                 <ArrowRight size={14} aria-hidden="true" />
               </Link>

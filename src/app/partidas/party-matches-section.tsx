@@ -153,7 +153,7 @@ export async function PartyMatchesSection() {
         </div>
       )}
 
-      <Link href="/party" className={textLink}>
+      <Link href="/fila" className={textLink}>
         {t("partyHowLink")}
         <ArrowRight size={14} aria-hidden="true" />
       </Link>

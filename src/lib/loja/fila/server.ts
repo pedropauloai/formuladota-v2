@@ -30,6 +30,7 @@ import {
   toQueueSource,
 } from "./model";
 import { lastPurchases } from "./ultima-compra";
+import { loadQueueView } from "./queue-view";
 
 /** Produto das partidas na party (catálogo da versão B). */
 export const PARTY_PRODUCT_SLUG = "vaga-na-party";
@@ -277,9 +278,11 @@ async function readMyBookings(userId: string, isTest: boolean, snapshot: QueueSn
  */
 export async function getQueueState(userId: string | null): Promise<QueueView> {
   const isTest = isTestMode();
-  let pending = userId ? await readPendingOrder(userId, isTest) : null;
-  if (userId && pending && (await reconcileStoreOrder(pending.id)) !== "nada") pending = await readPendingOrder(userId, isTest);
-  const snapshot = await getQueueSnapshot();
-  const [queue, entries] = await Promise.all([getPublicQueue(snapshot), userId ? readMyBookings(userId, isTest, snapshot) : null]);
-  return { queue, mine: userId && entries ? { entries, pending } : null };
+  return loadQueueView(userId, {
+    pendingOrder: (id) => readPendingOrder(id, isTest),
+    reconcile: reconcileStoreOrder,
+    snapshot: getQueueSnapshot,
+    publicQueue: getPublicQueue,
+    myEntries: (id, snapshot) => readMyBookings(id, isTest, snapshot),
+  });
 }

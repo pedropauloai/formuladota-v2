@@ -287,11 +287,11 @@ async function run() {
     browser = await chromium.launch({ channel: "chrome", headless: true });
     const pages = [];
     for (const buyer of buyers) pages.push(await (await buyerContext(browser, buyer)).newPage());
-    await Promise.all(pages.map((page) => page.goto(`${BASE}/party`)));
+    await Promise.all(pages.map((page) => page.goto(`${BASE}/fila`)));
     await Promise.all(pages.map((page) => page.locator("[data-fila-live='ao_vivo'] [data-fila-comprar='pix']").waitFor({ timeout: 60_000 })));
     if (VIDEO) {
       camera = await (await buyerContext(browser, buyers[ANA], { desktop: true, recordVideoDir: VIDEO })).newPage();
-      await camera.goto(`${BASE}/party`);
+      await camera.goto(`${BASE}/fila`);
       await pause();
     }
     await buyWithoutLimit(state, buyers, pages);

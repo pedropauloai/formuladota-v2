@@ -1,6 +1,6 @@
 "use client";
 
-// O extrato de quem comprou (decisão 30), embaixo da vez da pessoa na /party: abre num toque e só aí lê o
+// O extrato de quem comprou (decisão 30), embaixo da vez da pessoa na /fila: abre num toque e só aí lê o
 // banco, porque muda pouco e a página já se atualiza sozinha para a fila.
 
 import { useState, useTransition } from "react";
@@ -9,7 +9,7 @@ import { ChevronDown } from "lucide-react";
 import { plate } from "@/components/v2";
 import type { StatementEvent } from "@/lib/loja/fila/statement";
 import { cn } from "@/lib/utils";
-import { meuExtrato } from "@/app/party/actions";
+import { meuExtrato } from "@/app/fila/actions";
 import { StatementList } from "./statement-list";
 
 export function MyStatement() {

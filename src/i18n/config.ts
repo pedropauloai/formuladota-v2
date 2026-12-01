@@ -1,7 +1,8 @@
 // Configuração central de i18n (next-intl, modo "without i18n routing").
 //
-// Trilíngue PT + EN + ES (Pedro 2026-07-04, 3 regiões: BR/LATAM/EU). EN é o
-// padrão (beachhead internacional); PT/ES resolvidos por Accept-Language/geo.
+// Trilíngue PT + EN + ES (Pedro 2026-07-04, 3 regiões: BR/LATAM/EU). Desde 01/12/2026 o PT é o
+// padrão: o PPA, "precisamos focar apenas no público que eu atendo", e a prévia do link
+// (WhatsApp, Discord) saía em inglês. ES fica para o navegador em espanhol; EN, só no seletor.
 // IMPORTANTE: idioma NÃO define região de jogo — são eixos independentes
 // (um peruano pode usar a UI em inglês e jogar na fila LATAM).
 //
@@ -13,7 +14,7 @@
 export const LOCALES = ["pt", "en", "es"] as const;
 export type Locale = (typeof LOCALES)[number];
 
-export const DEFAULT_LOCALE: Locale = "en";
+export const DEFAULT_LOCALE: Locale = "pt";
 
 // Nome do cookie que persiste a escolha do usuário (1 ano).
 export const LOCALE_COOKIE = "NEXT_LOCALE";
@@ -31,8 +32,8 @@ export function isLocale(value: string | undefined | null): value is Locale {
 
 // --- Detecção de idioma na primeira visita (sem cookie) --------------------
 // Ordem de resolução (middleware): cookie NEXT_LOCALE (escolha manual SEMPRE
-// vence) → Accept-Language (pt*→pt, es*→es, resto→en) → x-vercel-ip-country
-// (BR→pt, América hispânica→es, resto→en) → en.
+// vence) → Accept-Language (pt*→pt, es*→es, resto→pt) → país do IP
+// (BR→pt, América hispânica→es, resto→pt) → pt.
 
 // Países de língua espanhola da América (LATAM hispânica). BR NÃO é LATAM aqui
 // — BR→pt. A lista é só pra IDIOMA da UI; região de jogo é outro eixo.
@@ -51,8 +52,8 @@ export function localeFromAcceptLanguage(header: string | null): Locale | null {
     if (tag.startsWith("pt")) return "pt";
     if (tag.startsWith("es")) return "es";
   }
-  // Header presente mas sem pt/es → inglês.
-  return "en";
+  // Header presente mas sem pt/es (o robô da prévia do link, inclusive) → o padrão, português.
+  return DEFAULT_LOCALE;
 }
 
 /** País (x-vercel-ip-country) → locale. */
@@ -61,5 +62,5 @@ export function localeFromCountry(country: string | null): Locale {
   const c = country.toUpperCase();
   if (c === "BR") return "pt";
   if (SPANISH_AMERICA.has(c)) return "es";
-  return "en";
+  return DEFAULT_LOCALE;
 }

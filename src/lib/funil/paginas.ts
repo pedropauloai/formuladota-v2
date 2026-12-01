@@ -5,7 +5,7 @@
 const PATH_MAX = 300;
 
 /** Caminhos da fila da party: /party e o nome dela em espanhol. */
-const QUEUE_PATHS = new Set(["/party", "/grupo"]);
+const QUEUE_PATHS = new Set(["/fila", "/party", "/grupo"]);
 
 /** Só o caminho, sem query nem âncora, sem a barra do fim (menos na raiz), no limite da coluna. */
 export function pageviewPath(url: URL): string {

@@ -21,7 +21,7 @@ async function run() {
     sessionId = await waitFor(() => page.evaluate(() => window.sessionStorage.getItem("fd_visita")), 15_000, 500);
     check("a aba ganhou um id de sessão", !!sessionId);
     // Navegação dentro do site (mesma aba): a sessão é a mesma.
-    await page.goto(`${BASE}/party`, { waitUntil: "networkidle" });
+    await page.goto(`${BASE}/fila`, { waitUntil: "networkidle" });
     await page.goto(`${BASE}/`, { waitUntil: "networkidle" });
 
     const linhas = await waitFor(async () => {
@@ -29,7 +29,7 @@ async function run() {
       return data && data.length >= 2 ? data : null;
     }, 30_000);
     const caminhos = (linhas ?? []).map((l) => l.path).sort();
-    check("a home e a fila ficaram gravadas para a sessão", caminhos.join(",") === "/,/party", caminhos.join(","));
+    check("a home e a fila ficaram gravadas para a sessão", caminhos.join(",") === "/,/fila", caminhos.join(","));
     check("a volta à home não duplicou a linha", (linhas ?? []).length === 2, String((linhas ?? []).length));
     check("no localhost a página fica marcada como teste", (linhas ?? []).every((l) => l.is_test === true));
     const { data: visita } = await db.from("site_visits").select("path, is_test").eq("session_id", sessionId).maybeSingle();

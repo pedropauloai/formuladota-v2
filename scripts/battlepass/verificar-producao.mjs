@@ -3,7 +3,7 @@
 // no ar (decisão do PPA em 30/11/2026).
 // - Salas no ar: toca em "Assinar no cartão", e o servidor de produção abre a assinatura no Mercado
 //   Pago com a credencial real. Confere valor, nome e referência e cancela (ninguém paga nada).
-// - Salas pausadas: a página mostra o estado fora de venda, com o botão para a /party, e nenhum
+// - Salas pausadas: a página mostra o estado fora de venda, com o botão para a /fila, e nenhum
 //   botão de assinar.
 // Nos dois casos, apaga o jogador de teste no fim.
 // Rodar no WSL, na cópia de deploy, com o ambiente de produção carregado:
@@ -65,13 +65,13 @@ async function checkSale(page, userId) {
   check("a assinatura de verificação foi cancelada no Mercado Pago", cancelled.status === "cancelled", cancelled.status);
 }
 
-/** Salas pausadas: a /planos não vende; mostra o estado fora de venda e o botão para a /party. */
+/** Salas pausadas: a /planos não vende; mostra o estado fora de venda e o botão para a /fila. */
 async function checkOffSale(page) {
   const offSale = page.locator("[data-bp-fora-de-venda]");
   check("salas pausadas: logado sem Battlepass, a página mostra o estado fora de venda", (await offSale.count()) === 1);
   const cta = offSale.locator("[data-bp-jogar-com-o-ppa]");
   const href = (await cta.count()) === 1 ? ((await cta.getAttribute("href")) ?? "") : "";
-  check("salas pausadas: o botão leva à /party", href.endsWith("/party"), href);
+  check("salas pausadas: o botão leva à /fila", href.endsWith("/fila"), href);
   check("salas pausadas: nenhum botão de assinar nem de pagar", (await page.locator("[data-bp-assinar-cartao], [data-bp-pagar-pix]").count()) === 0);
 }
 

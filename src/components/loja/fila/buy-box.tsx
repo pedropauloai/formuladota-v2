@@ -11,7 +11,7 @@ import { CalendarClock, LogIn, Minus, Plus } from "lucide-react";
 import { useSound } from "@/lib/sound/hooks";
 import { formatPrice } from "@/lib/loja/money";
 import { unitCentsFor, type VolumePrice } from "@/lib/loja/pricing";
-import { garantirVaga } from "@/app/party/actions";
+import { garantirVaga } from "@/app/fila/actions";
 import type { PublicLive, QueueView } from "@/lib/loja/fila/model";
 import { CtaWarp, Panel, Price, plate } from "@/components/v2";
 import { cn } from "@/lib/utils";
@@ -182,8 +182,8 @@ function Purchase({ live, viewer, offer, quantity, setQuantity, onBought, state 
   if (!offer.onSale) return <ClosedNote text={t("errors.fechada")} />;
   // Sem nenhuma fila (a fila aberta saiu do banco): a compra volta quando o PPA abrir a live.
   if (!live) return <ClosedNote text={t("closedText")} />;
-  if (!viewer.loggedIn) return <Gate href="/login?next=%2Fparty" label={t("loginCta")} />;
-  if (!viewer.hasSteam) return <Gate href="/vincular/steam?next=%2Fparty" label={t("steamCta")} text={t("steamText")} />;
+  if (!viewer.loggedIn) return <Gate href="/login?next=%2Ffila" label={t("loginCta")} />;
+  if (!viewer.hasSteam) return <Gate href="/vincular/steam?next=%2Ffila" label={t("steamCta")} text={t("steamText")} />;
   return <BuyForm offer={offer} quantity={quantity} setQuantity={setQuantity} onBought={onBought} state={state} />;
 }
 

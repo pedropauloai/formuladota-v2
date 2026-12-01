@@ -79,7 +79,7 @@ function Header({ data, now }: { data: AdminQueue; now: number }) {
       <div className="ml-auto flex items-center gap-1">
         <LiveSettings data={data} />
         <a
-          href="/party"
+          href="/fila"
           target="_blank"
           rel="noopener noreferrer"
           className="inline-flex h-9 items-center gap-1.5 rounded-[var(--radius-button)] px-3 text-sm text-text-muted transition-colors hover:bg-white/[0.06] hover:text-text-display"
