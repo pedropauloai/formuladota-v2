@@ -20,7 +20,7 @@ import {
 } from "@/lib/admin/compras/modelo";
 import { cn } from "@/lib/utils";
 import { COLUNAS_PESSOA, LinhaPessoa } from "./linha-pessoa";
-import { CodigoMp, metodo, quando, reais, Status } from "./pecas";
+import { metodo, Pagamento, quando, reais, Status } from "./pecas";
 
 export type Aba = "pessoas" | "pedidos";
 
@@ -72,7 +72,7 @@ function TabelaPedidos({ pessoas, busca, status }: { pessoas: PessoaVista[]; bus
                 <span className="block text-text-faded">{metodo(o.metodo)}</span>
               </span>
               <Status status={o.status} />
-              <CodigoMp codigo={o.mp_id} />
+              <Pagamento pedido={o} />
               <span className="truncate text-text-muted">{o.origem}</span>
             </li>
           ))}

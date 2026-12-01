@@ -3,6 +3,7 @@
 
 import { z } from "zod";
 import { sourceLabel } from "@/lib/loja/attribution";
+import type { PixForaInfo } from "@/lib/loja/pix-fora";
 
 export const STATUS_PEDIDO = ["pago", "pendente", "em_revisao", "expirado", "cancelado", "reembolsado"] as const;
 export type StatusPedido = (typeof STATUS_PEDIDO)[number];
@@ -56,10 +57,15 @@ const CompradorSchema = z.object({
 
 export const CompradoresSchema = z.array(CompradorSchema);
 export type Comprador = z.infer<typeof CompradorSchema>;
-export type PedidoAuditoria = z.infer<typeof PedidoSchema>;
+
+/** O pedido como a tela mostra: o Pix fora da loja (decisão 31) leva a origem e a observação, lidas de details. */
+export interface PedidoAuditoria extends z.infer<typeof PedidoSchema> {
+  pixFora: PixForaInfo | null;
+}
 
 /** A pessoa como a tela mostra: o nome da conta (Discord ou Steam) vence o nome digitado no pedido. */
-export interface PessoaVista extends Comprador {
+export interface PessoaVista extends Omit<Comprador, "lista"> {
+  lista: PedidoAuditoria[];
   nomeVisto: string;
   avatarUrl: string | null;
 }

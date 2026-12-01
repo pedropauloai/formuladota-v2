@@ -12,7 +12,7 @@ import type { PessoaVista } from "@/lib/admin/compras/modelo";
 import { sourceLabel } from "@/lib/loja/attribution";
 import { cn } from "@/lib/utils";
 import { extratoDoComprador } from "./actions";
-import { CodigoMp, dia, metodo, quando, reais, Status } from "./pecas";
+import { dia, metodo, Pagamento, quando, reais, Status } from "./pecas";
 
 export const COLUNAS_PESSOA = "grid grid-cols-[minmax(0,1.5fr)_7.5rem_7rem_minmax(0,1.3fr)_7rem_1.5rem] items-center gap-x-4";
 
@@ -52,12 +52,13 @@ function Pedidos({ pessoa }: { pessoa: PessoaVista }) {
               {metodo(o.metodo)}, origem {sourceLabel(o)}
               {o.status === "pago" && !o.avisado ? ", aviso não entregue" : ""}
               {o.entregue_em ? `, entregue em ${dia(o.entregue_em)}` : ""}
+              {o.pixFora?.observacao ? `, obs.: ${o.pixFora.observacao}` : ""}
             </span>
           </span>
           <span className="text-right tabular-nums text-text-body">{reais(o.valor_cents)}</span>
-          <span className="flex flex-col items-end gap-0.5">
+          <span className="flex flex-col items-end gap-0.5 text-right">
             <Status status={o.status} />
-            <CodigoMp codigo={o.mp_id} />
+            <Pagamento pedido={o} />
           </span>
         </li>
       ))}

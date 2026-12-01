@@ -8,6 +8,7 @@ import { publicEnv } from "@/lib/env";
 import { summarizeByOrigin, totals, type OriginSummary } from "@/lib/loja/summary";
 import { sourceLabel } from "@/lib/loja/attribution";
 import { formatBRL } from "@/lib/loja/money";
+import { paymentMethodLabel } from "@/lib/loja/pix-fora";
 import { whatsappLink } from "@/lib/loja/notify-message";
 import { TRACKED_LINKS } from "@/lib/loja/tracked-links";
 import { DeliveredToggle, CopyLink } from "./client-bits";
@@ -169,7 +170,7 @@ function OrdersTable({ orders, identities, t }: { orders: OrderListRow[]; identi
                 <td className="px-3 py-2">
                   <BuyerName name={o.buyer_name} userId={o.user_id} avatarUrl={o.user_id ? identities.get(o.user_id)?.avatarUrl : null} whatsapp={whatsappLink({ buyerWhatsapp: o.buyer_whatsapp, buyerName: o.buyer_name, productTitle: o.product_title })} />
                 </td>
-                <td className="whitespace-nowrap px-3 py-2 tabular-nums">{formatBRL(o.amount_cents)}<span className="block text-xs text-text-faded">{o.payment_method === "pix" ? "Pix" : "Cartão"}</span></td>
+                <td className="whitespace-nowrap px-3 py-2 tabular-nums">{formatBRL(o.amount_cents)}<span className="block text-xs text-text-faded">{paymentMethodLabel(o.payment_method)}</span></td>
                 <td className="px-3 py-2">{o.status}{(o.status === "pago" || o.status === "em_revisao") && !o.notified_at ? <span className="block text-xs text-warning">{t("adminNotNotified")}</span> : null}</td>
                 <td className="px-3 py-2">{sourceLabel(o)}</td>
                 <td className="px-3 py-2">{o.status === "pago" || o.status === "em_revisao" ? <DeliveredToggle orderId={o.id} delivered={!!o.fulfilled_at} label={t("adminMarkDelivered")} /> : "-"}</td>
