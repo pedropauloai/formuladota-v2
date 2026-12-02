@@ -27,6 +27,8 @@ export interface PlayerHeatmap {
   playerName: string;
   /** Foto da mesma identidade do nome (null = jogador de fora ou sem foto). */
   playerAvatar: string | null;
+  /** Id do herói na Valve: a dica de mouse do ícone. */
+  heroId: number;
   heroName: string;
   heroIcon: string | null;
   cells: HeatCell[];

@@ -9,6 +9,9 @@ import { boxSummary, stopsOf, type BoxSummary as Box } from "@/lib/dota/timeline
 import { clock } from "@/lib/dota/timeline/instant";
 import type { TimelineData } from "@/lib/dota/timeline/types";
 import { cn } from "@/lib/utils";
+import { dicaEstatistica, dicaHeroi } from "@/lib/dota/dicas/alvo";
+import type { IdEstatistica } from "@/lib/dota/dicas/estatisticas";
+import { DICA_TEXTO } from "@/components/match/shared";
 import { useNumberFormats } from "./format";
 import type { TimelineApi } from "./use-timeline";
 
@@ -20,16 +23,16 @@ export function BoxSummary({ data, api }: { data: TimelineData; api: TimelineApi
   const fmt = useNumberFormats();
   const columns = api.selected.map((player) => ({ player, box: boxSummary(stopsOf(data, player, api.t)) }));
   if (columns.length === 0) return null;
-  const rows: { key: string; value: (b: Box) => string; strong?: boolean }[] = data.deathsComplete
+  const rows: { key: string; dica: IdEstatistica; value: (b: Box) => string; strong?: boolean }[] = data.deathsComplete
     ? [
-        { key: "colStops", value: (b) => String(b.stops) },
-        { key: "colTimeOut", value: (b) => clock(b.timeOut) },
-        { key: "boxLost", value: (b) => fmt.full(b.goldLost) },
-        { key: "boxFed", value: (b) => fmt.full(b.goldFed) },
-        { key: "boxMissed", value: (b) => fmt.full(b.missedFarm) },
-        { key: "colPrice", value: (b) => (b.price === null ? "-" : fmt.full(b.price)), strong: true },
+        { key: "colStops", dica: "boxStops", value: (b) => String(b.stops) },
+        { key: "colTimeOut", dica: "boxTimeOut", value: (b) => clock(b.timeOut) },
+        { key: "boxLost", dica: "boxLost", value: (b) => fmt.full(b.goldLost) },
+        { key: "boxFed", dica: "boxFed", value: (b) => fmt.full(b.goldFed) },
+        { key: "boxMissed", dica: "boxMissed", value: (b) => fmt.full(b.missedFarm) },
+        { key: "colPrice", dica: "boxPrice", value: (b) => (b.price === null ? "-" : fmt.full(b.price)), strong: true },
       ]
-    : [{ key: "colStops", value: (b) => String(b.stops) }];
+    : [{ key: "colStops", dica: "boxStops", value: (b) => String(b.stops) }];
   const grid = columns.length === 2 ? "grid-cols-[minmax(0,1fr)_4.5rem_4.5rem]" : "grid-cols-[minmax(0,1fr)_5rem]";
   return (
     <section aria-label={t("boxTitle")} className="flex flex-col gap-0.5 border-t border-border-subtle/60 pt-2">
@@ -37,12 +40,20 @@ export function BoxSummary({ data, api }: { data: TimelineData; api: TimelineApi
         <span className={LABEL}>{t("boxTitle")}</span>
         {columns.map(({ player }) => {
           const p = data.players[player];
-          return p?.heroIcon ? <Image key={player} src={p.heroIcon} alt={p.heroName} title={p.heroName} width={18} height={18} unoptimized className="ml-auto size-[18px] rounded-sm" /> : <span key={player} />;
+          return p?.heroIcon ? (
+            <span key={player} {...dicaHeroi(p.heroId)} className="ml-auto rounded-sm">
+              <Image src={p.heroIcon} alt={p.heroName} width={18} height={18} unoptimized className="block size-[18px] rounded-sm" />
+            </span>
+          ) : (
+            <span key={player} />
+          );
         })}
       </div>
       {rows.map((row) => (
         <div key={row.key} className={cn("grid items-center gap-x-2", grid)}>
-          <span className="font-body text-[0.75rem] text-text-muted">{t(row.key)}</span>
+          <span className="font-body text-[0.75rem] text-text-muted">
+            <span {...dicaEstatistica(row.dica)} className={DICA_TEXTO}>{t(row.key)}</span>
+          </span>
           {columns.map(({ player, box }) => (
             <span key={player} className={cn(CELL, row.strong ? "font-display-condensed text-lg leading-tight text-gold" : "text-text-body")}>
               {row.value(box)}

@@ -13,6 +13,7 @@ import { deathLabel, killerName, type T } from "./event-labels";
 import { useNumberFormats, type NumberFormats } from "./format";
 import { Lane, type LaneItem } from "./event-lane";
 import type { TimelineApi } from "./use-timeline";
+import { dicaHeroi, dicaItem } from "@/lib/dota/dicas/alvo";
 
 const ROW = 18;
 
@@ -54,7 +55,7 @@ function playerItems(t: T, data: TimelineData, player: number, fmt: NumberFormat
     key: `r${i}`, t: r.t, size: 14, label: t("evRune", { rune: t(`rune.${r.rune}`), hero, time: clock(r.t) }), node: <Sparkles size={12} className="text-gold-cream" aria-hidden="true" />,
   }));
   const buys = data.purchases.filter((p) => p.player === player).map((p, i) => ({
-    key: `p${i}`, t: p.t, size: 16, label: t("evPurchase", { item: p.dname, hero, time: clock(p.t) }),
+    key: `p${i}`, t: p.t, size: 16, label: t("evPurchase", { item: p.dname, hero, time: clock(p.t) }), dica: dicaItem(p.item, { focavel: false }),
     node: p.img ? <Image src={p.img} alt="" width={16} height={12} unoptimized className="h-3 w-4 rounded-[1px] object-cover" /> : null,
   }));
   return [...kills, ...buybacks, ...runes, ...buys, ...deaths];
@@ -64,6 +65,10 @@ export function PlayerLane({ data, api, player }: { data: TimelineData; api: Tim
   const t = useTranslations("linhaTempo");
   const fmt = useNumberFormats();
   const p = data.players[player];
-  const icon = p?.heroIcon ? <Image src={p.heroIcon} alt={p.heroName} width={18} height={18} unoptimized className="ml-auto size-[18px] rounded-sm" /> : null;
+  const icon = p?.heroIcon ? (
+    <span {...dicaHeroi(p.heroId)} className="ml-auto rounded-sm">
+      <Image src={p.heroIcon} alt={p.heroName} width={18} height={18} unoptimized className="block size-[18px] rounded-sm" />
+    </span>
+  ) : null;
   return <Lane api={api} items={playerItems(t, data, player, fmt)} rowHeight={ROW} className="border-t border-border-subtle/50" label={icon} />;
 }

@@ -8,6 +8,7 @@ import { useEffect, useRef, useState } from "react";
 import Image from "next/image";
 import { useTranslations } from "next-intl";
 import { cn } from "@/lib/utils";
+import { dicaHeroi } from "@/lib/dota/dicas/alvo";
 import { Panel, plate } from "@/components/v2";
 import { useSound } from "@/lib/sound/hooks";
 import type { PlayerHeatmap, HeatCell } from "@/lib/dota/match-heatmap";
@@ -48,7 +49,9 @@ function PlayerPick({ h, active, onPick }: { h: PlayerHeatmap; active: boolean; 
   return (
     <button type="button" aria-pressed={active} onClick={onPick} className={cn(plate({ kind: "tab" }), "min-h-11 w-full justify-start gap-2 px-2 text-left normal-case tracking-normal")}>
       {h.heroIcon ? (
-        <Image src={h.heroIcon} alt={h.heroName} width={24} height={24} unoptimized className="size-6 shrink-0 rounded-sm object-cover" />
+        <span {...dicaHeroi(h.heroId, { focavel: false })} className="shrink-0 rounded-sm">
+          <Image src={h.heroIcon} alt={h.heroName} width={24} height={24} unoptimized className="block size-6 rounded-sm object-cover" />
+        </span>
       ) : (
         <span className="size-6 shrink-0 rounded-sm bg-bg-elevated" />
       )}

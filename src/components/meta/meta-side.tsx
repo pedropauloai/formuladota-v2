@@ -50,7 +50,7 @@ export async function ProCard({ data }: { data: MetaPageData }) {
               <tr key={r.id} className="border-t border-border-subtle/60">
                 <td className="px-3 py-1">
                   <span className="flex items-center gap-2">
-                    <HeroFace src={r.face} name="" size={22} />
+                    <HeroFace src={r.face} name="" size={22} heroId={r.id} />
                     <span className="truncate text-text-display">{r.name}</span>
                   </span>
                 </td>
@@ -74,7 +74,7 @@ function MoverList({ rows, locale, up }: { rows: MetaHeroRow[]; locale: string; 
     <ul className="flex flex-col">
       {rows.map((r) => (
         <li key={r.id} className="flex items-center gap-2 py-1">
-          <HeroFace src={r.face} name="" size={22} />
+          <HeroFace src={r.face} name="" size={22} heroId={r.id} />
           <span className="min-w-0 flex-1 truncate font-body text-[0.8rem] text-text-display">{r.name}</span>
           <span className={cn("font-body text-[0.8rem] font-semibold tabular-nums", up ? "text-success" : "text-brand-text")}>{fmtDelta(r.delta ?? 0, locale)}</span>
         </li>

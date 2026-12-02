@@ -9,6 +9,7 @@ import { Shield, Swords, TowerControl } from "lucide-react";
 import { buildingsAt, clock, fightAt, roshanAt } from "@/lib/dota/timeline/instant";
 import type { Team, TimelineData } from "@/lib/dota/timeline/types";
 import { cn } from "@/lib/utils";
+import { dicaHeroi } from "@/lib/dota/dicas/alvo";
 import { useNumberFormats } from "./format";
 
 const ROW = "flex min-h-7 flex-wrap items-center gap-x-2 gap-y-0.5 py-1 font-body text-[0.8rem] leading-tight text-text-body";
@@ -32,7 +33,11 @@ function RoshanLine({ data, t }: { data: TimelineData; t: number }) {
       </div>
       {holder && (
         <div className={cn(ROW, "text-gold-bright")}>
-          {holder.heroIcon && <Image src={holder.heroIcon} alt="" width={16} height={16} unoptimized className="size-4 shrink-0 rounded-sm" />}
+          {holder.heroIcon && (
+            <span {...dicaHeroi(holder.heroId)} className="shrink-0 rounded-sm">
+              <Image src={holder.heroIcon} alt={holder.heroName} width={16} height={16} unoptimized className="block size-4 rounded-sm" />
+            </span>
+          )}
           <span className="min-w-0 flex-1">{tr("aegisWith", { hero: holder.heroName })}</span>
         </div>
       )}

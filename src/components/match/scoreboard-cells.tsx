@@ -3,7 +3,8 @@
 
 import Image from "next/image";
 import { cn } from "@/lib/utils";
-import { itemImageUrl } from "@/lib/queries/items";
+import { getItemById } from "@/lib/queries/items";
+import { dicaEstatistica, dicaHeroi, dicaItem } from "@/lib/dota/dicas/alvo";
 import { XpAvatarRing } from "@/components/ui/xp-avatar-ring";
 import { MvpBadge } from "@/components/ui/mvp-badge";
 import { UserHoverCard } from "@/components/profile/user-hover-card";
@@ -15,12 +16,12 @@ import type { ScoreboardPlayer } from "@/components/match/match-scoreboard";
 
 // Um lugar de item: o retângulo do cliente; o neutro é redondo, como no jogo.
 function ItemSlot({ id, neutral = false }: { id: number | null; neutral?: boolean }) {
-  const url = itemImageUrl(id);
+  const item = getItemById(id);
   const shape = neutral ? "size-5 rounded-full ring-1 ring-gold/60" : "h-5 w-7 rounded-sm";
-  if (!url) return <span data-neutro={neutral || undefined} aria-hidden="true" className={cn("block shrink-0 border border-border-subtle/60 bg-bg-deep/60", shape)} />;
+  if (!item) return <span data-neutro={neutral || undefined} aria-hidden="true" className={cn("block shrink-0 border border-border-subtle/60 bg-bg-deep/60", shape)} />;
   return (
-    <span data-neutro={neutral || undefined} className="shrink-0">
-      <Image src={url} alt="" width={28} height={20} unoptimized className={cn("block object-cover", shape)} />
+    <span data-neutro={neutral || undefined} {...dicaItem(item.name)} className={cn("shrink-0", neutral ? "rounded-full" : "rounded-sm")}>
+      <Image src={`https://cdn.cloudflare.steamstatic.com${item.img}`} alt={item.dname} width={28} height={20} unoptimized className={cn("block object-cover", shape)} />
     </span>
   );
 }
@@ -39,16 +40,18 @@ export function ItemRow({ inventory, neutral }: { inventory: number[]; neutral: 
   );
 }
 
-/** O retrato do herói com o nível dele na partida no canto, como no cliente. */
+/** O retrato do herói com o nível dele na partida no canto, como no cliente; cada um com a sua dica. */
 function HeroPortrait({ p }: { p: ScoreboardPlayer }) {
   return (
     <span className="relative shrink-0">
       {p.heroPortrait ? (
-        <Image src={p.heroPortrait} alt={p.heroName} title={p.heroName} width={56} height={32} unoptimized className="h-8 w-14 rounded-sm object-cover" />
+        <span {...dicaHeroi(p.heroId)} className="block rounded-sm">
+          <Image src={p.heroPortrait} alt={p.heroName} width={56} height={32} unoptimized className="h-8 w-14 rounded-sm object-cover" />
+        </span>
       ) : (
         <span className="block h-8 w-14 rounded-sm bg-bg-elevated" aria-hidden="true" />
       )}
-      <span className="absolute bottom-0 left-0 rounded-tr-sm bg-bg-deep/85 px-1 font-display text-[0.65rem] font-bold leading-4 tabular-nums text-gold">
+      <span {...dicaEstatistica("level", { focavel: false })} className="absolute bottom-0 left-0 rounded-tr-sm bg-bg-deep/85 px-1 font-display text-[0.65rem] font-bold leading-4 tabular-nums text-gold">
         {p.level}
       </span>
     </span>
@@ -71,7 +74,6 @@ function AccountAvatar({ p }: { p: ScoreboardPlayer }) {
 export function PlayerCell({ p, isMvp = false, posLabel }: { p: ScoreboardPlayer; isMvp?: boolean; posLabel?: string }) {
   const inner = (
     <span className="flex min-w-0 items-center gap-2">
-      <HeroPortrait p={p} />
       <AccountAvatar p={p} />
       {p.mmr != null && <SeasonRankMedal mmr={p.mmr} position={p.position} size="sm" className="shrink-0" />}
       <span className="min-w-0">
@@ -87,11 +89,18 @@ export function PlayerCell({ p, isMvp = false, posLabel }: { p: ScoreboardPlayer
       </span>
     </span>
   );
-  if (!p.userId) return inner;
+  // O retrato fica fora do cartão do jogador: o mouse nele mostra o herói.
   return (
-    <UserHoverCard userId={p.userId} className="flex min-w-0 rounded-sm transition-opacity duration-(--motion-duration-micro) hover:opacity-85">
-      {inner}
-    </UserHoverCard>
+    <span className="flex min-w-0 items-center gap-2">
+      <HeroPortrait p={p} />
+      {p.userId ? (
+        <UserHoverCard userId={p.userId} className="flex min-w-0 rounded-sm transition-opacity duration-(--motion-duration-micro) hover:opacity-85">
+          {inner}
+        </UserHoverCard>
+      ) : (
+        inner
+      )}
+    </span>
   );
 }
 

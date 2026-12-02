@@ -8,8 +8,21 @@ import { ChevronLeft, ChevronRight, Pause, Play } from "lucide-react";
 import { plate } from "@/components/v2";
 import { clock } from "@/lib/dota/timeline/instant";
 import type { MetricId } from "@/lib/dota/timeline/types";
+import { dicaEstatistica } from "@/lib/dota/dicas/alvo";
+import type { IdEstatistica } from "@/lib/dota/dicas/estatisticas";
 import { cn } from "@/lib/utils";
 import type { TimelineApi } from "./use-timeline";
+
+// A dica de mouse de cada aba do gráfico: o nome do jogo e o que a métrica mede.
+const DICA_METRICA: Record<MetricId, IdEstatistica> = {
+  networth: "netWorth",
+  gold: "gold",
+  xp: "xp",
+  lh: "lastHits",
+  damage: "heroDamage",
+  healing: "heroHealing",
+  advantage: "advantage",
+};
 
 export function MetricTabs({ metrics, api, compact = false, className }: { metrics: MetricId[]; api: TimelineApi; compact?: boolean; className?: string }) {
   const t = useTranslations("linhaTempo");
@@ -22,6 +35,7 @@ export function MetricTabs({ metrics, api, compact = false, className }: { metri
           role="tab"
           aria-selected={api.metric === m}
           onClick={() => api.setMetric(m)}
+          {...dicaEstatistica(DICA_METRICA[m], { focavel: false })}
           className={cn(plate({ kind: "tab" }), compact ? "min-h-8 px-2.5 text-[0.95rem]" : "min-h-9 px-3 text-base")}
         >
           {t(`metric.${m}`)}

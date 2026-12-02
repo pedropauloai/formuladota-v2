@@ -6,6 +6,7 @@ import { Link } from "@/i18n/navigation";
 import { cn } from "@/lib/utils";
 import { UserAvatar } from "@/components/ui/avatar";
 import { getHeroById } from "@/lib/queries/heroes";
+import { dicaHeroi } from "@/lib/dota/dicas/alvo";
 import type { PartySlot } from "@/lib/loja/fila/party-slots";
 import type { PartyPlayer } from "@/lib/loja/fila/party-matches";
 
@@ -15,12 +16,13 @@ export function PartySlotTile({ slot, locale }: { slot: PartySlot<PartyPlayer>; 
   const hero = slot.heroId ? getHeroById(slot.heroId) : null;
   const heroName = hero ? (locale === "pt" ? hero.name_pt : hero.name_en) : null;
   const { player } = slot;
-  const title = [player.name, heroName].filter(Boolean).join(" · ");
   return (
-    <Link href={`/perfil/u/${player.userId}`} title={title} className={cn(TILE, "group rounded-sm focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-text-display")}>
+    <Link href={`/perfil/u/${player.userId}`} className={cn(TILE, "group rounded-sm focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-text-display")}>
       <span className="relative block h-[47px] w-[84px]">
         {hero ? (
-          <Image src={hero.image_full} alt={heroName ?? ""} width={84} height={47} unoptimized className="size-full rounded-sm object-cover" />
+          <span {...dicaHeroi(slot.heroId, { focavel: false })} className="block size-full rounded-sm">
+            <Image src={hero.image_full} alt={heroName ?? ""} width={84} height={47} unoptimized className="size-full rounded-sm object-cover" />
+          </span>
         ) : (
           <span className="block size-full rounded-sm border border-border-subtle bg-bg-elevated" />
         )}
@@ -28,7 +30,7 @@ export function PartySlotTile({ slot, locale }: { slot: PartySlot<PartyPlayer>; 
           <UserAvatar src={player.avatarUrl ?? undefined} alt="" fallback={player.name.slice(0, 2)} size="xs" className={cn("ring-2", player.owner ? "ring-gold" : "ring-bg-base")} />
         </span>
       </span>
-      <span className="w-full truncate text-center font-body text-xs text-text-body transition-colors group-hover:text-text-display">{player.name}</span>
+      <span title={player.name} className="w-full truncate text-center font-body text-xs text-text-body transition-colors group-hover:text-text-display">{player.name}</span>
     </Link>
   );
 }

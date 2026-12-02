@@ -5,16 +5,16 @@ import type { PlayerFull } from "@/lib/dota/match-stats";
 import { EMPTY, StatTable, fmtPct, type StatColumn } from "@/components/match/shared";
 
 const COLUMNS: StatColumn[] = [
-  { labelKey: "colPerfLane", render: (p) => p.performance.laneName ?? EMPTY, text: "w-32" },
-  { labelKey: "colPerfEff", render: (p) => (p.performance.laneEfficiencyPct != null ? `${p.performance.laneEfficiencyPct}%` : EMPTY) },
-  { labelKey: "colPerfTeamfight", render: (p) => fmtPct(p.performance.teamfightPct), accent: "text-gold" },
-  { labelKey: "colPerfApm", render: (p) => p.performance.apm ?? EMPTY },
-  { labelKey: "colPerfNeutrals", render: (p) => p.performance.neutralKills },
-  { labelKey: "colPerfRoshan", render: (p) => p.performance.roshanKills },
-  { labelKey: "colPerfTowers", render: (p) => p.performance.towerKills },
-  { labelKey: "colPerfRunes", render: (p) => p.performance.runePickups },
-  { labelKey: "colPerfBuyback", render: (p) => p.performance.buybackCount },
-  { labelKey: "colPerfStuns", render: (p) => p.performance.stuns },
+  { labelKey: "colPerfLane", dica: "lane", render: (p) => p.performance.laneName ?? EMPTY, text: "w-32" },
+  { labelKey: "colPerfEff", dica: "laneEfficiency", render: (p) => (p.performance.laneEfficiencyPct != null ? `${p.performance.laneEfficiencyPct}%` : EMPTY) },
+  { labelKey: "colPerfTeamfight", dica: "teamfight", render: (p) => fmtPct(p.performance.teamfightPct), accent: "text-gold" },
+  { labelKey: "colPerfApm", dica: "apm", render: (p) => p.performance.apm ?? EMPTY },
+  { labelKey: "colPerfNeutrals", dica: "neutralKills", render: (p) => p.performance.neutralKills },
+  { labelKey: "colPerfRoshan", dica: "roshanKills", render: (p) => p.performance.roshanKills },
+  { labelKey: "colPerfTowers", dica: "towerKills", render: (p) => p.performance.towerKills },
+  { labelKey: "colPerfRunes", dica: "runes", render: (p) => p.performance.runePickups },
+  { labelKey: "colPerfBuyback", dica: "buybacks", render: (p) => p.performance.buybackCount },
+  { labelKey: "colPerfStuns", dica: "stuns", render: (p) => p.performance.stuns },
 ];
 
 export function PerformancePanel({ players }: { players: PlayerFull[] }) {

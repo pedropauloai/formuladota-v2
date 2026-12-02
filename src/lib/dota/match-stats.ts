@@ -3,6 +3,7 @@
 // A resolução de ícones de build (itens/skills) fica em match-build.ts.
 
 import type { ScoreboardPlayer } from "@/components/match/match-scoreboard";
+import type { IdEstatistica } from "@/lib/dota/dicas/estatisticas";
 
 // Objeto bruto OpenDota — permissivo; lemos via helpers tipados abaixo.
 export type RawOD = Record<string, unknown>;
@@ -43,6 +44,8 @@ function objRec(r: RawOD, key: string): Record<string, number> {
 // ---------------------------------------------------------------------------
 export interface BenchRow {
   label: string;
+  /** A dica de mouse do rótulo. */
+  dica: IdEstatistica;
   raw: number;
   /** Percentil 0..1 (posição vs a base de partidas OpenDota). */
   pct: number;
@@ -87,11 +90,15 @@ export interface BuildPurchase {
   t: number; // segundos (negativo = pré-jogo)
   img: string | null;
   dname: string;
+  /** Nome interno do item sem "item_" (ex.: "blink"): a chave da dica de mouse. */
+  chave: string;
 }
 export interface BuildSkill {
   img: string | null;
   dname: string;
   talent: boolean;
+  /** Nome interno da habilidade ou do talento (ex.: "antimage_blink"): a chave da dica de mouse. */
+  chave: string | null;
 }
 
 // Jogador completo que alimenta TODAS as abas (Overview reusa ScoreboardPlayer).
@@ -108,7 +115,7 @@ export interface PlayerFull extends ScoreboardPlayer {
   /** Build categorizada (estilo STRATZ). */
   boots: BuildPurchase | null;
   importantItems: BuildPurchase[];
-  neutralItem: { img: string | null; dname: string } | null;
+  neutralItem: { img: string | null; dname: string; chave: string } | null;
   skills: BuildSkill[];
   /** Abates contra cada inimigo (índice = slot 0..4 do time adversário). */
   killsVsEnemies: number[];
@@ -168,24 +175,25 @@ export function parseVision(r: RawOD): VisionStats {
   };
 }
 
-const BENCH_META: { key: string; label: string }[] = [
-  { key: "gold_per_min", label: "GPM" },
-  { key: "xp_per_min", label: "XPM" },
-  { key: "kills_per_min", label: "Kills/min" },
-  { key: "last_hits_per_min", label: "LH/min" },
-  { key: "hero_damage_per_min", label: "Dano/min" },
-  { key: "hero_healing_per_min", label: "Cura/min" },
-  { key: "tower_damage", label: "Dano a torres" },
+const BENCH_META: { key: string; label: string; dica: IdEstatistica }[] = [
+  { key: "gold_per_min", label: "GPM", dica: "gpm" },
+  { key: "xp_per_min", label: "XPM", dica: "xpm" },
+  { key: "kills_per_min", label: "Kills/min", dica: "killsPerMin" },
+  { key: "last_hits_per_min", label: "LH/min", dica: "lastHitsPerMin" },
+  { key: "hero_damage_per_min", label: "Dano/min", dica: "heroDamagePerMin" },
+  { key: "hero_healing_per_min", label: "Cura/min", dica: "heroHealingPerMin" },
+  { key: "tower_damage", label: "Dano a torres", dica: "towerDamage" },
 ];
 
 export function parseBenchmarks(r: RawOD): BenchRow[] {
   const b = r["benchmarks"];
   if (!b || typeof b !== "object") return [];
   const bench = b as Record<string, { raw?: number; pct?: number }>;
-  return BENCH_META.map(({ key, label }) => {
+  return BENCH_META.map(({ key, label, dica }) => {
     const entry = bench[key];
     return {
       label,
+      dica,
       raw: typeof entry?.raw === "number" ? Math.round(entry.raw) : 0,
       pct: typeof entry?.pct === "number" ? entry.pct : 0,
     };

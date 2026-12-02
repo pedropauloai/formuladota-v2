@@ -78,6 +78,7 @@ Evitar (não por veto de cor, mas por consistência):
 
 Demais regras:
 - **Design 2.0 (19/11/2026):** tela nova ou refeita usa o kit `src/components/v2` (placa, painel, preço, party, live da Twitch), o mesmo material da barra superior; catálogo vivo em `/admin/design`. O invólucro da página leva `v2Page` (tela de 1440 de altura cresce 1,33x) e `overflow-x-clip`. Página que se usa logado (fila, perfil) fica em 1152 px até 2600 px de tela, senão a coluna de amigos (sobreposta) cobre o começo.
+- **Dica de mouse (01/12/2026):** ícone novo de item, herói, habilidade ou talento e rótulo de estatística de partida entram com `{...dicaItem(nome)}` (e `dicaHeroi`, `dicaHabilidade`, `dicaTalento`, `dicaEstatistica`) de `src/lib/dota/dicas/alvo.ts`; um ouvinte só (`src/components/dicas/dicas-dota.tsx`) abre a caixinha com o texto oficial da Valve, e o `title` nativo sai do mesmo elemento.
 - Lucide icons (`lucide-react`) — NUNCA emojis em UI
 - shadcn/ui components base
 - Acessibilidade WCAG 2.1 AA
@@ -127,6 +128,7 @@ pnpm typecheck    # tipos
 pnpm lint         # eslint
 pnpm db:gen-types # gera types/database.ts via Supabase CLI
 pnpm gen:heroes   # regenera catálogo de heróis (idem gen:items, gen:abilities)
+pnpm gen:dicas    # dicas de mouse com o texto oficial da Valve (datafeed + Dota instalado e atualizado): refazer a cada patch
 
 cd bot && pnpm dev          # bot Discord local
 cd bot-steam && pnpm bot    # worker Steam/GC local (node bot-server.js)

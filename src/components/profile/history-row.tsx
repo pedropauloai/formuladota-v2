@@ -4,8 +4,10 @@
 import Image from "next/image";
 import Link from "next/link";
 import { getHeroById } from "@/lib/queries/heroes";
-import { itemImageUrl } from "@/lib/queries/items";
+import { getItemById } from "@/lib/queries/items";
 import { cn } from "@/lib/utils";
+import { dicaEstatistica, dicaHeroi, dicaItem } from "@/lib/dota/dicas/alvo";
+import type { IdEstatistica } from "@/lib/dota/dicas/estatisticas";
 
 export interface HistoryItem {
   key: string;
@@ -50,7 +52,9 @@ export function HistoryRow({ item, labels }: { item: HistoryItem; labels: Histor
       >
         <div className="flex min-w-0 flex-1 items-center gap-2.5">
           {hero ? (
-            <Image src={hero.image_full} alt={hero.name_pt} title={hero.name_pt} width={64} height={36} unoptimized className="h-9 w-16 shrink-0 rounded-sm object-cover" />
+            <span {...dicaHeroi(item.heroId, { focavel: false })} className="shrink-0 rounded-sm">
+              <Image src={hero.image_full} alt={hero.name_pt} width={64} height={36} unoptimized className="h-9 w-16 rounded-sm object-cover" />
+            </span>
           ) : (
             <span className="h-9 w-16 shrink-0 rounded-sm bg-bg-elevated" aria-hidden="true" />
           )}
@@ -65,10 +69,10 @@ export function HistoryRow({ item, labels }: { item: HistoryItem; labels: Histor
         </div>
 
         <div className="flex shrink-0 items-center gap-4 sm:gap-5">
-          <Stat label="MMR" accent={item.mmr == null ? "text-text-muted" : item.mmr >= 0 ? "text-play-primary" : "text-error"}>
+          <Stat label="MMR" dica="mmrChange" accent={item.mmr == null ? "text-text-muted" : item.mmr >= 0 ? "text-play-primary" : "text-error"}>
             {item.mmr == null ? "-" : item.mmr >= 0 ? `+${item.mmr}` : item.mmr}
           </Stat>
-          <Stat label={s ? labels.kda(((s.kills + s.assists) / Math.max(1, s.deaths)).toFixed(2)) : labels.kda("-")} accent="text-text-display">
+          <Stat dica="kda" label={s ? labels.kda(((s.kills + s.assists) / Math.max(1, s.deaths)).toFixed(2)) : labels.kda("-")} accent="text-text-display">
             {s ? (
               <>
                 <span className="text-play-primary">{s.kills}</span>
@@ -81,7 +85,7 @@ export function HistoryRow({ item, labels }: { item: HistoryItem; labels: Histor
               "-"
             )}
           </Stat>
-          <Stat label="LH / DN" accent="text-text-muted">
+          <Stat label="LH / DN" dica="lastHitsDenies" accent="text-text-muted">
             {s ? (
               <>
                 {s.lastHits}
@@ -92,10 +96,10 @@ export function HistoryRow({ item, labels }: { item: HistoryItem; labels: Histor
               "-"
             )}
           </Stat>
-          <Stat label="GPM" accent="text-gold">
+          <Stat label="GPM" dica="gpm" accent="text-gold">
             {s ? s.goldPerMin : "-"}
           </Stat>
-          <Stat label="Patrim." accent="text-gold">
+          <Stat label="Patrim." dica="netWorth" accent="text-gold">
             {s ? fmtK(s.netWorth) : "-"}
           </Stat>
         </div>
@@ -112,9 +116,10 @@ export function HistoryRow({ item, labels }: { item: HistoryItem; labels: Histor
   );
 }
 
-function Stat({ label, accent, children }: { label: string; accent: string; children: React.ReactNode }) {
+function Stat({ label, dica, accent, children }: { label: string; dica: IdEstatistica; accent: string; children: React.ReactNode }) {
+  // A linha inteira é link: a dica abre no mouse, e o foco do teclado fica no link.
   return (
-    <div className="text-right">
+    <div className="text-right" {...dicaEstatistica(dica, { focavel: false })}>
       <p className={`font-display text-sm font-bold tabular-nums ${accent}`}>{children}</p>
       <p className="font-display text-[0.65rem] uppercase tracking-wide text-text-muted">{label}</p>
     </div>
@@ -122,10 +127,14 @@ function Stat({ label, accent, children }: { label: string; accent: string; chil
 }
 
 function ItemIcon({ id, neutral = false }: { id: number; neutral?: boolean }) {
-  const url = itemImageUrl(id);
+  const item = getItemById(id);
   const ring = neutral ? "ring-1 ring-gold/50" : "";
-  if (!url) {
+  if (!item) {
     return <span className={`block h-[18px] w-6 shrink-0 rounded-sm border border-border-subtle/60 bg-bg-surface ${ring}`} aria-hidden="true" />;
   }
-  return <Image src={url} alt="" width={24} height={18} unoptimized className={`h-[18px] w-6 shrink-0 rounded-sm object-cover ${ring}`} />;
+  return (
+    <span {...dicaItem(item.name, { focavel: false })} className="shrink-0 rounded-sm">
+      <Image src={`https://cdn.cloudflare.steamstatic.com${item.img}`} alt={item.dname} width={24} height={18} unoptimized className={`block h-[18px] w-6 rounded-sm object-cover ${ring}`} />
+    </span>
+  );
 }

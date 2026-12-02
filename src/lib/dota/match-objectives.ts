@@ -123,6 +123,7 @@ export function parseTeamfights(raw: unknown): TeamfightView[] {
 export interface DraftPick {
   isPick: boolean;
   order: number;
+  heroId: number;
   heroName: string;
   heroIcon: string | null;
 }
@@ -137,6 +138,7 @@ export function parseDraft(raw: unknown): { radiant: DraftPick[]; dire: DraftPic
     const pick: DraftPick = {
       isPick: pb.is_pick === true,
       order: pb.order ?? 0,
+      heroId: pb.hero_id ?? 0,
       heroName: hero?.name_pt ?? `Herói ${pb.hero_id}`,
       heroIcon: hero?.image_icon ?? null,
     };

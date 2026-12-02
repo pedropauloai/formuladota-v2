@@ -26,7 +26,8 @@ import {
 import type { PublicMiniProfile } from "@/actions/public-profile";
 import { DotaRankMedal } from "@/components/ui/dota-rank-medal";
 import { SocialIconsRow } from "@/components/profile/social-icons-row";
-import { RoleIcon } from "@/components/match/match-scoreboard";
+import { RoleIcon } from "@/components/match/role-icon";
+import { dicaHeroi } from "@/lib/dota/dicas/alvo";
 import { XpAvatarRing } from "@/components/ui/xp-avatar-ring";
 import { valveMedal } from "@/lib/dota/rank-badges";
 import { formatLastSeen } from "@/lib/realtime/presence";
@@ -219,16 +220,9 @@ function Body({ data, online }: { data: PublicMiniProfile; online?: boolean }) {
             {t("signatureHeroes")}
           </span>
           {heroes.map((h) => (
-            <Image
-              key={h.slug}
-              src={h.portraitUrl}
-              alt={h.namePt}
-              title={h.namePt}
-              width={28}
-              height={28}
-              className="size-7 rounded-sm object-cover"
-              unoptimized
-            />
+            <span key={h.slug} {...dicaHeroi(h.id, { focavel: false })} className="rounded-sm">
+              <Image src={h.portraitUrl} alt={h.namePt} width={28} height={28} className="block size-7 rounded-sm object-cover" unoptimized />
+            </span>
           ))}
         </div>
       )}

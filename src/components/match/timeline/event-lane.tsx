@@ -8,6 +8,7 @@ import type { ReactNode } from "react";
 import { useTranslations } from "next-intl";
 import { Castle, Crown, Droplet, Gem, Shield, TowerControl } from "lucide-react";
 import type { ObjectiveMark, TimelineData } from "@/lib/dota/timeline/types";
+import type { AtributosDica, SemDica } from "@/lib/dota/dicas/alvo";
 import { cn } from "@/lib/utils";
 import { fightLabel, objectiveLabel } from "./event-labels";
 import { useNumberFormats } from "./format";
@@ -23,6 +24,8 @@ export interface LaneItem {
   size: number;
   /** Largura, quando não é quadrado (a etiqueta com o preço da morte). */
   width?: number;
+  /** A dica de mouse do item comprado: ela substitui o title (o instante aparece no gráfico). */
+  dica?: AtributosDica | SemDica;
 }
 
 /** Em que linha da faixa cada item fica: a primeira em que não encosta no anterior. */
@@ -51,8 +54,9 @@ export function Lane({ api, items, rowHeight, maxRows = 2, label, className }: {
           key={it.key}
           type="button"
           tabIndex={-1}
-          title={it.label}
+          title={it.dica?.["data-dica"] ? undefined : it.label}
           aria-label={it.label}
+          {...it.dica}
           onClick={() => api.pin(it.t)}
           onPointerEnter={() => api.preview(it.t)}
           className="absolute grid -translate-x-1/2 place-items-center rounded-sm transition-transform duration-(--motion-duration-micro) hover:scale-125"

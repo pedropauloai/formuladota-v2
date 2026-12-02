@@ -3,6 +3,7 @@
 
 import Image from "next/image";
 import { cn } from "@/lib/utils";
+import { dicaHeroi } from "@/lib/dota/dicas/alvo";
 import type { MetaLetter } from "@/lib/dota/meta/scoring";
 
 export function fmtPct(value: number, locale: string, digits = 1): string {
@@ -60,9 +61,14 @@ export function Delta({ value, locale, title }: { value: number | null; locale: 
   );
 }
 
-export function HeroFace({ src, name, size = 28, className }: { src: string; name: string; size?: number; className?: string }) {
+/** O rosto do herói; com o id, ganha a dica de mouse do herói. */
+export function HeroFace({ src, name, size = 28, className, heroId }: { src: string; name: string; size?: number; className?: string; heroId?: number }) {
+  const imagem = <Image src={src} alt={name} width={size} height={size} className={cn("shrink-0 rounded-sm object-cover", className)} style={{ width: size, height: size }} />;
+  if (!heroId) return imagem;
   return (
-    <Image src={src} alt={name} width={size} height={size} className={cn("shrink-0 rounded-sm object-cover", className)} style={{ width: size, height: size }} />
+    <span {...dicaHeroi(heroId)} className="shrink-0 rounded-sm">
+      {imagem}
+    </span>
   );
 }
 

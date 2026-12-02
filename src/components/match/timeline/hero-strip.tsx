@@ -8,6 +8,7 @@ import { useTranslations } from "next-intl";
 import { playerAt } from "@/lib/dota/timeline/instant";
 import type { Team, TimelineData, TimelinePlayer } from "@/lib/dota/timeline/types";
 import { cn } from "@/lib/utils";
+import { dicaHeroi } from "@/lib/dota/dicas/alvo";
 import type { TimelineApi } from "./use-timeline";
 
 function Portrait({ data, p, api }: { data: TimelineData; p: TimelinePlayer; api: TimelineApi }) {
@@ -21,7 +22,7 @@ function Portrait({ data, p, api }: { data: TimelineData; p: TimelinePlayer; api
       aria-pressed={order !== -1}
       onClick={() => api.toggle(p.index)}
       aria-label={`${p.heroName}, ${p.name}`}
-      title={`${p.heroName}, ${p.name}`}
+      {...dicaHeroi(p.heroId, { focavel: false })}
       className={cn(
         "group relative flex w-full min-w-0 flex-col overflow-hidden rounded-sm bg-bg-deep text-left ring-1 ring-border-strong transition-[opacity,box-shadow] duration-(--motion-duration-micro)",
         order === 0 && "ring-2 ring-gold-bright",

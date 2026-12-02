@@ -38,6 +38,7 @@ import { mmrToDotaRank } from "@/components/queue/queue-helpers";
 import { mmrToTier, IMMORTAL_FLOOR, IMMORTAL_ELITE_TOP, IMMORTAL_LEADERBOARD_TOP } from "@/lib/mmr";
 import { lerEnqueteDeQuemVe } from "@/lib/enquete/server";
 import { partyMatchHref } from "@/lib/dota/match-href";
+import { dicaHeroi } from "@/lib/dota/dicas/alvo";
 import { CardHeader } from "./sidebar-card-header";
 import { EnqueteLigaCard } from "./enquete-liga-card";
 
@@ -206,10 +207,10 @@ type CardPlayer = RegisteredPartyMatch["players"][number];
 
 /**
  * Cada herói da party em cima da foto de quem jogou com ele, uma coluna por vaga. Sem o nome, para o card
- * caber: o mouse na foto abre o perfil da pessoa, como no resto do site. Quem jogou com outra conta da
- * Steam fica com o lugar do herói vazio.
+ * caber: o mouse na foto abre o perfil da pessoa, como no resto do site, e no herói mostra a dica dele (o clique
+ * no herói abre a partida, como o resto da linha). Quem jogou com outra conta da Steam fica com o lugar vazio.
  */
-function PartyColumns({ slots, locale }: { slots: PartySlot<CardPlayer>[]; locale: string }) {
+function PartyColumns({ slots, locale, href }: { slots: PartySlot<CardPlayer>[]; locale: string; href: string }) {
   return (
     <span className="grid flex-1 grid-cols-5 gap-1">
       {slots.slice(0, 5).map((slot) => {
@@ -219,7 +220,9 @@ function PartyColumns({ slots, locale }: { slots: PartySlot<CardPlayer>[]; local
         return (
           <span key={player.userId} className="flex min-w-0 flex-col items-center gap-1">
             {hero ? (
-              <Image src={hero.image_icon} alt={heroName ?? ""} title={heroName ?? undefined} width={24} height={24} unoptimized className="size-6 shrink-0 rounded-sm" />
+              <Link href={href} tabIndex={-1} {...dicaHeroi(slot.heroId, { focavel: false })} className="pointer-events-auto shrink-0 rounded-sm">
+                <Image src={hero.image_icon} alt={heroName ?? ""} width={24} height={24} unoptimized className="block size-6 rounded-sm" />
+              </Link>
             ) : (
               <span aria-hidden="true" className="size-6 shrink-0 rounded-sm border border-border-subtle bg-bg-elevated/60" />
             )}
@@ -272,7 +275,7 @@ function PartyMatchesCard({
                 <Link href={partyMatchHref(m.matchId)} aria-label={openMatch(m.matchId)} className="absolute inset-0 focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-text-display" />
                 <span className="pointer-events-none relative flex items-center gap-2 px-3 py-2.5">
                   <span className="sr-only">{withPlayers(m.players.length)}, </span>
-                  <PartyColumns slots={partySlots(summary, m.players)} locale={locale} />
+                  <PartyColumns slots={partySlots(summary, m.players)} locale={locale} href={partyMatchHref(m.matchId)} />
                   <span className="shrink-0 font-body text-xs text-text-faded">{sinceLabel(ended, locale, now)}</span>
                 </span>
               </li>

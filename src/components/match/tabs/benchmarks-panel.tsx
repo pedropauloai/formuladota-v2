@@ -4,8 +4,9 @@
 import { useTranslations } from "next-intl";
 import { cn } from "@/lib/utils";
 import { Panel } from "@/components/v2";
+import { dicaEstatistica } from "@/lib/dota/dicas/alvo";
 import type { PlayerFull, BenchRow } from "@/lib/dota/match-stats";
-import { PlayerLabel, TeamHeading, fmtK, splitTeams } from "@/components/match/shared";
+import { DICA_TEXTO, PlayerLabel, TeamHeading, fmtK, splitTeams } from "@/components/match/shared";
 import { TEAMS } from "@/components/match/team";
 
 // A faixa do percentil: verde no alto, ouro no meio, vermelho embaixo.
@@ -21,7 +22,9 @@ function BenchBar({ row }: { row: BenchRow }) {
   const width = `${Math.max(2, Math.min(100, Math.round(row.pct * 100)))}%`;
   return (
     <li className={ROW_GRID}>
-      <span className="truncate font-display text-[0.7rem] font-semibold uppercase tracking-[0.1em] text-text-muted">{row.label}</span>
+      <span className="truncate font-display text-[0.7rem] font-semibold uppercase tracking-[0.1em] text-text-muted">
+        <span {...dicaEstatistica(row.dica)} className={DICA_TEXTO}>{row.label}</span>
+      </span>
       <span className="relative h-2 overflow-hidden rounded-sm bg-bg-deep">
         <span className={cn("absolute inset-y-0 left-0", barColor(row.pct))} style={{ width }} />
       </span>
@@ -59,7 +62,9 @@ export function BenchmarksPanel({ players }: { players: PlayerFull[] }) {
             <span />
             <span />
             <span className="text-right">{t("benchValue")}</span>
-            <span className="text-right">{t("benchPercentile")}</span>
+            <span className="text-right">
+              <span {...dicaEstatistica("percentile", { focavel: false })} className={DICA_TEXTO}>{t("benchPercentile")}</span>
+            </span>
           </p>
           <ul className="flex flex-col gap-2 p-3 pt-1">
             {teams[team].map((p) => (

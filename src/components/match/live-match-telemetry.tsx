@@ -9,6 +9,7 @@ import Image from "next/image";
 import { useTranslations } from "next-intl";
 import { Radio } from "lucide-react";
 import { UserAvatar } from "@/components/ui/avatar";
+import { dicaEstatistica, dicaHeroi } from "@/lib/dota/dicas/alvo";
 import { getLiveMatchStats, type LiveMatchT, type LiveTeamT } from "@/app/partida/live-actions";
 
 function mmss(seg: number): string {
@@ -106,15 +107,9 @@ function LiveTeam({
         {team.players.map((p, i) => (
           <li key={i} className="flex items-center gap-2">
             {p.heroImage ? (
-              <Image
-                src={p.heroImage}
-                alt={p.heroName ?? ""}
-                title={p.heroName ?? undefined}
-                width={30}
-                height={17}
-                unoptimized
-                className="h-[17px] w-[30px] shrink-0 rounded-sm object-cover"
-              />
+              <span {...dicaHeroi(p.heroId)} className="shrink-0 rounded-sm">
+                <Image src={p.heroImage} alt={p.heroName ?? ""} width={30} height={17} unoptimized className="block h-[17px] w-[30px] rounded-sm object-cover" />
+              </span>
             ) : (
               <span className="h-[17px] w-[30px] shrink-0 rounded-sm bg-bg-elevated" aria-hidden="true" />
             )}
@@ -126,13 +121,13 @@ function LiveTeam({
             <span className="min-w-0 flex-1 truncate font-body text-xs text-text-body">
               {p.nick ?? p.heroName ?? t("colPlayer")}
             </span>
-            <span className="shrink-0 font-display text-[0.6rem] uppercase text-text-faded">
+            <span {...dicaEstatistica("level", { focavel: false })} className="shrink-0 font-display text-[0.6rem] uppercase text-text-faded">
               {t("liveLvl")} {p.level}
             </span>
-            <span className="w-14 shrink-0 text-right font-mono text-xs tabular-nums text-text-muted">
+            <span {...dicaEstatistica("kda", { focavel: false })} className="w-14 shrink-0 text-right font-mono text-xs tabular-nums text-text-muted">
               {p.k}/{p.d}/{p.a}
             </span>
-            <span className="w-12 shrink-0 text-right font-mono text-xs tabular-nums text-gold">
+            <span {...dicaEstatistica("netWorth", { focavel: false })} className="w-12 shrink-0 text-right font-mono text-xs tabular-nums text-gold">
               {fmtNw(p.netWorth)}
             </span>
           </li>

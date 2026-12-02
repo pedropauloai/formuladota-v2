@@ -16,6 +16,7 @@ import { SeasonRankMedal } from "@/components/ui/season-rank-medal";
 import { RoleIcon } from "@/components/match/role-icon";
 import { SocialIconsRow } from "@/components/profile/social-icons-row";
 import { Tooltip } from "@/components/ui/tooltip";
+import { dicaHeroi } from "@/lib/dota/dicas/alvo";
 import { EMPTY } from "@/components/match/shared";
 
 // Os nomes de cada parte da nota (espelham PERF_PROFILES).
@@ -72,7 +73,9 @@ function Identity({ p, isMvp }: { p: MmrPlayerBreakdown; isMvp: boolean }) {
       <span className="relative isolate shrink-0">
         <XpAvatarRing src={p.avatar ?? undefined} alt={p.name} fallback={p.name.slice(0, 2).toUpperCase()} level={p.level} pct={p.xpPct} size={40} />
         {p.heroImage && (
-          <Image src={p.heroImage} alt={p.heroName ?? ""} width={20} height={20} unoptimized className="absolute -right-1 -top-1 size-5 rounded-sm object-cover ring-1 ring-bg-deep" />
+          <span {...dicaHeroi(p.heroId)} className="absolute -right-1 -top-1 rounded-sm">
+            <Image src={p.heroImage} alt={p.heroName ?? ""} width={20} height={20} unoptimized className="block size-5 rounded-sm object-cover ring-1 ring-bg-deep" />
+          </span>
         )}
       </span>
       {p.seasonMmr != null && <SeasonRankMedal mmr={p.seasonMmr} position={p.seasonPosition} size="sm" className="shrink-0" />}

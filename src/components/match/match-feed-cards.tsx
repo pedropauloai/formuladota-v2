@@ -10,6 +10,7 @@ import { Clock, Radio, Ban } from "lucide-react";
 // locale next-intl (pt/en/es) → tag BCP-47 pra formatação de data por idioma.
 const DATE_LOCALE: Record<string, string> = { pt: "pt-BR", en: "en-US", es: "es-ES" };
 import { getHeroById } from "@/lib/queries/heroes";
+import { dicaEstatistica, dicaHeroi } from "@/lib/dota/dicas/alvo";
 import { XpAvatarRing } from "@/components/ui/xp-avatar-ring";
 import { MvpBadge } from "@/components/ui/mvp-badge";
 import { SeasonRankMedal } from "@/components/ui/season-rank-medal";
@@ -22,23 +23,23 @@ function PlayerChip({ player, isMvp }: { player: HistoryPlayer; isMvp?: boolean 
   const hero = player.heroId ? getHeroById(player.heroId) : null;
   const mmr = player.mmrChange;
   return (
-    <span
-      className="flex w-16 shrink-0 flex-col items-center gap-0.5"
-      title={`${player.name}${isMvp ? " · MVP" : ""}${player.banned ? " · BANIDO" : ""}${hero ? ` · ${hero.name_pt}` : ""}`}
-    >
+    <span className="flex w-16 shrink-0 flex-col items-center gap-0.5">
       <span className={`relative isolate ${player.banned ? "opacity-90" : ""}`}>
-        {/* Avatar + anel de XP com o NÍVEL da conta (identidade, sempre com o jogador). */}
-        <XpAvatarRing
-          src={player.avatar ?? undefined}
-          alt={player.name}
-          fallback={player.name.slice(0, 2).toUpperCase()}
-          level={player.level}
-          pct={player.xpPct}
-          size={44}
-        />
+        {/* Avatar + anel de XP com o NÍVEL da conta (identidade, sempre com o jogador). O nome vai só no
+            avatar: o herói do canto tem a dica dele. */}
+        <span className="block" title={`${player.name}${isMvp ? " · MVP" : ""}${player.banned ? " · BANIDO" : ""}`}>
+          <XpAvatarRing
+            src={player.avatar ?? undefined}
+            alt={player.name}
+            fallback={player.name.slice(0, 2).toUpperCase()}
+            level={player.level}
+            pct={player.xpPct}
+            size={44}
+          />
+        </span>
         {/* Herói — badge secundário no canto superior direito. */}
         {hero && (
-          <span className="absolute -right-1 top-0 rounded-sm">
+          <span {...dicaHeroi(player.heroId, { focavel: false })} className="absolute -right-1 top-0 rounded-sm">
             <Image
               src={hero.image_icon}
               alt={hero.name_pt}
@@ -73,6 +74,7 @@ function PlayerChip({ player, isMvp }: { player: HistoryPlayer; isMvp?: boolean 
       </span>
       {mmr != null ? (
         <span
+          {...dicaEstatistica("mmrChange", { focavel: false })}
           className={`font-display text-xs font-bold tabular-nums leading-none ${
             mmr >= 0 ? "text-play-primary" : "text-error"
           }`}
