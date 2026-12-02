@@ -536,7 +536,6 @@
     "partyEmptyBody": "A primeira entra aqui quando o PPA fechar uma partida com a galera na live.",
     "partyHowLink": "Como funciona a vaga",
     "partyKills": "{party} x {enemy} abates",
-    "partyScoreboard": "Ver placar",
     "partyScoreboardAria": "Ver o placar da partida {id}"
   },
   "ranking": {
