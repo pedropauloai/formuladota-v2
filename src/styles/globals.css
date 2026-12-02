@@ -18,6 +18,10 @@
    scroll. Gatilhando por altura tambem, telas curtas ficam no layout compacto. */
 @custom-variant hero (@media (min-width: 1536px) and (min-height: 940px));
 
+/* `tela1440:` — o gatilho da escala do design 2.0 (v2Page cresce 1,33x em 3440x1440 e 2560x1440), para o que fica
+   fora da página e precisa crescer junto, como o chat de baixo. */
+@custom-variant tela1440 (@media (min-width: 150rem) and (min-height: 75rem));
+
 /* FORMULADOTA — Design System V2.5 AAA Game Client
    Paleta canônica: preto Dota 2 + vermelho brand + off-white.
    Tokens consumidos via @theme (Tailwind v4 transforma em utilities automaticamente).

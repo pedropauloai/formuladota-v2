@@ -8,12 +8,13 @@
 import { redirect } from "next/navigation";
 import { getTranslations } from "next-intl/server";
 import { Link } from "@/i18n/navigation";
-import { LayoutDashboard, Users, Calendar, CalendarClock, Gamepad2, Radio, Coins, Trophy, History, ShoppingBag, ListOrdered, Crown, Headphones, ReceiptText, ShieldAlert, Vote } from "lucide-react";
+import { LayoutDashboard, Users, Calendar, CalendarClock, Gamepad2, Radio, Coins, Trophy, History, ShoppingBag, ListOrdered, Crown, Headphones, ReceiptText, ShieldAlert, Vote, MessagesSquare } from "lucide-react";
 import { createClient } from "@/lib/supabase/server";
 import { ClientShell } from "@/components/client-shell/shell";
 import { getPreviewModeActive } from "@/lib/auth/preview-mode";
 import { getFeatureFlags } from "@/lib/queries/feature-flags";
 import { condutaLigaOn } from "@/lib/conduta/flag";
+import { chatGlobalOn } from "@/lib/chat-global/flag";
 
 export default async function AdminLayout({ children }: { children: React.ReactNode }) {
   const supabase = await createClient();
@@ -22,7 +23,7 @@ export default async function AdminLayout({ children }: { children: React.ReactN
   } = await supabase.auth.getUser();
   if (!user) redirect("/");
 
-  const [{ data: profile }, previewActive, flags, condutaOn] = await Promise.all([
+  const [{ data: profile }, previewActive, flags, condutaOn, chatOn] = await Promise.all([
     supabase
       .from("profiles")
       .select("is_admin")
@@ -31,6 +32,7 @@ export default async function AdminLayout({ children }: { children: React.ReactN
     getPreviewModeActive(),
     getFeatureFlags(),
     condutaLigaOn(),
+    chatGlobalOn(),
   ]);
 
   // Admin em preview mode: bloqueia acesso à área admin (deve usar toggle pra voltar)
@@ -69,6 +71,7 @@ export default async function AdminLayout({ children }: { children: React.ReactN
             <AdminNavLink href="/admin/torneios" icon={Trophy} label={t("navTorneios")} />
             <AdminNavLink href="/admin/lobbies" icon={Gamepad2} label="Lobbies" />
             {condutaOn && <AdminNavLink href="/admin/conduta" icon={ShieldAlert} label="Conduta" />}
+            {chatOn && <AdminNavLink href="/admin/chat" icon={MessagesSquare} label="Chat global" />}
             <AdminNavLink href="/admin/partidas" icon={History} label="Partidas" />
           </nav>
         </aside>
