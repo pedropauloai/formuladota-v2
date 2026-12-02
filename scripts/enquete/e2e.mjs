@@ -18,7 +18,7 @@ const env = Object.fromEntries(
 );
 const BASE = process.env.ENQUETE_BASE ?? "http://localhost:3105";
 const SHOTS = process.argv[2] ?? null;
-const POLL = "liga_formuladota";
+const POLL = "liga_gratis_24h";
 const COOKIE = "fd_aparelho";
 const USER_AGENT = "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/141.0.0.0 Safari/537.36";
 const db = createClient(env.NEXT_PUBLIC_SUPABASE_URL, env.SUPABASE_SERVICE_ROLE_KEY, { auth: { persistSession: false } });
@@ -116,6 +116,7 @@ try {
   await openHome(page);
   check("o card da enquete aparece no lugar do Top do ranking", (await page.getByText("Top do ranking").count()) === 0);
   check("antes do voto não aparece resultado", (await card(page).locator("[data-enquete-sim]").count()) === 0);
+  check("a pergunta diz a liga que vai voltar: grátis, 24 horas, com punição", (await card(page).locator("[data-enquete-condicao]").innerText()).includes("Grátis, 24 horas"));
   const boxes = await Promise.all(["sim", "talvez", "nao"].map((a) => card(page).locator(`button[data-resposta="${a}"]`).boundingBox()));
   const cardBox = await card(page).boundingBox();
   check("os três botões cabem numa linha", boxes.every((b) => b && Math.abs(b.y - boxes[0].y) < 1) && boxes[2].x + boxes[2].width <= cardBox.x + cardBox.width, `card de ${Math.round(cardBox.width)} px`);

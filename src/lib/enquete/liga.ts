@@ -2,7 +2,9 @@
 // A coluna direita mostra Sim, Talvez e Não; depois do voto aparece quantos disseram Sim e a barra
 // até a meta. Banco em server.ts; voto na server action src/actions/enquete.ts.
 
-export const ENQUETE_LIGA = "liga_formuladota";
+// Chave nova em 02/12/2026: a pergunta passou a dizer a liga que vai voltar (grátis, 24 horas, com punição), e a
+// contagem recomeça. Os votos da pergunta antiga ficam guardados em "liga_formuladota".
+export const ENQUETE_LIGA = "liga_gratis_24h";
 
 /** A liga volta com 50 "Sim" (pedido do Pedro em 19/11/2026). */
 export const META_LIGA = 50;

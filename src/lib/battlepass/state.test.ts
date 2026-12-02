@@ -102,18 +102,18 @@ describe("Pix seguinte", () => {
   });
 });
 
-describe("cobrança nova só com as salas no ar", () => {
-  it("com as salas pausadas, recusa a assinatura nova e os 30 dias a mais", () => {
-    expect(chargeAllowed({ roomsOn: false, pendingPix: false })).toBe(false);
+describe("cobrança nova só com o Battlepass à venda", () => {
+  it("fora de venda, recusa a assinatura nova e os 30 dias a mais", () => {
+    expect(chargeAllowed({ onSale: false, pendingPix: false })).toBe(false);
   });
 
   it("o Pix que já estava pendente continua: pagar ele não abre cobrança nova", () => {
-    expect(chargeAllowed({ roomsOn: false, pendingPix: true })).toBe(true);
+    expect(chargeAllowed({ onSale: false, pendingPix: true })).toBe(true);
   });
 
-  it("com as salas no ar, a compra segue", () => {
-    expect(chargeAllowed({ roomsOn: true, pendingPix: false })).toBe(true);
-    expect(chargeAllowed({ roomsOn: true, pendingPix: true })).toBe(true);
+  it("à venda, a compra segue", () => {
+    expect(chargeAllowed({ onSale: true, pendingPix: false })).toBe(true);
+    expect(chargeAllowed({ onSale: true, pendingPix: true })).toBe(true);
   });
 });
 

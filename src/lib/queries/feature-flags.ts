@@ -15,6 +15,7 @@ export type FeatureFlagKey =
   | "loja"
   | "fila_competitiva"
   | "salas_manuais"
+  | "battlepass_venda"
   | "enquete_liga"
   | "sala_voz"
   | "loja_shards";
@@ -35,9 +36,12 @@ export interface FeatureFlags {
   /** Fila competitiva (migration 166). OFF = busca pausada para todos: sem o bot da Steam
    *  no ar a partida formada nunca vira sala. Religar quando o bot voltar. */
   fila_competitiva: boolean;
-  /** Salas criadas pelo jogador e a venda do Battlepass, que é para elas (migration 223). OFF = criar e entrar em sala
-   *  manual pausados e o Battlepass fora de venda, mesmo com a busca de volta: o bot ainda não cria sala manual. */
+  /** Salas criadas pelo jogador (migration 223). OFF = criar e entrar em sala manual pausados, mesmo com a busca de
+   *  volta: o bot ainda não cria sala manual. */
   salas_manuais: boolean;
+  /** Venda do Battlepass (migration 226). OFF = cobrança nova fora de venda; liga quando a análise das partidas, que é o
+   *  conteúdo dele, estiver pronta. Quem já assina segue com o painel. */
+  battlepass_venda: boolean;
   /** Enquete da Liga do FORMULADOTA (migration 180). ON = a coluna direita mostra a enquete no
    *  lugar do Top do ranking; OFF = o ranking volta. Critério em docs/enquete-liga.md. */
   enquete_liga: boolean;
@@ -59,6 +63,7 @@ const DEFAULTS: FeatureFlags = {
   loja: false,
   fila_competitiva: false,
   salas_manuais: false,
+  battlepass_venda: false,
   enquete_liga: false,
   sala_voz: false,
   loja_shards: false,

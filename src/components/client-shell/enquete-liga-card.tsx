@@ -49,6 +49,7 @@ export function EnqueteLigaCard({ initial }: { initial: EnqueteEstado }) {
     <article data-enquete="liga" className={cn(panel("neutral"), "overflow-hidden")}>
       <CardHeader icon={Swords} title={t("question")} />
       <div className="space-y-3 p-3" aria-busy={pending}>
+        <p data-enquete-condicao className="font-body text-xs leading-relaxed text-text-body">{t("detail")}</p>
         <div role="group" aria-label={t("question")} className="grid grid-cols-3 gap-2">
           {RESPOSTAS.map((r) => (
             <button
