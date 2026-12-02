@@ -27,10 +27,12 @@ import {
   montarHabilidade,
   montarHeroi,
   montarItem,
+  rotuloNeutro,
   type HabilidadeBruta,
   type HeroiBruto,
   type ItemListaBruto,
 } from "../../src/lib/dota/dicas/montar";
+import type { RotulosDica } from "../../src/lib/dota/dicas/tipos";
 
 const IDIOMAS: { site: string; valve: IdiomaValve }[] = [
   { site: "pt", valve: "brazilian" },
@@ -40,6 +42,7 @@ const IDIOMAS: { site: string; valve: IdiomaValve }[] = [
 const RAIZ = resolve(dirname(fileURLToPath(import.meta.url)), "../..");
 const SAIDA = join(RAIZ, "public", "dicas");
 const VERSAO = join(RAIZ, "src", "lib", "dota", "dicas", "versao.ts");
+const ROTULOS = join(RAIZ, "src", "lib", "dota", "dicas", "rotulos.ts");
 // Abaixo disto o datafeed e o jogo instalado estão em patches diferentes: atualize o Dota e rode de novo.
 const MINIMO_IGUAL_AO_JOGO = 0.95;
 // Frases tiradas por marcador sem número em lugar nenhum (texto velho da Valve). Muitas indicam quebra no gerador.
@@ -59,6 +62,7 @@ interface Contexto {
   itensJogo: ValoresJogo;
   geralJogo: ValoresJogo;
   arquivos: Map<string, string>;
+  rotulos: Record<string, RotulosDica>;
   removidos: string[];
   conferencia: { iguais: number; total: number; diferentes: string[] };
 }
@@ -134,7 +138,7 @@ async function gerarItens(ctx: Contexto, base: BaseIngles, site: string, valve: 
       ativos: base.ativos.get(id),
       componentes: componentesDe(raw.name, listaIdioma, base.custos),
       jogo: ctx.itensJogo,
-      ...(tier >= 0 ? { neutro: tier + 1 } : {}),
+      ...(tier >= 0 ? { neutro: rotuloNeutro(rotulos.neutro, tier + 1) } : {}),
     });
     ctx.removidos.push(...removidos.map((r) => `${site} item ${raw.name}: ${r}`));
     gravarJson(ctx, `${site}/item/${raw.name.replace(/^item_/, "")}.json`, dica);
@@ -168,6 +172,16 @@ async function gerarHerois(ctx: Contexto, base: BaseIngles, site: string, valve:
       gravarJson(ctx, `${site}/habilidade/${habilidade.name}.json`, dica);
     }
   }
+}
+
+function gravarRotulos(rotulos: Record<string, RotulosDica>): void {
+  writeFileSync(
+    ROTULOS,
+    `// Gerado por \`pnpm gen:dicas\` (scripts/dota/gerar-dicas.ts) com os termos do jogo instalado. Não editar à mão.\n` +
+      `import type { RotulosDica } from "./tipos";\n\n` +
+      `export const ROTULOS_DICAS: Record<"pt" | "en" | "es", RotulosDica> = ${JSON.stringify(rotulos, null, 2)};\n`,
+    "utf8",
+  );
 }
 
 function gravarTudo(arquivos: Map<string, string>): string {
@@ -218,6 +232,7 @@ async function main(): Promise<void> {
     itensJogo: valoresDoJogo(lerKv(lerTexto(leitura, "scripts/npc/items.txt"))),
     geralJogo: valoresDoJogo(lerKv(lerTexto(leitura, "scripts/npc/npc_abilities.txt"))),
     arquivos: new Map(),
+    rotulos: {},
     removidos: [],
     conferencia: { iguais: 0, total: 0, diferentes: [] },
   };
@@ -226,10 +241,12 @@ async function main(): Promise<void> {
   for (const { site, valve } of IDIOMAS) {
     console.log(`Montando ${site} (${valve})...`);
     const { rotulos, mapa } = rotulosDoJogo(ctx, valve);
+    ctx.rotulos[site] = rotulos.interface;
     await gerarItens(ctx, base, site, valve, rotulos, mapa);
     await gerarHerois(ctx, base, site, valve, rotulos, mapa);
   }
   if (!relatar(ctx)) process.exit(1);
+  gravarRotulos(ctx.rotulos);
   const versao = gravarTudo(ctx.arquivos);
   console.log(`Gravados ${ctx.arquivos.size} arquivos em public/dicas (versão ${versao}).`);
 }

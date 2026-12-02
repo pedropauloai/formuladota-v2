@@ -1,1 +1,1 @@
-{"nome":"Spellslinger","custo":0,"bonus":[],"blocos":[{"titulo":"Passive: Salvo","texto":[["20%","v"]," of the mana used to cast abilities is recovered over ",["8","v"]," seconds."]}],"neutro":2}
+{"nome":"Spellslinger","custo":0,"bonus":[],"blocos":[{"titulo":"Passive: Salvo","texto":[["20%","v"]," of the mana used to cast abilities is recovered over ",["8","v"]," seconds."]}],"neutro":["Tier ",["2","v"]," Neutral Item"]}

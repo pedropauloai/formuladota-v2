@@ -1,1 +1,1 @@
-{"nome":"Marca del Partisano","custo":0,"bonus":[],"blocos":[{"titulo":"Pasiva: Marca","texto":["Aumenta el daño por hechizos infligido a objetivos controlados por el jugador un ",["7 %","v"],"."]}],"ingles":"Partisan's Brand","neutro":2}
+{"nome":"Marca del Partisano","custo":0,"bonus":[],"blocos":[{"titulo":"Pasiva: Marca","texto":["Aumenta el daño por hechizos infligido a objetivos controlados por el jugador un ",["7 %","v"],"."]}],"ingles":"Partisan's Brand","neutro":["Objeto neutral de categoría ",["2","v"]]}

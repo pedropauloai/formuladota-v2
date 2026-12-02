@@ -1,1 +1,1 @@
-{"nome":"Prophet's Pendulum","custo":0,"bonus":[],"blocos":[{"titulo":"Passive: Linger","texto":[["30%","v"]," of incoming damage is delayed over ",["8","v"]," seconds."]}],"neutro":3}
+{"nome":"Prophet's Pendulum","custo":0,"bonus":[],"blocos":[{"titulo":"Passive: Linger","texto":[["30%","v"]," of incoming damage is delayed over ",["8","v"]," seconds."]}],"neutro":["Tier ",["3","v"]," Neutral Item"]}

@@ -1,1 +1,1 @@
-{"nome":"Broche del Renacido","custo":0,"bonus":[],"blocos":[{"titulo":"Pasiva: Impacto Fantasmagórico","texto":["Otorga a cada ataque un ",["15 %","v"]," de probabilidad de infligir un ",["50 %","v"]," del daño de ataque como daño mágico adicional."]}],"neutro":3}
+{"nome":"Broche del Renacido","custo":0,"bonus":[],"blocos":[{"titulo":"Pasiva: Impacto Fantasmagórico","texto":["Otorga a cada ataque un ",["15 %","v"]," de probabilidad de infligir un ",["50 %","v"]," del daño de ataque como daño mágico adicional."]}],"neutro":["Objeto neutral de categoría ",["3","v"]]}

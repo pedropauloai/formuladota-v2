@@ -1,1 +1,1 @@
-{"nome":"Harmonizer","custo":0,"bonus":[],"blocos":[{"titulo":"Passive: Balance","texto":["Gain ",["7%","v"]," spell mana cost reduction for every ability off cooldown and ",["9%","v"]," Spell Lifesteal for every ability on cooldown."]}],"neutro":3}
+{"nome":"Harmonizer","custo":0,"bonus":[],"blocos":[{"titulo":"Passive: Balance","texto":["Gain ",["7%","v"]," spell mana cost reduction for every ability off cooldown and ",["9%","v"]," Spell Lifesteal for every ability on cooldown."]}],"neutro":["Tier ",["3","v"]," Neutral Item"]}

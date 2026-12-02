@@ -57,12 +57,17 @@ export function blocosAtivosEmIngles(descIngles: string): number[] {
   return blocosHtml(separarIngles(descIngles).texto).flatMap((b, i) => (b.titulo && /^(active|use|toggle)\b/i.test(b.titulo) ? [i] : []));
 }
 
+/** "Item neutro — Classe {d:neutral_item_tier_number}" com a classe do item no lugar. */
+export function rotuloNeutro(modelo: string, classe: number): TextoValve {
+  return textoValve(modelo, (nome) => (nome === "neutral_item_tier_number" ? [classe] : null)).trechos;
+}
+
 export interface OpcoesItem extends ContextoJogo {
   variaveis: Map<string, string>;
   /** Índices dos blocos ativos, vindos do texto em inglês; sem isso, lê do próprio texto. */
   ativos?: number[];
   componentes?: ComponenteItem[];
-  neutro?: number;
+  neutro?: TextoValve;
 }
 
 function blocosDoItem(raw: HabilidadeBruta, texto: string, opcoes: OpcoesItem, removidos: string[]): BlocoItem[] {
@@ -92,7 +97,7 @@ export function montarItem(raw: HabilidadeBruta, opcoes: OpcoesItem): { dica: Di
   const dica: DicaItem = { nome: raw.name_loc, custo: raw.item_cost ?? 0, bonus, blocos: blocosDoItem(raw, desc.texto, opcoes, removidos) };
   const ingles = desc.ingles ?? lore.ingles;
   if (ingles) dica.ingles = ingles;
-  if (opcoes.neutro) dica.neutro = opcoes.neutro;
+  if (opcoes.neutro?.length) dica.neutro = opcoes.neutro;
   if (opcoes.componentes?.length) dica.componentes = opcoes.componentes;
   const textoLore = textoPuro(lore.texto);
   if (textoLore) dica.lore = textoLore;
@@ -144,12 +149,12 @@ export function montarHeroi(raw: HeroiBruto, rotulos: RotulosValve, jogo?: Valor
   }
   const dica: DicaHeroi = {
     nome: raw.name_loc,
+    slug: raw.name.replace(/^npc_dota_hero_/, ""),
     atributo,
     atributoNome: rotulos.atributos[atributo],
     ataque: raw.attack_capability === 2 ? rotulos.ataque.distancia : rotulos.ataque.corpo,
     funcoes,
     complexidade: raw.complexity,
-    complexidadeRotulo: rotulos.complexidade,
     talentos,
   };
   const resumo = textoPuro(raw.npe_desc_loc);

@@ -21,6 +21,22 @@ describe("arquivo de idioma da Valve", () => {
     expect(rotulos.ataque).toEqual({ corpo: "Corpo a corpo", distancia: "Longo alcance" });
   });
 
+  it("traz os rótulos da interface da dica com o termo do jogo", () => {
+    const rotulos = rotulosValve(lerLocalizacao(trecho));
+    expect(rotulos.interface).toEqual({
+      ouro: "Ouro",
+      recarga: "Intervalo entre usos",
+      mana: "Custo de mana",
+      receita: "Receita",
+      cetro: "Cetro de Aghanim",
+      fragmento: "Fragmento de Aghanim",
+      inata: "Habilidade nativa",
+      talento: "Árvore de talentos",
+      complexidade: "Complexidade",
+    });
+    expect(rotulos.neutro).toContain("{d:neutral_item_tier_number}");
+  });
+
   it("falha alto quando falta um rótulo no arquivo do jogo", () => {
     const semFuncoes = trecho.split("\n").filter((l) => !l.includes("DOTA_HeroRole_Carry")).join("\n");
     expect(() => rotulosValve(lerLocalizacao(semFuncoes))).toThrow(/DOTA_HeroRole_Carry/i);

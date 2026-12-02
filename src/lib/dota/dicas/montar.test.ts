@@ -1,6 +1,6 @@
 import { readFileSync } from "node:fs";
 import { describe, expect, it } from "vitest";
-import { blocosAtivosEmIngles, componentesDe, montarHabilidade, montarHeroi, montarItem, type HabilidadeBruta, type HeroiBruto, type ItemListaBruto } from "./montar";
+import { blocosAtivosEmIngles, componentesDe, montarHabilidade, montarHeroi, montarItem, rotuloNeutro, type HabilidadeBruta, type HeroiBruto, type ItemListaBruto } from "./montar";
 import { lerLocalizacao, rotulosValve } from "./localizacao";
 import { lerKv, valoresDoJogo } from "./kv";
 import bkb from "./__fixtures__/item-bkb.json";
@@ -59,6 +59,10 @@ describe("dica de item", () => {
     expect(dica.ingles).toBeUndefined();
     expect(dica.blocos[0]).toMatchObject({ titulo: "Active: Avatar", ativo: true, recarga: "95" });
     expect(dica.bonus[0]).toEqual([["+10", "v"], " Strength"]);
+  });
+
+  it("escreve a classe do item neutro com o texto do jogo", () => {
+    expect(rotuloNeutro(rotulos.neutro, 2)).toEqual(["Item neutro — Classe ", ["2", "v"]]);
   });
 
   it("tira o nome em inglês da lore do espanhol", () => {
@@ -156,14 +160,15 @@ describe("dica de herói", () => {
     expect(removidos).toEqual([]);
     expect(dica).toMatchObject({
       nome: "Anti-Mage",
+      slug: "antimage",
       atributo: "agi",
       atributoNome: "Agilidade",
       ataque: "Corpo a corpo",
       funcoes: ["Carregador", "Escapista", "Bombardeador"],
       complexidade: 1,
-      complexidadeRotulo: "Complexidade",
       resumo: "Corta os seus inimigos com ataques que drenam mana",
     });
+    expect(dica).not.toHaveProperty("complexidadeRotulo");
     expect(dica.talentos.special_bonus_unique_antimage_mana_break_damage).toEqual(["+", ["10", "v"], "% de mana queimado como dano para Quebra de Mana"]);
     expect(dica.talentos.special_bonus_unique_antimage).toEqual(["-", ["1", "v"], "s de intervalo entre usos para Translocar"]);
     expect(dica.talentos.special_bonus_unique_antimage_5).toEqual(["+", ["9", "v"], "%/", ["18", "v"], "% de retardo de movimento mín./máx. para Opressor"]);

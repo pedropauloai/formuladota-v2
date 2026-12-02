@@ -32,7 +32,6 @@ export interface RotulosValve {
   funcoes: string[];
   atributos: Record<AtributoHeroi, string>;
   ataque: { corpo: string; distancia: string };
-  complexidade: string;
   habilidade: {
     titulo: string;
     passiva: string;
@@ -51,7 +50,29 @@ export interface RotulosValve {
   dano: { titulo: string; fisico: string; magico: string; puro: string; remocao: string };
   imunidade: { titulo: string; sim: string; nao: string; aliadosSim: string };
   dissipavel: { titulo: string; poderosas: string; basicas: string; nada: string };
+  /** O que a própria dica escreve em volta do texto (rótulo do ícone de recarga, título do Cetro). */
+  interface: RotulosInterface;
+  /** "Item neutro — Classe {d:neutral_item_tier_number}". */
+  neutro: string;
 }
+
+export interface RotulosInterface {
+  ouro: string;
+  recarga: string;
+  mana: string;
+  receita: string;
+  cetro: string;
+  fragmento: string;
+  inata: string;
+  talento: string;
+  complexidade: string;
+}
+
+// "CUSTO DE MANA:" de uma habilidade qualquer vira o rótulo do ícone de mana: "Custo de mana".
+const comoRotulo = (texto: string) => {
+  const limpo = texto.replace(/:\s*$/, "").trim().toLocaleLowerCase();
+  return limpo.charAt(0).toLocaleUpperCase() + limpo.slice(1);
+};
 
 // Os rótulos de "AFETA:" que a dica usa, pela chave do arquivo de idioma.
 export const CHAVES_AFETA = [
@@ -83,7 +104,6 @@ export function rotulosValve(mapa: Map<string, string>): RotulosValve {
       uni: ler("DOTA_Crownfall_Token_Universal", "DOTA_HeroSelectorCategory_PrimaryAttribute_All"),
     },
     ataque: { corpo: ler("DOTA_AttackCapability_Melee"), distancia: ler("DOTA_AttackCapability_Ranged") },
-    complexidade: ler("DOTA_HeroComplexity"),
     habilidade: {
       titulo: tip("Ability"),
       passiva: tip("Ability_Passive"),
@@ -116,6 +136,19 @@ export function rotulosValve(mapa: Map<string, string>): RotulosValve {
       basicas: tip("Dispellable_Yes_Soft"),
       nada: tip("Dispellable_No"),
     },
+    interface: {
+      ouro: ler("DOTA_GOLD"),
+      recarga: ler("DOTA_Glossary_Cooldown"),
+      // Não há rótulo solto de custo de mana: este é o de uma habilidade, "CUSTO DE MANA:".
+      mana: comoRotulo(ler("DOTA_Tooltip_ability_storm_spirit_overload_shard_manacost")),
+      receita: ler("DOTA_Shop_Recipe"),
+      cetro: ler("DOTA_AbilityTooltip_Aghs_Scepter"),
+      fragmento: ler("DOTA_AbilityTooltip_Aghs_Shard"),
+      inata: ler("DOTA_InnateAbilityTag"),
+      talento: ler("dota_page_match_details_legend_tt_tooltip"),
+      complexidade: ler("DOTA_HeroComplexity"),
+    },
+    neutro: ler("DOTA_NeutralItemTier"),
   };
   if (faltando.length) throw new Error(`rótulos que faltam no arquivo de idioma do jogo: ${faltando.join(", ")}`);
   return rotulos;

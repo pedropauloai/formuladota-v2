@@ -34,8 +34,8 @@ export interface DicaItem {
   /** O nome em inglês que a Valve põe no texto dos outros idiomas ("Em inglês: Blink Dagger"). */
   ingles?: string;
   custo: number;
-  /** Nível do item neutro, de 1 em diante. */
-  neutro?: number;
+  /** "Item neutro — Classe 2", com o texto do jogo. */
+  neutro?: TextoValve;
   bonus: TextoValve[];
   blocos: BlocoItem[];
   componentes?: ComponenteItem[];
@@ -66,15 +66,29 @@ export type AtributoHeroi = "str" | "agi" | "int" | "uni";
 
 export interface DicaHeroi {
   nome: string;
+  /** Nome interno sem "npc_dota_hero_" (ex.: "antimage"): monta o endereço da imagem do herói. */
+  slug: string;
   atributo: AtributoHeroi;
   atributoNome: string;
   ataque: string;
   funcoes: string[];
   complexidade: number;
-  complexidadeRotulo: string;
   resumo?: string;
   /** Os talentos do herói pelo nome interno: a dica do talento lê daqui. */
   talentos: Record<string, TextoValve>;
+}
+
+/** Os rótulos em volta do texto da dica, com o termo do jogo em cada idioma (gerados em rotulos.ts). */
+export interface RotulosDica {
+  ouro: string;
+  recarga: string;
+  mana: string;
+  receita: string;
+  cetro: string;
+  fragmento: string;
+  inata: string;
+  talento: string;
+  complexidade: string;
 }
 
 export type TipoDica = "item" | "habilidade" | "heroi" | "talento" | "estatistica";
