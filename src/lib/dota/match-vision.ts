@@ -1,29 +1,53 @@
-// Parser de VISÃO — extrai wards (obs_log/sen_log) do raw_opendota e converte as
-// coordenadas de mundo (x,y) em posição percentual sobre a imagem do minimapa.
+// Parser de VISÃO: extrai wards (obs_log/sen_log) do raw_opendota e converte as coordenadas do mundo (x, y) em
+// posição percentual sobre a imagem do minimapa do patch da partida.
 //
-// Sistema de coordenadas OpenDota: o mapa jogável ocupa [64, 192] em cada eixo
-// (span de 128). Y é invertido (no jogo cresce pra cima; na imagem, pra baixo).
+// Sistema de coordenadas OpenDota: células de 128 unidades, com o centro do mapa em (128, 128). Y é invertido (no
+// jogo cresce para cima; na imagem, para baixo).
 
 import type { RawOD } from "@/lib/dota/match-stats";
 
-// Transform idêntico ao do OpenDota (gameCoordToUV): offset 64, grade 0..127,
-// Y invertido (origem do jogo é embaixo-esquerda; da imagem é cima-esquerda).
-// As duas imagens do mapa usam esse mesmo enquadramento, então a fórmula vale para as duas.
-const MAP_MIN = 64;
-const MAP_GRID = 127;
+/** O enquadramento de uma imagem do mapa: a célula na borda esquerda e de baixo e quantas células ela mostra. */
+export interface MinimapFrame {
+  min: number;
+  span: number;
+}
+
+export interface MinimapImage extends MinimapFrame {
+  src: string;
+  /** Os portais medidos na arte, em células, para o ícone que o mapa pequeno precisa para ser visto. */
+  portals: { x: number; y: number }[];
+}
 
 // O desenho do mapa muda quando a Valve mexe nele: o 7.42 (patch 61 do OpenDota) mudou os portais. A do 7.42 sai
-// dos arquivos do jogo (scripts/dota/extrair-minimapa.py); a anterior é a detailed_740 do OpenDota.
-const MINIMAPS: { fromPatch: number; src: string }[] = [
-  { fromPatch: 61, src: "/dota/minimap/minimap-742.jpg" },
-  { fromPatch: 0, src: "/dota/minimap/minimap-740.jpg" },
+// dos arquivos do jogo (scripts/dota/extrair-minimapa.py) com o mapa inteiro, das células 56 a 200; a anterior é a
+// detailed_740 do OpenDota, das células 64 a 191 (o gameCoordToUV deles). Cada uma com a sua conta.
+const MINIMAPS: (MinimapImage & { fromPatch: number })[] = [
+  {
+    fromPatch: 61,
+    src: "/dota/minimap/minimap-742.jpg",
+    min: 56,
+    span: 144,
+    portals: [{ x: 66.8, y: 179.7 }, { x: 189.4, y: 80.2 }],
+  },
+  { fromPatch: 0, src: "/dota/minimap/minimap-740.jpg", min: 64, span: 127, portals: [] },
 ];
 
-/** A imagem do minimapa do patch da partida; sem patch, a mais nova. */
+/** A imagem do minimapa do patch da partida, com o enquadramento dela; sem patch, a mais nova. */
+export function minimapFor(patch: number | null): MinimapImage {
+  const newest = MINIMAPS[0] as MinimapImage;
+  const found = patch === null ? newest : MINIMAPS.find((m) => patch >= m.fromPatch) ?? newest;
+  const { src, min, span, portals } = found;
+  return { src, min, span, portals };
+}
+
 export function minimapSrc(patch: number | null): string {
-  const newest = MINIMAPS[0]?.src ?? "";
-  if (patch === null) return newest;
-  return MINIMAPS.find((m) => patch >= m.fromPatch)?.src ?? newest;
+  return minimapFor(patch).src;
+}
+
+/** O patch que o OpenDota grava em cada jogador (61 = 7.42); null quando não veio. */
+export function patchOf(raw: RawOD | null | undefined): number | null {
+  const patch = raw?.patch;
+  return typeof patch === "number" && Number.isFinite(patch) ? patch : null;
 }
 
 export interface Ward {
@@ -43,20 +67,17 @@ function clampPct(v: number): number {
   return Math.max(0, Math.min(100, v));
 }
 
-/** Converte coordenada de mundo (x,y ~64..192) → posição % no minimapa (gameCoordToUV
- *  do OpenDota: offset 64, grade 127, Y invertido). Compartilhado com o heatmap. */
-export function gameCoordToPct(x: number, y: number): { leftPct: number; topPct: number } {
+/** Célula do mundo → posição % na imagem do mapa com aquele enquadramento (Y invertido). Serve a wards, mapa de
+ *  calor e linha do tempo. */
+export function gameCoordToPct(x: number, y: number, frame: MinimapFrame): { leftPct: number; topPct: number } {
   return {
-    leftPct: clampPct(((x - MAP_MIN) / MAP_GRID) * 100),
-    topPct: clampPct(((MAP_GRID - (y - MAP_MIN)) / MAP_GRID) * 100),
+    leftPct: clampPct(((x - frame.min) / frame.span) * 100),
+    topPct: clampPct(((frame.min + frame.span - y) / frame.span) * 100),
   };
 }
 
-function toPct(x: number, y: number): { leftPct: number; topPct: number } {
-  return gameCoordToPct(x, y);
-}
-
 function readLog(
+  frame: MinimapFrame,
   raw: RawOD,
   key: "obs_log" | "sen_log",
   isObs: boolean,
@@ -70,7 +91,7 @@ function readLog(
   for (const e of log) {
     const entry = e as { x?: unknown; y?: unknown; time?: unknown };
     if (typeof entry.x !== "number" || typeof entry.y !== "number") continue;
-    const { leftPct, topPct } = toPct(entry.x, entry.y);
+    const { leftPct, topPct } = gameCoordToPct(entry.x, entry.y, frame);
     out.push({
       leftPct,
       topPct,
@@ -84,15 +105,16 @@ function readLog(
   return out;
 }
 
-/** Todos os wards de um jogador (observadoras + sentinelas). */
+/** Todos os wards de um jogador (observadoras + sentinelas), na imagem do mapa do patch da partida. */
 export function parsePlayerWards(
   raw: RawOD,
   team: "radiant" | "dire",
   heroName: string,
   heroIcon: string | null
 ): Ward[] {
+  const frame = minimapFor(patchOf(raw));
   return [
-    ...readLog(raw, "obs_log", true, team, heroName, heroIcon),
-    ...readLog(raw, "sen_log", false, team, heroName, heroIcon),
+    ...readLog(frame, raw, "obs_log", true, team, heroName, heroIcon),
+    ...readLog(frame, raw, "sen_log", false, team, heroName, heroIcon),
   ];
 }

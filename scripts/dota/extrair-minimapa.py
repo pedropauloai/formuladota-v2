@@ -1,6 +1,7 @@
 # Tira o minimapa do patch atual dos arquivos do próprio Dota 2 e grava em public/dota/minimap/minimap-<patch>.jpg,
-# no mesmo enquadramento do OpenDota (células 64 a 191 nos dois eixos), para as wards, o mapa de calor e a linha do
-# tempo continuarem com a mesma conta (gameCoordToPct em src/lib/dota/match-vision.ts).
+# como o minimapa do jogo: o mapa jogável inteiro (os dois portais e as duas bases) com uma margem no tom escuro do
+# site. O enquadramento (células 56 a 200 nos dois eixos) é o mesmo que o site usa para pôr wards, mapa de calor,
+# prédios e lutas em cima dela (MINIMAPS em src/lib/dota/match-vision.ts): mudou aqui, muda lá.
 #
 # Origem: resource/overviews/dota.txt (posição e escala da visão geral do mapa) e a arte em alta do mesmo mapa,
 # materials/overviews/dota_psd_8b4a9409.vtex_c (1024x1024, RGBA), dentro do pak01_dir.vpk. O jogo desenha o
@@ -13,7 +14,7 @@ import struct
 import sys
 from pathlib import Path
 
-from PIL import Image
+from PIL import Image, ImageFilter
 
 DEFAULT_VPK = r"C:\Program Files (x86)\Steam\steamapps\common\dota 2 beta\game\dota\pak01_dir.vpk"
 TEXTURE = "materials/overviews/dota_psd_8b4a9409.vtex_c"
@@ -22,9 +23,12 @@ OVERVIEW = "resource/overviews/dota.txt"
 OVERVIEW_PX = 1024
 ART_SCALE = 1.016
 ART_SHIFT_Y = 6.0
-# O enquadramento do OpenDota: célula 64 na borda esquerda e de baixo, 191 na direita e de cima (128 unidades cada).
-CELL_MIN, CELL_SPAN, CELL_UNITS, CELL_CENTER = 64, 127, 128, 128
+# Célula 56 na borda esquerda e de baixo, 200 na direita e de cima (128 unidades cada): a arte vai de 62 a 194.
+CELL_MIN, CELL_SPAN, CELL_UNITS, CELL_CENTER = 56, 144, 128, 128
 SIZE = 900
+# A margem fora da arte no fundo dos painéis do site (--color-bg-base), com a borda da arte esfumada como no jogo.
+MARGIN_RGB = (0x11, 0x13, 0x17)
+FEATHER = 5
 RGBA8888 = 4
 OUT_DIR = Path(__file__).resolve().parents[2] / "public" / "dota" / "minimap"
 
@@ -91,14 +95,17 @@ def texture(data: bytes) -> Image.Image:
 
 
 def frame(art: Image.Image, pos_x: float, pos_y: float, scale: float) -> Image.Image:
-    """Recorta a arte no enquadramento do OpenDota: cada pixel de saída vira uma célula, a célula vira um ponto do mundo."""
+    """Recorta a arte no enquadramento do site: cada pixel de saída vira uma célula, a célula vira um ponto do mundo."""
     span = CELL_SPAN * CELL_UNITS / SIZE / scale  # pixels da visão geral por pixel de saída
     left = ((CELL_MIN - CELL_CENTER) * CELL_UNITS - pos_x) / scale
     top = (pos_y - (CELL_MIN + CELL_SPAN - CELL_CENTER) * CELL_UNITS) / scale
     half = OVERVIEW_PX / 2
     k = 1 / ART_SCALE
     coeffs = (span * k, 0, half - half * k + left * k, 0, span * k, half - half * k + top * k + ART_SHIFT_Y)
-    return art.convert("RGB").transform((SIZE, SIZE), Image.AFFINE, coeffs, resample=Image.BICUBIC)
+    # Fora da arte o jogo guarda transparência: ela vira a margem escura, com a borda esfumada.
+    placed = art.transform((SIZE, SIZE), Image.AFFINE, coeffs, resample=Image.BICUBIC)
+    mask = placed.getchannel("A").filter(ImageFilter.GaussianBlur(FEATHER))
+    return Image.composite(placed.convert("RGB"), Image.new("RGB", (SIZE, SIZE), MARGIN_RGB), mask)
 
 
 def main() -> None:

@@ -1,6 +1,8 @@
 // Os tipos da linha do tempo da partida. Tudo é serializável: o servidor monta a partir do JSON do OpenDota e o
 // navegador calcula o instante do cursor com as funções puras de instant.ts.
 
+import type { MinimapImage } from "@/lib/dota/match-vision";
+
 export type Team = "radiant" | "dire";
 
 /** Célula do OpenDota (64 a 192 em cada eixo): a mesma régua das wards e das mortes nas lutas. */
@@ -172,8 +174,8 @@ export interface TimelineData {
   fights: FightView[];
   /** A regra das tocas do Roshan vale para este patch (medida no 7.42). */
   roshanPits: boolean;
-  /** A imagem do minimapa do patch da partida. */
-  minimap: string;
+  /** A imagem do minimapa do patch da partida, com o enquadramento dela e os portais. */
+  minimap: MinimapImage;
   /** As mortes vêm do registro completo; sem ele, só as mortes para heróis aparecem. */
   deathsComplete: boolean;
 }

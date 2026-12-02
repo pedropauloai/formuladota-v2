@@ -4840,6 +4840,7 @@
     "minimapAria": "Minimap at {time}",
     "wardObs": "Observer Ward by {hero}, {from} to {to}",
     "wardSen": "Sentry Ward by {hero}, {from} to {to}",
+    "portal": "Portal",
     "roshanAlive": "Roshan alive",
     "roshanMaybe": "Roshan may be back",
     "roshanDead": "Roshan killed by {team} at {time}",
