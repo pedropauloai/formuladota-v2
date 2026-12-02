@@ -1,15 +1,30 @@
 import { readFileSync } from "node:fs";
 import { describe, expect, it } from "vitest";
-import { gameCoordToPct, minimapSrc } from "./match-vision";
+import { gameCoordToPct, minimapFor, minimapSrc, patchOf } from "./match-vision";
 
 const PUBLIC = new URL("../../../public", import.meta.url);
+const NEW = minimapFor(61);
+const OLD = minimapFor(60);
+const px = (x: number, y: number, frame = NEW): [number, number] => {
+  const { leftPct, topPct } = gameCoordToPct(x, y, frame);
+  return [(leftPct / 100) * 900, (topPct / 100) * 900];
+};
 
-describe("minimapa por patch", () => {
-  it("o 7.42 (patch 61) e os seguintes usam o mapa novo; os anteriores, o do 7.40", () => {
-    expect(minimapSrc(61)).toBe("/dota/minimap/minimap-742.jpg");
-    expect(minimapSrc(62)).toBe("/dota/minimap/minimap-742.jpg");
-    expect(minimapSrc(60)).toBe("/dota/minimap/minimap-740.jpg");
-    expect(minimapSrc(null)).toBe("/dota/minimap/minimap-742.jpg");
+describe("minimapa por patch, cada imagem com o seu enquadramento", () => {
+  it("o 7.42 (patch 61) e os seguintes usam o mapa inteiro, das células 56 a 200; os anteriores, o do OpenDota, de 64 a 191", () => {
+    expect(NEW).toMatchObject({ src: "/dota/minimap/minimap-742.jpg", min: 56, span: 144 });
+    expect(minimapFor(62).src).toBe(NEW.src);
+    expect(OLD).toMatchObject({ src: "/dota/minimap/minimap-740.jpg", min: 64, span: 127, portals: [] });
+    expect(minimapFor(null).src).toBe(NEW.src);
+    expect(minimapSrc(60)).toBe(OLD.src);
+    expect(patchOf({ patch: 61 })).toBe(61);
+    expect(patchOf({})).toBeNull();
+  });
+
+  it("a mesma célula cai em lugares diferentes em cada imagem (a conta é por imagem)", () => {
+    expect(gameCoordToPct(64, 191, OLD)).toEqual({ leftPct: 0, topPct: 0 });
+    expect(gameCoordToPct(128, 128, NEW)).toEqual({ leftPct: 50, topPct: 50 });
+    expect(gameCoordToPct(56, 56, NEW)).toEqual({ leftPct: 0, topPct: 100 });
   });
 
   // Pedir ao OpenDota um arquivo que não existe devolve a página do site com 200: o teste lê os bytes.
@@ -21,13 +36,21 @@ describe("minimapa por patch", () => {
     expect([bytes.readUInt16BE(sof + 7), bytes.readUInt16BE(sof + 5)]).toEqual([900, 900]);
   });
 
-  it("as tocas do Roshan do 7.42 (medidas no STRATZ) caem onde o desenho tem as crateras", () => {
-    // Crateras medidas na imagem do 7.42 em 900x900: a de cima em (270, 318) e a de baixo em (608, 602).
-    const top = gameCoordToPct(102, 146);
-    const bottom = gameCoordToPct(150, 106);
-    expect(Math.abs((top.leftPct / 100) * 900 - 270)).toBeLessThan(12);
-    expect(Math.abs((top.topPct / 100) * 900 - 318)).toBeLessThan(12);
-    expect(Math.abs((bottom.leftPct / 100) * 900 - 608)).toBeLessThan(12);
-    expect(Math.abs((bottom.topPct / 100) * 900 - 602)).toBeLessThan(12);
+  it("no 7.42, as tocas do Roshan medidas no STRATZ caem nas crateras medidas na imagem", () => {
+    // Crateras medidas na minimap-742.jpg (900x900): a de cima em (298, 331), a de baixo em (592, 583).
+    const [tx, ty] = px(102, 146);
+    const [bx, by] = px(150, 106);
+    expect([Math.abs(tx - 298), Math.abs(ty - 331)].every((d) => d < 12)).toBe(true);
+    expect([Math.abs(bx - 592), Math.abs(by - 583)].every((d) => d < 12)).toBe(true);
+  });
+
+  it("os dois portais do 7.42 ficam inteiros dentro da imagem, longe da borda (antes caíam no corte)", () => {
+    // Espirais medidas na imagem: (67, 126) em cima à esquerda e (833, 748) embaixo à direita.
+    const spots = NEW.portals.map((p) => px(p.x, p.y));
+    expect(spots).toHaveLength(2);
+    const [[ax, ay], [bx, by]] = spots as [[number, number], [number, number]];
+    expect(Math.hypot(ax - 67, ay - 126)).toBeLessThan(6);
+    expect(Math.hypot(bx - 833, by - 748)).toBeLessThan(6);
+    for (const [x, y] of spots) expect(Math.min(x, y, 900 - x, 900 - y)).toBeGreaterThan(40);
   });
 });

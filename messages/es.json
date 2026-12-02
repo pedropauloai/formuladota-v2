@@ -4884,6 +4884,7 @@
     "minimapAria": "Minimapa a los {time}",
     "wardObs": "Guardián observador de {hero}, de {from} a {to}",
     "wardSen": "Guardián centinela de {hero}, de {from} a {to}",
+    "portal": "Portal",
     "roshanAlive": "Roshan vivo",
     "roshanMaybe": "Roshan puede haber vuelto",
     "roshanDead": "Roshan derrotado por {team} a los {time}",

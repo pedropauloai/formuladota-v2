@@ -2,12 +2,12 @@
 // de presença por célula do mapa durante a fase de rota) e converte em pontos
 // percentuais sobre o minimapa, com intensidade normalizada 0..1.
 //
-// Fonte: OpenDota `lane_pos` = { x: { y: count } } em coordenadas de mundo (~64..192).
+// Fonte: OpenDota `lane_pos` = { x: { y: count } } em células do mundo, postas na imagem do mapa do patch.
 // É a MESMA base dos heatmaps do STRATZ/OpenDota. Cobre principalmente a laning phase
 // (primeiros ~10 min), não a partida inteira — por isso o rótulo "fase de rota".
 
 import type { RawOD } from "@/lib/dota/match-stats";
-import { gameCoordToPct } from "@/lib/dota/match-vision";
+import { gameCoordToPct, minimapFor, patchOf } from "@/lib/dota/match-vision";
 
 export interface HeatCell {
   /** Posição percentual (0..100) sobre o minimapa. */
@@ -42,6 +42,7 @@ export function parsePlayerHeatmap(raw: RawOD | null | undefined): HeatCell[] {
   const lanePos = (raw as { lane_pos?: unknown } | null | undefined)?.lane_pos;
   if (!lanePos || typeof lanePos !== "object") return [];
 
+  const frame = minimapFor(patchOf(raw));
   const raws: { leftPct: number; topPct: number; count: number }[] = [];
   let maxCount = 0;
   for (const [xStr, col] of Object.entries(lanePos as Record<string, unknown>)) {
@@ -51,7 +52,7 @@ export function parsePlayerHeatmap(raw: RawOD | null | undefined): HeatCell[] {
       const y = Number(yStr);
       const count = typeof cRaw === "number" ? cRaw : Number(cRaw);
       if (!Number.isFinite(y) || !Number.isFinite(count) || count <= 0) continue;
-      const { leftPct, topPct } = gameCoordToPct(x, y);
+      const { leftPct, topPct } = gameCoordToPct(x, y, frame);
       raws.push({ leftPct, topPct, count });
       if (count > maxCount) maxCount = count;
     }

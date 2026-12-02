@@ -34,7 +34,7 @@ describe("linha do tempo: jogadores e séries", () => {
     expect(DATA.minutes).toBe(55);
     expect(DATA.durationSec).toBe(3239);
     expect(DATA.metrics).toEqual(["networth", "gold", "xp", "lh", "damage", "healing", "advantage", "xpAdvantage"]);
-    expect(DATA.minimap).toBe("/dota/minimap/minimap-742.jpg");
+    expect(DATA.minimap).toMatchObject({ src: "/dota/minimap/minimap-742.jpg", min: 56, span: 144 });
     expect(DATA.series.networth?.[TINKER]?.[10]).toBe(3014);
     expect(DATA.series.lh?.[TINKER]?.[10]).toBe(35);
     expect(DATA.series.networth?.[LYCAN]?.[10]).toBe(4095);

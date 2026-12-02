@@ -2,28 +2,33 @@
 
 // O minimapa no instante do cursor: prédios de pé (os que caíram ficam só no contorno), wards vivas com o dono,
 // o Roshan na toca (no patch medido), a luta que está acontecendo e as mortes dos últimos 30 segundos com o herói.
-// Com heróis em foco, as wards dos outros apagam.
+// Com heróis em foco, as wards dos outros apagam. Cada imagem do mapa tem o seu enquadramento (o do patch), e os
+// portais ganham um ícone, porque no mapa pequeno a espiral da arte some.
 
 import Image from "next/image";
 import { useTranslations } from "next-intl";
-import { Shield } from "lucide-react";
-import { gameCoordToPct } from "@/lib/dota/match-vision";
+import { Orbit, Shield } from "lucide-react";
+import { gameCoordToPct, type MinimapFrame } from "@/lib/dota/match-vision";
 import { buildingsAt, clock, fightAt, recentDeaths, roshanAt, wardsAt } from "@/lib/dota/timeline/instant";
 import type { BuildingLife, MapPoint, TimelineData, WardLife } from "@/lib/dota/timeline/types";
 import { cn } from "@/lib/utils";
 
 const RECENT = 30;
 
-const pct = (p: MapPoint) => {
-  const { leftPct, topPct } = gameCoordToPct(p.x, p.y);
-  return { x: leftPct, y: topPct };
-};
+type At = (p: MapPoint) => { x: number; y: number };
+
+function atFor(frame: MinimapFrame): At {
+  return (p) => {
+    const { leftPct, topPct } = gameCoordToPct(p.x, p.y, frame);
+    return { x: leftPct, y: topPct };
+  };
+}
 
 const TEAM_FILL = { radiant: "fill-play-primary", dire: "fill-brand-primary" } as const;
 const TEAM_STROKE = { radiant: "stroke-play-primary", dire: "stroke-brand-text" } as const;
 
-function BuildingMark({ b, fallen }: { b: BuildingLife; fallen: boolean }) {
-  const { x, y } = pct(b.pos);
+function BuildingMark({ b, fallen, at }: { b: BuildingLife; fallen: boolean; at: At }) {
+  const { x, y } = at(b.pos);
   const size = b.kind === "fort" ? 3.6 : b.kind === "tower" ? 2.4 : 1.7;
   return (
     <rect
@@ -40,8 +45,8 @@ function BuildingMark({ b, fallen }: { b: BuildingLife; fallen: boolean }) {
   );
 }
 
-function WardMark({ w, dim, label }: { w: WardLife; dim: boolean; label: string }) {
-  const { x, y } = pct(w.pos);
+function WardMark({ w, dim, label, at }: { w: WardLife; dim: boolean; label: string; at: At }) {
+  const { x, y } = at(w.pos);
   return (
     <g opacity={dim ? 0.3 : 1}>
       <title>{label}</title>
@@ -54,19 +59,19 @@ function WardMark({ w, dim, label }: { w: WardLife; dim: boolean; label: string 
   );
 }
 
-function FightRing({ data, t }: { data: TimelineData; t: number }) {
+function FightRing({ data, t, at }: { data: TimelineData; t: number; at: At }) {
   const fight = fightAt(data, t);
   if (!fight?.center) return null;
-  const c = pct(fight.center);
-  const r = Math.max(4, ...fight.deaths.map((d) => Math.hypot(pct(d.pos).x - c.x, pct(d.pos).y - c.y) + 2.5));
+  const c = at(fight.center);
+  const r = Math.max(4, ...fight.deaths.map((d) => Math.hypot(at(d.pos).x - c.x, at(d.pos).y - c.y) + 2.5));
   return <circle cx={c.x} cy={c.y} r={r} className="fill-gold/10 stroke-gold-bright" strokeWidth={1.5} vectorEffect="non-scaling-stroke" />;
 }
 
-function DeathMarks({ data, t }: { data: TimelineData; t: number }) {
+function DeathMarks({ data, t, at }: { data: TimelineData; t: number; at: At }) {
   return (
     <>
       {recentDeaths(data, t, RECENT).map((d) => {
-        const { x, y } = pct(d.pos);
+        const { x, y } = at(d.pos);
         const icon = data.players[d.victim]?.heroIcon;
         return (
           <g key={`${d.victim}-${d.t}`} opacity={1 - ((t - d.t) / RECENT) * 0.55}>
@@ -79,10 +84,10 @@ function DeathMarks({ data, t }: { data: TimelineData; t: number }) {
   );
 }
 
-function RoshanMark({ data, t }: { data: TimelineData; t: number }) {
+function RoshanMark({ data, t, at }: { data: TimelineData; t: number; at: At }) {
   const r = roshanAt(data, t);
   if (!r.pos) return null;
-  const { x, y } = pct(r.pos);
+  const { x, y } = at(r.pos);
   return (
     <g opacity={r.state === "alive" ? 1 : r.state === "maybe" ? 0.6 : 0.35}>
       <circle cx={x} cy={y} r={2.6} className="fill-bg-deep/80 stroke-gold-bright" strokeWidth={1.5} vectorEffect="non-scaling-stroke" />
@@ -91,23 +96,43 @@ function RoshanMark({ data, t }: { data: TimelineData; t: number }) {
   );
 }
 
+/** Os portais, como o minimapa do jogo mostra: um disco escuro com o ícone por cima da espiral da arte. */
+function PortalMarks({ data, at, label }: { data: TimelineData; at: At; label: string }) {
+  return (
+    <>
+      {data.minimap.portals.map((p) => {
+        const { x, y } = at(p);
+        return (
+          <g key={`${p.x}-${p.y}`}>
+            <title>{label}</title>
+            <circle cx={x} cy={y} r={2.7} className="fill-bg-deep/75 stroke-text-display/80" strokeWidth={1.25} vectorEffect="non-scaling-stroke" />
+            <Orbit x={x - 1.9} y={y - 1.9} width={3.8} height={3.8} className="text-text-display" strokeWidth={2.25} aria-hidden="true" />
+          </g>
+        );
+      })}
+    </>
+  );
+}
+
 export function InstantMinimap({ data, t, selected, className }: { data: TimelineData; t: number; selected: number[]; className?: string }) {
   const tr = useTranslations("linhaTempo");
+  const at = atFor(data.minimap);
   const { standing, fallen } = buildingsAt(data, t);
   const wardLabel = (w: WardLife) =>
     tr(w.isObs ? "wardObs" : "wardSen", { hero: data.players[w.owner]?.heroName ?? "", from: clock(w.placed), to: clock(w.left) });
   return (
     <div className={cn("relative aspect-square w-full overflow-hidden rounded-sm bg-bg-deep", className)}>
-      <Image src={data.minimap} alt="" fill unoptimized className="object-cover" />
+      <Image src={data.minimap.src} alt="" fill unoptimized className="object-cover" />
       <svg viewBox="0 0 100 100" className="absolute inset-0 size-full" role="img" aria-label={tr("minimapAria", { time: clock(t) })}>
-        {fallen.map((b) => <BuildingMark key={b.id} b={b} fallen />)}
-        {standing.map((b) => <BuildingMark key={b.id} b={b} fallen={false} />)}
-        <RoshanMark data={data} t={t} />
+        <PortalMarks data={data} at={at} label={tr("portal")} />
+        {fallen.map((b) => <BuildingMark key={b.id} b={b} fallen at={at} />)}
+        {standing.map((b) => <BuildingMark key={b.id} b={b} fallen={false} at={at} />)}
+        <RoshanMark data={data} t={t} at={at} />
         {wardsAt(data, t).map((w) => (
-          <WardMark key={`${w.owner}-${w.placed}-${w.pos.x}-${w.isObs}`} w={w} dim={selected.length > 0 && !selected.includes(w.owner)} label={wardLabel(w)} />
+          <WardMark key={`${w.owner}-${w.placed}-${w.pos.x}-${w.isObs}`} w={w} dim={selected.length > 0 && !selected.includes(w.owner)} label={wardLabel(w)} at={at} />
         ))}
-        <FightRing data={data} t={t} />
-        <DeathMarks data={data} t={t} />
+        <FightRing data={data} t={t} at={at} />
+        <DeathMarks data={data} t={t} at={at} />
       </svg>
     </div>
   );
