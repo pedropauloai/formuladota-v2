@@ -75,7 +75,7 @@ export const TERMOS: LegalDoc = {
       title: "Battlepass",
       items: [
         `O Battlepass é a assinatura do site, na página Planos: ${MENSAL} por mês ou ${ANUAL} por ano. O anual custa ${VEZES} vezes o mensal.`,
-        `O que vem: a análise das suas partidas (as ranked importadas da sua conta e as partidas da liga, com o relatório de cada partida, montado automaticamente por regras); ${BONUS} Shards a cada 30 dias pagos; uma análise ao vivo na live do PPA por período de 30 dias, a pedido; e o selo Battlepass ao lado do seu nome.`,
+        `O que vem: a análise das suas partidas (as ranked importadas da sua conta e as partidas da liga, com o Relatório FORMULADOTA de cada partida, montado automaticamente por regras); ${BONUS} Shards a cada 30 dias pagos; uma análise ao vivo na live do PPA por período de 30 dias, a pedido; e o selo Battlepass ao lado do seu nome.`,
         `Shards do Battlepass: na primeira assinatura, o primeiro crédito cai no ${GARANTIA + 1}º dia depois do primeiro pagamento, quando acaba a garantia; os seguintes, no começo de cada período de 30 dias pago (no anual, 12 créditos no ano). Pagamento devolvido não dá mais créditos.`,
         "Análise ao vivo: você escolhe uma partida sua em Minhas partidas, e o pedido fica na fila até uma live do PPA, que faz a análise ou recusa o pedido com o motivo. Com um pedido na fila, não dá para abrir outro. A recusa não gasta o direito do período.",
         "No cartão, a assinatura renova sozinha: todo mês no plano mensal e a cada 12 meses no anual. Você cancela a renovação quando quiser, na página Planos, e o acesso continua até o fim do período já pago.",

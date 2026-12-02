@@ -140,7 +140,7 @@ O percentual de itens com "sim" não diz que a venda está ligada nem que um pag
 
 ## Fora do escopo desta frente
 
-- Trocar Shards por análise (Relatório do PPA, Lugar certo hora certa, Volta fantasma) e por Escolha meu herói: sprints 2b, 2c e 2d.
+- Trocar Shards por análise (Relatório FORMULADOTA, Lugar certo hora certa, Volta fantasma) e por Escolha meu herói: sprints 2b, 2c e 2d.
 - Estorno parcial pelo site de pacote usado em parte: o PPA faz pelo painel do Mercado Pago, se quiser.
 - Rodada automática que tenta de novo a devolução que ficou sem resposta do Mercado Pago: hoje a pessoa (ou o PPA) toca de novo.
 - Novidade em `/novidades`: entra quando o PPA ligar a venda, para não anunciar o que ninguém vê.

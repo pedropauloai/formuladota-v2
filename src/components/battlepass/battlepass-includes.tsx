@@ -1,5 +1,5 @@
 // "O que vem no Battlepass", ao lado do painel na primeira dobra: a análise das partidas (as ranked e as da liga, com
-// o relatório do PPA), os Shards do mês, uma análise ao vivo por mês na live do PPA, as salas próprias e a liga de
+// o Relatório FORMULADOTA), os Shards do mês, uma análise ao vivo por mês na live do PPA, as salas próprias e a liga de
 // assinantes quando chegarem, o selo e a garantia. A party com o PPA não entra: ela se vende por partida na /fila
 // (decisão do PPA, 30/11/2026). Desenhado no servidor.
 

@@ -1,4 +1,4 @@
-// /minhas-partidas: as ranked do assinante e as partidas dos lobbies do site, com a tendência, o Relatório do PPA de
+// /minhas-partidas: as ranked do assinante e as partidas dos lobbies do site, com a tendência, o Relatório FORMULADOTA de
 // cada uma e o pedido da análise na live (spec: docs/battlepass/analise.md). Quem não assina vê o que é e como
 // assinar, e o relatório grátis. Atrás da chave minhas_partidas: desligada, 404 para todos, inclusive o admin. A visita
 // só lê o banco; a busca na OpenDota é da ação que a página chama quando a lista venceu.

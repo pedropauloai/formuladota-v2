@@ -1,4 +1,4 @@
--- Teste de regressão de Minhas partidas e do Relatório do PPA (migration 227): ranked_partidas e o bucket
+-- Teste de regressão de Minhas partidas e do Relatório FORMULADOTA (migration 227): ranked_partidas e o bucket
 -- ranked-partidas só o servidor lê e grava; minhas_partidas, minhas_partidas_conta e relatorios_partida, cada um lê só
 -- as suas linhas e ninguém grava pelo navegador; o banco recusa dado torto e um segundo relatório grátis; a chave nasce
 -- desligada. Termina SEMPRE num erro proposital (RESULTADO: ...), então a transação inteira volta e nada fica gravado.

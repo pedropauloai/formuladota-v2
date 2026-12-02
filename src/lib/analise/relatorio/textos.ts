@@ -1,4 +1,4 @@
-// Os textos fixos do Relatório do PPA, na voz dele (Fórmula do MMR e doutrina: o relógio é o juiz, patrimônio por
+// Os textos fixos do Relatório FORMULADOTA, na voz dele (Fórmula do MMR e doutrina: o relógio é o juiz, patrimônio por
 // tempo, jogar junto, a culpa nunca é do outro). Cada função recebe os números da constatação; nada aqui decide regra.
 // Números em português (2.106, 0,31) e tempo no relógio da partida (15:51). Sem travessão e sem emoji.
 

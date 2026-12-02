@@ -1,4 +1,4 @@
-// Ponta a ponta de Minhas partidas e do Relatório do PPA (spec: docs/battlepass/analise.md) no servidor local com o
+// Ponta a ponta de Minhas partidas e do Relatório FORMULADOTA (spec: docs/battlepass/analise.md) no servidor local com o
 // banco real: um jogador de teste com a Steam de uma conta pública de verdade pede o relatório grátis da última ranked
 // (sem assinar), depois ganha um Battlepass de teste e vê a importação das ranked, a tendência, o placar da ranked e o
 // relatório guardado; outro jogador sem assinatura e o visitante só veem o que é e como assinar; com a chave de teste

@@ -1,5 +1,5 @@
 // Gera src/data/dota-item-nomes-pt.json: o nome oficial de cada item no cliente do Dota em português, tirado das dicas
-// de mouse (public/dicas/pt/item, texto da Valve gerado pelo pnpm gen:dicas). O Relatório do PPA escreve o item com este
+// de mouse (public/dicas/pt/item, texto da Valve gerado pelo pnpm gen:dicas). O Relatório FORMULADOTA escreve o item com este
 // nome (src/lib/analise/relatorio/nomes.ts). Roda junto do pnpm gen:dicas; o teste confere que nenhum item ficou de fora.
 // Uso: node scripts/dota/gerar-nomes-de-item.mjs
 

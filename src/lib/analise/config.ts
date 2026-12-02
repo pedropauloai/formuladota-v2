@@ -1,4 +1,4 @@
-// Minhas partidas e o Relatório do PPA (spec: docs/battlepass/analise.md): os números da importação das ranked e do
+// Minhas partidas e o Relatório FORMULADOTA (spec: docs/battlepass/analise.md): os números da importação das ranked e do
 // relatório num lugar só. Mudar um número aqui muda o comportamento; o porquê de cada um está no spec.
 
 const MINUTO = 60_000;

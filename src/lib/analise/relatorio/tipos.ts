@@ -1,4 +1,4 @@
-// O Relatório do PPA de uma partida: constatações por regra, com os números que justificam cada uma, e o resumo (até 3
+// O Relatório FORMULADOTA de uma partida: constatações por regra, com os números que justificam cada uma, e o resumo (até 3
 // acertos, os 3 erros que mais custaram e a tarefa). Guardado em relatorios_partida.relatorio e validado na leitura.
 // As constatações guardam a regra e a medida separadas do texto: uma IA pode, no futuro, só reescrever o texto.
 

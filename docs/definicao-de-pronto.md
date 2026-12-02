@@ -93,9 +93,9 @@ Decisão do PPA em 30/11/2026: a party com o PPA saiu do Battlepass e se vende p
 - Não cobre a primeira cobrança de cartão de verdade: o sandbox só autoriza a assinatura com uma conta de comprador de teste do Mercado Pago, e criar essa conta pede o sim do Pedro. A primeira assinatura real (ou a compra de teste dele, devolvida pela garantia) é a prova, e o painel `/admin/battlepass` mostra a cobrança entrando.
 - As salas do site seguem pausadas até a enquete chegar a 50 interessados: o critério B3 prova a regra do lobby elite, não a sala funcionando.
 
-## Minhas partidas e o Relatório do PPA (frente aberta em 02/12/2026)
+## Minhas partidas e o Relatório FORMULADOTA (frente aberta em 02/12/2026)
 
-Escopo: a análise das partidas do assinante do Battlepass (as ranked importadas da OpenDota e as partidas dos lobbies do site), a tendência e o Relatório do PPA, determinístico. Spec e os 12 critérios (denominador fechado): [battlepass/analise.md](battlepass/analise.md), seção "Definição de pronto".
+Escopo: a análise das partidas do assinante do Battlepass (as ranked importadas da OpenDota e as partidas dos lobbies do site), a tendência e o Relatório FORMULADOTA, determinístico. Spec e os 12 critérios (denominador fechado): [battlepass/analise.md](battlepass/analise.md), seção "Definição de pronto".
 
 ## Comunicação, fase 1: sala de voz com tela (frente aberta em 23/11/2026)
 

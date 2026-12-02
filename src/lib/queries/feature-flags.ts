@@ -52,7 +52,7 @@ export interface FeatureFlags {
   /** Loja de Shards na /planos (migration 224, spec em docs/loja/shards.md). OFF = a parte dos Shards some da
    *  /planos para todos, inclusive o admin, e comprar, trocar e devolver recusam. Ligar é decisão do PPA. */
   loja_shards: boolean;
-  /** Minhas partidas e o Relatório do PPA, o conteúdo do Battlepass (migration 227, spec em docs/battlepass/analise.md).
+  /** Minhas partidas e o Relatório FORMULADOTA, o conteúdo do Battlepass (migration 227, spec em docs/battlepass/analise.md).
    *  OFF = a página e o placar das ranked importadas somem para todos, inclusive o admin, e a importação para. */
   minhas_partidas: boolean;
 }
