@@ -14,23 +14,26 @@ import { WRAP } from "./layout";
 
 const LEAD = "max-w-2xl font-display text-lg font-medium leading-snug text-text-display md:text-[1.375rem]";
 
-function Title() {
+/** Com a loja de Shards no alto da página, o Battlepass vira seção (h2). */
+export type TitleTag = "h1" | "h2";
+
+function Title({ as: Tag = "h1" }: { as?: TitleTag }) {
   const t = useTranslations("battlepass");
   return (
-    <h1 id="bp-titulo" className="font-display-condensed text-[3.4rem] uppercase leading-[0.85] text-text-display md:text-[4.8rem]">
+    <Tag id="bp-titulo" className="font-display-condensed text-[3.4rem] uppercase leading-[0.85] text-text-display md:text-[4.8rem]">
       {t.rich("title", {
         gold: (chunks) => <span className="text-gold [text-shadow:0_0_28px_var(--fd-raw-gold-glow)]">{chunks}</span>,
       })}
-    </h1>
+    </Tag>
   );
 }
 
-export function BattlepassHero({ panel, includes }: { panel: ReactNode; includes: ReactNode }) {
+export function BattlepassHero({ panel, includes, titleAs }: { panel: ReactNode; includes: ReactNode; titleAs?: TitleTag }) {
   const t = useTranslations("battlepass");
   return (
     <section aria-labelledby="bp-titulo" className={cn(WRAP, "relative pt-6 md:pt-8")}>
       <header className="mb-5 max-w-3xl space-y-3 md:mb-7">
-        <Title />
+        <Title as={titleAs} />
         <p className={LEAD}>{t("lead")}</p>
       </header>
       <div className="grid grid-cols-[minmax(0,1fr)] gap-4 lg:grid-cols-[minmax(0,1fr)_360px] 2xl:gap-5 min-[2600px]:grid-cols-[minmax(0,1fr)_420px]">
@@ -46,16 +49,17 @@ interface OffSaleProps {
   seatCents: number | null;
   /** "Sim" na enquete da liga, com a flag dela ligada; null sem enquete. */
   pollYes: number | null;
+  titleAs?: TitleTag;
 }
 
 /** O Battlepass fora de venda enquanto as salas do site estão pausadas. */
-export function BattlepassOffSale({ seatCents, pollYes }: OffSaleProps) {
+export function BattlepassOffSale({ seatCents, pollYes, titleAs }: OffSaleProps) {
   const t = useTranslations("battlepass");
   return (
     <section aria-labelledby="bp-titulo" data-bp-fora-de-venda className={cn(WRAP, "relative pt-10 md:pt-16")}>
       <div className="max-w-3xl space-y-7">
         <header className="space-y-3">
-          <Title />
+          <Title as={titleAs} />
           <p className={LEAD}>{t("offSaleText")}</p>
         </header>
         <div className="flex flex-wrap items-center gap-x-6 gap-y-3">

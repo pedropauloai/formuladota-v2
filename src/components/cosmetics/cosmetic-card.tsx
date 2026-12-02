@@ -30,7 +30,8 @@ function BadgeIcon({ name }: { name?: string }) {
   return <Sparkles size={22} aria-hidden="true" />;
 }
 
-function Preview({ item, level }: { item: CollectionItem; level: number }) {
+/** A prévia real do efeito por tipo; a loja de Shards (/planos) usa a mesma. */
+export function CosmeticPreview({ item, level }: { item: Pick<CollectionItem, "slot" | "name" | "assetRef">; level: number }) {
   if (item.slot === "ring") {
     return (
       <XpAvatarRing
@@ -129,7 +130,7 @@ export function CosmeticCard({
       )}
     >
       <div className="flex h-16 w-full items-center justify-center">
-        <Preview item={item} level={level} />
+        <CosmeticPreview item={item} level={level} />
       </div>
       <div className="text-center">
         <p className="font-display text-[13px] font-semibold leading-tight text-text-display">
