@@ -44,3 +44,16 @@ export async function mp(path, init = {}) {
   const response = await fetch(`https://api.mercadopago.com${path}`, { ...init, headers: { Authorization: `Bearer ${env.MP_ACCESS_TOKEN}`, "Content-Type": "application/json", ...(init.headers ?? {}) } });
   return response.json();
 }
+
+/** Contexto logado com novas tentativas: o login de teste do Supabase às vezes volta vazio quando vários testes entram seguidos. */
+export async function contextoLogado(buyerContext, browser, buyer, options, tentativas = 3) {
+  for (let i = 1; ; i += 1) {
+    try {
+      return await buyerContext(browser, buyer, options);
+    } catch (err) {
+      if (i >= tentativas) throw err;
+      console.log(`login de teste falhou (${err.message}); de novo em 30 s`);
+      await new Promise((r) => setTimeout(r, 30_000));
+    }
+  }
+}

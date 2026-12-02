@@ -24,7 +24,8 @@ process.env.LOJA_E2E_PORT ??= "3121";
 
 const comum = await import("../loja/e2e-comum.mjs");
 const { env, db, BASE, checker, waitFor, startServer, stopServer, createTestBuyer, buyerContext, deleteTestUsers, discordContentWith, webhook } = comum;
-const { bonusLines, mp, paymentsOf, reais, sandboxApprove, subOf, vitrine } = await import("./e2e-pecas.mjs");
+const { bonusLines, contextoLogado, mp, paymentsOf, reais, sandboxApprove, subOf, vitrine } = await import("./e2e-pecas.mjs");
+const contexto = (browser, buyer) => contextoLogado(buyerContext, browser, buyer, { desktop: true });
 const { chromium } = await import("playwright-core");
 
 const RUN = randomUUID().slice(0, 8);
@@ -146,7 +147,7 @@ async function extendMonthly(page, buyer) {
 
 /** Cartão anual: assinatura de 12 em 12 meses no Mercado Pago; quem desiste vai para o Pix do mesmo plano. */
 async function annualCard(browser, buyer, prices) {
-  const context = await buyerContext(browser, buyer, { desktop: true });
+  const context = await contexto(browser, buyer);
   const page = await context.newPage();
   await openPlanos(page);
   await choosePlan(page, "anual");
@@ -175,7 +176,7 @@ async function annualCard(browser, buyer, prices) {
 
 /** Garantia do anual: devolve o valor inteiro, o aviso diz "plano anual" e o pagamento devolvido nunca credita. */
 async function annualRefund(browser, buyer, prices, shards) {
-  const context = await buyerContext(browser, buyer, { desktop: true });
+  const context = await contexto(browser, buyer);
   const page = await context.newPage();
   await openPlanos(page);
   await choosePlan(page, "anual");
@@ -223,7 +224,7 @@ async function shotAt(page, selector, file) {
 async function captures(browser) {
   const done = [];
   for (const [w, h] of [[1920, 1080], [3440, 1440]]) {
-    const context = await buyerContext(browser, null, { desktop: true });
+    const context = await contexto(browser, null);
     const page = await context.newPage();
     await page.setViewportSize({ width: w, height: h });
     await openPlanos(page);
@@ -259,7 +260,7 @@ async function run() {
   try {
     const pixBuyer = await createTestBuyer(`bp-anual-pix-${RUN}@formuladota.com.br`, `Teste BP Anual ${RUN}`);
     created.push(pixBuyer.id);
-    const context = await buyerContext(browser, pixBuyer, { desktop: true });
+    const context = await contexto(browser, pixBuyer);
     page = await context.newPage();
     await openPlanos(page);
     const prices = await planChoice(page);

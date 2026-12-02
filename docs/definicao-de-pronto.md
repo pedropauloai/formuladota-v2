@@ -63,7 +63,7 @@ Spec: [loja/fila-da-party.md](loja/fila-da-party.md). Critérios do [plano v3](l
 
 ## Battlepass FORMULADOTA (frente aberta em 19/11/2026)
 
-Escopo: a mensalidade de R$ 120, com as salas do site, o selo e a garantia de 7 dias. Spec: [battlepass/spec.md](battlepass/spec.md). Denominador fechado: **7 critérios** em vigor (eram 9; B6 e B7 aposentados).
+Escopo: a assinatura do site (R$ 89,90 por mês ou R$ 899 por ano desde 02/12/2026; R$ 120 em 19/11), com a análise das partidas, o bônus de Shards, a análise ao vivo, o selo e a garantia de 7 dias. Spec: [battlepass/spec.md](battlepass/spec.md). Denominador fechado: **13 critérios** em vigor (eram 9; B6 e B7 aposentados; B10 a B15 entraram em 02/12/2026 com o plano anual e o bônus).
 
 Decisão do PPA em 30/11/2026: a party com o PPA saiu do Battlepass e se vende por partida na `/party` (migration 203), e o Battlepass só se vende com as salas no ar; B6 e B7 provavam a party do assinante e ficam aposentados.
 
@@ -78,10 +78,17 @@ Decisão do PPA em 30/11/2026: a party com o PPA saiu do Battlepass e se vende p
 | B7 | O registro da partida pelo ID grava data e hora de quem jogou, com a conferência da OpenDota | `pnpm battlepass:e2e` registra uma partida pública real do PPA | aposentado em 30/11/2026 (era sim no localhost, 19/11/2026: partida real do PPA pela "Última do PPA") |
 | B8 | O site no ar mostra o Battlepass na `/planos` e o link `/battlepass` leva até ela | `pnpm cf:verificar` termina com `falhas: 0` | sim, 19/11/2026 (versão `de2f2372` da Cloudflare, `falhas: 0`) |
 | B9 | Em produção, a compra abre o checkout do Mercado Pago com R$ 120 e o nome Battlepass FORMULADOTA (sem pagar) | `node scripts/battlepass/verificar-producao.mjs` cria a assinatura pendente com a credencial real, confere valor e nome, e cancela | sim, 19/11/2026 (10 de 10 no domínio real; assinatura de verificação cancelada e jogador de teste apagado) |
+| B10 | O anual custa 10 vezes o mensal, e preço e bônus moram só em `src/lib/battlepass/config.ts` (nenhum preço do Battlepass escrito à mão nos textos) | `pnpm test` (`plano.test.ts`) e `grep -rn "89,90\|89.90" messages/` vazio | sim no localhost, 02/12/2026 |
+| B11 | O Pix anual libera 365 dias e soma ao período que vale; o cartão anual abre no Mercado Pago a assinatura de 12 em 12 meses com o preço do ano, e a volta espera a cobrança | `scripts/seguranca/battlepass-anual.sql` (itens B e I) e `pnpm battlepass:anual` | sim, 02/12/2026 (banco de produção 21 de 21; `pnpm battlepass:anual` 43 de 43 no sandbox, com os 2 avisos do Discord pulados) |
+| B12 | O bônus dá 1.500 Shards por período de 30 dias pago: nada antes do 8º dia, uma vez só, nada de pagamento devolvido ou em revisão, 12 no anual e nunca o 13º | `battlepass-anual.sql` (itens C a J), `bonus.test.ts` e `pnpm battlepass:anual` | sim, 02/12/2026 |
+| B13 | A garantia do anual devolve o valor inteiro, e os avisos de venda e de reembolso dizem o plano | `pnpm battlepass:anual` (valor e encerramento) e `notify-text.test.ts` (o texto do aviso) | sim no localhost, 02/12/2026 (o aviso no canal de teste do Discord não se confere aqui: `SALES_DISCORD_TEST_WEBHOOK_URL` não está no `.env.local`) |
+| B14 | "Como ganhar Shards" mostra o que o banco credita | `battlepass-anual.sql` (itens L), `regras.test.ts` e `pnpm battlepass:anual` (tela contra `progresso_regras` e contra o bônus creditado) | sim, 02/12/2026 |
+| B15 | A venda de produção continua desligada depois do trabalho | último item do `pnpm battlepass:anual` e `feature_flags.battlepass_venda = false` | sim, 02/12/2026 |
 
 ### O que o percentual não significa
 
-- 7 de 7 não quer dizer que houve assinante: prova que a compra funciona e que os benefícios valem, não que vende.
+- 13 de 13 não quer dizer que houve assinante: prova que a compra funciona e que os benefícios valem, não que vende.
+- B11 e B12 não cobrem a primeira cobrança anual de cartão de verdade nem um ano inteiro de créditos: o e2e anda 8 dias no tempo só nas linhas de teste dele, e o teste de banco anda até 400 dias numa transação que volta.
 - Com as salas pausadas, o `pnpm battlepass:e2e` pula as compras (B4 e B5) e prova o estado fora de venda, a party do assinante e a garantia, e o `verificar-producao.mjs` confere o estado fora de venda no lugar do checkout (B9). As compras se provam de novo quando as salas voltarem.
 - Não cobre a primeira cobrança de cartão de verdade: o sandbox só autoriza a assinatura com uma conta de comprador de teste do Mercado Pago, e criar essa conta pede o sim do Pedro. A primeira assinatura real (ou a compra de teste dele, devolvida pela garantia) é a prova, e o painel `/admin/battlepass` mostra a cobrança entrando.
 - As salas do site seguem pausadas até a enquete chegar a 50 interessados: o critério B3 prova a regra do lobby elite, não a sala funcionando.
