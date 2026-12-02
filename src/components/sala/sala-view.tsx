@@ -3,8 +3,7 @@
 // Canal de voz do servidor (spec, seção 14), no molde do Discord e da Twitch: o cabeçalho do canal, o
 // palco com a tela ocupando o espaço, a barra de controles compacta embaixo e, à direita, o chat do canal
 // de voz público numa coluna que se esconde. Quem está na sala fica na árvore de canais. Um clique no
-// canal (?entrar=1) já entra. No Ausente (R25), só quem está lá e sair (ausente.tsx). Os atributos data-*
-// expõem o que o e2e confere.
+// canal (?entrar=1) já entra; o Ausente tem a tela dele (ausente.tsx). Os atributos data-* expõem o que o e2e confere.
 
 import { useEffect, useRef, useState, useSyncExternalStore, type ComponentProps } from "react";
 import { useSearchParams } from "next/navigation";

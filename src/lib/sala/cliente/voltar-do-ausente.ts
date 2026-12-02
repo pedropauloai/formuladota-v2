@@ -1,8 +1,6 @@
 "use client";
 
-// "Voltar para <canal de antes>" no Ausente (R25): a sala ativa anotou de onde a pessoa veio, e o botão só aparece
-// quando a regra da entrada deixa (a rota acesso responde pela mesma regra, a cada 15 s). O clique faz o caminho do
-// mover: na página do Ausente, abre a do canal, que entra sozinha; em outra página, só a voz volta.
+// "Voltar para" no Ausente (R25): o botão só aparece quando a regra da entrada deixa, para o clique nunca dar em recusa.
 
 import { useEffect, useState } from "react";
 import { usePathname, useRouter } from "@/i18n/navigation";

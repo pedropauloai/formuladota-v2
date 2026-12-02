@@ -1,6 +1,4 @@
-// Canal Ausente (R25, pedido do PPA em 02/12/2026), o canal AFK do Discord: quem fica 30 minutos sem a própria voz
-// captada pelo microfone vai sozinho para o Ausente. Regra pura: a sessão da sala lê aqui a cada medida de quem fala
-// (o mesmo nível de voz do anel verde, a cada 300 ms), e o movimento passa pelo servidor (voice_room_go_afk).
+// Regra pura do Ausente (R25), o canal AFK do Discord: onde vale a contagem de 30 minutos sem voz e quando avisar e mover.
 
 import { canaisDeTeste } from "./flag-chave";
 import { canPublishVoice, effectiveRole } from "./papeis";
@@ -22,9 +20,7 @@ export interface SalaDaAusencia {
   ausente: boolean;
 }
 
-/** Vale nos canais de voz da árvore para quem tem voz ali: todos na voz livre; no palco, o dono e quem ele chamou.
- *  A plateia do palco não tem microfone e assiste à live calada. Mentoria e party ficam de fora: são sessões
- *  combinadas (o horário pago e a party da live), e tirar alguém delas cortaria o que a pessoa pagou. */
+/** Só nos canais de voz da árvore, para quem tem voz ali: a plateia do palco assiste calada, e mentoria e party são sessões pagas. */
 export function contaAusencia(sala: SalaDaAusencia | null, papel: MemberRole | null): boolean {
   if (!sala || !papel || sala.tipo !== "palco" || !sala.canal || sala.ausente) return false;
   return canPublishVoice(effectiveRole(papel, sala.tipo, sala.modo));
@@ -72,8 +68,7 @@ export class RelogioDeAusencia {
   }
 }
 
-/** 30 minutos em produção; só o servidor local do e2e (o que lê a linha de teste da flag) aceita um tempo curto por
- *  SALA_AUSENTE_MS. O aviso vem um minuto antes, ou no último terço do tempo curto. */
+/** Produção fica nos 30 minutos: só o servidor local do e2e aceita SALA_AUSENTE_MS, com o aviso no último terço. */
 export function tempoDeAusencia(env: { NODE_ENV?: string; SALA_FLAG_KEY?: string; SALA_AUSENTE_MS?: string }): { ausenteMs: number; avisoMs: number } {
   const curto = Number(env.SALA_AUSENTE_MS);
   const ausenteMs = canaisDeTeste(env) && Number.isInteger(curto) && curto >= TESTE_MIN_MS && curto <= AUSENTE_MS ? curto : AUSENTE_MS;

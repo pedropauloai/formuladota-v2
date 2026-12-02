@@ -1,7 +1,4 @@
-// Ir para o canal Ausente (R25): o navegador conta os 30 minutos sem a voz da pessoa e pede; o banco confere e
-// grava numa consulta só (voice_room_go_afk): só a própria pessoa, que está agora num canal de voz da árvore, e só
-// para o Ausente do mesmo ambiente. O destino vai na linha dela no canal (moved_to, o caminho do R20), e o
-// navegador troca de canal sozinho.
+// Ida ao Ausente (R25): o banco confere e grava numa consulta só, então só a própria pessoa vai, e só para o Ausente.
 
 import "server-only";
 import type { CallContext } from "./contexto";

@@ -29,8 +29,7 @@ function tempoDoAusente(room: RoomInfo): TempoDoAusente {
   return { ausente: room.isAfk, ...tempoDeAusencia({ NODE_ENV: process.env.NODE_ENV, SALA_FLAG_KEY: process.env.SALA_FLAG_KEY, SALA_AUSENTE_MS: process.env.SALA_AUSENTE_MS }) };
 }
 
-/** Canal de texto e Ausente: sem SFU nem TURN (no Ausente ninguém transmite nem recebe). A linha de membro existe
- *  para o dono poder moderar e para a árvore mostrar quem está ali. */
+/** Canal de texto e Ausente: sem SFU nem TURN; a linha de membro deixa o dono moderar e a árvore mostrar quem está ali. */
 async function enterWithoutMedia(ctx: CallContext, room: RoomInfo, userId: string, role: MemberRole, videoMaxKbps: number): Promise<EntradaResult> {
   await ensureMember(ctx.db, room.id, userId, role, joinedViaFor(role, room.kind));
   await updateMember(ctx.db, room.id, userId, { last_seen_at: ctx.now.toISOString(), hand_raised_at: null, moved_to: null, moved_at: null });

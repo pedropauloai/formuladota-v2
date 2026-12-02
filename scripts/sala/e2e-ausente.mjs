@@ -87,7 +87,12 @@ async function semMidia(check, t, c, page) {
     `HTTP ${rtc.status} ${rtc.body.errorCode}, ${count} sessão(ões) no Ausente, sessão no canal ${noCanal ?? "fechada"}, áudio ${antes} -> ${depois} bytes`
   );
   const mudo = await naPagina(page, `[data-sala-quadro="${t.calado.id}"] [aria-label="Microfone desligado"]`, 15_000);
-  check("no Ausente a pessoa aparece com o microfone desligado, sem botão de microfone nem de tela", mudo && (await page.locator("[data-sala-mudo], [data-sala-tela]").count()) === 0);
+  const naLista = await naPagina(page, `[data-canal-item="${c.ausente.id}"] [data-sala-membro="${t.calado.id}"]`, 15_000);
+  const semPalco = (await page.locator("[data-sala-grupo]").count()) === 0;
+  check(
+    "no Ausente a pessoa aparece com o microfone desligado, numa lista só (sem palco nem plateia), sem botão de microfone nem de tela",
+    mudo && naLista && semPalco && (await page.locator("[data-sala-mudo], [data-sala-tela]").count()) === 0
+  );
 }
 
 /** Na árvore de quem ficou no canal, o Ausente é o último item, com quem foi para lá debaixo dele. */

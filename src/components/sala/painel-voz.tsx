@@ -3,8 +3,7 @@
 // Painel de voz em todas as páginas do site enquanto a pessoa está numa sala (como no Discord): o nome
 // da sala, quem está nela (com o anel verde em quem fala), mutar, ensurdecer, as configurações de voz,
 // parar a tela, sair e voltar para a sala. Fora da /sala fica no canto de baixo, em cima da party
-// (escolha do PPA em 24/11/2026); na /sala, no pé da coluna de canais. No último minuto sem voz, o aviso do
-// Ausente numa linha; no Ausente, "Voltar para" o canal de antes, quando a regra da entrada deixa (R25).
+// (escolha do PPA em 24/11/2026); na /sala, no pé da coluna de canais. Também o aviso e o "Voltar para" do Ausente (R25).
 
 import { useState, useSyncExternalStore } from "react";
 import { useTranslations } from "next-intl";
@@ -115,7 +114,9 @@ function AvisoDoAusente({ segundos }: { segundos: number }) {
   return (
     <p role="status" className="flex min-w-0 items-center gap-1.5 text-xs text-gold" data-painel-voz-ausente-aviso={segundos}>
       <Moon className="size-3.5 shrink-0" aria-hidden="true" />
-      <span className="truncate">{t("ausenteAviso", { s: segundos })}</span>
+      {/* A contagem muda a cada segundo: o leitor de tela ouve a frase fixa, uma vez. */}
+      <span className="truncate" aria-hidden="true">{t("ausenteAviso", { s: segundos })}</span>
+      <span className="sr-only">{t("ausenteAvisoLeitor")}</span>
     </p>
   );
 }

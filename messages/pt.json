@@ -4909,6 +4909,7 @@
     "painelPessoas": "{n} na sala",
     "painelDispensar": "Fechar aviso",
     "ausenteAviso": "Ausente em {s} s. Fale para ficar.",
+    "ausenteAvisoLeitor": "Você vai para o Ausente em menos de um minuto. Fale para ficar.",
     "voltarPara": "Voltar para {canal}",
     "canalAusente": "Canal Ausente",
     "painelRotulo": "Sala de voz em que você está",

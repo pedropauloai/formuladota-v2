@@ -1,6 +1,4 @@
-// O vigia do Ausente na sessão da sala (R25): a cada medida de quem fala (300 ms, a mesma do anel verde) lê a regra
-// pura (ausencia.ts), mostra o aviso no último minuto e, nos 30 minutos sem a voz da pessoa, pede ao servidor a ida
-// ao Ausente, uma vez. O navegador segue o destino pelo mesmo caminho do mover do dono (seguir-movido.ts).
+// O vigia do Ausente (R25) usa a medida do anel verde, para não abrir outra escuta do microfone, e pede a ida uma vez.
 
 import { contaAusencia, RelogioDeAusencia } from "../ausencia";
 import type { SessaoSnapshot } from "./retrato";
