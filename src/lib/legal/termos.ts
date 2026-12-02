@@ -7,7 +7,7 @@ const DISCORD = { href: "https://discord.com/invite/USntaFRS6x", label: "Discord
 
 export const TERMOS: LegalDoc = {
   title: "Termos da compra",
-  updatedAt: "01/12/2026",
+  updatedAt: "02/12/2026",
   sections: [
     {
       title: "Quem vende",
@@ -20,7 +20,7 @@ export const TERMOS: LegalDoc = {
     {
       title: "O que você compra",
       paragraphs: [
-        "Partidas no time do PPA durante a live: você entra na fila da party e joga no time dele quando chega a sua vez. Os outros serviços da loja têm o que está incluído descrito na página de cada um.",
+        "Partidas no time do PPA durante a live: você entra na fila da party e joga no time dele quando chega a sua vez. Pacotes de Shards, a moeda do site (seção Shards, abaixo). Os outros serviços da loja têm o que está incluído descrito na página de cada um.",
       ],
     },
     {
@@ -49,6 +49,18 @@ export const TERMOS: LegalDoc = {
         "Se você for chamado e não estiver lá, o PPA chama o próximo e você continua na fila, sem perder saldo.",
         "As lives não têm data garantida e podem acabar antes da sua vez. O saldo continua valendo para as próximas.",
         "Não há garantia de vitória, de ganho de MMR ou de medalha.",
+      ],
+    },
+    {
+      title: "Shards",
+      items: [
+        "Shards são a moeda do FORMULADOTA: você ganha jogando e pode comprar pacotes na página Planos, pelo Mercado Pago, com Pix ou cartão.",
+        "Pacotes: R$ 10 = 1.000 Shards; R$ 25 = 2.750 Shards; R$ 50 = 6.000 Shards. Os Shards entram no seu saldo quando o Mercado Pago confirma o pagamento.",
+        "Os Shards se trocam por partida no time do PPA (1.500 Shards, que entram como 1 partida no seu saldo da fila) e por cosméticos da coleção (de 1.000 a 5.000 Shards, pela raridade). A troca não tem volta.",
+        "Os Shards não vencem, não se transferem entre contas e não voltam em dinheiro, fora do arrependimento abaixo.",
+        "Shards não compram lugar na fila: a vez continua a de quem está há mais tempo sem jogar.",
+        "Arrependimento: em até 7 dias depois do pagamento, você desiste de um pacote que não usou e recebe o valor inteiro de volta pelo Mercado Pago, no mesmo meio de pagamento, e os Shards dele saem do seu saldo na mesma hora. O pacote conta como usado se, depois da compra, o seu saldo ficou abaixo dos Shards dele em algum momento. Pacote usado, mesmo em parte, não volta pelo site: fale com o PPA no Discord.",
+        "Se o pagamento de um pacote for estornado ou contestado no cartão, os Shards dele que ainda estiverem no seu saldo saem do saldo.",
       ],
     },
     {
