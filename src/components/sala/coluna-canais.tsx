@@ -1,10 +1,11 @@
 "use client";
 
 // Árvore de canais do servidor FORMULADOTA, no molde do Discord e do TeamSpeak: canais de texto, canais
-// de voz (com quem está em cada um antes de entrar, microfone, tela e o limite "3/5") e as salas privadas
-// da pessoa, e no fim o canal Ausente (R25); no pé, a conexão de voz. Um clique no canal de voz entra nele. A lista se renova a cada 10 s;
-// a sala em que a pessoa está mostra as pessoas ao vivo, com as ações de cada uma. O botão direito no
-// canal entra e copia o link e, para o dono, edita, muda o modo e o público, reordena e apaga (menu-canal.tsx).
+// de voz (com quem está em cada um antes de entrar, microfone, tela e o limite "3/5"), as salas privadas
+// da pessoa e, no fim, o Ausente (R25); no pé, a conexão de voz. Um clique no canal de voz entra nele. A lista
+// se renova a cada 10 s; a sala em que a pessoa está mostra as pessoas ao vivo, com as ações de cada uma. O
+// botão direito no canal entra e copia o link e, para o dono, edita, muda o modo e o público, reordena e apaga
+// (menu-canal.tsx).
 
 import { useState, type MouseEvent, type ReactNode } from "react";
 import { useTranslations } from "next-intl";
