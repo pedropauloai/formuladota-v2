@@ -41,17 +41,19 @@ interface BotaoProps {
   ocupado: boolean;
   dados: Record<`data-${string}`, string>;
   onTrocar: () => void;
+  /** Card estreito de cosmético: "Entrar" e "Confirmar" cabem numa linha. */
+  curto?: boolean;
 }
 
 /** O botão de cada troca: trocar (e confirmar no segundo toque), quanto falta, já é seu ou entrar. */
-function BotaoDaTroca({ estado, armado, ocupado, dados, onTrocar }: BotaoProps) {
+function BotaoDaTroca({ estado, armado, ocupado, dados, onTrocar, curto = false }: BotaoProps) {
   const t = useTranslations("shards");
   if (estado.tipo === "fora") return null;
   if (estado.tipo === "tem") return <span className="block py-1.5 text-center text-sm text-text-faded">{t("owned")}</span>;
   if (estado.tipo === "entrar") {
     return (
       <a href={`/login?next=${encodeURIComponent("/planos")}`} className={plate({ kind: "ghost", small: true, block: true })}>
-        <LogIn size={14} aria-hidden="true" /> {t("loginTrade")}
+        <LogIn size={14} aria-hidden="true" /> {t(curto ? "loginTradeShort" : "loginTrade")}
       </a>
     );
   }
@@ -64,7 +66,7 @@ function BotaoDaTroca({ estado, armado, ocupado, dados, onTrocar }: BotaoProps) 
   }
   return (
     <button type="button" {...dados} data-armado={armado ? "1" : "0"} disabled={ocupado} onClick={onTrocar} className={plate({ kind: armado ? "cta" : "ghost", small: true, block: true })}>
-      {ocupado ? t("trading") : armado ? t("confirmTrade") : t("tradeCta")}
+      {ocupado ? t("trading") : armado ? t(curto ? "confirmTradeShort" : "confirmTrade") : t("tradeCta")}
     </button>
   );
 }
@@ -190,6 +192,7 @@ function GradeDeCosmeticos({ cosmeticos, saldo, troca }: { cosmeticos: VitrineDe
               ocupado={troca.ocupado === item.id}
               dados={{ "data-shards-trocar": item.slug }}
               onTrocar={() => troca.executar(item.id, () => trocarShardsPorCosmetico(item.id), t("cosmeticDone", { name: item.name }), "treasure")}
+              curto
             />
           );
           return <Cosmetico key={item.id} item={item} nivel={cosmeticos.nivel} estado={estado} botao={botao} />;
