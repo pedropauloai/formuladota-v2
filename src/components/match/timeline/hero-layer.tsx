@@ -1,14 +1,13 @@
 "use client";
 
-// Os 10 heróis no minimapa no segundo do cursor (a posição do STRATZ), com o ícone e a borda do time; morto, some
-// até renascer. Com herói em foco, os escolhidos ficam acesos e com o rastro dos últimos segundos, e os outros apagam.
+// Os 10 heróis no minimapa no segundo do cursor (a posição do STRATZ): só o rostinho do herói em PNG, sem fundo nem
+// borda, como no minimapa do jogo (pedido do PPA, 01/12/2026); morto, some até renascer. Com herói em foco, os
+// escolhidos ficam acesos e com o rastro dos últimos segundos, e os outros apagam.
 
 import { TRAIL_SECONDS, heroAt, trailOf, type TrailPoint } from "@/lib/dota/timeline/positions";
-import type { MapPoint, Team, TimelineData } from "@/lib/dota/timeline/types";
+import type { MapPoint, TimelineData } from "@/lib/dota/timeline/types";
 
 type At = (p: MapPoint) => { x: number; y: number };
-
-const TEAM_STROKE: Record<Team, string> = { radiant: "stroke-play-primary", dire: "stroke-brand-text" };
 
 function Trail({ heroId, points, color, at }: { heroId: number; points: TrailPoint[]; color: string | undefined; at: At }) {
   return (
@@ -28,19 +27,16 @@ interface IconProps {
   y: number;
   size: number;
   icon: string | null;
-  team: Team;
   dim: boolean;
   label: string;
 }
 
-function HeroIcon({ heroId, x, y, size, icon, team, dim, label }: IconProps) {
+function HeroIcon({ heroId, x, y, size, icon, dim, label }: IconProps) {
   const half = size / 2;
   return (
     <g data-heroi={heroId} opacity={dim ? 0.42 : 1}>
       <title>{label}</title>
-      <rect x={x - half} y={y - half} width={size} height={size} rx={0.5} className="fill-bg-deep" />
-      {icon && <image href={icon} x={x - half} y={y - half} width={size} height={size} preserveAspectRatio="xMidYMid slice" />}
-      <rect x={x - half} y={y - half} width={size} height={size} rx={0.5} fill="none" className={TEAM_STROKE[team]} strokeWidth={1.75} vectorEffect="non-scaling-stroke" />
+      {icon && <image href={icon} x={x - half} y={y - half} width={size} height={size} preserveAspectRatio="xMidYMid meet" />}
     </g>
   );
 }
@@ -64,7 +60,7 @@ export function HeroLayer({ data, t, selected, at, size = 4.6 }: { data: Timelin
         if (!p || !pos) return null;
         const { x, y } = at(pos);
         const dim = selected.length > 0 && !selected.includes(i);
-        return <HeroIcon key={i} heroId={p.heroId} x={x} y={y} size={size} icon={p.heroIcon} team={p.team} dim={dim} label={`${p.heroName}, ${p.name}`} />;
+        return <HeroIcon key={i} heroId={p.heroId} x={x} y={y} size={size} icon={p.heroIcon} dim={dim} label={`${p.heroName}, ${p.name}`} />;
       })}
     </g>
   );
