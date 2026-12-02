@@ -105,26 +105,24 @@ export default async function PlanosPage({ searchParams }: { searchParams: Searc
     seatPrice(),
     readShards(shardsOn, user?.id ?? null),
   ]);
-  const titleAs = shards ? "h2" : "h1";
-  const shardsTop = shards ? <ShardsLoja loja={shards} battlepassAVenda={onSale} /> : null;
   const state = mine.me?.view.state ?? "nenhum";
   // Fora de venda: o painel fica só para quem assina e para a leitura que falhou (sem saber o estado, ninguém vê a
-  // assinatura sumir).
+  // assinatura sumir). A loja de Shards abre a página e o Battlepass fica embaixo.
   if (!onSale && !mine.failed && state !== "ativo") {
     return (
       <PlanosFrame>
-        {shardsTop}
-        <BattlepassOffSale seatCents={seatCents} titleAs={titleAs} />
+        {shards && <ShardsLoja loja={shards} battlepassAVenda={onSale} />}
+        <BattlepassOffSale seatCents={seatCents} titleAs={shards ? "h2" : "h1"} />
       </PlanosFrame>
     );
   }
   const returning = user && typeof params.assinatura === "string" && UUID.test(params.assinatura) ? params.assinatura : null;
   const buying = !mine.failed && (state === "nenhum" || state === "encerrado");
   return (
+    // À venda (ou para quem assina), o Battlepass abre a página, que é para onde a aba do menu leva; os Shards vêm no fim.
     <PlanosFrame>
-      {shardsTop}
       <BattlepassHero
-        titleAs={titleAs}
+        titleAs="h1"
         panel={
           <BattlepassPanel
             initial={mine.me}
@@ -140,6 +138,7 @@ export default async function PlanosPage({ searchParams }: { searchParams: Searc
       <BattlepassFree seatCents={seatCents} doctrineOn={flags.doctrine_quiz} />
       <BattlepassFaq />
       {buying && <BattlepassClosing />}
+      {shards && <ShardsLoja loja={shards} battlepassAVenda={onSale} titleAs="h2" />}
     </PlanosFrame>
   );
 }
