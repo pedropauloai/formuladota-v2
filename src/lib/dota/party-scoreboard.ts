@@ -17,7 +17,10 @@ import {
   type TeamfightView,
 } from "./match-objectives";
 import { MATCH_TABS, type MatchTabId } from "./match-tabs";
+import { minimapSrc } from "./match-vision";
 import { isParsedMatch } from "./party-match-cache";
+import { buildTimeline, namesFromPlayers, sourceFromMatch } from "./timeline/build";
+import type { TimelineData } from "./timeline/types";
 
 // A Valve manda esta conta no lugar de quem joga anônimo.
 const ANONYMOUS = 4294967295;
@@ -51,6 +54,10 @@ export interface PartyScoreboard {
   objectives: ObjectiveEvent[];
   teamfights: TeamfightView[];
   draft: { radiant: DraftPick[]; dire: DraftPick[] };
+  /** A linha do tempo da aba Gráficos; null sem a análise do replay. */
+  timeline: TimelineData | null;
+  /** A imagem do minimapa do patch da partida. */
+  minimap: string;
   /** As abas com dado, na ordem da barra. */
   tabs: MatchTabId[];
 }
@@ -189,6 +196,8 @@ export function buildPartyScoreboard(match: Record<string, unknown>, ctx: PartyS
     direScore: int(match.dire_score) ?? kills("dire"),
     durationMin: duration === null ? null : Math.round(duration / 60),
     startTime: int(match.start_time),
+    timeline: buildTimeline(sourceFromMatch(match, namesFromPlayers(assembled))),
+    minimap: minimapSrc(int(match.patch)),
     tabs: tabsFor(view),
   };
 }

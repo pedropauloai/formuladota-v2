@@ -12,7 +12,6 @@ import { getTranslations } from "next-intl/server";
 import { notFound } from "next/navigation";
 import { createClient } from "@/lib/supabase/server";
 import { loadPartyScoreboard } from "@/lib/dota/party-scoreboard-server";
-import { timelineLabFor } from "@/lib/dota/timeline/lab-server";
 import { PartyScoreboardPage } from "./party-scoreboard-page";
 import { SiteMatchPage } from "./site-match-page";
 import { loadSiteMatch } from "./site-match";
@@ -57,21 +56,17 @@ export async function generateMetadata({ params }: { params: Promise<{ id: strin
   };
 }
 
-type SearchParams = Promise<Record<string, string | string[] | undefined>>;
-
-export default async function HistoricoPartidaPage({ params, searchParams }: { params: Promise<{ id: string }>; searchParams: SearchParams }) {
+export default async function HistoricoPartidaPage({ params }: { params: Promise<{ id: string }> }) {
   const { id } = await params;
-  // A linha do tempo em teste: só o admin vê a barra das versões e só ele abre ?linha=a, b ou c.
-  const lab = await timelineLabFor((await searchParams).linha);
   const matchUuid = await siteMatchUuid(id);
   if (!matchUuid) {
     // Partida com a galera: o placar sai do cache do OpenDota. ID que não é de partida nenhuma dá 404.
     const party = await loadPartyScoreboard(id);
     if (!party) notFound();
-    return <PartyScoreboardPage id={id} result={party} lab={lab} />;
+    return <PartyScoreboardPage id={id} result={party} />;
   }
   const t = await getTranslations("scoreboard");
-  const match = await loadSiteMatch(matchUuid, id, t("colPlayer"), lab.variant !== null);
+  const match = await loadSiteMatch(matchUuid, id, t("colPlayer"));
   if (!match) notFound();
-  return <SiteMatchPage id={id} match={match} lab={lab} />;
+  return <SiteMatchPage id={id} match={match} />;
 }

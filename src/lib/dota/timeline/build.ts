@@ -4,6 +4,7 @@
 
 import { getHeroById } from "@/lib/queries/heroes";
 import { colorFor } from "@/lib/dota/match-series";
+import { minimapSrc } from "@/lib/dota/match-vision";
 import { assistTimes, buybacks, deathStops, killTimes, neutrals, purchases, runes } from "./events";
 import { ROSHAN_PITS_FROM_PATCH } from "./map";
 import { buildingsAndObjectives, fights, wardLives, type MatchIndex } from "./objectives";
@@ -101,6 +102,7 @@ export function buildTimeline(source: TimelineSource): TimelineData | null {
     buildings,
     objectives,
     roshanPits: source.patch !== null && source.patch >= ROSHAN_PITS_FROM_PATCH,
+    minimap: minimapSrc(source.patch),
     deathsComplete: complete,
   };
 }

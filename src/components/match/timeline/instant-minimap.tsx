@@ -98,7 +98,7 @@ export function InstantMinimap({ data, t, selected, className }: { data: Timelin
     tr(w.isObs ? "wardObs" : "wardSen", { hero: data.players[w.owner]?.heroName ?? "", from: clock(w.placed), to: clock(w.left) });
   return (
     <div className={cn("relative aspect-square w-full overflow-hidden rounded-sm bg-bg-deep", className)}>
-      <Image src="/dota/minimap/minimap.jpg" alt="" fill unoptimized className="object-cover" />
+      <Image src={data.minimap} alt="" fill unoptimized className="object-cover" />
       <svg viewBox="0 0 100 100" className="absolute inset-0 size-full" role="img" aria-label={tr("minimapAria", { time: clock(t) })}>
         {fallen.map((b) => <BuildingMark key={b.id} b={b} fallen />)}
         {standing.map((b) => <BuildingMark key={b.id} b={b} fallen={false} />)}

@@ -77,7 +77,7 @@ function TeamPicks({ team, players, slot, onPick }: { team: Team; players: Playe
   );
 }
 
-export function HeatmapPanel({ heatmaps }: { heatmaps: PlayerHeatmap[] }) {
+export function HeatmapPanel({ heatmaps, minimap }: { heatmaps: PlayerHeatmap[]; minimap: string }) {
   const t = useTranslations("scoreboard");
   const play = useSound();
   const withData = heatmaps.filter((h) => h.hasData);
@@ -106,7 +106,7 @@ export function HeatmapPanel({ heatmaps }: { heatmaps: PlayerHeatmap[] }) {
     <div className="grid grid-cols-1 gap-4 lg:grid-cols-[26rem_minmax(0,1fr)] 2xl:grid-cols-[28rem_minmax(0,1fr)]">
       <Panel className="p-2">
         <div className="relative aspect-square w-full overflow-hidden rounded-sm">
-          <Image src="/dota/minimap/minimap.jpg" alt={t("minimapAlt")} fill unoptimized className="object-cover opacity-70" />
+          <Image src={minimap} alt={t("minimapAlt")} fill unoptimized className="object-cover opacity-70" />
           <canvas ref={canvasRef} width={SIZE} height={SIZE} className="absolute inset-0 size-full" />
         </div>
       </Panel>

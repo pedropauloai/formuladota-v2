@@ -35,7 +35,7 @@ function Toggle({ pressed, onToggle, children }: { pressed: boolean; onToggle: (
   );
 }
 
-export function VisionMap({ wards, children }: { wards: Ward[]; children?: ReactNode }) {
+export function VisionMap({ wards, minimap, children }: { wards: Ward[]; minimap: string; children?: ReactNode }) {
   const t = useTranslations("scoreboard");
   const play = useSound();
   const [show, setShow] = useState({ obs: true, sen: true, radiant: true, dire: true });
@@ -50,7 +50,7 @@ export function VisionMap({ wards, children }: { wards: Ward[]; children?: React
     <div className="grid grid-cols-1 gap-4 lg:grid-cols-[26rem_minmax(0,1fr)] 2xl:grid-cols-[28rem_minmax(0,1fr)]">
       <Panel className="p-2">
         <div className="relative aspect-square w-full overflow-hidden rounded-sm">
-          <Image src="/dota/minimap/minimap.jpg" alt={t("minimapAlt")} fill unoptimized className="object-cover" />
+          <Image src={minimap} alt={t("minimapAlt")} fill unoptimized className="object-cover" />
           {visible.map((w, i) => (
             <WardDot key={i} w={w} />
           ))}

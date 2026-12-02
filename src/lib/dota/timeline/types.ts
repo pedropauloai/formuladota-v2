@@ -172,6 +172,8 @@ export interface TimelineData {
   fights: FightView[];
   /** A regra das tocas do Roshan vale para este patch (medida no 7.42). */
   roshanPits: boolean;
+  /** A imagem do minimapa do patch da partida. */
+  minimap: string;
   /** As mortes vêm do registro completo; sem ele, só as mortes para heróis aparecem. */
   deathsComplete: boolean;
 }

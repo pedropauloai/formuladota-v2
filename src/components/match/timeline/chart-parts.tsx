@@ -1,10 +1,10 @@
 "use client";
 
-// Peças do desenho do gráfico da linha do tempo: a grade, a área da vantagem do time, os pontos no instante, o
-// ícone do herói na ponta de cada linha (a corrida) e as paradas no box marcadas nas linhas.
+// Peças do desenho do gráfico da linha do tempo: a grade, a área da vantagem do time e as paradas no box marcadas
+// nas linhas.
 
 import { useId } from "react";
-import type { DeathStop, TimelinePlayer } from "@/lib/dota/timeline/types";
+import type { DeathStop } from "@/lib/dota/timeline/types";
 import { valueTicks, minuteTicks, type TimeScale } from "./chart-math";
 
 export interface Plot {
@@ -57,64 +57,6 @@ export function SignedArea({ plot, values, labels }: { plot: Plot; values: reado
   );
 }
 
-/** Empurra para baixo o que encosta no de cima, sem sair da área do desenho. */
-function spread(ys: number[], size: number, min: number, max: number): number[] {
-  const order = ys.map((y, i) => ({ y, i })).sort((a, b) => a.y - b.y);
-  const out = [...ys];
-  let prev = -Infinity;
-  for (const o of order) {
-    const y = Math.max(o.y, prev + size, min);
-    out[o.i] = y;
-    prev = y;
-  }
-  const overflow = (prev ?? 0) - max;
-  if (overflow > 0) for (const o of order) out[o.i] = Math.max(min, (out[o.i] ?? 0) - overflow);
-  return out;
-}
-
-export interface Head {
-  player: TimelinePlayer;
-  x: number;
-  y: number;
-  /** Em foco ou comparação. */
-  focus: boolean;
-}
-
-const HEAD_SIZE = 18;
-
-/**
- * Quais pontas ganham o ícone: com herói em foco, só os em foco; sem foco, de cima para baixo, quem não encosta
- * num ícone já posto (no pelotão embolado ficam só os pontos, e os ícones aparecem conforme a corrida se espalha).
- */
-function visibleHeads(heads: Head[]): Head[] {
-  if (heads.some((h) => h.focus)) return heads.filter((h) => h.focus);
-  const shown: Head[] = [];
-  for (const h of [...heads].sort((a, b) => a.y - b.y)) {
-    if (shown.every((s) => Math.abs(s.y - h.y) >= HEAD_SIZE + 1)) shown.push(h);
-  }
-  return shown;
-}
-
-/** Na corrida, o ícone do herói vai na ponta da linha dele, com um fio quando precisa afastar. */
-export function HeroHeads({ heads, plot }: { heads: Head[]; plot: Plot }) {
-  const shown = visibleHeads(heads);
-  const ys = spread(shown.map((h) => h.y - HEAD_SIZE / 2), HEAD_SIZE + 1, plot.top, plot.bottom - HEAD_SIZE);
-  return (
-    <g>
-      {shown.map((h, i) => {
-        const y = ys[i] ?? h.y;
-        return (
-          <g key={h.player.index}>
-            <line x1={h.x} y1={h.y} x2={h.x + 10} y2={y + HEAD_SIZE / 2} stroke={h.player.color} strokeWidth={1} />
-            <rect x={h.x + 10} y={y} width={HEAD_SIZE} height={HEAD_SIZE} rx={2} fill={h.player.color} />
-            {h.player.heroIcon && <image href={h.player.heroIcon} x={h.x + 11} y={y + 1} width={HEAD_SIZE - 2} height={HEAD_SIZE - 2} preserveAspectRatio="xMidYMid slice" />}
-          </g>
-        );
-      })}
-    </g>
-  );
-}
-
 export interface StopMark {
   stop: DeathStop;
   x: number;
@@ -130,7 +72,7 @@ export function StopMarks({ marks }: { marks: StopMark[] }) {
     <g>
       {marks.map((m) => (
         <g key={`${m.stop.victim}-${m.stop.t}`} opacity={m.dim ? 0.2 : 1}>
-          <rect x={m.x - 4} y={m.y - 4} width={8} height={8} rx={1} className="fill-bg-deep" stroke={m.color} strokeWidth={2} />
+          <rect x={m.x - 3.5} y={m.y - 3.5} width={7} height={7} rx={1} className="fill-bg-deep" stroke={m.color} strokeWidth={1.75} />
           {m.label && (
             <text x={m.x} y={m.y - 9} textAnchor="middle" className="fill-text-body font-body text-[0.66rem] font-semibold tabular-nums">
               {m.label}

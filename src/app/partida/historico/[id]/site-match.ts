@@ -11,6 +11,7 @@ import { assembleMatch, type MatchPlayerRow, type Identity } from "@/lib/dota/as
 import { parseObjectives, parseTeamfights, parseDraft } from "@/lib/dota/match-objectives";
 import { parsePlayerHeatmap, type PlayerHeatmap } from "@/lib/dota/match-heatmap";
 import { getHeroById } from "@/lib/queries/heroes";
+import { minimapSrc } from "@/lib/dota/match-vision";
 import { buildTimeline, namesFromPlayers, sourceFromRows } from "@/lib/dota/timeline/build";
 import type { TimelineData } from "@/lib/dota/timeline/types";
 import type { MatchData } from "@/components/match/match-panels";
@@ -52,8 +53,6 @@ export interface SiteMatch {
   /** Foto de quem tem conta, para o aviso de banidos. */
   avatars: Map<string, string | null>;
   viewerIsAdmin: boolean;
-  /** A linha do tempo, só quando o admin pede uma versão (?linha). */
-  timeline: TimelineData | null;
 }
 
 // Cast: match_details é de uma migration posterior aos tipos gerados (069).
@@ -146,7 +145,7 @@ function timelineOf(rows: MatchPlayerRow[], details: MatchDetailsRow | null, pla
 }
 
 /** A partida montada para a tela; null quando não tem jogador (a página responde 404). */
-export async function loadSiteMatch(matchUuid: string, urlId: string, playerFallback: string, withTimeline = false): Promise<SiteMatch | null> {
+export async function loadSiteMatch(matchUuid: string, urlId: string, playerFallback: string): Promise<SiteMatch | null> {
   const supabase = await createClient();
   const { rows, meta, details, viewer } = await fetchCore(supabase, matchUuid);
   if (rows.length === 0) return null;
@@ -154,12 +153,15 @@ export async function loadSiteMatch(matchUuid: string, urlId: string, playerFall
   const [identityById, viewerIsAdmin] = await Promise.all([loadIdentities(supabase, userIds), isAdmin(supabase, viewer?.id ?? null)]);
   // A posição ATRIBUÍDA no matchmaking é a fonte certa da função (o patrimônio é só reserva).
   const assignedPos = await getAssignedPositionsByDotaMatchId(supabase, meta?.dota_match_id ?? urlId);
-  const { players, advantage, wards, series } = assembleMatch(rows, identityById, assignedPos);
+  const { players, wards } = assembleMatch(rows, identityById, assignedPos);
   const radiantRows = rows.filter((r) => r.team === "radiant");
   const dotaMatchId = meta?.dota_match_id ?? null;
+  const patch = rows[0]?.raw_opendota?.patch;
   return {
     data: {
-      players, advantage, series, wards,
+      players, wards,
+      timeline: timelineOf(rows, details, players, dotaMatchId ?? urlId),
+      minimap: minimapSrc(typeof patch === "number" ? patch : null),
       objectives: parseObjectives(details?.objectives),
       teamfights: parseTeamfights(details?.teamfights),
       draft: parseDraft(details?.picks_bans),
@@ -177,6 +179,5 @@ export async function loadSiteMatch(matchUuid: string, urlId: string, playerFall
     bans: dotaMatchId ? await getMatchBans(dotaMatchId) : [],
     avatars: new Map([...identityById].map(([id, ident]) => [id, ident.avatar_url])),
     viewerIsAdmin,
-    timeline: withTimeline ? timelineOf(rows, details, players, dotaMatchId ?? urlId) : null,
   };
 }

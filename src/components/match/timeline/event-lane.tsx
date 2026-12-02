@@ -1,17 +1,15 @@
 "use client";
 
 // As faixas de eventos embaixo do gráfico, na mesma escala de tempo: os objetivos da partida (prédios, Roshan,
-// Atormentador, primeiro sangue), as lutas (a barra de cada uma na cor de quem levou o ouro) e os eventos de um
-// jogador (abates, mortes, buybacks, runas e compras). Clicar num evento leva o cursor até ele.
+// Atormentador, primeiro sangue) e as lutas (a barra de cada uma na cor de quem levou o ouro). A faixa de cada herói
+// em foco fica em player-lane.tsx. Clicar num evento leva o cursor até ele.
 
 import type { ReactNode } from "react";
-import Image from "next/image";
 import { useTranslations } from "next-intl";
-import { Castle, Crown, Droplet, Gem, RotateCcw, Shield, Skull, Sparkles, TowerControl } from "lucide-react";
+import { Castle, Crown, Droplet, Gem, Shield, TowerControl } from "lucide-react";
 import type { ObjectiveMark, TimelineData } from "@/lib/dota/timeline/types";
-import { clock } from "@/lib/dota/timeline/instant";
 import { cn } from "@/lib/utils";
-import { deathLabel, fightLabel, objectiveLabel } from "./event-labels";
+import { fightLabel, objectiveLabel } from "./event-labels";
 import { useNumberFormats } from "./format";
 import { useFrame } from "./time-frame";
 import type { TimelineApi } from "./use-timeline";
@@ -21,8 +19,10 @@ export interface LaneItem {
   t: number;
   label: string;
   node: ReactNode;
-  /** Largura do ícone, para empilhar o que encosta. */
+  /** Altura (e largura) do ícone, para empilhar o que encosta. */
   size: number;
+  /** Largura, quando não é quadrado (a etiqueta com o preço da morte). */
+  width?: number;
 }
 
 /** Em que linha da faixa cada item fica: a primeira em que não encosta no anterior. */
@@ -30,9 +30,10 @@ function rowsOf(items: LaneItem[], xOf: (t: number) => number, maxRows: number):
   const ends: number[] = [];
   return items.map((it) => {
     const x = xOf(it.t);
-    let row = ends.findIndex((end) => end <= x - it.size / 2);
+    const half = (it.width ?? it.size) / 2;
+    let row = ends.findIndex((end) => end <= x - half);
     if (row === -1) row = ends.length < maxRows ? ends.length : ends.indexOf(Math.min(...ends));
-    ends[row] = x + it.size / 2 + 1;
+    ends[row] = x + half + 1;
     return row;
   });
 }
@@ -55,7 +56,7 @@ export function Lane({ api, items, rowHeight, maxRows = 2, label, className }: {
           onClick={() => api.pin(it.t)}
           onPointerEnter={() => api.preview(it.t)}
           className="absolute grid -translate-x-1/2 place-items-center rounded-sm transition-transform duration-(--motion-duration-micro) hover:scale-125"
-          style={{ left: scale.xOf(it.t), top: (rows[i] ?? 0) * rowHeight + (rowHeight - it.size) / 2, width: it.size, height: it.size }}
+          style={{ left: scale.xOf(it.t), top: (rows[i] ?? 0) * rowHeight + (rowHeight - it.size) / 2, width: it.width ?? it.size, height: it.size }}
         >
           {it.node}
         </button>
@@ -118,26 +119,3 @@ export function FightLane({ data, api, className }: { data: TimelineData; api: T
   );
 }
 
-/** Os eventos de um jogador na faixa dele: abates, mortes, buybacks, runas e as compras que contam. */
-export function playerItems(t: ReturnType<typeof useTranslations>, data: TimelineData, player: number): LaneItem[] {
-  const hero = data.players[player]?.heroName ?? "";
-  const color = data.players[player]?.color;
-  const kills = (data.kills[player] ?? []).map((s, i) => ({
-    key: `k${i}`, t: s, size: 10, label: t("evKill", { hero, time: clock(s) }),
-    node: <span className="size-2 rounded-full ring-2 ring-bg-deep" style={{ backgroundColor: color }} />,
-  }));
-  const deaths = data.deaths.filter((d) => d.victim === player).map((d, i) => ({
-    key: `d${i}`, t: d.t, size: 14, label: deathLabel(t, data, d), node: <Skull size={13} className="text-brand-text" aria-hidden="true" />,
-  }));
-  const buybacks = data.buybacks.filter((b) => b.player === player).map((b, i) => ({
-    key: `b${i}`, t: b.t, size: 14, label: t("evBuyback", { hero, time: clock(b.t) }), node: <RotateCcw size={13} className="text-gold-bright" aria-hidden="true" />,
-  }));
-  const runes = data.runes.filter((r) => r.player === player).map((r, i) => ({
-    key: `r${i}`, t: r.t, size: 14, label: t("evRune", { rune: t(`rune.${r.rune}`), hero, time: clock(r.t) }), node: <Sparkles size={12} className="text-gold-cream" aria-hidden="true" />,
-  }));
-  const buys = data.purchases.filter((p) => p.player === player).map((p, i) => ({
-    key: `p${i}`, t: p.t, size: 16, label: t("evPurchase", { item: p.dname, hero, time: clock(p.t) }),
-    node: p.img ? <Image src={p.img} alt="" width={16} height={12} unoptimized className="h-3 w-4 rounded-[1px] object-cover" /> : null,
-  }));
-  return [...kills, ...deaths, ...buybacks, ...runes, ...buys];
-}
