@@ -96,7 +96,8 @@ export function montarItem(raw: HabilidadeBruta, opcoes: OpcoesItem): { dica: Di
   const bonus = linhasDe(raw, opcoes.variaveis, removidos).flatMap((l) => ("bonus" in l ? [l.bonus] : [juntar([l.valor, "v"], " ", l.rotulo)]));
   const dica: DicaItem = { nome: raw.name_loc, custo: raw.item_cost ?? 0, bonus, blocos: blocosDoItem(raw, desc.texto, opcoes, removidos) };
   const ingles = desc.ingles ?? lore.ingles;
-  if (ingles) dica.ingles = ingles;
+  // O nome que não muda entre os idiomas (Maelstrom) não se repete embaixo.
+  if (ingles && ingles !== raw.name_loc) dica.ingles = ingles;
   if (opcoes.neutro?.length) dica.neutro = opcoes.neutro;
   if (opcoes.componentes?.length) dica.componentes = opcoes.componentes;
   const textoLore = textoPuro(lore.texto);
@@ -115,7 +116,7 @@ export function montarHabilidade(raw: HabilidadeBruta, rotulos: RotulosValve, ct
   const desc = separarIngles(raw.desc_loc ?? "");
   const texto = resolverTexto(desc.texto, resolvedor(raw, ctx), removidos);
   const dica: DicaHabilidade = { nome: raw.name_loc, cabecalho: cabecalho(raw, rotulos), texto, linhas: linhasDe(raw, rotulos.variaveis, removidos) };
-  if (desc.ingles) dica.ingles = desc.ingles;
+  if (desc.ingles && desc.ingles !== raw.name_loc) dica.ingles = desc.ingles;
   if (raw.ability_is_innate) dica.inata = true;
   const recarga = algum(raw.cooldowns);
   const mana = algum(raw.mana_costs);
@@ -132,7 +133,7 @@ export function montarHabilidade(raw: HabilidadeBruta, rotulos: RotulosValve, ct
 
 const ATRIBUTOS = ["str", "agi", "int", "uni"] as const;
 
-export function montarHeroi(raw: HeroiBruto, rotulos: RotulosValve, jogo?: ValoresJogo): { dica: DicaHeroi; removidos: string[] } {
+export function montarHeroi(raw: HeroiBruto, rotulos: RotulosValve, jogo?: ValoresJogo, ingles?: string): { dica: DicaHeroi; removidos: string[] } {
   const removidos: string[] = [];
   const atributo = ATRIBUTOS[raw.primary_attr] ?? "uni";
   const funcoes = raw.role_levels
@@ -157,6 +158,7 @@ export function montarHeroi(raw: HeroiBruto, rotulos: RotulosValve, jogo?: Valor
     complexidade: raw.complexity,
     talentos,
   };
+  if (ingles && ingles !== raw.name_loc) dica.ingles = ingles;
   const resumo = textoPuro(raw.npe_desc_loc);
   if (resumo) dica.resumo = resumo;
   return { dica, removidos };

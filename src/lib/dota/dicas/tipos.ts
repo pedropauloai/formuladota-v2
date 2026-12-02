@@ -66,6 +66,8 @@ export type AtributoHeroi = "str" | "agi" | "int" | "uni";
 
 export interface DicaHeroi {
   nome: string;
+  /** O nome em inglês, quando o jogo traduz o do herói (Fera Primal, Primal Beast). */
+  ingles?: string;
   /** Nome interno sem "npc_dota_hero_" (ex.: "antimage"): monta o endereço da imagem do herói. */
   slug: string;
   atributo: AtributoHeroi;

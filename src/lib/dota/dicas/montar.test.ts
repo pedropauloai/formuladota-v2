@@ -65,6 +65,11 @@ describe("dica de item", () => {
     expect(rotuloNeutro(rotulos.neutro, 2)).toEqual(["Item neutro — Classe ", ["2", "v"]]);
   });
 
+  it("não repete embaixo o nome que é igual em inglês", () => {
+    const { dica } = montarItem({ ...(bkb.pt as HabilidadeBruta), name_loc: "Black King Bar (BKB)" }, { variaveis: rotulos.variaveis, ativos: [0] });
+    expect(dica).not.toHaveProperty("ingles");
+  });
+
   it("tira o nome em inglês da lore do espanhol", () => {
     const { dica } = montarItem(bkb.es as HabilidadeBruta, { variaveis: new Map([["str", "de fuerza"], ["damage", "de daño"]]), ativos: [0] });
     expect(dica.ingles).toBe("Black King Bar");
@@ -155,6 +160,12 @@ describe("marcadores difíceis dos dados reais", () => {
 });
 
 describe("dica de herói", () => {
+  it("mostra o nome em inglês só quando o jogo traduz o nome do herói (Fera Primal)", () => {
+    const { dica } = montarHeroi({ ...antimage, name_loc: "Fera Primal" }, rotulos, undefined, "Primal Beast");
+    expect(dica.ingles).toBe("Primal Beast");
+    expect(montarHeroi(antimage, rotulos, undefined, "Anti-Mage").dica).not.toHaveProperty("ingles");
+  });
+
   it("monta o Anti-Mage com atributo, ataque, funções e os talentos com os números", () => {
     const { dica, removidos } = montarHeroi(antimage, rotulos);
     expect(removidos).toEqual([]);
@@ -169,6 +180,7 @@ describe("dica de herói", () => {
       resumo: "Corta os seus inimigos com ataques que drenam mana",
     });
     expect(dica).not.toHaveProperty("complexidadeRotulo");
+    expect(dica).not.toHaveProperty("ingles");
     expect(dica.talentos.special_bonus_unique_antimage_mana_break_damage).toEqual(["+", ["10", "v"], "% de mana queimado como dano para Quebra de Mana"]);
     expect(dica.talentos.special_bonus_unique_antimage).toEqual(["-", ["1", "v"], "s de intervalo entre usos para Translocar"]);
     expect(dica.talentos.special_bonus_unique_antimage_5).toEqual(["+", ["9", "v"], "%/", ["18", "v"], "% de retardo de movimento mín./máx. para Opressor"]);

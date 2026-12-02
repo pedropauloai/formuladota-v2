@@ -107,6 +107,8 @@ interface BaseIngles {
   custos: Map<number, number>;
   ativos: Map<number, number[]>;
   heroiIds: number[];
+  /** O nome de cada herói em inglês: vai embaixo quando o idioma traduz o nome. */
+  nomesIngles: Map<number, string>;
 }
 
 /** O que vale para todos os idiomas sai do inglês: quais itens existem, custos, blocos ativos e heróis. */
@@ -115,12 +117,13 @@ async function baseEmIngles(feed: Datafeed): Promise<BaseIngles> {
   const itemIds = listaEn.filter((i) => !i.name.startsWith("item_recipe_") && i.name_loc).map((i) => i.id);
   const receitaIds = listaEn.filter((i) => i.name.startsWith("item_recipe_")).map((i) => i.id);
   const itens = await itensPorId(feed, "english", [...itemIds, ...receitaIds]);
-  const herois = await feed.buscar<{ heroes: { id: number }[] }>("herolist", "english");
+  const herois = await feed.buscar<{ heroes: { id: number; name_loc: string }[] }>("herolist", "english");
   return {
     itemIds,
     custos: new Map([...itens].map(([id, item]) => [id, item.item_cost ?? 0])),
     ativos: new Map(itemIds.map((id) => [id, blocosAtivosEmIngles(itens.get(id)!.desc_loc)])),
     heroiIds: herois.heroes.map((h) => h.id).sort((a, b) => a - b),
+    nomesIngles: new Map(herois.heroes.map((h) => [h.id, h.name_loc])),
   };
 }
 
@@ -161,7 +164,7 @@ async function gerarHerois(ctx: Contexto, base: BaseIngles, site: string, valve:
   for (const { heroes } of herois) {
     const heroi = heroes[0]!;
     const jogo = jogoDoHeroi(ctx, heroi);
-    const montado = montarHeroi(heroi, rotulos, jogo);
+    const montado = montarHeroi(heroi, rotulos, jogo, base.nomesIngles.get(heroi.id));
     ctx.removidos.push(...montado.removidos.map((r) => `${site} herói ${heroi.name}: ${r}`));
     gravarJson(ctx, `${site}/heroi/${heroi.id}.json`, montado.dica);
     for (const habilidade of heroi.abilities) {
