@@ -1,0 +1,160 @@
+/* PROTÓTIPO, direção A: só a luz se move sobre o metal; a peça fica parada. */
+
+@property --giro {
+  syntax: "<angle>";
+  initial-value: 0deg;
+  inherits: false;
+}
+
+/* Reflexo que dá a volta na banda (lendário e imortal): a máscara deixa só o metal. */
+.luzGira,
+.luzPassa {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  mix-blend-mode: screen;
+  -webkit-mask: linear-gradient(black 0 0) content-box, linear-gradient(black 0 0);
+  -webkit-mask-composite: xor;
+  mask: linear-gradient(black 0 0) content-box exclude, linear-gradient(black 0 0);
+}
+
+.luzGira {
+  background: conic-gradient(
+    from var(--giro),
+    transparent 0deg 38deg,
+    rgba(255, 248, 230, 0.9) 58deg,
+    transparent 80deg 210deg,
+    rgba(255, 248, 230, 0.45) 232deg,
+    transparent 254deg
+  );
+  animation: giro 5.5s linear infinite;
+}
+
+/* Passagem de luz (épico): cruza a peça na diagonal e descansa. */
+.luzPassa {
+  background: linear-gradient(120deg, transparent 42%, rgba(255, 255, 255, 0.95) 50%, transparent 58%) no-repeat;
+  background-size: 320% 320%;
+  animation: passa 6s cubic-bezier(0.45, 0, 0.25, 1) infinite;
+}
+
+@keyframes giro {
+  to {
+    --giro: 360deg;
+  }
+}
+
+@keyframes passa {
+  0% {
+    background-position: 100% 100%;
+  }
+  32%,
+  100% {
+    background-position: 0% 0%;
+  }
+}
+
+/* Brasa da forja: fagulha que sobe e apaga. */
+.brasa {
+  position: absolute;
+  top: 0;
+  width: 2px;
+  height: 2px;
+  border-radius: 9999px;
+  background: #ffe2b8;
+  box-shadow: 0 0 4px 1px rgba(255, 128, 32, 0.85);
+  opacity: 0;
+  animation: sobe var(--dur) linear var(--delay) infinite;
+}
+
+@keyframes sobe {
+  0% {
+    transform: translate(0, 0) scale(1);
+    opacity: 0;
+  }
+  12% {
+    opacity: 1;
+  }
+  100% {
+    transform: translate(var(--drift), calc(-1 * var(--rise))) scale(0.35);
+    opacity: 0;
+  }
+}
+
+/* Cintilação da gema: uma estrela curta de vez em quando. */
+.glint {
+  transform-box: fill-box;
+  transform-origin: center;
+  opacity: 0;
+  animation: cintila 5s ease-in-out infinite;
+}
+
+@keyframes cintila {
+  0%,
+  78%,
+  100% {
+    opacity: 0;
+    transform: scale(0.2) rotate(0deg);
+  }
+  86% {
+    opacity: 0.95;
+    transform: scale(1) rotate(25deg);
+  }
+}
+
+/* Letras de ouro: metal em faixas com a passagem de luz por cima das letras. */
+.nomeOuro {
+  background-image:
+    linear-gradient(115deg, transparent 40%, rgba(255, 252, 240, 0.95) 50%, transparent 60%),
+    linear-gradient(180deg, #fff4d8 0%, #e3cf9e 32%, #c8aa6e 55%, #8f7238 72%, #e3cf9e 100%);
+  background-size: 260% 100%, 100% 100%;
+  background-repeat: no-repeat;
+  background-position: 160% 0, 0 0;
+  -webkit-background-clip: text;
+  background-clip: text;
+  color: transparent;
+  filter: drop-shadow(0 1px 0 rgba(0, 0, 0, 0.9));
+  animation: nome 5.5s cubic-bezier(0.45, 0, 0.25, 1) infinite;
+}
+
+@keyframes nome {
+  0%,
+  55% {
+    background-position: 160% 0, 0 0;
+  }
+  90%,
+  100% {
+    background-position: -60% 0, 0 0;
+  }
+}
+
+/* Passagem de luz larga sobre a placa gravada do fundo. */
+.varredura {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  mix-blend-mode: screen;
+  background: linear-gradient(105deg, transparent 38%, rgba(255, 255, 255, 0.07) 46%, rgba(255, 255, 255, 0.16) 50%, rgba(255, 255, 255, 0.07) 54%, transparent 62%) no-repeat;
+  background-size: 300% 100%;
+  animation: varre 9s cubic-bezier(0.45, 0, 0.25, 1) infinite;
+}
+
+@keyframes varre {
+  0%,
+  50% {
+    background-position: 120% 0;
+  }
+  100% {
+    background-position: -20% 0;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .luzGira,
+  .luzPassa,
+  .brasa,
+  .glint,
+  .nomeOuro,
+  .varredura {
+    animation: none;
+  }
+}

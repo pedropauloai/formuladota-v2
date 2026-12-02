@@ -1,0 +1,130 @@
+/* PROTÓTIPO, direção C: o terreno fica parado; correm só a luz numa curva, o ponto da rota e a neblina. */
+
+@property --giroC {
+  syntax: "<angle>";
+  initial-value: 0deg;
+  inherits: false;
+}
+
+/* Um trecho aceso que percorre a curva inteira (pathLength = 100 no SVG). */
+.flui {
+  stroke-dasharray: 7 93;
+  animation: flui 7s linear infinite;
+}
+
+.fluiLenta {
+  stroke-dasharray: 12 88;
+  animation: flui 11s linear infinite reverse;
+}
+
+@keyframes flui {
+  to {
+    stroke-dashoffset: -100;
+  }
+}
+
+/* A rota do passe se desenha e fica: o traço pontilhado anda devagar. */
+.rota {
+  stroke-dasharray: 3 2.2;
+  animation: rota 2.4s linear infinite;
+}
+
+@keyframes rota {
+  to {
+    stroke-dashoffset: -10.4;
+  }
+}
+
+/* Duas luzes do sol sobre o mesmo relevo, uma some enquanto a outra acende: a sombra gira. */
+.solA,
+.solB {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+}
+
+.solA {
+  animation: sol 14s ease-in-out infinite alternate;
+}
+
+.solB {
+  animation: sol 14s ease-in-out infinite alternate-reverse;
+}
+
+@keyframes sol {
+  from {
+    opacity: 0.95;
+  }
+  to {
+    opacity: 0.05;
+  }
+}
+
+/* Neblina de curvas: o campo de linhas deriva devagar de um lado para o outro. */
+.neblina {
+  animation: deriva 26s ease-in-out infinite alternate;
+}
+
+@keyframes deriva {
+  from {
+    transform: translate(0, 0);
+  }
+  to {
+    transform: translate(-18%, -6%);
+  }
+}
+
+/* O cume aceso do lendário pulsa como um marco no mapa. */
+.cume {
+  transform-box: fill-box;
+  transform-origin: center;
+  animation: cume 2.8s ease-in-out infinite;
+}
+
+@keyframes cume {
+  50% {
+    opacity: 0.55;
+    transform: scale(1.5);
+  }
+}
+
+/* Relevo vivo do imortal: a luz dá a volta nos anéis. */
+.luzC {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  mix-blend-mode: screen;
+  background: conic-gradient(from var(--giroC), transparent 0deg 300deg, rgba(240, 230, 207, 0.55) 340deg, transparent 360deg);
+  -webkit-mask: linear-gradient(black 0 0) content-box, linear-gradient(black 0 0);
+  -webkit-mask-composite: xor;
+  mask: linear-gradient(black 0 0) content-box exclude, linear-gradient(black 0 0);
+  animation: giroC 9s linear infinite;
+}
+
+@keyframes giroC {
+  to {
+    --giroC: 360deg;
+  }
+}
+
+.nomeCume {
+  background-image: linear-gradient(180deg, #fff4d8 0%, #e3cf9e 45%, #b39253 100%);
+  -webkit-background-clip: text;
+  background-clip: text;
+  color: transparent;
+  filter: drop-shadow(0 1px 0 rgba(0, 0, 0, 0.9));
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .flui,
+  .fluiLenta,
+  .rota,
+  .solA,
+  .solB,
+  .neblina,
+  .cume,
+  .luzC {
+    animation: none;
+  }
+}
