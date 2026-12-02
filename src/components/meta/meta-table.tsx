@@ -2,11 +2,15 @@
 
 // A tabela densa do /meta, na ordem da nota, com a linha dos últimos dias. Herói abaixo da amostra
 // mínima fica apagado, no fim, abaixo de uma linha que explica o porquê. A busca filtra por nome.
+// A linha inteira abre a ficha do herói: o rosto e o nome são o link, esticado sobre a linha.
 
 import { useMemo, type ReactNode } from "react";
 import { useTranslations } from "next-intl";
+import { Link } from "@/i18n/navigation";
 import { cn } from "@/lib/utils";
-import type { MetaHeroRow } from "@/lib/dota/meta/view";
+import type { Faixa } from "@/lib/dota/hero-meta/faixas";
+import { heroPageHref } from "@/lib/dota/hero-meta/slug";
+import type { MetaHeroRow, MetaRole } from "@/lib/dota/meta/view";
 import { matchesQuery, useMetaUi } from "./meta-ui";
 import { useColumns, type Column, type ColumnContext } from "./meta-columns";
 import { fmtNum } from "./meta-parts";
@@ -14,7 +18,13 @@ import { fmtNum } from "./meta-parts";
 interface Props extends ColumnContext {
   rows: MetaHeroRow[];
   min: number;
+  faixa: Faixa;
+  role: MetaRole;
 }
+
+// O link cobre a linha; o ícone com dica fica por cima dele para a dica do mouse continuar abrindo.
+const STRETCHED =
+  "flex min-w-0 items-center outline-none after:absolute after:inset-0 after:content-[''] [&_[data-dica]]:relative [&_[data-dica]]:z-[1]";
 
 export function MetaTable(props: Props) {
   const t = useTranslations("meta");
@@ -60,6 +70,8 @@ export function MetaTable(props: Props) {
               rank={rank}
               striped={i % 2 === 1}
               columns={columns}
+              href={heroPageHref(row.name, props.faixa, props.role)}
+              label={t("openHero", { hero: row.name })}
               before={
                 i === firstBelow ? (
                   <tr>
@@ -77,14 +89,26 @@ export function MetaTable(props: Props) {
   );
 }
 
-function MetaTableRow(p: { row: MetaHeroRow; rank: number; striped: boolean; columns: Column[]; before: ReactNode }) {
+function MetaTableRow(p: { row: MetaHeroRow; rank: number; striped: boolean; columns: Column[]; href: string; label: string; before: ReactNode }) {
   return (
     <>
       {p.before}
-      <tr className={cn("transition-colors hover:bg-bg-elevated/80", p.striped && "bg-bg-deep/25", p.row.belowMin && "opacity-45")}>
+      <tr
+        className={cn(
+          "relative cursor-pointer transition-colors hover:bg-bg-elevated/80 has-[a:focus-visible]:bg-bg-elevated/80 has-[a:focus-visible]:outline-1 has-[a:focus-visible]:-outline-offset-1 has-[a:focus-visible]:outline-gold",
+          p.striped && "bg-bg-deep/25",
+          p.row.belowMin && "opacity-45"
+        )}
+      >
         {p.columns.map((c) => (
           <td key={c.key} className={cn(c.className, "h-9 overflow-hidden whitespace-nowrap border-b border-border-subtle/70 px-2")}>
-            {c.render(p.row, p.rank)}
+            {c.key === "hero" ? (
+              <Link href={p.href} aria-label={p.label} className={STRETCHED}>
+                {c.render(p.row, p.rank)}
+              </Link>
+            ) : (
+              c.render(p.row, p.rank)
+            )}
           </td>
         ))}
       </tr>

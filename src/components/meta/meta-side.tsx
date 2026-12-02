@@ -12,6 +12,7 @@ import { formatMetaDay } from "@/lib/dota/meta-period";
 import type { MetaPageData } from "@/lib/dota/meta/page-data";
 import type { MetaHeroRow } from "@/lib/dota/meta/view";
 import { pageLocale } from "./meta-header";
+import { faixaLabels } from "./faixa-label";
 import { HeroFace, LetterBadge, fmtDelta, fmtPct } from "./meta-parts";
 
 /** Invólucro da coluna: o mesmo respiro da coluna do site e o mesmo zoom da página em telas de 1440. */
@@ -115,7 +116,9 @@ export async function HowToRead({ data, id = "como-ler" }: { data: MetaPageData;
   const b = (chunks: ReactNode) => <strong className="font-semibold text-text-display">{chunks}</strong>;
   // Só o que é do site; vitória e escolha todo jogador de Dota conhece.
   const before: ReactNode[] = [t.rich("readAdjusted", { b }), t.rich("readGrade", { b })];
-  const after: ReactNode[] = [...(data.previousPatch ? [t.rich("readDelta", { b, patch: data.previousPatch })] : []), t.rich("readBracket", { b })];
+  const labels = await faixaLabels();
+  const bracket = data.faixa === "imm" ? t.rich("readBracket", { b }) : t.rich("readBracketPair", { b, faixa: labels[data.faixa] });
+  const after: ReactNode[] = [...(data.previousPatch ? [t.rich("readDelta", { b, patch: data.previousPatch })] : []), bracket];
   const cutFormat = new Intl.NumberFormat(locale, { maximumFractionDigits: 1 });
   return (
     <article id={id} className={cn(panel("neutral"), "scroll-mt-4 overflow-hidden")}>
