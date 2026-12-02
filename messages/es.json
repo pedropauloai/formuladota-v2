@@ -35,7 +35,7 @@
   },
   "battlepass": {
     "metaTitle": "Battlepass FORMULADOTA",
-    "metaDescription": "El análisis de tus partidas clasificatorias y de la liga, con el informe del PPA, por R$ 49,90 al mes, con tarjeta o Pix. Garantía de 7 días.",
+    "metaDescription": "El análisis de tus partidas clasificatorias y de la liga, con el informe del PPA, por {price} al mes o {annualPrice} al año, con tarjeta o Pix. Garantía de 7 días.",
     "title": "<gold>Battlepass</gold> FORMULADOTA",
     "lead": "El análisis de tus partidas clasificatorias y de la liga, con el informe del PPA.",
     "panelLabel": "Suscripción al Battlepass",
@@ -61,7 +61,7 @@
     "activeUntil": "Válido hasta el {date}",
     "renewsCard": "El próximo cobro en la tarjeta es el {date}.",
     "cancelledCard": "La renovación está cancelada. El acceso dura hasta el {date}.",
-    "pixNoRenew": "El Pix no se renueva solo. Para seguir después del {date}, suma 30 días más.",
+    "pixNoRenew": "El Pix no se renueva solo. Para seguir después del {date}, suma 30 días o 1 año más.",
     "steamText": "Vincula Steam para traer tus partidas clasificatorias.",
     "steamCta": "Vincular Steam",
     "cancelCta": "Cancelar la renovación",
@@ -117,10 +117,10 @@
     "faqCancelQ": "¿Puedo cancelar cuando quiera?",
     "faqCancelA": "Sí. Con tarjeta, cancelas la renovación en esta página, y el acceso sigue hasta el final del período que ya pagaste.",
     "faqPixQ": "¿El Pix se renueva solo?",
-    "faqPixA": "No. Cada Pix de {price} libera 30 días. Para seguir, pagas otro Pix en esta página, y los 30 días nuevos empiezan cuando terminan los actuales.",
+    "faqPixA": "No. El Pix de {price} libera 30 días, y el de {annualPrice}, 1 año. Para seguir, pagas otro Pix en esta página, y el período nuevo empieza cuando termina el actual.",
     "faqGuaranteeQ": "¿Cómo funciona la garantía?",
     "faqGuaranteeA": "Vale durante los 7 días siguientes al primer pago, una vez por persona. La pides en esta página, el acceso termina en el momento y el valor pagado vuelve completo por Mercado Pago.",
-    "closingText": "Con tarjeta, que se renueva cada mes, o con Pix, 30 días por vez.",
+    "closingText": "O {annualPrice} al año, con {count, plural, one {# mes gratis} other {# meses gratis}}.",
     "closingCta": "Suscribirme al Battlepass",
     "offSaleMeta": "El Battlepass FORMULADOTA vuelve con el análisis de tus partidas.",
     "offSaleText": "Vuelve con el análisis de tus partidas.",
@@ -128,7 +128,31 @@
     "perMatch": "por partida",
     "analysisTitle": "El análisis de tus partidas",
     "analysisText": "Tus partidas clasificatorias y de la liga con el marcador completo, y el informe del PPA de cada una: aciertos, errores con el minuto y qué entrenar.",
-    "roomsSoonText": "Crear tu sala en el sitio, con la contraseña que elijas, y jugar la liga solo de suscriptores."
+    "roomsSoonText": "Crear tu sala en el sitio, con la contraseña que elijas, y jugar la liga solo de suscriptores.",
+    "planLabel": "Plan",
+    "plans": {
+      "mensal": "Mensual",
+      "anual": "Anual"
+    },
+    "planNames": {
+      "mensal": "Plan mensual",
+      "anual": "Plan anual"
+    },
+    "perYear": "al año",
+    "annualMonthly": "{price} al mes",
+    "freeMonths": "{count, plural, one {# mes gratis} other {# meses gratis}}",
+    "cardNoteAnnual": "Se renueva cada 12 meses. Cancelas cuando quieras.",
+    "pixCtaAnnual": "Pagar 1 año con Pix",
+    "pixNoteAnnual": "Libera 1 año y no se renueva solo.",
+    "pixTextAnnual": "El pago libera 1 año de Battlepass.",
+    "pixExtendTextAnnual": "El año pagado empieza el {date}, cuando termina el período actual.",
+    "extendCtaAnnual": "Sumar 1 año con Pix",
+    "faqBonusQ": "¿Cuándo llegan los Shards del mes?",
+    "faqBonusA": "Los {shards} Shards del primer mes llegan el día 8, cuando termina la garantía de 7 días. Los de los meses siguientes llegan al inicio de cada mes pagado; en el plan anual, son 12 créditos, uno cada 30 días.",
+    "bonusTitle": "{shards} Shards cada mes",
+    "bonusText": "Cámbialos por una partida en el equipo del PPA o por un cosmético de la colección.",
+    "liveTitle": "Un análisis en vivo al mes",
+    "liveText": "Eliges una de tus partidas y el PPA la analiza en el stream."
   },
   "shards": {
     "metaTitle": "Shards de FORMULADOTA",
@@ -197,7 +221,23 @@
       "gasto": "Los Shards de este paquete ya se usaron, así que no vuelve por el sitio. Habla con PPA en Discord.",
       "recusado": "Mercado Pago no hizo el reembolso ahora, y los Shards volvieron a tu saldo. Intenta más tarde.",
       "sem_resposta": "Mercado Pago no respondió. Los Shards quedan guardados hasta que termine el reembolso: toca Intentar de nuevo en unos minutos."
-    }
+    },
+    "earnTitle": "Cómo ganar Shards",
+    "earnMatch": "Partida en el equipo del PPA",
+    "earnPerMatch": "por partida",
+    "earnMilestone": "{count}.ª partida con el PPA",
+    "earnOnce": "una vez",
+    "earnPerMonth": "al mes",
+    "earnPerMonthSoon": "al mes, cuando vuelva el Battlepass",
+    "earnPacks": "Paquetes",
+    "earnPacksFrom": "desde {price}",
+    "earnXpTitle": "XP que sube el nivel",
+    "earnXp": "{xp} XP",
+    "earnXpBuy": "Compra en la tienda",
+    "earnXpPerReal": "{xp} XP por real",
+    "earnXpQuiz": "Respuesta nueva correcta en el quiz",
+    "earnLevelsTitle": "Shards por nivel",
+    "earnLevel": "Nivel {level}"
   },
   "common": {
     "language": "Idioma",

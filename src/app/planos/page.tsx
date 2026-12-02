@@ -1,11 +1,12 @@
 // /planos (EN /plans, ES /planes): a página dos Shards e do Battlepass FORMULADOTA. Com a chave loja_shards ligada
-// (autoritativa, spec em docs/loja/shards.md), a loja de Shards vem no alto (saldo, pacotes, trocas e
-// arrependimento) e o Battlepass vira seção embaixo; desligada, a página é só a do Battlepass, a mensalidade de
-// R$ 49,90 (spec: docs/battlepass/spec.md). Aberta a todos. O Battlepass vende a análise das partidas e só abre com
-// ela pronta (flag battlepass_venda): fora de venda, quem não assina vê o estado fora de venda, com a chamada para a
-// party do PPA, que se vende por partida na /fila, e quem assina continua com o painel. O painel compra (cartão ou Pix), espera o pagamento e mostra o estado
-// de quem assina; a volta do checkout do cartão chega com ?assinatura=<id>. O link curto /battlepass
-// (next.config.ts) traz para cá.
+// (autoritativa, spec em docs/loja/shards.md), a loja de Shards vem no alto (saldo, pacotes, trocas, arrependimento e
+// como ganhar Shards) e o Battlepass vira seção embaixo; desligada, a página é só a do Battlepass, a assinatura mensal
+// ou anual com o preço de src/lib/battlepass/config.ts (spec: docs/battlepass/spec.md). Aberta a todos. O Battlepass
+// vende a análise das partidas e só abre com ela pronta (flag battlepass_venda): fora de venda, quem não assina vê o
+// estado fora de venda, com a chamada para a party do PPA, que se vende por partida na /fila, e quem assina continua
+// com o painel. O painel compra (cartão ou Pix, no plano escolhido), espera o pagamento e mostra o estado de quem
+// assina; a volta do checkout do cartão chega com ?assinatura=<id>, e a do login com ?plano=anual. O link curto
+// /battlepass (next.config.ts) traz para cá.
 
 import type { Metadata } from "next";
 import type { ReactNode } from "react";
@@ -14,6 +15,10 @@ import { ClientShell } from "@/components/client-shell/shell";
 import { getCurrentUser } from "@/lib/supabase/server";
 import { getFeatureFlags } from "@/lib/queries/feature-flags";
 import { getMyBattlepass, type MyBattlepass } from "@/lib/battlepass/server";
+import { BATTLEPASS } from "@/lib/battlepass/config";
+import { battlepassVendaOn } from "@/lib/battlepass/flag";
+import type { Plano } from "@/lib/battlepass/plano";
+import { formatPrice } from "@/lib/loja/money";
 import { getActiveProduct } from "@/lib/loja/catalog";
 import { PARTY_PRODUCT_SLUG, getViewerSteam } from "@/lib/loja/fila/server";
 import { languageAlternates, pagePreview } from "@/lib/seo";
@@ -34,11 +39,13 @@ type SearchParams = Promise<Record<string, string | string[] | undefined>>;
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 
 export async function generateMetadata(): Promise<Metadata> {
-  const [t, ts, flags, shardsOn] = await Promise.all([getTranslations("battlepass"), getTranslations("shards"), getFeatureFlags(), lojaShardsOn()]);
+  const [t, ts, onSale, shardsOn] = await Promise.all([getTranslations("battlepass"), getTranslations("shards"), battlepassVendaOn(), lojaShardsOn()]);
   if (shardsOn) {
     return pagePreview({ title: ts("metaTitle"), description: ts("metaDescription"), path: "/planos", alternates: languageAlternates("/planos") });
   }
-  const description = flags.battlepass_venda ? t("metaDescription") : t("offSaleMeta");
+  const description = onSale
+    ? t("metaDescription", { price: formatPrice(BATTLEPASS.priceCents), annualPrice: formatPrice(BATTLEPASS.annualCents) })
+    : t("offSaleMeta");
   return pagePreview({ title: t("metaTitle"), description, path: "/planos", alternates: languageAlternates("/planos") });
 }
 
@@ -89,9 +96,9 @@ function PlanosFrame({ children }: { children: ReactNode }) {
 }
 
 export default async function PlanosPage({ searchParams }: { searchParams: SearchParams }) {
-  const [user, flags, params, shardsOn] = await Promise.all([getCurrentUser(), getFeatureFlags(), searchParams, lojaShardsOn()]);
-  const onSale = flags.battlepass_venda;
+  const [user, flags, params, shardsOn, onSale] = await Promise.all([getCurrentUser(), getFeatureFlags(), searchParams, lojaShardsOn(), battlepassVendaOn()]);
   const roomsOn = flags.salas_manuais;
+  const initialPlan: Plano = params.plano === "anual" ? "anual" : "mensal";
   const [mine, steam, seatCents, shards] = await Promise.all([
     user ? readMine(user.id) : Promise.resolve<Mine>({ me: null, failed: false }),
     user ? getViewerSteam(user.id).catch(() => null) : Promise.resolve(null),
@@ -99,7 +106,7 @@ export default async function PlanosPage({ searchParams }: { searchParams: Searc
     readShards(shardsOn, user?.id ?? null),
   ]);
   const titleAs = shards ? "h2" : "h1";
-  const shardsTop = shards ? <ShardsLoja loja={shards} /> : null;
+  const shardsTop = shards ? <ShardsLoja loja={shards} battlepassAVenda={onSale} /> : null;
   const state = mine.me?.view.state ?? "nenhum";
   // Fora de venda: o painel fica só para quem assina e para a leitura que falhou (sem saber o estado, ninguém vê a
   // assinatura sumir).
@@ -118,7 +125,16 @@ export default async function PlanosPage({ searchParams }: { searchParams: Searc
       {shardsTop}
       <BattlepassHero
         titleAs={titleAs}
-        panel={<BattlepassPanel initial={mine.me} hasSteam={!!steam} returningSubscription={returning} readFailed={mine.failed} onSale={onSale} />}
+        panel={
+          <BattlepassPanel
+            initial={mine.me}
+            hasSteam={!!steam}
+            returningSubscription={returning}
+            readFailed={mine.failed}
+            onSale={onSale}
+            initialPlan={initialPlan}
+          />
+        }
         includes={<BattlepassIncludes roomsOn={roomsOn} />}
       />
       <BattlepassFree seatCents={seatCents} doctrineOn={flags.doctrine_quiz} />
