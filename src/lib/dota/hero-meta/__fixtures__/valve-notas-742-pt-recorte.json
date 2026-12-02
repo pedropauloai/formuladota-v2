@@ -1,0 +1,188 @@
+{
+ "patch_number": "7.42",
+ "patch_name": "7.42",
+ "patch_timestamp": 1794988800,
+ "general_notes": [],
+ "items": [
+  {
+   "ability_id": -1,
+   "postfix_lines": 1,
+   "title": "Itens básicos",
+   "is_general_note": true
+  },
+  {
+   "ability_id": 1951,
+   "postfix_lines": 1,
+   "title": "<span class=\"New\">Novo item</span>",
+   "ability_notes": [
+    {
+     "indent_level": 2,
+     "note": "Largado pela Tormenta sempre que for destruída"
+    },
+    {
+     "indent_level": 2,
+     "note": "Use: Grand Call to Arms. Summons a wave of mega creeps on each of your lanes. The number of creeps depends on the current creep amount in a wave, but always summons at least 1 siege unit and 1 flagbearer on each lane"
+    },
+    {
+     "indent_level": 2,
+     "note": "Global Cast Range. No Mana Cost. Cooldown: 30s"
+    },
+    {
+     "indent_level": 2,
+     "note": "Tem uma carga. Não se acumula no inventário. Pode ser usado a partir da mochila"
+    }
+   ]
+  }
+ ],
+ "neutral_items": [],
+ "heroes": [
+  {
+   "hero_id": 1,
+   "talent_notes": [
+    {
+     "indent_level": 1,
+     "note": "Alteração do Talento Nível 10: \"+200 ao raio de Vácuo de Mana\" → \"+10% de mana queimado como dano para Quebra de Mana\""
+    },
+    {
+     "indent_level": 1,
+     "note": "Level 10 Talent +3 Health Regeneration replaced with +25% Counterspell Reflected Spell Debuff Duration"
+    },
+    {
+     "indent_level": 1,
+     "note": "Alteração do Talento Nível 15: \"+0,2 para o multiplicador de dano do Vácuo de Mana\" → \"+10% de resistência mágica para Contrafeitiço\""
+    }
+   ]
+  },
+  {
+   "hero_id": 8,
+   "hero_notes": [
+    {
+     "indent_level": 1,
+     "note": "Retalho Rápido | Remoção da habilidade"
+    }
+   ],
+   "talent_notes": [
+    {
+     "indent_level": 1,
+     "note": "Alteração do Talento Nível 20: \"+120 de DPS para Fúria da Lâmina\" → \"-3s de intervalo entre usos para Fúria da Lâmina\""
+    }
+   ],
+   "abilities": [
+    {
+     "ability_id": 5028,
+     "ability_notes": [
+      {
+       "indent_level": 1,
+       "note": "Juggernaut is now fully disarmed during Blade Fury"
+      },
+      {
+       "indent_level": 1,
+       "note": "Now applies Basic dispel at the end of the spell instead of a Strong one"
+      },
+      {
+       "indent_level": 1,
+       "note": "Agora, é aprimorável pelo Cetro de Aghanim",
+       "aghanims": "scepter"
+      },
+      {
+       "indent_level": 2,
+       "note": "Allows Juggernaut to attack his enemies during Blade Fury even while moving. These attacks deal 75% damage and Item Potency"
+      },
+      {
+       "indent_level": 3,
+       "note": "Keeps attacking units even if the stop/hold command is issued. Buildings are not automatically attacked"
+      },
+      {
+       "indent_level": 3,
+       "note": "If no attack command is issued, attacks the closest enemy unit first"
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "hero_id": 34,
+   "hero_notes": [
+    {
+     "indent_level": 1,
+     "note": "Aumento da Força base (19 → 20)",
+     "icon": "strength"
+    }
+   ],
+   "talent_notes": [
+    {
+     "indent_level": 1,
+     "note": "Redução do Talento Nível 20: +60 → \"+45 de dano para o míssil das Torretas\""
+    },
+    {
+     "indent_level": 1,
+     "note": "Aumento do Talento Nível 25: 250 → \"Área de efeito de 300 unidades para Laser\""
+    }
+   ],
+   "abilities": [
+    {
+     "ability_id": 5150,
+     "ability_notes": [
+      {
+       "indent_level": 1,
+       "note": "Cetro de Aghanim | Redução das reduções de vida atual e máxima (13% → 9%)",
+       "info": "Como parte da grande redução do poder das habilidades",
+       "aghanims": "scepter"
+      }
+     ]
+    },
+    {
+     "ability_id": 5152,
+     "ability_notes": [
+      {
+       "indent_level": 1,
+       "note": "Cetro de Aghanim | Aumento da cura por segundo (35 → 45)",
+       "aghanims": "scepter"
+      }
+     ]
+    },
+    {
+     "ability_id": 1744,
+     "ability_notes": [
+      {
+       "indent_level": 1,
+       "note": "Aghanim's Scepter now also increases missile speed and range by 20%",
+       "aghanims": "scepter"
+      },
+      {
+       "indent_level": 2,
+       "note": "Missile Speed: from 1350 to 1620"
+      },
+      {
+       "indent_level": 2,
+       "note": "Target Acquisition Range: from 650/700/750/800 to 780/840/900/960"
+      },
+      {
+       "indent_level": 2,
+       "note": "Missile Flight Range: from 750/800/850/900 to 900/960/1020/1080"
+      }
+     ]
+    },
+    {
+     "ability_id": 909,
+     "ability_notes": [
+      {
+       "indent_level": 1,
+       "note": "No longer roots enemies"
+      },
+      {
+       "indent_level": 1,
+       "note": "Now slows enemy movement speed by 100%"
+      },
+      {
+       "indent_level": 1,
+       "note": "Aumento da duração do efeito negativo (2s → 3s)"
+      }
+     ]
+    }
+   ]
+  }
+ ],
+ "neutral_creeps": [],
+ "success": true
+}

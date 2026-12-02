@@ -790,6 +790,84 @@ export type Database = {
         }
         Relationships: []
       }
+      dota_hero_recent: {
+        Row: {
+          created_at: string
+          hero_id: number
+          last_attempt_at: string | null
+          last_error: string | null
+          matches: Json
+          position: number
+          refreshed_at: string | null
+        }
+        Insert: {
+          created_at?: string
+          hero_id: number
+          last_attempt_at?: string | null
+          last_error?: string | null
+          matches?: Json
+          position: number
+          refreshed_at?: string | null
+        }
+        Update: {
+          created_at?: string
+          hero_id?: number
+          last_attempt_at?: string | null
+          last_error?: string | null
+          matches?: Json
+          position?: number
+          refreshed_at?: string | null
+        }
+        Relationships: []
+      }
+      dota_hero_week: {
+        Row: {
+          bracket: string
+          closed: boolean
+          created_at: string
+          data: Json | null
+          hero_id: number
+          kind: string
+          last_attempt_at: string | null
+          last_error: string | null
+          position: number
+          refreshed_at: string | null
+          requested_at: string | null
+          sample: number
+          week_start: string
+        }
+        Insert: {
+          bracket: string
+          closed?: boolean
+          created_at?: string
+          data?: Json | null
+          hero_id: number
+          kind: string
+          last_attempt_at?: string | null
+          last_error?: string | null
+          position: number
+          refreshed_at?: string | null
+          requested_at?: string | null
+          sample?: number
+          week_start: string
+        }
+        Update: {
+          bracket?: string
+          closed?: boolean
+          created_at?: string
+          data?: Json | null
+          hero_id?: number
+          kind?: string
+          last_attempt_at?: string | null
+          last_error?: string | null
+          position?: number
+          refreshed_at?: string | null
+          requested_at?: string | null
+          sample?: number
+          week_start?: string
+        }
+        Relationships: []
+      }
       dota_meta_cache: {
         Row: {
           data: Json

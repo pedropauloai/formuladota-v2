@@ -15,6 +15,8 @@
     "gen:items": "npx tsx scripts/gen-items.ts",
     "gen:abilities": "npx tsx scripts/gen-abilities.ts",
     "gen:dicas": "npx tsx scripts/dota/gerar-dicas.ts",
+    "gen:hero-abilities": "npx tsx scripts/gen-hero-abilities.ts",
+    "gen:hero-text": "npx tsx scripts/gen-hero-text-pt.ts",
     "cf:build": "opennextjs-cloudflare build",
     "cf:preview": "opennextjs-cloudflare preview",
     "cf:deploy": "bash scripts/deploy/trava.sh && opennextjs-cloudflare deploy && bash scripts/verificar-no-ar.sh",
@@ -35,7 +37,8 @@
     "sala:endereco": "node scripts/sala/e2e-endereco.mjs",
     "stratz:verificar": "node --env-file=.env.local node_modules/vitest/vitest.mjs run --config scripts/stratz/vitest.config.ts verificar-reproducao",
     "stratz:recuperar": "node --env-file=.env.local node_modules/vitest/vitest.mjs run --config scripts/stratz/vitest.config.ts recuperar-reproducoes",
-    "stratz:atualizar": "node --env-file=.env.local node_modules/vitest/vitest.mjs run --config scripts/stratz/vitest.config.ts atualizar-reproducoes"
+    "stratz:atualizar": "node --env-file=.env.local node_modules/vitest/vitest.mjs run --config scripts/stratz/vitest.config.ts atualizar-reproducoes",
+    "meta:herois": "node --env-file=.env.local node_modules/vitest/vitest.mjs run --config scripts/meta/vitest.config.ts rodar-fichas"
   },
   "dependencies": {
     "@base-ui/react": "^1.4.1",

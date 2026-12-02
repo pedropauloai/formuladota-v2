@@ -1,7 +1,8 @@
 // Cron do site (pg_cron a cada minuto, job "site-jobs"): tudo que não é partida.
 // - Loja: concilia pedidos pendentes com o Mercado Pago (rede de segurança do webhook) e renova
 //   a credencial da vitrine (no máximo a cada 6 h).
-// - Meta de heróis: renova o /meta (público a cada 6 h, profissional a cada hora).
+// - Meta de heróis: renova o /meta (cada faixa a cada 6 h, profissional a cada hora).
+// - Ficha do herói: build, confrontos e partidas recentes da STRATZ para /meta/[herói] (até 6 buscas por rodada).
 // - Novidades: espelha /novidades no canal do Discord.
 // - Fila da party: encerra a live esquecida aberta há mais de 12 horas.
 // - Battlepass: confere Pix pendente e cartão com o Mercado Pago (ativa e renova sem o webhook).
@@ -18,6 +19,7 @@ import { finishCronRun, runTask } from "@/lib/cron/tasks";
 import { reconcilePendingStoreOrders } from "@/lib/loja/order-payments";
 import { refreshOwnerProof } from "@/lib/loja/owner-proof";
 import { refreshMeta } from "@/lib/dota/meta/store";
+import { heroMetaFailure, refreshHeroMeta } from "@/lib/dota/hero-meta/refresh";
 import { syncChangelogToDiscord } from "@/lib/changelog/discord-sync";
 import { closeStaleLives } from "@/lib/loja/fila/live-auto-server";
 import { reconcileBattlepass } from "@/lib/battlepass/reconcile";
@@ -40,6 +42,11 @@ export async function POST(req: Request) {
     runTask("loja-conciliacao", () => reconcilePendingStoreOrders()),
     runTask("loja-credencial", () => refreshOwnerProof(), { isNeutral: waitingForRetry }),
     runTask("meta", () => refreshMeta(), { isNeutral: metaWaiting }),
+    // Rodada sem chamada nem erro não diz nada; 403 de passagem fica no resultado e tenta de novo depois.
+    runTask("meta-herois", () => refreshHeroMeta(), {
+      isNeutral: (round) => round.chamadas === 0 && round.erros.length === 0,
+      failureOf: heroMetaFailure,
+    }),
     runTask("novidades-discord", () => syncChangelogToDiscord(createServiceClient())),
     runTask("fila-da-party", () => closeStaleLives()),
     runTask("battlepass", () => reconcileBattlepass()),
