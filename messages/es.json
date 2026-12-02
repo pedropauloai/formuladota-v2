@@ -4981,7 +4981,7 @@
       "deathsOf": "Muertes de los {team}",
       "noDeaths": "Nadie",
       "range": "{from} a {to}",
-      "portalText": "Los Portales Gemelos son portales que se encuentran en las esquinas superior izquierda e inferior derecha del mapa. Estos portales se pueden usar para atravesar el mapa rápidamente y te teletransportarán al otro Portal Gemelo tras un breve periodo de canalización.",
+      "portalText": "Los dos Portales Gemelos unen un lado del mapa con el otro: tras un breve periodo de canalización en uno, el héroe sale por el otro.",
       "rune": {
         "doubleDamage": "Runa de Amplificación de Daño",
         "haste": "Runa de Rapidez",

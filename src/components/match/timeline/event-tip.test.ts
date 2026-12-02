@@ -118,10 +118,11 @@ describe("dica de cada acontecimento da aba Gráficos (partida real)", () => {
     expect(linhas(dica({ tipo: "roshan", t: 2900 }))[0]).toBe("Roshan pode ter voltado");
   });
 
-  it("portal: o nome e o texto do jogo", () => {
+  it("portal: o nome do jogo e o texto sem dizer onde ficam (o 7.42 tirou os portais dos cantos)", () => {
     const d = dica({ tipo: "portal" });
     expect(d.titulo).toBe("Portal Gêmeo");
-    expect(linhas(d)[0]).toMatch(/^Os Portais Gêmeos são portais/);
+    expect(linhas(d)[0]).toMatch(/canalização/);
+    expect(linhas(d)[0]).not.toMatch(/canto/);
   });
 
   it("acontecimento que não existe nesta partida não abre caixinha", () => {
