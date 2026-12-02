@@ -21,6 +21,7 @@ import { FloatingCard } from "./floating-card";
 import { HeroStrip } from "./hero-strip";
 import { InstantFacts } from "./instant-facts";
 import { InstantMinimap } from "./instant-minimap";
+import { MapLegend } from "./map-legend";
 import { MinimapFullscreen } from "./minimap-fullscreen";
 import { PlayerLane } from "./player-lane";
 import { ReplayChart, isReplayMetric } from "./replay-charts";
@@ -48,6 +49,7 @@ function MapOverlay({ data, onFullscreen }: { data: TimelineData; onFullscreen: 
         <Maximize2 size={14} aria-hidden="true" />
       </button>
       {data.replay && <StratzCredit matchId={data.matchId} className="absolute bottom-0.5 left-2 text-[0.68rem] text-text-muted" />}
+      <MapLegend />
     </>
   );
 }

@@ -4910,6 +4910,35 @@
     "cardGold": "Oro",
     "cardXp": "XP",
     "paused": "Pausado",
-    "releaseAria": "Soltar el instante y volver a seguir el mouse"
+    "releaseAria": "Soltar el instante y volver a seguir el mouse",
+    "legend": {
+      "button": "Leyenda",
+      "title": "Leyenda",
+      "close": "Cerrar la leyenda",
+      "map": "En el mapa",
+      "lanes": "En las franjas",
+      "tower": "Torre en pie, en el color del equipo",
+      "barracks": "Cuartel",
+      "fort": "Ancestro",
+      "fallen": "Edificio destruido",
+      "obs": "Guardián observador",
+      "sentry": "Guardián centinela",
+      "death": "Muerte en el instante",
+      "fight": "Pelea",
+      "roshan": "Roshan (apagado: muerto)",
+      "portal": "Portal",
+      "trail": "Rastro del héroe resaltado",
+      "firstblood": "Primera sangre",
+      "towerDown": "Torre destruida",
+      "barracksDown": "Cuartel destruido",
+      "fortDown": "Ancestro destruido",
+      "roshanKill": "Roshan abatido",
+      "tormentor": "Atormentador abatido",
+      "fightBar": "Pelea: muertes de cada lado, en el color de quien se llevó el oro",
+      "kill": "Asesinato",
+      "deathPrice": "Muerte, con su precio",
+      "buyback": "Buyback",
+      "rune": "Runa"
+    }
   }
 }
