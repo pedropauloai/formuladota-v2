@@ -167,10 +167,47 @@
   color: var(--color-gold-cream);
 }
 
+/* Placa de chamada (Battlepass, Conduta, Entrar): o texto pede respiro dos lados. */
+.cta {
+  padding-inline: 0.75rem;
+}
+
+@media (min-width: 96rem) {
+  .cta {
+    padding-inline: 1rem;
+  }
+}
+
+@media (min-width: 150rem) {
+  .cta {
+    padding-inline: 1.5rem;
+  }
+}
+
+/* Chamada dourada: o Battlepass, a assinatura em destaque, no lugar do Dota Plus do cliente. */
+.gold.cta,
+.gold.cta:hover {
+  color: var(--color-bg-base);
+}
+
+.gold.cta::before {
+  background: linear-gradient(to bottom, var(--color-gold-bright), var(--color-gold) 55%, var(--color-border-gold));
+  box-shadow:
+    inset 1px 0 0 color-mix(in oklab, var(--color-gold-cream) 70%, transparent),
+    inset 0 1px 0 color-mix(in oklab, var(--color-gold-cream) 70%, transparent);
+}
+
+.gold.cta:hover::before {
+  filter: brightness(1.08);
+  box-shadow:
+    inset 1px 0 0 color-mix(in oklab, var(--color-gold-cream) 70%, transparent),
+    inset 0 1px 0 color-mix(in oklab, var(--color-gold-cream) 70%, transparent),
+    var(--glow-gold);
+}
+
 /* Placa vermelha: chamada da marca (Conduta, Entrar). */
 .brand {
   color: var(--color-text-display);
-  padding-inline: 0.75rem;
 }
 
 .brand::before {
@@ -188,17 +225,6 @@
     var(--glow-brand);
 }
 
-@media (min-width: 96rem) {
-  .brand {
-    padding-inline: 1rem;
-  }
-}
-
-@media (min-width: 150rem) {
-  .brand {
-    padding-inline: 1.5rem;
-  }
-}
 
 /* A última placa da barra encosta na borda da tela, como a placa de sair do cliente. */
 .endcap > :last-child .plate::before,

@@ -3,9 +3,9 @@
 //
 // Esquerda: engrenagem + placa do logo (desce abaixo da barra, com brilho) + abas em placas
 // chanfradas. Centro: status da fila ou PROs online. Direita: busca do site (Ctrl+K, 02/12/2026) +
-// contadores da comunidade + atalhos em placas (Novidades e Coleção) + CONDUTA e ENTRAR em placas
-// vermelhas. O atalho de Planos saiu (01/12/2026): a página não tem o que vender com as salas
-// pausadas; a rota continua (e a busca acha).
+// contadores da comunidade + BATTLEPASS na placa dourada (com a venda ligada, no lugar do Dota Plus
+// do cliente: a assinatura vale mais que a navegação, PPA 02/12/2026) + atalhos em placas (Novidades
+// e Coleção) + CONDUTA e ENTRAR em placas vermelhas.
 //
 // Abas principais: visíveis para todos, inclusive visitante (Pedro 2026-06-18). "Subir MMR"
 // e "Loja" obedecem às flags ranked_com_pro e loja, que são autoritativas (top-bar-tabs.ts).
@@ -15,6 +15,7 @@ import { Link } from "@/i18n/navigation";
 import {
   LogIn,
   Shield,
+  Crown,
   Eye,
   EyeOff,
   Radio,
@@ -88,7 +89,7 @@ interface Props {
   showLiga: boolean;
   /** Flag sala_voz: a aba da sala de voz pública da live. */
   showSala: boolean;
-  /** Flag battlepass_venda: aba do Battlepass, que leva à /planos. */
+  /** Flag battlepass_venda: a placa dourada do Battlepass à direita, que leva à /planos. */
   showBattlepass?: boolean;
   /** Chave minhas_partidas: o atalho de Minhas partidas nos atalhos do jogador. */
   showMinhasPartidas?: boolean;
@@ -129,7 +130,7 @@ export function DashboardTopBar({
 }: Props) {
   const t = useTranslations();
   const inQueue = myQueues.length > 0;
-  const principalTabs: TopBarTabDef[] = principalTabDefs({ showRankedComPro, showLoja, showLiga, showSala, showBattlepass }).map(
+  const principalTabs: TopBarTabDef[] = principalTabDefs({ showRankedComPro, showLoja, showLiga, showSala }).map(
     (d) => ({ href: d.href, label: t(`nav.${d.key}`), live: d.key === "fila" && lojaLive })
   );
 
@@ -249,6 +250,7 @@ export function DashboardTopBar({
         )}
         {realIsAdmin && <PreviewModeToggle previewActive={previewActive} />}
         <div className={cn(topBarEndcap, "flex h-full items-stretch gap-1")}>
+          {showBattlepass && <BattlepassBadge />}
           {/* Atalhos do jogador: só ícone, com o nome no hover. */}
           {!isVisitor && (
             <div className="hidden h-full items-stretch gap-1 sm:flex">
@@ -317,6 +319,20 @@ function CondutaBadge() {
       >
         <Shield size={12} aria-hidden="true" />
         <span>{t("nav.conduta")}</span>
+      </Link>
+    </span>
+  );
+}
+
+function BattlepassBadge() {
+  // A assinatura em destaque, fora da navegação: placa dourada como a do Dota Plus no cliente. Abaixo de 1536 px fica
+  // só a coroa, para caber ao lado das abas e dos atalhos de quem entrou.
+  const t = useTranslations("nav");
+  return (
+    <span className="inline-flex h-full max-w-full">
+      <Link href="/planos" aria-label={t("battlepass")} className={cn(plateClass("cta", "gold"), CTA_TEXT)}>
+        <Crown size={13} aria-hidden="true" />
+        <span className="hidden 2xl:inline">{t("battlepass")}</span>
       </Link>
     </span>
   );
