@@ -17,6 +17,11 @@ const VIEWPORT_PAD = 8;
 
 const clamp = (v: number, min: number, max: number) => Math.max(min, Math.min(max, v));
 
+/** Onde a bolha mora: na tela cheia do navegador só o elemento em tela cheia aparece, e a bolha vai para dentro dele. */
+export function floatingRoot(doc: Pick<Document, "fullscreenElement" | "body">): Element {
+  return doc.fullscreenElement ?? doc.body;
+}
+
 type Caixa = Pick<DOMRect, "left" | "top" | "right" | "bottom" | "width" | "height">;
 
 /** Posição final (left/top absolutos, sem transform) para uma bolha de largura bw e altura bh. */

@@ -6,7 +6,7 @@
 
 import { useEffect, useId, useLayoutEffect, useRef, useState, type ReactNode } from "react";
 import { createPortal } from "react-dom";
-import { computePos, type FloatingPos } from "@/components/ui/floating-position";
+import { computePos, floatingRoot, type FloatingPos } from "@/components/ui/floating-position";
 import { panel } from "@/components/v2/plate";
 import type { AlvoDica, LadoDica } from "@/lib/dota/dicas/alvo";
 import { dicas, type Idioma, type PastaDica } from "@/lib/dota/dicas/carregar";
@@ -151,6 +151,6 @@ export default function BolhaDica({ el, alvo, lado, instantanea, idioma, aoFecha
         {conteudo === undefined ? esqueletoDe(alvo) : conteudo}
       </div>
     </div>,
-    document.body,
+    floatingRoot(document),
   );
 }
