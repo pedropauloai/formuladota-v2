@@ -10,6 +10,7 @@ import type { SkillSequence } from "@/lib/dota/hero-meta/recent";
 import { fmtPct, toneClass } from "../meta-parts";
 import { pageLocale } from "../meta-header";
 import { getAbilityById } from "@/lib/queries/abilities";
+import { dicaTalento } from "@/lib/dota/dicas/alvo";
 import { AbilityIcon, PanelTitle, talentText } from "./hero-parts";
 
 type T = Awaited<ReturnType<typeof getTranslations<"metaHero">>>;
@@ -88,7 +89,7 @@ function TalentCell({ heroId, talent, side, mean, t, locale }: { heroId: number;
   const text = talentText(heroId, talent.id);
   return (
     <div
-      data-dica={getAbilityById(talent.id) ? `talento:${heroId}:${getAbilityById(talent.id)?.name}` : undefined}
+      {...dicaTalento(heroId, getAbilityById(talent.id)?.name)}
       className={cn(
         "flex min-w-0 flex-col justify-center gap-1 rounded-sm border px-3 py-2",
         side === "left" ? "items-end text-right" : "items-start text-left",

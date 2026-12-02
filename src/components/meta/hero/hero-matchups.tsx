@@ -6,6 +6,7 @@ import Image from "next/image";
 import { getTranslations } from "next-intl/server";
 import heroesCatalog from "@/data/dota-heroes.json";
 import { cn } from "@/lib/utils";
+import { dicaHeroi } from "@/lib/dota/dicas/alvo";
 import { panel } from "@/components/v2";
 import type { MatchupRow } from "@/lib/dota/hero-meta/matchups";
 import type { HeroPageData } from "@/lib/dota/hero-meta/page-data";
@@ -48,7 +49,7 @@ function MatchupList({ title, rows, t, locale, showLane }: { title: string; rows
             return (
               <li key={r.heroId} className="flex items-center gap-2.5 px-3 py-1.5">
                 {hero && (
-                  <span data-dica={`heroi:${r.heroId}`} className="shrink-0">
+                  <span {...dicaHeroi(r.heroId)} className="shrink-0 rounded-sm">
                     <Image src={hero.image_icon} alt="" width={26} height={26} className="size-[26px] rounded-sm object-cover" />
                   </span>
                 )}

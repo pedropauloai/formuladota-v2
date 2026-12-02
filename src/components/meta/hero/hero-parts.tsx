@@ -1,6 +1,6 @@
-// Peças sem estado da ficha do herói: ícone de item e de habilidade e o título de painel. Os ícones levam o
-// endereço da dica no mouse (data-dica, o mesmo formato de src/lib/dota/dicas): a ficha não desenha dica própria,
-// e o ouvinte das dicas abre a caixinha quando estiver no site.
+// Peças sem estado da ficha do herói: ícone de item e de habilidade e o título de painel. Os ícones levam a dica
+// no mouse do site (src/lib/dota/dicas): a ficha não desenha dica própria. Ícone dentro de link não leva o foco
+// do teclado (focavel: false), para o link continuar sendo uma parada só.
 
 import Image from "next/image";
 import type { ReactNode } from "react";
@@ -8,6 +8,7 @@ import { cn } from "@/lib/utils";
 import { getItemById, itemImageUrl } from "@/lib/queries/items";
 import { abilityImageUrl, getAbilityById } from "@/lib/queries/abilities";
 import heroTextCatalog from "@/data/dota-hero-text-pt.json";
+import { dicaHabilidade, dicaItem, dicaTalento } from "@/lib/dota/dicas/alvo";
 
 const HERO_TEXT = heroTextCatalog as Record<string, { abilities: Record<string, string>; talents: Record<string, string> }>;
 
@@ -24,13 +25,25 @@ export function talentText(heroId: number, talentId: number): string | null {
 const ITEM_SIZE = { md: "h-[33px] w-[45px]", sm: "h-[22px] w-[30px]", xs: "h-[18px] w-[24px]" } as const;
 
 /** Ícone do item no retângulo do cliente; o do núcleo (mais da metade compra) ganha a borda dourada. */
-export function ItemIcon({ id, size = "md", core = false, className }: { id: number; size?: keyof typeof ITEM_SIZE; core?: boolean; className?: string }) {
+export function ItemIcon({
+  id,
+  size = "md",
+  core = false,
+  inLink = false,
+  className,
+}: {
+  id: number;
+  size?: keyof typeof ITEM_SIZE;
+  core?: boolean;
+  inLink?: boolean;
+  className?: string;
+}) {
   const item = getItemById(id);
   const url = itemImageUrl(id);
   const box = cn("block shrink-0 rounded-sm", ITEM_SIZE[size], core ? "ring-1 ring-gold shadow-[0_0_10px_-2px_var(--color-gold)]" : "ring-1 ring-white/10", className);
   if (!item || !url) return <span aria-hidden="true" className={cn(box, "bg-bg-deep/60")} />;
   return (
-    <span data-dica={`item:${item.name}`} className="shrink-0">
+    <span {...dicaItem(item.name, { focavel: !inLink })} className="shrink-0 rounded-sm">
       <Image src={url} alt={item.dname} width={45} height={33} unoptimized className={cn(box, "object-cover")} />
     </span>
   );
@@ -44,7 +57,7 @@ export function AbilityIcon({ heroId, id, size = 32, talentLabel }: { heroId: nu
   if (ability?.name.startsWith("special_bonus") || !url) {
     return (
       <span
-        data-dica={ability ? `talento:${heroId}:${ability.name}` : undefined}
+        {...(ability ? dicaTalento(heroId, ability.name) : {})}
         title={talentText(heroId, id) ?? talentLabel}
         style={style}
         className="inline-flex shrink-0 items-center justify-center rounded-sm border border-gold/50 bg-gold/10 font-display-condensed text-sm leading-none text-gold"
@@ -55,7 +68,7 @@ export function AbilityIcon({ heroId, id, size = 32, talentLabel }: { heroId: nu
     );
   }
   return (
-    <span data-dica={`habilidade:${ability?.name ?? ""}`} className="shrink-0">
+    <span {...dicaHabilidade(ability?.name)} className="shrink-0 rounded-sm">
       <Image src={url} alt={abilityName(heroId, id)} width={size} height={size} unoptimized style={style} className="block rounded-sm ring-1 ring-white/10" />
     </span>
   );

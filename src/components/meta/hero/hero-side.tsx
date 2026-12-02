@@ -94,7 +94,7 @@ export async function RecentCard({ data }: { data: HeroPageData }) {
               <span className="w-16 shrink-0 font-body text-[0.75rem] tabular-nums text-text-display">{`${m.kills}/${m.deaths}/${m.assists}`}</span>
               <span className="flex flex-1 gap-0.5">
                 {m.items.map(([id], i) => (
-                  <ItemIcon key={`${id}-${i}`} id={id} size="xs" />
+                  <ItemIcon key={`${id}-${i}`} id={id} size="xs" inLink />
                 ))}
               </span>
               <span className="shrink-0 font-body text-[0.65rem] text-text-faded">{ago(t, m.at, now)}</span>

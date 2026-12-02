@@ -7,6 +7,7 @@ import { ChevronLeft } from "lucide-react";
 import { getTranslations } from "next-intl/server";
 import { Link } from "@/i18n/navigation";
 import { cn } from "@/lib/utils";
+import { dicaHeroi } from "@/lib/dota/dicas/alvo";
 import { panel, plate } from "@/components/v2";
 import { ATTR_ICON_URL, POSITION_ICON } from "@/lib/dota/hero-assets";
 import { FAIXAS } from "@/lib/dota/hero-meta/faixas";
@@ -133,7 +134,7 @@ export async function HeroHeader({ hero, data, state, slug }: { hero: CatalogHer
         <Image src={hero.image_full} alt="" width={224} height={126} unoptimized priority className="h-[126px] w-[224px] shrink-0 rounded-sm object-cover ring-1 ring-white/10" />
         <div className="flex min-w-0 flex-1 flex-col gap-3">
           <div className="flex flex-wrap items-center gap-3">
-            <h1 data-dica={`heroi:${hero.id}`} className="font-display-condensed text-5xl uppercase leading-none tracking-[0.02em] text-text-display">
+            <h1 {...dicaHeroi(hero.id)} className="font-display-condensed text-5xl uppercase leading-none tracking-[0.02em] text-text-display">
               {hero.name_en}
             </h1>
             <Image src={ATTR_ICON_URL[attrOf(hero.primary_attr)]} alt="" width={22} height={22} unoptimized className="size-[22px]" />
