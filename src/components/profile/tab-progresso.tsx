@@ -139,6 +139,7 @@ async function Saldo({ shards }: { shards: number }) {
       <p className="flex flex-col">
         <span className={NUMERO_GRANDE}>{formatarNumero(shards)}</span>
         <span className={cn(ROTULO, "mt-1")}>{t("shardsLabel")}</span>
+        <span className="mt-2 max-w-[17rem] font-body text-sm leading-snug text-text-muted">{t("shardsExplica")}</span>
       </p>
     </div>
   );
