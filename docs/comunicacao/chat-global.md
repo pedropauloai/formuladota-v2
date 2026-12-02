@@ -93,7 +93,7 @@ Migration `300_chat_global.sql`, aplicada pela API de gestão e registrada como 
 
 ## Telas
 
-- **Chat de baixo** (`src/components/chat/`): `chat-bar.tsx` (lugar, abas, marca de não lida), `chat-global.tsx` (a aba Global: lista, botões do mouse, botão direito, pé com o campo, o silêncio ou o Discord), `silenciar-dialogo.tsx`, `chat-bar-pecas.tsx` (aba e escolha de conversa), `use-conversa-global.ts` (o estado e o envio). A denúncia usa a janela da sala (`components/sala/denuncia.tsx`). Regras puras em `src/lib/chat-global/`.
+- **Chat de baixo** (`src/components/chat/`): `chat-bar.tsx` (lugar, abas, marca de não lida), `chat-global.tsx` (a aba Global: lista, botões do mouse, botão direito, pé com o campo, o silêncio ou o Discord), `silenciar-dialogo.tsx`, `chat-bar-pecas.tsx` (aba e escolha de conversa), `chat-lista.tsx` (a lista e o campo de escrever, iguais em todas as abas), `use-conversa-global.ts` (o estado e o envio). A denúncia usa a janela da sala (`components/sala/denuncia.tsx`). Regras puras em `src/lib/chat-global/`.
 - **`/admin/chat`**: denúncias abertas (apagar a mensagem, silenciar quem escreveu, descartar), quem está silenciado agora (tirar o silêncio) e o registro das últimas 50 ações. O link "Chat global" aparece no menu do admin com a chave ligada.
 - Textos em `messages/{pt,en,es}.json`, grupo `chat`.
 
