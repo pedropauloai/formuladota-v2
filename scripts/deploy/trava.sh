@@ -29,7 +29,8 @@ linhas() {
 
 desde=$(date -u -d '-30 seconds' +%Y-%m-%dT%H:%M:%SZ)
 # Os membros ligam à sala por room_id e por moved_to: a ligação vai nomeada, senão o banco responde 300 (ambígua).
-na_sala=$(linhas "voice_room_members?select=user_id,sala:voice_rooms!voice_room_members_room_id_fkey!inner(is_test)&sala.is_test=is.false&last_seen_at=gt.$desde" user_id) || na_sala=""
+# Quem está no Ausente não conta: ali não há voz para o deploy derrubar, e um ausente travaria o deploy por horas.
+na_sala=$(linhas "voice_room_members?select=user_id,sala:voice_rooms!voice_room_members_room_id_fkey!inner(is_test,is_afk)&sala.is_test=is.false&sala.is_afk=is.false&last_seen_at=gt.$desde" user_id) || na_sala=""
 lives=$(linhas "store_live_sessions?select=id&is_test=is.false&status=eq.ao_vivo" id) || lives=""
 
 if [ -z "$na_sala" ] || [ -z "$lives" ]; then

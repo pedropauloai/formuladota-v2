@@ -176,6 +176,7 @@ Site em Next.js 16 no Cloudflare Workers pelo OpenNext; Supabase com RLS obrigat
 - **O movimento passa pelo servidor (`POST /api/sala/[id]/ausente`, `voice_room_go_afk`):** a rota não tem alvo (o id vem do login) e a função não tem destino (é sempre o Ausente do ambiente), então ninguém move outra pessoa nem vai para outro canal por ali; o destino vai no `moved_to` do R20, e o navegador segue pelo mesmo caminho (`seguir-movido.ts`).
 - **30 minutos numa constante (`AUSENTE_MS`, `ausencia.ts`), e o tempo curto só no e2e (`SALA_AUSENTE_MS`):** a variável só vale no servidor local que lê a linha de teste da flag, então produção nunca encurta o tempo; com o tempo curto, o aviso vem no último terço.
 - **"Voltar para" pela sala anotada e pela regra da entrada:** a sala ativa anota de onde a pessoa veio (`veioDe`, também na aba, para recarregar), e `POST /api/sala/[id]/acesso` responde pela regra da entrada sem entrar, a cada 15 s, para o botão só aparecer quando dá para voltar.
+- **A trava do deploy não conta quem está no Ausente (`scripts/deploy/trava.sh`):** ali não há voz para o deploy derrubar, e um ausente com a aba aberta travaria o deploy por horas.
 - **A lista só traz o Ausente a quem pede (`voice_channel_list(p_is_test, p_ausente)`):** a migration chega ao banco antes de o código ir ao ar, e o site publicado antes dela não sabe o que o canal é.
 
 ## 6. Rotas do servidor
