@@ -35,6 +35,7 @@ import { getMyQueueStatus, getSearchingCount } from "@/lib/queries/queue";
 import { getPreviewModeActive } from "@/lib/auth/preview-mode";
 import { getSidebarExpanded } from "@/lib/auth/sidebar-preference";
 import { getFriendsPanel } from "@/lib/queries/friends";
+import { friendsStartOpen } from "./friends-start";
 import { getMyOpenLobby, getMyLobbyInvites } from "@/lib/queries/lobby-social";
 import { getDmInbox } from "@/lib/queries/messages";
 import { getMyParty, getPartyInvitesDetailed } from "@/lib/queries/party";
@@ -191,8 +192,8 @@ export async function ClientShell({
   const shellHeightCls = "h-screen";
   // Reserva espaço de bottom-bar (~80-96px). Sem bottom-bar, sidebars/main vão
   // até o fim da viewport.
-  // Na /sala a coluna de canais ocupa a faixa da esquerda: os amigos começam fechados (abrem no botão).
-  const friendsStartOpen = currentRoute === "/sala" ? false : sidebarExpanded;
+  // Na /sala (canais) e no /meta (tabela) a faixa da esquerda é da página: os amigos começam fechados (abrem no botão).
+  const friendsOpenAtStart = friendsStartOpen(currentRoute, sidebarExpanded);
   const bottomReserveCls = hideBottomBar ? "bottom-0" : "bottom-[80px] xl:bottom-[96px]";
   const mainPbCls = hideBottomBar ? "" : "pb-[80px] xl:pb-[96px] 2xl:pb-[112px]";
 
@@ -330,7 +331,7 @@ export async function ClientShell({
             level={userLevel}
             xpPct={userXpPct}
             valveMedal={miniValve}
-            initialExpanded={friendsStartOpen}
+            initialExpanded={friendsOpenAtStart}
             lockedExpanded={currentRoute === "/"}
             currentUserId={user?.id ?? null}
             initialFriends={friendsPanel.friends}
@@ -466,7 +467,7 @@ export async function ClientShell({
           level={userLevel}
           xpPct={userXpPct}
           valveMedal={miniValve}
-          initialExpanded={friendsStartOpen}
+          initialExpanded={friendsOpenAtStart}
           lockedExpanded={currentRoute === "/"}
           currentUserId={user?.id ?? null}
           initialFriends={friendsPanel.friends}
