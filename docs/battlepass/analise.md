@@ -107,6 +107,73 @@ Denominador fechado: **12 critérios**. Cada um se responde com sim ou não sem 
 - O relatório não substitui a leitura do replay: ele aponta onde o ouro e o tempo foram embora, pelos números da OpenDota.
 - A mediana do herói é de todas as medalhas; só os tempos de item são da faixa da pessoa.
 
+## Análise na live (benefício do Battlepass)
+
+Pedido do PPA em 02/12/2026: "Se a pessoa for assinante, ela tem o direito de requisitar uma análise na live. Se eu estiver na live, só ela chegar lá e falar, PPA, toma esse ID aqui e analisa para mim. Se ela for assinante, ela tem o direito de ganhar uma análise por mês na live." Não é sorteio: todo assinante tem direito a uma por mês.
+
+### Como funciona
+
+1. Quem assina escolhe uma partida em Minhas partidas (o ícone de transmissão na linha da partida, ou o botão "Pedir análise na live" no relatório) e, se quiser, escreve uma linha (até 140 letras) do que o PPA deve olhar. A confirmação diz que o pedido usa a análise do mês.
+2. O pedido entra na fila do PPA em `/admin/loja/analises`, ligada à mesa da live (`/admin/loja/fila`) pelo link "Análises na live" com quantos esperam, e avisa o PPA no canal de vendas do Discord, como o aviso de venda. A fila mostra o nick, a medalha, o herói, o resultado, o link do placar e a linha da pessoa, do pedido mais antigo para o mais novo.
+3. O PPA marca "analisada", podendo colar o link do momento no VOD da live (o link pode entrar depois, quando o VOD existir), ou "recusada", com o motivo em uma linha.
+4. Quem pediu vê o estado na faixa "Análise na live" de Minhas partidas e do relatório: na fila da live, analisada em dd/mm com o link do VOD, ou recusada com o motivo; e até quando vale o pedido do mês, ou a partir de quando vem o próximo. A partida pedida leva a marca na lista.
+5. Quem não assina não vê o botão: na explicação de Minhas partidas, a análise na live entra como um dos itens do Battlepass.
+
+### As regras e onde cada uma fica garantida
+
+| Regra | Garantida por |
+|---|---|
+| Uma análise por janela de 30 dias do período pago: o mensal tem uma janela (o período inteiro); o anual, 12, contadas do começo do período, e a 12ª leva o resto do ano. A mesma conta do bônus de Shards do anual | índice único `analise_live_um_por_periodo` (pessoa e começo da janela, nos pedidos na fila ou analisados) e a função `analise_live_pedir` |
+| Com um pedido na fila, nenhum outro, nem em janela nova, até ele ser feito ou recusado | índice único `analise_live_um_aberto` e `analise_live_pedir` |
+| A recusa devolve o direito da janela | os dois índices só contam pedidos na fila ou analisados |
+| Só quem tem o Battlepass ativo pede | `battlepass_ativo` dentro de `analise_live_pedir`; a tela só mostra o botão a quem assina |
+| Só para a própria partida: a ranked importada (`minhas_partidas`) ou o lobby do site em que a pessoa jogou (`match_players`) | `analise_live_pedir`, com a pessoa da sessão |
+| Recusada e analisada não voltam atrás; a analisada só troca o link do VOD | `analise_live_decidir` |
+| Ninguém cria, muda ou apaga pedido pelo navegador | RLS (cada um lê só os seus) e as funções só para a chave de serviço |
+
+### Decisões técnicas (agente, 02/12/2026)
+
+| Decisão | Por quê |
+|---|---|
+| A janela vem do pagamento pago que vale agora (`period_start` e `period_end`); sem pagamento, da própria assinatura (do começo até `next_payment_date`) | É o período que a pessoa pagou: o Pix pago adiantado só vale quando o período dele chega, e as janelas casam com o bônus de Shards do anual (migration 250) |
+| Janelas do período = o maior entre 1 e os dias do período divididos por 30, arredondado para baixo, e não a coluna `plano` | O mensal no cartão tem de 28 a 31 dias (a data é do Mercado Pago) e continua com uma janela; o anual tem 12. Não depende da coluna da frente do anual |
+| Na folga de 3 dias do cartão (o período acabou e a renovação não chegou), vale a última janela | A folga não dá direito novo |
+| O pedido grava o herói, o resultado e a medalha da partida | A fila do PPA abre sem ir à OpenDota. A medalha é a da Valve naquela partida (`rank_tier`); sem ela, a do cache de carreira, a mesma do mini-perfil |
+| Só o servidor grava (chave de serviço), com a pessoa da sessão, e o banco confere tudo de novo | O padrão do site: o navegador nunca grava, e o limite fica no banco, não só na tela |
+| Na lista, o botão é o ícone (o nome vai no rótulo e na dica do mouse); no relatório, o botão inteiro | A coluna de ações da lista já leva Placar e Relatório: o texto inteiro empurraria o nome do herói |
+| A fila numa página própria, ligada à mesa da live, e não dentro da mesa | A mesa cabe inteira na tela durante a live; cada decisão pede um campo de texto |
+| Pedido de teste (`is_test`) não aparece na fila de produção e avisa só o canal de teste do Discord | O mesmo cuidado da loja |
+| A chave é a mesma `minhas_partidas` | O pedido vive em Minhas partidas; desligada, a fila do admin e o link da mesa somem para todos, inclusive o admin |
+
+### Banco (migration 280)
+
+- `analise_live_pedidos`: o pedido (pessoa, partida, de onde ela veio, herói, resultado, medalha, a linha), o estado (na fila, analisada ou recusada), a janela em que nasceu, o link do VOD, o motivo, quando e quem decidiu, e a marca de teste. Cada um lê os seus; só o servidor grava.
+- `analise_live_janela_de` (a janela de um período, pura), `analise_live_janela` (a janela da pessoa agora), `analise_live_pedir` e `analise_live_decidir`: só a chave de serviço chama.
+- Aplicada pela Management API com `montar-migration.mjs`, versão `20261202160813`; nunca `supabase db push`.
+
+### Como se prova
+
+- `pnpm test`: `src/lib/analise/live.test.ts` (a janela do mensal, do cartão e do anual, a folga do cartão, o período pago e a situação do pedido: pedido na fila, janela usada, recusa e a janela 2 do anual) e `live-aviso-texto.test.ts` (o aviso do Discord sem formatação nem menção injetada). Vistos falhando antes do código.
+- `scripts/seguranca/analise-na-live.sql`: a janela do banco igual à do teste puro, o dono, a própria partida (ranked e lobby do site), o Battlepass, um por janela, um na fila, a recusa que devolve, as mudanças que não valem, o dado torto e o navegador. Termina num erro proposital com `RESULTADO`; cada item `=ok`.
+- `pnpm analise:live-e2e` (servidor local com o banco real, chave `minhas_partidas_e2e`): assinante de teste com Battlepass de teste e as ranked de uma conta pública, o pedido pela lista com a linha, a fila do admin, o aviso no canal de teste do Discord, a recusa que devolve o direito, o pedido pelo relatório, a analisada com o VOD, o estado para quem pediu, o segundo pedido recusado pelo banco, quem não assina sem o botão e o navegador sem poder mudar nada. Tira as capturas em 1920x1080 e 3440x1440 e apaga tudo que é de teste. Rodar com `node <scratchpad>/rodar-com-branch.mjs <clone> <cópia principal> scripts/analise/live-e2e.mjs 3141 MINHAS_PARTIDAS_FLAG_KEY=minhas_partidas_e2e`.
+
+### Definição de pronto da análise na live
+
+Denominador fechado: **8 critérios**.
+
+| # | Critério | Como se prova | Estado |
+|---|---|---|---|
+| L1 | A decisão do PPA está escrita com a frase dele | esta seção | sim, 02/12/2026 |
+| L2 | Tipos, lint, testes e build fecham | `pnpm typecheck`, `pnpm lint`, `pnpm test` e `pnpm build` saem com 0 | sim no localhost, 02/12/2026 (1.463 testes, 23 da análise na live; lint sem erro); o CI confere no PR |
+| L3 | A regra da janela (mensal e anual) e o bloqueio pelo pedido na fila têm teste puro visto falhando antes | `pnpm test` (`live.test.ts`) | sim, 02/12/2026 (20 testes, os 20 vermelhos contra o esboço) |
+| L4 | O banco garante o dono, a própria partida, o Battlepass, um por janela, um na fila, a recusa que devolve e que o navegador não muda nada | `scripts/seguranca/analise-na-live.sql` | sim, 02/12/2026 (banco de produção, nada gravado: 25 itens vermelhos antes da migration, 52 de 52 depois) |
+| L5 | De ponta a ponta: pede, aparece na fila do admin com os dados, a recusa devolve o direito, a analisada com o VOD aparece para quem pediu, o segundo pedido no período é recusado e quem não assina não vê o botão | `pnpm analise:live-e2e` | sim no localhost, 02/12/2026 (19 de 19, duas rodadas, banco real; nada de teste sobrou) |
+| L6 | Cada pedido avisa o PPA no Discord | `pnpm analise:live-e2e` (canal de teste) | sim no localhost, 02/12/2026 (a mensagem [TESTE] chegou ao canal de teste com a partida, a linha e o link da fila); o canal de vendas de verdade só com a chave ligada |
+| L7 | Capturas em 1920x1080 e 3440x1440 da página, da confirmação, do relatório e da fila do admin | arquivos do `pnpm analise:live-e2e` | sim, 02/12/2026 (disponível, confirmação, na fila, relatório com o botão, analisada, fila do admin antes e depois, mesa com o link e a explicação para quem não assina) |
+| L8 | Em produção, com a chave ligada, um assinante real pede e o PPA decide | a linha em `analise_live_pedidos` e a decisão | não: depende do PPA ligar a chave |
+
+7 de 8 (o que falta é ligar a chave em produção) não quer dizer que alguém pediu: prova que o pedido, o limite e a fila funcionam, não que o benefício vende.
+
 ## Fora de agora
 
 - A IA que reescreve o texto a partir das constatações (a estrutura já guarda os números de cada uma).
@@ -114,3 +181,5 @@ Denominador fechado: **12 critérios**. Cada um se responde com sim ou não sem 
 - A imagem do link (og:image) do placar da ranked importada: o link abre, mas a imagem de compartilhamento continua a das partidas do site.
 - Limpeza por idade dos arquivos no bucket: o gatilho é o Storage passar de 70% do plano.
 - A reprodução do STRATZ (heróis no minimapa) para a ranked importada: gastaria a cota da STRATZ que o meta usa.
+- Análise na live: avisar a pessoa (Discord ou e-mail) quando o PPA decidir; hoje ela vê o estado na página.
+- Análise na live: a pessoa cancelar o próprio pedido; hoje o PPA recusa, e a recusa devolve o direito.
