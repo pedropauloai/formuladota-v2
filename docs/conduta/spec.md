@@ -110,7 +110,7 @@ A divisão roda no banco (`liga_melhor_divisao`, chamada pela `try_form_match`).
 |---|---|
 | Quando uma entrada nova deixa a fila da região com 6 ou mais jogadores (fora os de baixa prioridade, que não completam partida com os outros), nasce um aviso. | É o ponto em que faltam 4 e um chamado ainda dá tempo de fechar a partida. |
 | No máximo um aviso a cada 30 minutos por região (`aviso_fila_intervalo_minutos`). | O aviso não se repete a cada entrada. |
-| O aviso vai ao canal do Discord escolhido no admin (pelo bot do Discord, a API REST com o token dele) e aparece na barra de cima do site por 15 minutos, enquanto a fila continuar com 6 ou mais. | Liquidez: quem está online vê que falta pouco. |
+| O aviso vai ao canal do Discord escolhido no admin (pelo bot do Discord, a API REST com o token dele) e aparece na barra de cima do site por 15 minutos, enquanto a fila continuar com 6 ou mais. Os dois levam à `/liga`. | Liquidez: quem está online vê que falta pouco; a `/liga` explica a liga e entra pelo Discord, e quem chega do aviso sem login não cai na página inicial. |
 | Aviso de teste (todos os jogadores da fila são de teste) só vai ao canal de teste e só aparece no servidor de teste. | O teste nunca chega ao canal real. |
 
 ## Telas

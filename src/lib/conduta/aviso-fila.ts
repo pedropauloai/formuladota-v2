@@ -8,7 +8,8 @@ export const AVISO_VISIVEL_MS = 15 * 60_000;
 export function mensagemAvisoFila(a: { jogadores: number; total: number; site: string; teste: boolean }): string {
   const faltam = Math.max(0, a.total - a.jogadores);
   const falta = faltam === 1 ? "Falta 1" : `Faltam ${faltam}`;
-  const link = `${a.site.replace(/\/+$/, "")}/dashboard`;
+  // A /liga explica a liga e entra pelo Discord: quem vem do aviso sem estar logado não cai na página inicial.
+  const link = `${a.site.replace(/\/+$/, "")}/liga`;
   return `${a.teste ? "[TESTE] " : ""}A fila da liga chegou a ${a.jogadores} de ${a.total}. ${falta} para sair partida: ${link}`;
 }
 

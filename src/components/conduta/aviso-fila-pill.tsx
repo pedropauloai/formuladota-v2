@@ -9,7 +9,7 @@ export function AvisoFilaPill({ jogadores, total }: { jogadores: number; total: 
   const t = useTranslations("condutaLiga");
   return (
     <Link
-      href="/dashboard"
+      href="/liga"
       className="flex items-center gap-2 rounded-md border border-gold/40 bg-gold/10 px-3 py-1 transition-colors hover:border-gold/70 hover:bg-gold/15"
       data-conduta-aviso-fila={jogadores}
     >

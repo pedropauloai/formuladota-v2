@@ -6,7 +6,7 @@ const SITE = "https://www.formuladota.com.br";
 describe("texto do aviso no Discord", () => {
   it("diz quantos estão na fila e quantos faltam, com o link", () => {
     expect(mensagemAvisoFila({ jogadores: 6, total: 10, site: SITE, teste: false })).toBe(
-      "A fila da liga chegou a 6 de 10. Faltam 4 para sair partida: https://www.formuladota.com.br/dashboard"
+      "A fila da liga chegou a 6 de 10. Faltam 4 para sair partida: https://www.formuladota.com.br/liga"
     );
   });
 
@@ -16,7 +16,7 @@ describe("texto do aviso no Discord", () => {
 
   it("aviso de teste vem marcado", () => {
     expect(mensagemAvisoFila({ jogadores: 6, total: 10, site: "http://localhost:3300/", teste: true })).toBe(
-      "[TESTE] A fila da liga chegou a 6 de 10. Faltam 4 para sair partida: http://localhost:3300/dashboard"
+      "[TESTE] A fila da liga chegou a 6 de 10. Faltam 4 para sair partida: http://localhost:3300/liga"
     );
   });
 });
