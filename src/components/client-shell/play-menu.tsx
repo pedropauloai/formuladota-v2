@@ -84,6 +84,8 @@ interface Props {
   showRankedComPro?: boolean;
   /** Flag fila_competitiva desligada: busca pausada, sem o bot da Steam no ar. @default false */
   queuePaused?: boolean;
+  /** Flag salas_manuais desligada: criar e entrar em sala criada pelo jogador ficam pausados. @default false */
+  roomsPaused?: boolean;
   /** Flag loja: a party do PPA (vaga na fila da live) entra como modalidade. @default false */
   showLoja?: boolean;
   /** Live do PPA no ar: o botão ganha o ponto vermelho e a party diz que está ao vivo. */
@@ -97,6 +99,7 @@ export function PlayMenu({
   smokeTheme = null,
   showRankedComPro = false,
   queuePaused = false,
+  roomsPaused = false,
   showLoja = false,
   liveOnAir = false,
 }: Props) {
@@ -652,6 +655,7 @@ export function PlayMenu({
               loadingSalas={loadingSalas}
               showRankedComPro={showRankedComPro}
               queuePaused={queuePaused}
+              roomsPaused={roomsPaused}
               showLoja={showLoja}
               liveOnAir={liveOnAir}
             />
@@ -770,6 +774,7 @@ function MenuView({
   loadingSalas,
   showRankedComPro,
   queuePaused,
+  roomsPaused,
   showLoja,
   liveOnAir,
 }: {
@@ -790,6 +795,7 @@ function MenuView({
   loadingSalas: boolean;
   showRankedComPro: boolean;
   queuePaused: boolean;
+  roomsPaused: boolean;
   showLoja: boolean;
   liveOnAir: boolean;
 }) {
@@ -883,15 +889,15 @@ function MenuView({
           <p className="mb-2.5 font-body text-sm leading-relaxed text-text-muted">
             {t("salasDesc")}
           </p>
-          {/* A sala também nasce pelo bot do Dota: com a busca pausada, criar e entrar ficam pausados. */}
-          {queuePaused && (
+          {/* A sala também nasce pelo bot do Dota: com as salas criadas pelo jogador pausadas, criar fica pausado. */}
+          {roomsPaused && (
             <div role="status" className="mb-2.5 rounded border border-gold/40 bg-gold/5 px-2.5 py-2">
               <p className="font-display text-sm font-bold uppercase tracking-wider text-gold">{t("salasPausedTitle")}</p>
               <p className="mt-0.5 text-sm text-text-body">{t("salasPausedText")}</p>
             </div>
           )}
           <div className="grid grid-cols-2 gap-2">
-            <ActionBtn icon={Plus} label={t("create")} variant="primary" disabled={queuePaused} onClick={() => (isVisitor ? void signInWithDiscord() : onCriar())} />
+            <ActionBtn icon={Plus} label={t("create")} variant="primary" disabled={roomsPaused} onClick={() => (isVisitor ? void signInWithDiscord() : onCriar())} />
             <ActionBtn icon={Compass} label={t("browse")} variant="secondary" loading={loadingSalas} onClick={onNavegar} />
           </div>
         </Section>

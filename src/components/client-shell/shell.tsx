@@ -211,6 +211,8 @@ export async function ClientShell({
   const showLoja = featureFlags.loja;
   // Flag fila_competitiva: desligada, o menu Jogar avisa que a busca está pausada (sem bot no ar).
   const queuePaused = !featureFlags.fila_competitiva;
+  // Flag salas_manuais: criar e entrar em sala criada pelo jogador têm chave própria, separada da busca.
+  const roomsPaused = !featureFlags.salas_manuais;
   // A liga desligada tira do site o que era dela: abas de Ranking, Times e Torneios, Mural e top do ranking.
   const showLiga = featureFlags.fila_competitiva;
   // Flag sala_voz: a aba da sala de voz pública da live entra na barra ao lado da Fila.
@@ -373,6 +375,7 @@ export async function ClientShell({
             smokeTheme={smokeTheme}
               showRankedComPro={showRankedComPro}
               queuePaused={queuePaused}
+              roomsPaused={roomsPaused}
               showLoja={showLoja}
               liveOnAir={lojaLive}
               hidePartyCta={partyCtaInPage}
@@ -506,6 +509,7 @@ export async function ClientShell({
             smokeTheme={smokeTheme}
             showRankedComPro={showRankedComPro}
             queuePaused={queuePaused}
+            roomsPaused={roomsPaused}
             showLoja={showLoja}
             liveOnAir={lojaLive}
             hidePartyCta={partyCtaInPage}

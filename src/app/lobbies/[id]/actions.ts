@@ -28,9 +28,9 @@ export async function joinTeam(input: {
   } = await supabase.auth.getUser();
   if (!user) return { success: false, error: "Não autenticado." };
 
-  // Salas pausadas junto com a busca (flag fila_competitiva): sem o bot, a sala cheia não vira partida.
+  // Salas criadas pelo jogador pausadas (flag salas_manuais): sem o bot, a sala cheia não vira partida.
   const flags = await getFeatureFlags();
-  if (!flags.fila_competitiva) {
+  if (!flags.salas_manuais) {
     return { success: false, error: "As salas estão pausadas: o bot que cria a sala no Dota está fora do ar." };
   }
 

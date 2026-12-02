@@ -43,6 +43,8 @@ interface Props {
   showRankedComPro: boolean;
   /** Flag fila_competitiva desligada: o menu Jogar avisa que a busca está pausada. */
   queuePaused: boolean;
+  /** Flag salas_manuais desligada: criar e entrar em sala criada pelo jogador ficam pausados no menu Jogar. */
+  roomsPaused: boolean;
   /** Flag loja: a party do PPA (fila da live) aparece como modalidade do menu Jogar. */
   showLoja: boolean;
   /** Live do PPA no ar: o botão Jogar Dota ganha o ponto vermelho de ao vivo. */
@@ -59,6 +61,7 @@ export function DashboardBottomBar({
   smokeTheme = null,
   showRankedComPro,
   queuePaused,
+  roomsPaused,
   showLoja,
   liveOnAir,
   hidePartyCta = false,
@@ -84,6 +87,7 @@ export function DashboardBottomBar({
           smokeTheme={smokeTheme}
           showRankedComPro={showRankedComPro}
           queuePaused={queuePaused}
+          roomsPaused={roomsPaused}
           showLoja={showLoja}
           liveOnAir={liveOnAir}
           hidePartyCta={hidePartyCta}
@@ -111,6 +115,7 @@ interface CtaProps {
   smokeTheme: SmokeAsset | null;
   showRankedComPro: boolean;
   queuePaused: boolean;
+  roomsPaused: boolean;
   showLoja: boolean;
   liveOnAir: boolean;
   hidePartyCta: boolean;
@@ -125,6 +130,7 @@ function Cta({
   smokeTheme,
   showRankedComPro,
   queuePaused,
+  roomsPaused,
   showLoja,
   liveOnAir,
   hidePartyCta,
@@ -194,6 +200,7 @@ function Cta({
       smokeTheme={smokeTheme}
       showRankedComPro={showRankedComPro}
       queuePaused={queuePaused}
+      roomsPaused={roomsPaused}
       showLoja={showLoja}
       liveOnAir={liveOnAir}
     />

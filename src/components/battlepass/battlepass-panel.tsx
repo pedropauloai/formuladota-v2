@@ -21,7 +21,7 @@ export interface BattlepassPanelProps {
   returningSubscription: string | null;
   /** A leitura do servidor falhou: sem estado, sem compra (evita pagar duas vezes). */
   readFailed: boolean;
-  /** Salas do site no ar (flag fila_competitiva): só então o Battlepass se vende, inclusive mais 30 dias no Pix. */
+  /** Salas do site no ar (flag salas_manuais): só então o Battlepass se vende, inclusive mais 30 dias no Pix. */
   onSale: boolean;
 }
 

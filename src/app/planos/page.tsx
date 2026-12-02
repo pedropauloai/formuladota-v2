@@ -1,6 +1,6 @@
 // /planos (EN /plans, ES /planes): a página do Battlepass FORMULADOTA, a mensalidade de R$ 120 (spec:
 // docs/battlepass/spec.md). Aberta a todos. O Battlepass dá as salas do site e só se vende com elas no
-// ar (flag fila_competitiva, decisão do PPA em 30/11/2026): com as salas pausadas, quem não assina vê o
+// ar (flag salas_manuais, decisão do PPA em 30/11/2026): com as salas pausadas, quem não assina vê o
 // estado fora de venda, com a chamada para a party do PPA, que se vende por partida na /party, e quem
 // assina continua com o painel. O painel compra (cartão ou Pix), espera o pagamento e mostra o estado
 // de quem assina; a volta do checkout do cartão chega com ?assinatura=<id>. O link curto /battlepass
@@ -32,7 +32,7 @@ const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 
 export async function generateMetadata(): Promise<Metadata> {
   const [t, flags] = await Promise.all([getTranslations("battlepass"), getFeatureFlags()]);
-  const description = flags.fila_competitiva ? t("metaDescription") : t("offSaleMeta");
+  const description = flags.salas_manuais ? t("metaDescription") : t("offSaleMeta");
   return pagePreview({ title: t("metaTitle"), description, path: "/planos", alternates: languageAlternates("/planos") });
 }
 
@@ -73,7 +73,7 @@ function PlanosFrame({ children }: { children: ReactNode }) {
 
 export default async function PlanosPage({ searchParams }: { searchParams: SearchParams }) {
   const [user, flags, params] = await Promise.all([getCurrentUser(), getFeatureFlags(), searchParams]);
-  const roomsOn = flags.fila_competitiva;
+  const roomsOn = flags.salas_manuais;
   // Enquete só com a flag dela ligada e as salas ainda pausadas: é a régua da volta das salas.
   const showPoll = flags.enquete_liga && !roomsOn;
   const [mine, steam, seatCents, poll] = await Promise.all([

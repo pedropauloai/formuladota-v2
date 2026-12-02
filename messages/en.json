@@ -317,7 +317,7 @@
     "queuePausedTitle": "Matchmaking paused",
     "queuePausedText": "The bot that creates the lobby in Dota is offline. Matchmaking returns as soon as it is back.",
     "salasPausedTitle": "Rooms paused",
-    "salasPausedText": "The bot that creates the lobby in Dota is offline. Rooms return as soon as it is back.",
+    "salasPausedText": "The Dota bot does not create player-made rooms yet. They return as soon as it does.",
     "searching": "Searching",
     "cancelSearch": "Cancel search",
     "cancelFailed": "Couldn't leave the queue. Try again.",
