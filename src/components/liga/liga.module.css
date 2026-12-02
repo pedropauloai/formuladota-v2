@@ -1,0 +1,31 @@
+/* Os degraus da punição acendem um de cada vez, do aviso ao banimento: quem repete sobe. Com menos movimento,
+   ficam parados e acesos. */
+.degrau {
+  animation: degrau 6s var(--motion-ease-soft-landing) infinite;
+  animation-delay: calc(var(--n) * 1.2s);
+  opacity: 0.55;
+}
+
+@keyframes degrau {
+  0%,
+  100% {
+    opacity: 0.55;
+    filter: none;
+  }
+  6%,
+  18% {
+    opacity: 1;
+    filter: drop-shadow(0 0 12px var(--brilho));
+  }
+  30% {
+    opacity: 0.55;
+    filter: none;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .degrau {
+    animation: none;
+    opacity: 1;
+  }
+}
