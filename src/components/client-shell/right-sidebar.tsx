@@ -45,8 +45,8 @@ import { EnqueteLigaCard } from "./enquete-liga-card";
 const HEROES_FULL_BG =
   "https://cdn.steamstatic.com/apps/dota2/images/dota_react/home/heroes_full.jpg";
 
-// A coluna mostra as últimas 5; a página /partidas mostra todas as que o cache guarda.
-const SIDEBAR_PARTY_MATCHES = 5;
+// A coluna mostra as últimas 3, para sobrar espaço para a enquete; a página /partidas mostra todas as que o cache guarda.
+const SIDEBAR_PARTY_MATCHES = 3;
 
 interface Props {
   floating?: boolean;
