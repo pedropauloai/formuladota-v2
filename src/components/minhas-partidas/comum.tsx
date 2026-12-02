@@ -41,6 +41,10 @@ export function dataCurta(iso: string, locale: string): string {
   return new Intl.DateTimeFormat(LOCALES[locale] ?? "pt-BR", { day: "2-digit", month: "2-digit", hour: "2-digit", minute: "2-digit", timeZone: "America/Sao_Paulo" }).format(new Date(iso));
 }
 
+export function diaMes(iso: string, locale: string): string {
+  return new Intl.DateTimeFormat(LOCALES[locale] ?? "pt-BR", { day: "2-digit", month: "2-digit", timeZone: "America/Sao_Paulo" }).format(new Date(iso));
+}
+
 export function hora(iso: string, locale: string): string {
   return new Intl.DateTimeFormat(LOCALES[locale] ?? "pt-BR", { hour: "2-digit", minute: "2-digit", timeZone: "America/Sao_Paulo" }).format(new Date(iso));
 }

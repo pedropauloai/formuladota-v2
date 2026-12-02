@@ -1,10 +1,10 @@
 // /minhas-partidas/[id]: o Relatório do PPA de uma partida da pessoa (ranked importada ou lobby do site). O assinante
-// abre o de qualquer partida dele (montado e guardado na primeira visita); quem não assina, só o grátis. O resto vê o
-// que é e como assinar. Atrás da chave minhas_partidas.
+// abre o de qualquer partida dele (montado e guardado na primeira visita), com o pedido da análise na live daquela
+// partida; quem não assina, só o grátis. O resto vê o que é e como assinar. Atrás da chave minhas_partidas.
 
 import type { Metadata } from "next";
 import { notFound } from "next/navigation";
-import { getTranslations } from "next-intl/server";
+import { getLocale, getTranslations } from "next-intl/server";
 import { getCurrentUser } from "@/lib/supabase/server";
 import { ClientShell } from "@/components/client-shell/shell";
 import { v2Page } from "@/components/v2";
@@ -12,12 +12,30 @@ import { cn } from "@/lib/utils";
 import { podeVerRelatorio } from "@/lib/analise/acesso";
 import { acessoDe, relatorioGratisDe } from "@/lib/analise/pagina-server";
 import { relatorioGuardado, relatorioParaMostrar } from "@/lib/analise/relatorio-server";
+import { liveDaPessoaOuNada } from "@/lib/analise/live-server";
+import type { RelatorioPartida } from "@/lib/analise/relatorio/tipos";
 import { ExplicacaoMinhasPartidas } from "@/components/minhas-partidas/explicacao";
 import { RelatorioView } from "@/components/minhas-partidas/relatorio-view";
+import { EstadoDaLive } from "@/components/minhas-partidas/live-estado";
+import { nomeDoHeroiNa } from "@/components/minhas-partidas/comum";
 
 export const dynamic = "force-dynamic";
 
 const CONTEUDO = "mx-auto w-full max-w-6xl overflow-x-clip px-4 py-6 md:px-8 md:py-8 min-[2600px]:max-w-[1500px]";
+
+/** A faixa da análise na live no relatório de quem assina: o botão só quando a partida ainda não foi pedida. */
+async function LiveDaPartida({ userId, relatorio }: { userId: string; relatorio: RelatorioPartida }) {
+  const live = await liveDaPessoaOuNada(userId, true);
+  if (!live) return null;
+  const [t, locale] = await Promise.all([getTranslations("minhasPartidas"), getLocale()]);
+  const p = relatorio.partida;
+  // O pedido mais novo da partida vale (os pedidos vêm do mais novo para o mais antigo): recusada pode pedir de novo.
+  const ultimoDaPartida = live.pedidos.find((x) => String(x.dotaMatchId) === p.id);
+  const jaPedida = !!ultimoDaPartida && ultimoDaPartida.status !== "recusada";
+  const resultado = p.vitoria === null ? null : p.vitoria ? t("vitoria") : t("derrota");
+  const resumo = [nomeDoHeroiNa(p.heroiId, locale), resultado, t("partidaId", { id: p.id })].filter(Boolean).join(" · ");
+  return <EstadoDaLive live={live} pedir={jaPedida ? undefined : { id: p.id, resumo }} />;
+}
 
 export async function generateMetadata(): Promise<Metadata> {
   const t = await getTranslations("minhasPartidas");
@@ -38,7 +56,11 @@ export default async function RelatorioDaPartidaPage({ params }: { params: Promi
     <ClientShell currentRoute="/minhas-partidas" hideRightSidebar>
       <div className={cn(v2Page, CONTEUDO)} data-minhas-partidas={acesso.estado.tipo}>
         {relatorio ? (
-          <RelatorioView relatorio={relatorio.relatorio} mostrarAssinar={acesso.estado.tipo !== "assinante"} />
+          <RelatorioView
+            relatorio={relatorio.relatorio}
+            mostrarAssinar={acesso.estado.tipo !== "assinante"}
+            live={acesso.estado.tipo === "assinante" && user ? <LiveDaPartida userId={user.id} relatorio={relatorio.relatorio} /> : undefined}
+          />
         ) : (
           <ExplicacaoMinhasPartidas estado={acesso.estado} gratisId={await relatorioGratisDe(acesso.userId)} />
         )}

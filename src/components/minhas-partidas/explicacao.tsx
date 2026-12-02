@@ -3,7 +3,7 @@
 // vai vincular.
 
 import { getTranslations } from "next-intl/server";
-import { BarChart3, FileText, Swords } from "lucide-react";
+import { BarChart3, FileText, Radio, Swords } from "lucide-react";
 import { Link } from "@/i18n/navigation";
 import { Panel, plate } from "@/components/v2";
 import { signInWithDiscordReturning } from "@/app/login/actions";
@@ -17,11 +17,12 @@ function Itens({ t }: { t: T }) {
     { icone: Swords, texto: t("item1") },
     { icone: BarChart3, texto: t("item2") },
     { icone: FileText, texto: t("item3") },
+    { icone: Radio, texto: t("item4") },
   ];
   return (
     <ul className="space-y-2.5">
       {itens.map(({ icone: Icone, texto }) => (
-        <li key={texto} className="flex items-start gap-3 font-body text-base text-text-body">
+        <li key={texto} className="flex items-start gap-3 font-body text-base text-text-body" data-beneficio="">
           <Icone size={18} aria-hidden="true" className="mt-0.5 shrink-0 text-gold" />
           {texto}
         </li>
