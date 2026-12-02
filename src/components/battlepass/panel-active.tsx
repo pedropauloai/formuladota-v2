@@ -19,10 +19,13 @@ import { PlanSwitch } from "./plan-switch";
 
 type ActiveView = Extract<BattlepassView, { state: "ativo" }>;
 
-/** A data curta ("19 de dezembro") no mensal; no anual, com o ano, que está longe. */
+const FAR_MS = 180 * 24 * 60 * 60 * 1000;
+
+/** A data curta ("19 de dezembro") perto; no anual ou longe (Pix somado a um ano), com o ano. */
 function useUntilText(view: ActiveView): string {
   const dates = useBattlepassDates();
-  return view.plano === "anual" ? dates.day(view.until) : dates.dayMonth(view.until);
+  const far = view.plano === "anual" || Date.parse(view.until) - Date.now() > FAR_MS;
+  return far ? dates.day(view.until) : dates.dayMonth(view.until);
 }
 
 function StatusLine({ view, confirmed }: { view: ActiveView; confirmed: boolean }) {
@@ -43,7 +46,7 @@ function StatusLine({ view, confirmed }: { view: ActiveView; confirmed: boolean 
       </p>
       {confirmed && <p className="text-sm font-medium text-play-primary">{t("activeConfirmed")}</p>}
       <p className="font-display-condensed text-[1.9rem] leading-none text-text-display">{t("activeUntil", { date: dates.day(view.until) })}</p>
-      <p className="text-xs font-medium uppercase tracking-wide text-text-muted">{t(`planNames.${view.plano}`)}</p>
+      {view.via === "cartao" && <p className="text-xs font-medium uppercase tracking-wide text-text-muted">{t(`planNames.${view.plano}`)}</p>}
       <p className="text-sm leading-relaxed text-text-body">{note}</p>
     </div>
   );

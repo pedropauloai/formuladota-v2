@@ -95,6 +95,21 @@ Cada uma com o porquê em uma linha.
 | `/api/webhooks/mercadopago` | sem mudança: o pedido dos Shards é um pedido da loja (`loja-<id>`) |
 | `/termos` | a seção "Shards" |
 
+## Como ganhar Shards (02/12/2026)
+
+Pedido do PPA, nas palavras dele: "mostrar quanto que ganha por nível, quanto que ganha por participar, em cada um dos sistemas do site". No fim da loja de Shards da `/planos`, o bloco "Como ganhar Shards" mostra cada fonte e quanto dá, cada número lido de onde ele é creditado:
+
+| Fonte | Quanto | De onde a tela lê |
+|---|---|---|
+| Partida no time do PPA | +200 Shards e 100 XP | `progresso_regras` (migration 250), o número que a `progresso_da_partida` (220) credita |
+| 1ª e 10ª partida com o PPA | +200 e +500, uma vez cada | `progresso_regras`, os marcos da `progresso_marcos_da_party` (220) |
+| Battlepass | +1.500 por mês ("quando o Battlepass voltar", enquanto estiver fora de venda) | `BATTLEPASS.bonusShards`, o mesmo valor que o cron passa para o crédito |
+| Pacotes | a partir de 1.000 Shards por R$ 10 | o catálogo dos pacotes (`store_product_variants.shards`) |
+| Subir de nível | 150 a 4.000 por nível, do 2 ao 30 | a `level_thresholds`, a mesma tabela que a `conceder_progresso` paga |
+| XP que sobe o nível | partida (100 XP), compra na loja (1 XP por real) e o quiz (22 XP por pergunta nova certa) só com ele ligado | `progresso_regras` e `XP_POR_PERGUNTA_DO_QUIZ`, a constante que o quiz usa |
+
+O que hoje não dá Shards (a liga, a sala de voz) não aparece. Provas: `src/lib/progresso/regras.test.ts` (a montagem da tela e o que fica de fora), os itens `L_` de `scripts/seguranca/battlepass-anual.sql` (rodam a partida, os marcos, os níveis e a compra no banco e comparam com `progresso_regras`) e o `pnpm battlepass:anual` (compara a tela com o banco e com o bônus creditado). Quem mudar um número de ganho na 220 ou na 224 muda também a `progresso_regras`, senão o teste de banco fica vermelho.
+
 ## Testes e provas
 
 - Vitest de regra pura, escritos antes do código: `pacotes.test.ts` (pacote e bônus), `trocas.test.ts` (preço das trocas e o estado do botão), `devolucao.test.ts` (prazo, menor saldo e elegibilidade), `flag-chave.test.ts` (a linha de teste só no servidor local).
