@@ -24,7 +24,7 @@ Mensalidade de R$ 120 do site. Frente aberta em 19/11/2026. Manda sobre `src/lib
 
 - **A API aceita a cobrança anual** (confirmado em 02/12/2026): a página oficial de Assinaturas lista a frequência "de semanal a anual" e "semestral ou anual", a documentação da API mostra `frequency` com `frequency_type` em meses, e o sandbox criou a assinatura de R$ 899 com `frequency: 12, frequency_type: "months"`, devolveu o link do checkout e leu de volta os mesmos valores (o `pnpm battlepass:anual` repete essa prova a cada execução). A primeira cobrança anual de verdade só se prova com a primeira assinatura real, como a mensal.
 - **Na tela:** quem compra escolhe entre "Mensal" e "Anual" no painel da `/planos`. O anual mostra o preço do ano, o valor por mês (arredondado para cima, nunca menos do que se paga) e os meses grátis, calculados da configuração; no cartão anual, a linha "Renova sozinho a cada 12 meses. Você cancela quando quiser." Visitante que escolhe o anual volta do login com `?plano=anual` e encontra o anual escolhido.
-- **Garantia de 7 dias igual:** nos 7 dias depois do primeiro pagamento, o pedido devolve o valor inteiro pago (R$ 899 no anual), encerra o acesso e para a renovação.
+- **Garantia de 7 dias igual:** nos 7 dias depois do pagamento que começou a assinatura (cada assinatura nova tem a sua; seção "Garantia a cada assinatura nova"), o pedido devolve o valor inteiro pago (R$ 899 no anual), encerra o acesso e para a renovação.
 - **Avisos no Discord:** a venda diz "Battlepass anual no cartão (R$ 899,00 por ano)" ou "1 ano de Battlepass no Pix", e o reembolso diz "(plano anual)" ou "(plano mensal)".
 - **Quem já assina no cartão mensal e quer o anual** cancela a renovação e assina o anual quando o mês pago acabar (não há troca de plano no meio do período).
 - **O que se adapta:** o estado do assinante (`plano` na view, data com o ano no anual), o Pix pendente (mostra o preço e o período do plano dele), a espera do cartão (o Pix de quem desiste é do mesmo plano), o histórico de pagamentos ("Pix · Anual"), o painel `/admin/battlepass` (plano de cada um, quantos no anual, próximo bônus) e a conciliação (o período de sobra do cartão é o do plano).
@@ -33,7 +33,7 @@ Mensalidade de R$ 120 do site. Frente aberta em 19/11/2026. Manda sobre `src/lib
 
 Quem tem o Battlepass recebe **1.500 Shards a cada período de 30 dias coberto por pagamento**: o mensal dá 1 crédito; o anual, 12, um a cada 30 dias (nunca os 18.000 de uma vez).
 
-- **O primeiro período da primeira assinatura só credita quando a garantia de 7 dias acaba, no 8º dia.** Assim ninguém assina, troca os Shards por partida e pede o dinheiro de volta. A regra exata: o pagamento coberto pela garantia (pago até 7 dias depois do primeiro pagamento da pessoa) não credita antes de ela acabar. Renovação e períodos seguintes creditam no começo do período.
+- **O primeiro período de cada assinatura nova só credita quando a garantia de 7 dias dela acaba, no 8º dia.** Assim ninguém assina, troca os Shards por partida e pede o dinheiro de volta. A regra exata: o pagamento coberto pela garantia da assinatura dele (pago até 7 dias depois do pagamento que a começou) não credita antes de ela acabar. Renovação e períodos seguintes creditam no começo do período.
 - **Pagamento que não está pago não credita:** devolução pedida na garantia, devolvido no Mercado Pago ou em revisão. Os créditos que ainda não caíram param; os que já caíram ficam (o 1º crédito só cai depois da garantia, então a devolução pela garantia nunca encontra Shards dados).
 - **Calendário:** o crédito k (1 a 12) vence em `começo do período + (k − 1) × 30 dias`, ou no fim da garantia, se for depois. Regra pura em `src/lib/battlepass/bonus.ts`, a mesma do banco (`battlepass_bonus_vencimento`).
 - **Quem credita é o cron do site** (tarefa `battlepass-bonus`, a cada minuto): `battlepass_bonus_rodada` acha os pagamentos pagos com crédito vencido e ainda fora do extrato, até 20 por rodada, e credita cada um pela `conceder_progresso`, origem `battlepass`, chave `<pagamento>:<parcela>`. Rodar de novo nunca dá o mesmo crédito duas vezes.
@@ -42,7 +42,19 @@ Quem tem o Battlepass recebe **1.500 Shards a cada período de 30 dias coberto p
 
 ## Análise ao vivo (02/12/2026)
 
-Todo assinante tem direito a **uma análise de partida por mês, ao vivo na live do PPA, a pedido dele**. Não é sorteio. Na `/planos` entra como item da lista "O que vem no Battlepass". O pedido nasce em Minhas partidas e vai para a fila do PPA (PR 287, migration 280; regras em `docs/battlepass/analise.md`, seção "Análise na live"): uma por janela de 30 dias do período pago (12 no anual, a mesma conta do bônus de Shards), nenhum pedido novo com um na fila, e a recusa devolve o direito. Os termos da compra (`src/lib/legal/termos.ts`, seção "Battlepass") dizem o mesmo.
+Todo assinante tem direito a **uma análise de partida por mês, ao vivo na live do PPA, a pedido dele**. Não é sorteio. Na `/planos` entra como item da lista "O que vem no Battlepass". O pedido nasce em Minhas partidas e vai para a fila do PPA (PR 287, migration 280; regras em `docs/battlepass/analise.md`, seção "Análise na live"): uma por janela de 30 dias do período pago (12 no anual, a mesma conta do bônus de Shards), nenhum pedido novo com um na fila, e a recusa devolve o direito. O pedido abre no 8º dia de cada assinatura nova, como o bônus (seção "Garantia a cada assinatura nova"). Os termos da compra (`src/lib/legal/termos.ts`, seção "Battlepass") dizem o mesmo.
+
+## Garantia a cada assinatura nova (02/12/2026)
+
+**Pedido do PPA em 02/12/2026:** a garantia fica no mínimo da lei do consumidor (o direito de arrependimento do art. 49 do Código de Defesa do Consumidor: 7 dias a cada contratação), sem abrir brecha de abuso. Até então ela valia uma vez por pessoa.
+
+- **Assinatura nova (a contratação)** é o pagamento feito quando a pessoa não tinha o Battlepass pago valendo: a primeira vez, ou a volta depois de vencer, de cancelar (com o período pago já acabado) ou do reembolso pela garantia.
+- **Não abrem garantia nova:** a renovação do cartão (a cobrança seguinte da mesma assinatura, mesmo quando o Mercado Pago cobra de novo depois do fim do período) e o Pix pago com o Battlepass valendo (o que soma 30 dias ao fim). O cartão assinado com um Pix ainda valendo também continua a mesma assinatura.
+- **A garantia:** até 7 dias depois do pagamento que começou a assinatura atual, o pedido devolve tudo o que foi pago nesse prazo, encerra o acesso na hora e para a renovação.
+- **Contra o abuso:** o bônus de Shards e a análise na live começam no 8º dia de cada assinatura nova, quando a garantia acaba. Antes disso, o botão da análise aparece e diz em uma linha quando o pedido abre, e o banco recusa do mesmo jeito (resultado `carencia`, com a data em `libera_em`).
+- **O fim do Battlepass pago** é o fim do período do pagamento, ou a hora do pedido de reembolso pela garantia. O reembolso feito direto no Mercado Pago, sem o pedido pela página, não encerra o acesso nem conta como fim. A folga de 3 dias do cartão também não conta: o pagamento feito nela, fora da mesma assinatura do cartão, já é assinatura nova (a leitura mais favorável a quem compra). Battlepass sem pagamento (criado à mão, como cortesia) não tem garantia nem carência.
+- **Onde mora a regra:** `src/lib/battlepass/contract.ts` (regra pura, com `contract.test.ts`) e a função do banco `battlepass_contratacao` (migration 310), as duas iguais. A garantia (`refundablePayments` e `battlepass_pedir_reembolso`), o vencimento do bônus (`bonusSchedule` e `battlepass_bonus_vencimento`) e a carência da análise (`benefitsStartAt` e `analise_live_pedir`) partem dela.
+- **Termos da compra** (`src/lib/legal/termos.ts`, seção "Battlepass"): a garantia vale a cada nova assinatura, e não nas renovações; o bônus e a análise ao vivo começam no 8º dia de cada assinatura nova.
 
 ## Decisões técnicas do plano anual e do bônus (02/12/2026)
 
@@ -88,7 +100,7 @@ Desde 30/11/2026, sem a party: ela se vende por partida na `/party` (migration 2
 
 1. **Salas do site**: criar sala, com a senha que a pessoa escolher, e o lobby elite (que continua pedindo Imortal da Valve e Místico nível 30 e ainda não tem tela). Hoje as salas estão pausadas pela flag `fila_competitiva`; voltam quando a enquete chegar a 50 interessados. Com elas pausadas, o Battlepass não se vende: a `/planos` mostra a quem não assina o estado fora de venda, com a chamada para jogar com o PPA na `/party`, e quem assina continua com o painel (até quando vale, cancelar, garantia).
 2. **Selo Battlepass** ao lado do nome no perfil. A moldura na coleção fica para a próxima entrega.
-3. **Garantia de 7 dias**: desistiu em até 7 dias do primeiro pagamento, o dinheiro volta inteiro.
+3. **Garantia de 7 dias**: desistiu em até 7 dias do pagamento que começou a assinatura, o dinheiro volta inteiro. Vale a cada assinatura nova, e não nas renovações.
 
 Sem promessa de resultado (MMR, vitória): o que se vende é a sala no site, não o resultado da partida.
 
@@ -124,7 +136,7 @@ A integração com a fila (entrada sem pedido, ordem e registro da partida) mexe
 - **Taxa** (página oficial de assinaturas do Mercado Pago, lida em 19/11/2026): 4,49% no crédito com o dinheiro na hora, 3,99% para receber em 30 dias. Com 4,49%, sobram R$ 114,61 por mês por assinante.
 - **Ativação**: o webhook do Mercado Pago ativa; a volta do checkout para a `/planos` e o cron do site conferem o estado direto no Mercado Pago, para a assinatura não depender só do webhook.
 - **Cancelamento no cartão**: para a renovação; o acesso fica até o fim do período pago.
-- **Garantia de 7 dias**: nos 7 primeiros dias depois do primeiro pagamento, a página troca "Cancelar" por "Cancelar e pedir o dinheiro de volta". O acesso termina na hora, a renovação para, e o canal de vendas do Discord avisa o Pedro de quanto devolver e a quem, como na saída da fila da party. O reembolso é feito no Mercado Pago, e o webhook marca o pagamento como devolvido.
+- **Garantia de 7 dias**: nos 7 dias depois do pagamento que começou a assinatura atual (a primeira, ou a volta depois de vencer, de cancelar ou do reembolso), a página troca "Cancelar" por "Cancelar e pedir o dinheiro de volta". O acesso termina na hora, a renovação para, e o canal de vendas do Discord avisa o Pedro de quanto devolver e a quem, como na saída da fila da party. O reembolso é feito no Mercado Pago, e o webhook marca o pagamento como devolvido.
 - **Fora de venda** (30/11/2026): com as salas pausadas, `assinarNoCartao` e `pagarNoPix` recusam cobrança nova (assinatura e mais 30 dias) com o erro `fora_de_venda`, que o painel mostra numa linha. O Pix que já estava pendente, as cobranças do cartão já autorizado e o webhook seguem iguais (regra em `chargeAllowed`, `src/lib/battlepass/state.ts`).
 - **Planos antigos**: Godlike e Beyond Godlike saem da página e da compra. Os tiers `plus` e `premium` continuam valendo no banco para quem tiver linha antiga (nenhum assinante pago em 19/11/2026), e o lobby elite aceita `premium` e `battlepass`.
 
@@ -159,6 +171,7 @@ Migrations a partir da 190 (fila: 174 a 179; senha da sala: 173; notas de patch:
 - `party_participacoes`: uma linha por pessoa por partida com o PPA (ID da partida, data e hora, se a OpenDota confirmou).
 - Funções de escrita só para o service role, com trava e idempotência: confirmar Pix, registrar cobrança do cartão, pedir reembolso, registrar partida.
 - Migration 250 (`battlepass_anual_e_bonus`, versão `20261202123913`): coluna `plano` em `subscriptions` e `subscription_payments`; `battlepass_pix_confirmar` com o período do plano; `battlepass_cartao_cobranca` com o plano e o período mínimo; `battlepass_bonus_vencimento`, `battlepass_bonus_creditar` e `battlepass_bonus_rodada`; a origem `battlepass` no extrato; e `progresso_regras`, as regras de ganho que a tela "Como ganhar Shards" mostra. Todas só para o service role. Teste: `scripts/seguranca/battlepass-anual.sql`.
+- Migration 310 (`garantia_por_assinatura`, versão `20261202233930`): `battlepass_contratacao` (o pagamento que começou a assinatura que vale numa data) e, contados de cada assinatura nova, a garantia (`battlepass_pedir_reembolso`), o vencimento do bônus (`battlepass_bonus_vencimento`) e a carência do pedido da análise na live (`analise_live_pedir`). Só funções; todas só para o service role. Testes: `scripts/seguranca/battlepass.sql`, `battlepass-anual.sql` e `analise-na-live.sql`.
 
 ## Telas
 
@@ -169,10 +182,10 @@ Migrations a partir da 190 (fila: 174 a 179; senha da sala: 173; notas de patch:
 
 ## Como se prova
 
-Critérios em `docs/definicao-de-pronto.md`, seção "Battlepass FORMULADOTA" (B10 a B15 cobrem o plano anual, o bônus e "Como ganhar Shards").
+Critérios em `docs/definicao-de-pronto.md`, seção "Battlepass FORMULADOTA" (B10 a B15 cobrem o plano anual, o bônus e "Como ganhar Shards"; B16, a garantia a cada assinatura nova).
 
-- Regras puras: `pnpm test` (`plano.test.ts`, `bonus.test.ts`, `state.test.ts`, `notify-text.test.ts`, `admin-view.test.ts`, `flag-chave.test.ts` e `src/lib/progresso/regras.test.ts`).
-- Banco: `node <scratchpad>/sql-com-tentativas.mjs nyvbfdsxjpiwgdroptdi scripts/seguranca/battlepass-anual.sql 4 10`, todos os itens `=ok` (sem a 250, o primeiro item diz `FALHOU`).
+- Regras puras: `pnpm test` (`plano.test.ts`, `contract.test.ts`, `bonus.test.ts`, `state.test.ts`, `notify-text.test.ts`, `admin-view.test.ts`, `flag-chave.test.ts` e `src/lib/progresso/regras.test.ts`).
+- Banco: `node <scratchpad>/sql-com-tentativas.mjs nyvbfdsxjpiwgdroptdi scripts/seguranca/battlepass-anual.sql 4 10`, todos os itens `=ok` (sem a 250, o primeiro item diz `FALHOU`). A garantia a cada assinatura nova também em `scripts/seguranca/battlepass.sql` (itens H e S) e `analise-na-live.sql` (a carência); sem a 310, os itens S1, S2 e S5, o G2 do anual e os dois da carência dizem `FALHOU`.
 - Ponta a ponta: `pnpm battlepass:anual` (ou o `rodar-com-branch.mjs` com `BATTLEPASS_FLAG_KEY=battlepass_venda_e2e SHARDS_FLAG_KEY=loja_shards_bp_e2e`), com as capturas da escolha do plano e de "Como ganhar Shards" em 1920x1080 e 3440x1440.
 - O `pnpm battlepass:e2e` antigo é anterior às decisões de 02/12 (lê a flag das salas e espera R$ 120) e fica desatualizado; o `battlepass:anual` cobre o Pix, o cartão, a garantia e o bônus no preço de hoje.
 

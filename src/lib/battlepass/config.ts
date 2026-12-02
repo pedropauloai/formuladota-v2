@@ -15,7 +15,7 @@ export const BATTLEPASS = {
   annualDays: 365,
   /** Shards de bônus a cada período de 30 dias pago (o anual são 12 créditos). */
   bonusShards: 1500,
-  /** Garantia: desistiu em até 7 dias do primeiro pagamento, o dinheiro volta. */
+  /** Garantia: desistiu em até 7 dias do pagamento que começou a assinatura, o dinheiro volta (a cada assinatura nova, contract.ts). */
   guaranteeDays: 7,
   /** Folga do cartão autorizado: o Mercado Pago tenta de novo a cobrança recusada antes de pausar. */
   cardGraceDays: 3,

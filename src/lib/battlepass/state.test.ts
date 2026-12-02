@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { chargeAllowed, isBattlepassActive, nextPixPeriod, refundWindow, resolveBattlepass, type PaymentLike, type SubscriptionLike } from "./state";
+import { chargeAllowed, isBattlepassActive, nextPixPeriod, refundablePayments, refundWindow, resolveBattlepass, type PaymentLike, type SubscriptionLike } from "./state";
 import { parseBattlepassReference, pixReference, subscriptionReference } from "./refs";
 
 const now = new Date("2026-11-20T12:00:00Z");
@@ -15,10 +15,16 @@ const sub = (over: Partial<SubscriptionLike>): SubscriptionLike => ({
   ...over,
 });
 
+let seq = 0;
+/** Pix de 30 dias pago em `paidAt`, com o período começando no pagamento. */
 const paid = (paidAt: string, over: Partial<PaymentLike> = {}): PaymentLike => ({
+  id: `pag-${String((seq += 1)).padStart(3, "0")}`,
+  subscriptionId: "sub-pix",
   status: "pago",
   method: "pix",
   paidAt,
+  periodEnd: new Date(Date.parse(paidAt) + 30 * 24 * 60 * 60 * 1000).toISOString(),
+  refundRequestedAt: null,
   amountCents: 12000,
   paidAmountCents: 12000,
   ...over,
@@ -76,20 +82,48 @@ describe("estado na página", () => {
   });
 });
 
-describe("garantia de 7 dias", () => {
-  it("devolve tudo o que foi pago no prazo do primeiro pagamento", () => {
-    const window = refundWindow([paid(days(-2)), paid(days(-1))], now);
+describe("garantia de 7 dias, a cada nova assinatura", () => {
+  it("primeira assinatura: devolve tudo o que foi pago no prazo, contado do primeiro pagamento", () => {
+    const window = refundWindow([paid(days(-2)), paid(days(-1), { periodEnd: days(58) })], now);
     expect(window?.totalCents).toBe(24000);
     expect(window?.deadline).toBe(days(5));
   });
 
-  it("acaba 7 dias depois do primeiro pagamento", () => {
+  it("acaba 7 dias depois do pagamento que começou a assinatura", () => {
     expect(refundWindow([paid(days(-8))], now)).toBeNull();
   });
 
-  it("vale uma vez por pessoa: quem já pediu não pede de novo", () => {
-    expect(refundWindow([paid(days(-30), { status: "reembolsado" }), paid(days(-1))], now)).toBeNull();
-    expect(refundWindow([paid(days(-1), { status: "reembolso_pedido" })], now)).toBeNull();
+  it("a renovação do cartão não abre garantia nova", () => {
+    const first = paid(days(-31), { method: "cartao", subscriptionId: "sub-cartao" });
+    const renewal = paid(days(-1), { method: "cartao", subscriptionId: "sub-cartao" });
+    expect(refundWindow([first, renewal], now)).toBeNull();
+  });
+
+  it("o Pix pago com o Battlepass ainda valendo não abre garantia nova", () => {
+    expect(refundWindow([paid(days(-20)), paid(days(-1), { periodEnd: days(40) })], now)).toBeNull();
+  });
+
+  it("a volta depois de vencer abre garantia nova, só do que foi pago nela", () => {
+    const window = refundWindow([paid(days(-60)), paid(days(-2), { amountCents: 8990, paidAmountCents: 8990 })], now);
+    expect(window).toEqual({ deadline: days(5), totalCents: 8990 });
+  });
+
+  it("a volta depois do reembolso abre garantia nova", () => {
+    const refunded = paid(days(-10), { status: "reembolso_pedido", refundRequestedAt: days(-9) });
+    expect(refundWindow([refunded, paid(days(-1))], now)).toEqual({ deadline: days(6), totalCents: 12000 });
+  });
+
+  it("na mesma assinatura, a garantia já usada não volta", () => {
+    expect(refundWindow([paid(days(-1), { status: "reembolso_pedido", refundRequestedAt: days(-0.5) })], now)).toBeNull();
+    // Devolvido direto no Mercado Pago: o acesso seguiu, e o Pix seguinte é da mesma assinatura.
+    expect(refundWindow([paid(days(-3), { status: "reembolsado" }), paid(days(-1), { periodEnd: days(57) })], now)).toBeNull();
+  });
+
+  it("devolve só o que foi pago na assinatura atual, dentro do prazo", () => {
+    const old = paid(days(-60));
+    const start = paid(days(-3));
+    const early = paid(days(-2), { periodEnd: days(57) });
+    expect(refundablePayments([old, start, early], now)).toEqual([start, early]);
   });
 
   it("ignora o que não foi pago", () => {

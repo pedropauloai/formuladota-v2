@@ -1,4 +1,4 @@
--- Teste de regressão das regras do Battlepass (migrations 190, 192, 193 e 194). Usa dois jogadores reais, grava
+-- Teste de regressão das regras do Battlepass (migrations 190, 192, 193, 194 e 310). Usa jogadores reais, grava
 -- assinaturas e pagamentos de teste e termina SEMPRE num erro proposital (RESULTADO: ...), então a
 -- transação inteira volta e nada fica gravado.
 -- PASSA quando todos os itens do RESULTADO dizem "=ok"; cada "=FALHOU" é uma regressão.
@@ -7,11 +7,18 @@ do $$
 declare
   u uuid;
   u2 uuid;
+  u3 uuid;
+  u4 uuid;
+  u5 uuid;
   s1 uuid;
   s2 uuid;
+  s3 uuid;
+  s4 uuid;
+  s5 uuid;
   p1 uuid;
   p2 uuid;
   p3 uuid;
+  p4 uuid;
   live uuid;
   b1 uuid;
   b2 uuid;
@@ -125,14 +132,15 @@ begin
   end;
   reset role;
 
-  -- H. Garantia de 7 dias: devolve tudo o que foi pago no prazo, encerra o acesso, vale uma vez.
+  -- H. Garantia de 7 dias da primeira assinatura: devolve tudo o que foi pago no prazo e encerra o acesso; a mesma
+  --    assinatura não devolve duas vezes.
   total := public.battlepass_pedir_reembolso(u, true);
   r := array_append(r, ('H_reembolso_devolve_tudo=' || case when total = 24000 and not public.battlepass_ativo(u, true) then 'ok'
     else 'FALHOU(' || coalesce(total::text, 'null') || ')' end)::text);
   select count(*) into n from public.subscription_payments where subscription_id = s1 and status = 'reembolso_pedido';
   r := array_append(r, ('H_pagamentos_marcados=' || case when n = 2 then 'ok' else 'FALHOU(' || n || ')' end)::text);
   total := public.battlepass_pedir_reembolso(u, true);
-  r := array_append(r, ('H_garantia_uma_vez=' || case when total is null then 'ok' else 'FALHOU(' || total || ')' end)::text);
+  r := array_append(r, ('H_sem_segundo_reembolso_na_mesma_assinatura=' || case when total is null then 'ok' else 'FALHOU(' || total || ')' end)::text);
 
   -- I. Cartão: a cobrança grava uma vez só pelo ID e estica o período; depois de 7 dias não há garantia.
   insert into public.subscriptions (user_id, status, tier, provider, mp_preapproval_id, is_test)
@@ -229,6 +237,65 @@ begin
     r := array_append(r, 'L_logado_grava_participacao=ok'::text);
   end;
   reset role;
+
+  -- S. Garantia a cada assinatura nova (migration 310), com outros três jogadores e pagamentos com data marcada.
+  --    Assinatura nova é o pagamento feito sem o Battlepass pago valendo; a renovação do cartão e o Pix pago com o
+  --    Battlepass valendo continuam a mesma e não abrem garantia.
+  select id into u3 from public.profiles where not coalesce(is_admin, false) and id not in (u, u2) order by id limit 1;
+  select id into u4 from public.profiles where not coalesce(is_admin, false) and id not in (u, u2, u3) order by id limit 1;
+  select id into u5 from public.profiles where not coalesce(is_admin, false) and id not in (u, u2, u3, u4) order by id limit 1;
+  if u3 is null or u4 is null or u5 is null then raise exception 'RESULTADO: sem jogadores para a garantia por assinatura'; end if;
+  delete from public.subscriptions where user_id in (u3, u4, u5) and is_test;
+  update public.subscriptions set status = 'cancelled' where user_id in (u3, u4, u5) and status in ('pending', 'authorized', 'paused');
+
+  -- S1. A volta depois de vencer é assinatura nova: devolve só o pagamento da volta (o mês de 100 dias atrás fica).
+  insert into public.subscriptions (user_id, status, tier, provider, is_test, started_at, next_payment_date)
+  values (u3, 'authorized', 'battlepass', 'pix', true, now() - interval '100 days', now() + interval '28 days') returning id into s3;
+  insert into public.subscription_payments (subscription_id, user_id, method, status, amount_cents, paid_amount_cents, period_start, period_end, paid_at, is_test)
+  values (s3, u3, 'pix', 'pago', 8990, 8990, now() - interval '100 days', now() - interval '70 days', now() - interval '100 days', true),
+         (s3, u3, 'pix', 'pago', 8990, 8990, now() - interval '2 days', now() + interval '28 days', now() - interval '2 days', true);
+  total := public.battlepass_pedir_reembolso(u3, true);
+  select count(*) filter (where status = 'reembolso_pedido' and paid_at > now() - interval '3 days')
+       + 10 * count(*) filter (where status = 'pago' and paid_at < now() - interval '99 days')
+    into n from public.subscription_payments where user_id = u3 and is_test;
+  r := array_append(r, ('S_volta_depois_de_vencer_tem_garantia_nova=' || case when total = 8990 and n = 11 and not public.battlepass_ativo(u3, true)
+    then 'ok' else 'FALHOU(' || coalesce(total::text, 'null') || ',' || n || ')' end)::text);
+
+  -- S2. A volta depois do reembolso pela garantia também é assinatura nova: o Pix pago agora tem garantia de novo.
+  insert into public.subscription_payments (subscription_id, user_id, method, amount_cents, is_test)
+  values (s3, u3, 'pix', 8990, true) returning id into p4;
+  st := public.battlepass_pix_confirmar(p4, 'teste-mp-310-1', 8990, '{}'::jsonb);
+  total := public.battlepass_pedir_reembolso(u3, true);
+  r := array_append(r, ('S_volta_depois_do_reembolso_tem_garantia_nova=' || case when st = 'pago' and total = 8990
+    and exists (select 1 from public.subscription_payments where id = p4 and status = 'reembolso_pedido') then 'ok'
+    else 'FALHOU(' || coalesce(st, 'null') || ',' || coalesce(total::text, 'null') || ')' end)::text);
+
+  -- S3. O Pix pago com o Battlepass valendo continua a assinatura de 20 dias atrás: sem garantia, o acesso fica.
+  insert into public.subscriptions (user_id, status, tier, provider, is_test, started_at, next_payment_date)
+  values (u4, 'authorized', 'battlepass', 'pix', true, now() - interval '20 days', now() + interval '40 days') returning id into s4;
+  insert into public.subscription_payments (subscription_id, user_id, method, status, amount_cents, paid_amount_cents, period_start, period_end, paid_at, is_test)
+  values (s4, u4, 'pix', 'pago', 8990, 8990, now() - interval '20 days', now() + interval '10 days', now() - interval '20 days', true),
+         (s4, u4, 'pix', 'pago', 8990, 8990, now() + interval '10 days', now() + interval '40 days', now() - interval '1 day', true);
+  total := public.battlepass_pedir_reembolso(u4, true);
+  r := array_append(r, ('S_pix_com_o_battlepass_valendo_sem_garantia_nova=' || case when total is null and public.battlepass_ativo(u4, true)
+    then 'ok' else 'FALHOU(' || coalesce(total::text, 'null') || ')' end)::text);
+
+  -- S4. A renovação do cartão continua a assinatura, mesmo cobrada 3 dias depois do fim do período (nova tentativa do
+  --     Mercado Pago): sem garantia, o acesso fica.
+  insert into public.subscriptions (user_id, status, tier, provider, mp_preapproval_id, is_test)
+  values (u5, 'pending', 'battlepass', 'mp', 'teste-preapproval-310', true) returning id into s5;
+  ok := public.battlepass_cartao_cobranca(s5, 'teste-auth-310-1', 'teste-mp-310-2', 8990, now() - interval '35 days', now() - interval '5 days', '{}'::jsonb);
+  ok := public.battlepass_cartao_cobranca(s5, 'teste-auth-310-2', 'teste-mp-310-3', 8990, now() - interval '2 days', now() + interval '28 days', '{}'::jsonb) and ok;
+  total := public.battlepass_pedir_reembolso(u5, true);
+  r := array_append(r, ('S_renovacao_do_cartao_sem_garantia_nova=' || case when ok and total is null and public.battlepass_ativo(u5, true)
+    then 'ok' else 'FALHOU(' || coalesce(total::text, 'null') || ')' end)::text);
+
+  -- S5. A função da contratação existe e fica fechada a visitante e logado.
+  r := array_append(r, ('S_contratacao_fechada=' || case
+    when to_regprocedure('public.battlepass_contratacao(uuid,boolean,timestamptz)') is null then 'FALHOU(sem a função)'
+    when has_function_privilege('anon', 'public.battlepass_contratacao(uuid, boolean, timestamptz)', 'EXECUTE')
+      or has_function_privilege('authenticated', 'public.battlepass_contratacao(uuid, boolean, timestamptz)', 'EXECUTE') then 'FALHOU(aberta)'
+    else 'ok' end)::text);
 
   raise exception 'RESULTADO: %', array_to_string(r, ' ');
 end;

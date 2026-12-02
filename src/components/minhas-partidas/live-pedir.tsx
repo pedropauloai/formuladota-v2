@@ -2,7 +2,8 @@
 
 // O botão "Pedir análise na live" de uma partida: abre a confirmação com a partida, a linha opcional para o PPA e o
 // aviso de que o pedido usa a análise do mês. Na lista é só o ícone (a coluna não cabe o texto); no relatório, o botão
-// inteiro. Pedido aceito recarrega a página com o estado novo.
+// inteiro. Pedido aceito recarrega a página com o estado novo. Antes do 8º dia da assinatura nova (a carência), o
+// botão aparece e a confirmação diz em uma linha quando o pedido abre; o banco recusa do mesmo jeito.
 
 import { useState, useTransition } from "react";
 import { useTranslations } from "next-intl";
@@ -17,6 +18,7 @@ import { pedirAnaliseNaLive, type RespostaPedido } from "@/app/minhas-partidas/l
 const ERROS: Record<Exclude<RespostaPedido, { ok: true }>["motivo"], string> = {
   pedido_aberto: "liveErroAberto",
   periodo_usado: "liveErroUsado",
+  carencia: "liveErroCarencia",
   sem_battlepass: "liveErroSemBattlepass",
   partida_alheia: "liveErroPartida",
   invalido: "liveErroFalhou",
@@ -29,9 +31,11 @@ interface Props {
   variante: "linha" | "relatorio";
   /** Herói, resultado e data: a pessoa confere a partida antes de pedir. */
   resumo: string;
+  /** Na carência, a linha de quando o pedido abre (já traduzida); a confirmação mostra só ela. */
+  carencia?: string | null;
 }
 
-export function PedirNaLive({ id, variante, resumo }: Props) {
+export function PedirNaLive({ id, variante, resumo, carencia = null }: Props) {
   const t = useTranslations("minhasPartidas");
   const router = useRouter();
   const [aberto, setAberto] = useState(false);
@@ -69,6 +73,16 @@ export function PedirNaLive({ id, variante, resumo }: Props) {
         <Dialog.Content playSoundOnOpen={false} className="max-w-md space-y-4" data-live-dialogo={id}>
           <Dialog.Title>{t("livePedir")}</Dialog.Title>
           <Dialog.Description>{resumo}</Dialog.Description>
+          {carencia ? (
+            <>
+              <p className="font-body text-sm text-text-body" data-live-carencia="">
+                {carencia}
+              </p>
+              <div className="flex justify-end">
+                <Dialog.Close className={plate({ kind: "ghost", small: true })}>{t("liveFechar")}</Dialog.Close>
+              </div>
+            </>
+          ) : (
           <form
             className="space-y-4"
             onSubmit={(e) => {
@@ -102,6 +116,7 @@ export function PedirNaLive({ id, variante, resumo }: Props) {
               </button>
             </div>
           </form>
+          )}
         </Dialog.Content>
       </Dialog.Root>
     </>

@@ -5,7 +5,7 @@ import "server-only";
 import { createServiceClient } from "@/lib/supabase/service";
 import { isTestMode } from "@/lib/mercadopago";
 import { isPlano, type Plano } from "./plano";
-import { refundWindow, resolveBattlepass, type BattlepassView, type RefundWindow, type SubscriptionLike } from "./state";
+import { refundWindow, resolveBattlepass, type BattlepassView, type PaymentLike, type RefundWindow, type SubscriptionLike } from "./state";
 
 export const SUBSCRIPTION_COLUMNS =
   "id, user_id, status, provider, tier, plano, next_payment_date, started_at, cancelled_at, mp_preapproval_id, is_test, created_at";
@@ -27,7 +27,7 @@ export interface SubscriptionRow {
 
 export const PAYMENT_COLUMNS =
   "id, subscription_id, user_id, method, status, plano, amount_cents, paid_amount_cents, mp_payment_id, pix_copia_e_cola, " +
-  "pix_qr_base64, pix_expires_at, period_start, period_end, paid_at, created_at, is_test";
+  "pix_qr_base64, pix_expires_at, period_start, period_end, paid_at, refund_requested_at, created_at, is_test";
 
 export interface PaymentRow {
   id: string;
@@ -45,6 +45,7 @@ export interface PaymentRow {
   period_start: string | null;
   period_end: string | null;
   paid_at: string | null;
+  refund_requested_at: string | null;
   created_at: string;
   is_test: boolean;
 }
@@ -64,6 +65,21 @@ export function toSubscriptionLike(row: SubscriptionRow): SubscriptionLike {
     plano: planoOf(row.plano),
     nextPaymentDate: row.next_payment_date,
     cancelledAt: row.cancelled_at,
+  };
+}
+
+/** O pagamento no formato da regra da garantia e da contratação (state.ts e contract.ts). */
+export function toPaymentLike(row: PaymentRow): PaymentLike {
+  return {
+    id: row.id,
+    subscriptionId: row.subscription_id,
+    status: row.status,
+    method: row.method,
+    paidAt: row.paid_at,
+    periodEnd: row.period_end,
+    refundRequestedAt: row.refund_requested_at,
+    amountCents: row.amount_cents,
+    paidAmountCents: row.paid_amount_cents,
   };
 }
 
@@ -173,13 +189,7 @@ export function summarize(payments: readonly PaymentRow[]): PaymentSummary[] {
 export async function getMyBattlepass(userId: string, now = new Date()): Promise<MyBattlepass> {
   const [sub, payments] = await Promise.all([currentSubscription(userId), paymentsOf(userId)]);
   const view = resolveBattlepass(sub ? toSubscriptionLike(sub) : null, now);
-  const refund =
-    view.state === "ativo"
-      ? refundWindow(
-          payments.map((p) => ({ status: p.status, method: p.method, paidAt: p.paid_at, amountCents: p.amount_cents, paidAmountCents: p.paid_amount_cents })),
-          now
-        )
-      : null;
+  const refund = view.state === "ativo" ? refundWindow(payments.map(toPaymentLike), now) : null;
   return { view, refund, pendingPix: pendingPixOf(payments, now), history: summarize(payments) };
 }
 

@@ -1,7 +1,8 @@
 // A lista de Minhas partidas: as ranked importadas e as partidas dos lobbies do site, da mais nova para a mais antiga,
 // com o herói, o resultado, V/M/A, ouro e experiência por minuto, a nota do motor de MMR e os links do placar e do
 // relatório. A ranked que a OpenDota ainda não mandou inteira aparece como chegando, sem o relatório. Com a análise
-// na live do mês livre, cada partida guardada ganha o botão de pedir; a partida pedida mostra o estado do pedido.
+// na live do mês livre (ou na carência da assinatura nova, que diz quando abre), cada partida guardada ganha o botão
+// de pedir; a partida pedida mostra o estado do pedido.
 
 import { getLocale, getTranslations } from "next-intl/server";
 import { Radio } from "lucide-react";
@@ -20,6 +21,8 @@ type T = Awaited<ReturnType<typeof getTranslations>>;
 /** A análise na live na lista: se dá para pedir agora e o estado dos pedidos de cada partida. */
 export interface LiveNaLista {
   pode: boolean;
+  /** Na carência da assinatura nova: a linha de quando o pedido abre (o botão aparece e mostra só ela). */
+  carencia: string | null;
   porPartida: Map<number, StatusPedido>;
 }
 
@@ -92,8 +95,8 @@ function Acoes({ p, temRelatorio, live, locale, t }: { p: PartidaDaLista; temRel
       )}
       {status === "na_fila" || status === "analisada" ? (
         <MarcaDaLive status={status} t={t} />
-      ) : live?.pode && !p.pendente ? (
-        <PedirNaLive id={id} variante="linha" resumo={resumo} />
+      ) : live && (live.pode || live.carencia) && !p.pendente ? (
+        <PedirNaLive id={id} variante="linha" resumo={resumo} carencia={live.carencia} />
       ) : (
         // O lugar do ícone fica reservado: Placar e Relatório ficam na mesma coluna em todas as linhas.
         live && <span aria-hidden="true" className="hidden size-9 shrink-0 md:block" />

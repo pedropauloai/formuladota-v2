@@ -8,6 +8,7 @@ import { isTestMode } from "@/lib/mercadopago";
 import { getIdentityMap } from "@/lib/queries/identities";
 import { partidaDoDono } from "./fonte-server";
 import { avisarPedidoNaLive } from "./live-aviso";
+import { benefitsStartAt } from "@/lib/battlepass/contract";
 import { janelaDoPeriodo, periodoPago, situacaoDoPedido, type Situacao, type StatusPedido } from "./live";
 import type { Database } from "@/types/database";
 
@@ -61,12 +62,20 @@ export interface LiveDaPessoa extends Situacao {
   janelaAberta: boolean;
 }
 
-/** A situação de quem assina: a janela do período pago agora, os pedidos e se pode pedir (a regra de live.ts). */
+/**
+ * A situação de quem assina: a janela do período pago agora, a carência da assinatura nova, os pedidos e se pode
+ * pedir (a regra de live.ts). Os pagamentos devolvidos entram para achar onde a assinatura atual começou (contract.ts).
+ */
 export async function liveDaPessoa(userId: string, ativo: boolean, now = new Date()): Promise<LiveDaPessoa> {
   const db = createServiceClient();
   const isTest = isTestMode();
   const [pagamentos, assinaturas, pedidos] = await Promise.all([
-    db.from("subscription_payments").select("status, period_start, period_end").eq("user_id", userId).eq("is_test", isTest).eq("status", "pago"),
+    db
+      .from("subscription_payments")
+      .select("id, subscription_id, method, status, paid_at, period_start, period_end, refund_requested_at")
+      .eq("user_id", userId)
+      .eq("is_test", isTest)
+      .in("status", ["pago", "reembolso_pedido", "reembolsado"]),
     db.from("subscriptions").select("status, started_at, next_payment_date").eq("user_id", userId).eq("tier", "battlepass").eq("is_test", isTest),
     db.from("analise_live_pedidos").select(COLUNAS).eq("user_id", userId).eq("is_test", isTest).order("created_at", { ascending: false }).limit(20),
   ]);
@@ -77,10 +86,22 @@ export async function liveDaPessoa(userId: string, ativo: boolean, now = new Dat
     (assinaturas.data ?? []).map((s) => ({ status: s.status, startedAt: s.started_at, nextPaymentDate: s.next_payment_date })),
     now
   );
+  const liberaEm = benefitsStartAt(
+    (pagamentos.data ?? []).map((p) => ({
+      id: p.id,
+      subscriptionId: p.subscription_id,
+      method: p.method,
+      status: p.status,
+      paidAt: p.paid_at,
+      periodEnd: p.period_end,
+      refundRequestedAt: p.refund_requested_at,
+    })),
+    now
+  );
   const lista = (pedidos.data ?? []).map(paraPedido);
   const janela = periodo ? janelaDoPeriodo(periodo, now) : null;
   const janelaAberta = !!janela && Date.parse(janela.fim) > now.getTime();
-  return { ...situacaoDoPedido({ ativo, janela, pedidos: lista }), pedidos: lista, janelaAberta };
+  return { ...situacaoDoPedido({ ativo, janela, pedidos: lista, liberaEm }), pedidos: lista, janelaAberta };
 }
 
 /** A situação para a página; sem ela (banco fora), a página abre sem o pedido. */
@@ -93,8 +114,8 @@ export async function liveDaPessoaOuNada(userId: string, ativo: boolean): Promis
   }
 }
 
-export type ResultadoPedido = "ok" | "sem_battlepass" | "partida_alheia" | "pedido_aberto" | "periodo_usado" | "invalido";
-const RESULTADOS: readonly ResultadoPedido[] = ["ok", "sem_battlepass", "partida_alheia", "pedido_aberto", "periodo_usado", "invalido"];
+export type ResultadoPedido = "ok" | "sem_battlepass" | "carencia" | "partida_alheia" | "pedido_aberto" | "periodo_usado" | "invalido";
+const RESULTADOS: readonly ResultadoPedido[] = ["ok", "sem_battlepass", "carencia", "partida_alheia", "pedido_aberto", "periodo_usado", "invalido"];
 
 /** A medalha da pessoa na partida; sem ela, a do cache de carreira (a mesma do mini-perfil). */
 async function medalhaDe(userId: string, jogador: unknown): Promise<number | null> {

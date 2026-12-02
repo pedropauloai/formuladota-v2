@@ -5370,6 +5370,8 @@
     "livePedirAria": "Pedir análise na live da partida {id}",
     "liveDisponivel": "Disponível até {data}",
     "liveProxima": "A próxima a partir de {data}",
+    "liveCarencia": "Abre em {data}, às {hora}, no 8º dia da assinatura",
+    "liveFechar": "Fechar",
     "liveNaFila": "Na fila da live",
     "liveTagAnalisada": "Analisada na live",
     "liveAnalisada": "Analisada em {data}",
@@ -5382,6 +5384,7 @@
     "liveCancelar": "Cancelar",
     "liveErroAberto": "Você já tem um pedido na fila da live.",
     "liveErroUsado": "A análise deste mês já foi feita.",
+    "liveErroCarencia": "A análise na live abre no 8º dia da assinatura.",
     "liveErroSemBattlepass": "A análise na live vem com o Battlepass.",
     "liveErroPartida": "Essa partida não está entre as suas.",
     "liveErroFalhou": "Não deu para pedir agora. Tente de novo."

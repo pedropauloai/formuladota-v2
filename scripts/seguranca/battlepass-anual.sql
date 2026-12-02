@@ -1,4 +1,4 @@
--- Teste de regressão do plano anual e do bônus de Shards do Battlepass (migration 250) e das regras de ganho que a
+-- Teste de regressão do plano anual e do bônus de Shards do Battlepass (migrations 250 e 310) e das regras de ganho que a
 -- tela "Como ganhar Shards" mostra (progresso_regras). Grava assinaturas, pagamentos, partidas e um pedido de teste
 -- em contas reais e termina SEMPRE num erro proposital (RESULTADO: ...): a transação inteira volta e nada fica gravado.
 -- PASSA quando todos os itens dizem "=ok"; sem a 250 aplicada, para no primeiro item com FALHOU. Para provar antes de
@@ -17,6 +17,7 @@ declare
   p2 uuid;
   p3 uuid;
   p4 uuid;
+  p5 uuid;
   pid uuid;
   prod uuid;
   var uuid;
@@ -82,7 +83,7 @@ begin
   r := array_append(r, ('B_pix_anual_libera_365_dias=' || case when st = 'pago' and n = 1 and t1 between now() + interval '364 days' and now() + interval '366 days'
     and public.battlepass_ativo(u, true) then 'ok' else 'FALHOU(' || coalesce(st, 'null') || ',' || n || ')' end)::text);
 
-  -- C. Bônus: nada antes do 8º dia (a garantia de 7 dias do primeiro pagamento ainda vale).
+  -- C. Bônus: nada antes do 8º dia (a garantia de 7 dias da assinatura nova ainda vale).
   sh0 := coalesce((select current_shards from public.user_levels where user_id = u), 0);
   n := public.battlepass_bonus_creditar(p1, bonus);
   select paid_at into t1 from public.subscription_payments where id = p1;
@@ -130,14 +131,26 @@ begin
     and exists (select 1 from public.progresso_extrato e where e.chave = p1 || ':12' and e.descricao = 'Plano anual, 12 de 12')
     then 'ok' else 'FALHOU(' || n || ',' || m || ',' || total || ')' end)::text);
 
-  -- G. Renovação: o pagamento depois da garantia credita no começo do período, sem esperar 7 dias.
+  -- G. Renovação: o Pix pago com o Battlepass valendo (um dia antes do fim do anual de p1) continua a assinatura e
+  --    credita no começo do período dele, sem esperar 7 dias.
   insert into public.subscription_payments (subscription_id, user_id, method, status, amount_cents, paid_amount_cents, plano,
                                             period_start, period_end, paid_at, is_test)
-  values (s1, u, 'pix', 'pago', 8990, 8990, 'mensal', now() - interval '2 minutes', now() + interval '30 days', now() - interval '2 minutes', true)
+  values (s1, u, 'pix', 'pago', 8990, 8990, 'mensal', now() - interval '35 days', now() - interval '5 days', now() - interval '36 days', true)
   returning id into p3;
   n := public.battlepass_bonus_creditar(p3, bonus);
   r := array_append(r, ('G_renovacao_credita_no_comeco=' || case when n = 1
     and exists (select 1 from public.progresso_extrato e where e.chave = p3 || ':1' and e.descricao = 'Plano mensal') then 'ok' else 'FALHOU(' || n || ')' end)::text);
+
+  -- G2. A volta depois de vencer (o período de p3 acabou há 5 dias) é assinatura nova: o bônus espera o 8º dia dela.
+  insert into public.subscription_payments (subscription_id, user_id, method, status, amount_cents, paid_amount_cents, plano,
+                                            period_start, period_end, paid_at, is_test)
+  values (s1, u, 'pix', 'pago', 8990, 8990, 'mensal', now() - interval '2 minutes', now() + interval '30 days', now() - interval '2 minutes', true)
+  returning id into p5;
+  n := public.battlepass_bonus_creditar(p5, bonus);
+  r := array_append(r, ('G_volta_depois_de_vencer_espera_o_8o_dia=' || case when n = 0
+    and public.battlepass_bonus_vencimento(p5, 1) = (select paid_at + interval '7 days' from public.subscription_payments where id = p5)
+    and not exists (select 1 from public.progresso_extrato e where e.origem = 'battlepass' and e.chave like p5 || ':%')
+    then 'ok' else 'FALHOU(' || n || ')' end)::text);
 
   -- H. Reembolso: quem pede o dinheiro de volta na garantia nunca recebe o bônus, nem depois dos 7 dias.
   insert into public.subscriptions (user_id, status, tier, provider, is_test)
@@ -180,8 +193,9 @@ begin
     select 1 from public.subscription_payments where mp_authorized_payment_id = 'teste-auth-mensal-1' and plano = 'mensal'
        and period_end - period_start = interval '28 days') then 'ok' else 'FALHOU' end)::text);
 
-  -- J. Rodada do cron: credita a cobrança vencida (u2 já gastou a garantia) e não repete na rodada seguinte.
-  update public.subscription_payments set paid_at = now() - interval '2 minutes', period_start = now() - interval '2 minutes' where id = p4;
+  -- J. Rodada do cron: credita a cobrança vencida (paga há 10 dias, longe de qualquer garantia) e não repete na rodada
+  --    seguinte.
+  update public.subscription_payments set paid_at = now() - interval '10 days', period_start = now() - interval '10 days' where id = p4;
   perform public.battlepass_bonus_rodada(true, bonus, 100);
   select count(*) into n from public.progresso_extrato e where e.chave = p4 || ':1' and e.shards = bonus;
   perform public.battlepass_bonus_rodada(true, bonus, 100);

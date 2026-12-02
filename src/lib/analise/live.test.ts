@@ -1,5 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { janelaDoPeriodo, normalizarLinha, periodoPago, situacaoDoPedido, vodValido, type Janela, type PedidoLike } from "./live";
+import { benefitsStartAt, type ContractPayment } from "@/lib/battlepass/contract";
 
 const DIA = 86_400_000;
 const iso = (ms: number) => new Date(ms).toISOString();
@@ -105,6 +106,28 @@ describe("a situação do pedido de quem assina", () => {
     const segunda = janelaDoPeriodo(anual, dia(31));
     expect(situacaoDoPedido({ ativo: true, janela: segunda, pedidos: [pedido("analisada", 0)] })).toMatchObject({ pode: true, bloqueio: null });
     expect(situacaoDoPedido({ ativo: true, janela: segunda, pedidos: [pedido("analisada", 30)] })).toMatchObject({ pode: false, bloqueio: "periodo_usado" });
+  });
+
+  it("antes do 8º dia da assinatura nova, não pede e diz quando o direito começa", () => {
+    const liberaEm = iso(D0 + 7 * DIA);
+    expect(situacaoDoPedido({ ativo: true, janela, pedidos: [], liberaEm })).toEqual({ pode: false, bloqueio: "carencia", janela, liberaEm });
+    expect(situacaoDoPedido({ ativo: true, janela, pedidos: [], liberaEm: null })).toMatchObject({ pode: true, bloqueio: null });
+  });
+
+  it("sem o Battlepass, o bloqueio continua o de quem não assina, mesmo na carência", () => {
+    expect(situacaoDoPedido({ ativo: false, janela, pedidos: [], liberaEm: iso(D0 + 7 * DIA) })).toMatchObject({ bloqueio: "sem_battlepass" });
+  });
+
+  it("na volta depois de vencer, a análise espera o 8º dia da assinatura nova; a renovação não espera", () => {
+    const pagamento = (dia0: number, over: Partial<ContractPayment> = {}): ContractPayment => ({
+      id: `pag-${dia0}`, subscriptionId: "sub-pix", method: "pix", status: "pago",
+      paidAt: iso(D0 + dia0 * DIA), periodEnd: iso(D0 + (dia0 + 30) * DIA), refundRequestedAt: null, ...over,
+    });
+    const volta = [pagamento(-60), pagamento(0)];
+    expect(situacaoDoPedido({ ativo: true, janela, pedidos: [], liberaEm: benefitsStartAt(volta, dia(3)) })).toMatchObject({ bloqueio: "carencia", liberaEm: iso(D0 + 7 * DIA) });
+    expect(situacaoDoPedido({ ativo: true, janela, pedidos: [], liberaEm: benefitsStartAt(volta, dia(8)) })).toMatchObject({ pode: true });
+    const renovacao = [pagamento(-30, { method: "cartao", subscriptionId: "sub-cartao" }), pagamento(0, { method: "cartao", subscriptionId: "sub-cartao" })];
+    expect(situacaoDoPedido({ ativo: true, janela, pedidos: [], liberaEm: benefitsStartAt(renovacao, dia(1)) })).toMatchObject({ pode: true });
   });
 
   it("o horário do banco com microssegundos conta como o mesmo começo de janela", () => {

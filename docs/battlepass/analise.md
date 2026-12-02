@@ -129,6 +129,7 @@ Pedido do PPA em 02/12/2026: "Se a pessoa for assinante, ela tem o direito de re
 | Com um pedido na fila, nenhum outro, nem em janela nova, até ele ser feito ou recusado | índice único `analise_live_um_aberto` e `analise_live_pedir` |
 | A recusa devolve o direito da janela | os dois índices só contam pedidos na fila ou analisados |
 | Só quem tem o Battlepass ativo pede | `battlepass_ativo` dentro de `analise_live_pedir`; a tela só mostra o botão a quem assina |
+| O pedido abre no 8º dia de cada assinatura nova, quando acaba a garantia de 7 dias (a carência); antes, o botão aparece e a confirmação diz em uma linha quando abre. A renovação do cartão e o Pix pago com o Battlepass valendo não reabrem a carência | `analise_live_pedir` (resultado `carencia`, com a data em `libera_em`; migration 310) e, na tela, `benefitsStartAt` (`src/lib/battlepass/contract.ts`); spec em `docs/battlepass/spec.md`, "Garantia a cada assinatura nova" |
 | Só para a própria partida: a ranked importada (`minhas_partidas`) ou o lobby do site em que a pessoa jogou (`match_players`) | `analise_live_pedir`, com a pessoa da sessão |
 | Recusada e analisada não voltam atrás; a analisada só troca o link do VOD | `analise_live_decidir` |
 | Ninguém cria, muda ou apaga pedido pelo navegador | RLS (cada um lê só os seus) e as funções só para a chave de serviço |
@@ -152,11 +153,12 @@ Pedido do PPA em 02/12/2026: "Se a pessoa for assinante, ela tem o direito de re
 - `analise_live_pedidos`: o pedido (pessoa, partida, de onde ela veio, herói, resultado, medalha, a linha), o estado (na fila, analisada ou recusada), a janela em que nasceu, o link do VOD, o motivo, quando e quem decidiu, e a marca de teste. Cada um lê os seus; só o servidor grava.
 - `analise_live_janela_de` (a janela de um período, pura), `analise_live_janela` (a janela da pessoa agora), `analise_live_pedir` e `analise_live_decidir`: só a chave de serviço chama.
 - Aplicada pela Management API com `montar-migration.mjs`, versão `20261202160813`; nunca `supabase db push`.
+- Migration 310 (`garantia_por_assinatura`, versão `20261202233930`): `analise_live_pedir` confere a carência da assinatura nova logo depois do Battlepass ativo, pela `battlepass_contratacao`.
 
 ### Como se prova
 
-- `pnpm test`: `src/lib/analise/live.test.ts` (a janela do mensal, do cartão e do anual, a folga do cartão, o período pago e a situação do pedido: pedido na fila, janela usada, recusa e a janela 2 do anual) e `live-aviso-texto.test.ts` (o aviso do Discord sem formatação nem menção injetada). Vistos falhando antes do código.
-- `scripts/seguranca/analise-na-live.sql`: a janela do banco igual à do teste puro, o dono, a própria partida (ranked e lobby do site), o Battlepass, um por janela, um na fila, a recusa que devolve, as mudanças que não valem, o dado torto e o navegador. Termina num erro proposital com `RESULTADO`; cada item `=ok`.
+- `pnpm test`: `src/lib/analise/live.test.ts` (a janela do mensal, do cartão e do anual, a folga do cartão, o período pago e a situação do pedido: a carência da assinatura nova, pedido na fila, janela usada, recusa e a janela 2 do anual) e `live-aviso-texto.test.ts` (o aviso do Discord sem formatação nem menção injetada). Vistos falhando antes do código.
+- `scripts/seguranca/analise-na-live.sql`: a janela do banco igual à do teste puro, o dono, a própria partida (ranked e lobby do site), o Battlepass, a carência da assinatura nova (recusa com a data antes do 8º dia, abre no 8º e a renovação não reabre), um por janela, um na fila, a recusa que devolve, as mudanças que não valem, o dado torto e o navegador. Termina num erro proposital com `RESULTADO`; cada item `=ok`.
 - `pnpm analise:live-e2e` (servidor local com o banco real, chave `minhas_partidas_e2e`): assinante de teste com Battlepass de teste e as ranked de uma conta pública, o pedido pela lista com a linha, a fila do admin, o aviso no canal de teste do Discord, a recusa que devolve o direito, o pedido pelo relatório, a analisada com o VOD, o estado para quem pediu, o segundo pedido recusado pelo banco, quem não assina sem o botão e o navegador sem poder mudar nada. Tira as capturas em 1920x1080 e 3440x1440 e apaga tudo que é de teste. Rodar com `node <scratchpad>/rodar-com-branch.mjs <clone> <cópia principal> scripts/analise/live-e2e.mjs 3141 MINHAS_PARTIDAS_FLAG_KEY=minhas_partidas_e2e`.
 
 ### Definição de pronto da análise na live
