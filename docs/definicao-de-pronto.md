@@ -133,7 +133,7 @@ Escopo: a `/liga`, que explica como a liga grátis e 24 horas vai funcionar (dec
 
 | # | Critério | Como se prova | Estado |
 |---|---|---|---|
-| L1 | O aceite da lista fica no banco e só existe em Sim de conta, com a versão do aviso; a leitura pública devolve só nick e foto, sem banido e sem conta apagada; visitante e logado não leem a tabela de votos | `scripts/seguranca/enquete-lista.sql` termina no `RESULTADO` com todos os itens `=ok`, e a migration 260 registrada com versão por data | sim, 02/12/2026 (18 de 18 itens; migration 260 registrada como `20261202124316`) |
+| L1 | O aceite da lista fica no banco e só existe em Sim de conta, com a versão do aviso; a leitura pública devolve só nick e foto, sem banido e sem conta apagada; visitante e logado não leem a tabela de votos | `scripts/seguranca/enquete-lista.sql` termina no `RESULTADO` com todos os itens `=ok`, e a migration 260 registrada com versão por data | sim, 02/12/2026 (26 de 26 itens, com o teto de 200 provado com 205 contas falsas desfeitas no fim; migration 260 registrada como `20261202124316`; `scripts/seguranca/funcoes-abertas.sql` vazio com a função na lista aprovada) |
 | L2 | A página abre com todas as seções, as cinco capturas reais e a imagem de prévia | `scripts/liga/e2e.mjs` sai com 0 | sim no localhost, 02/12/2026 |
 | L3 | O Sim logado põe o nick e a foto na lista da página e no card da coluna; o Sim de antes do aviso não aparece; tirar o nome mantém o voto | `scripts/liga/e2e.mjs` sai com 0 | sim no localhost, 02/12/2026 |
 | L4 | O visitante conta no número e não entra na lista; a página o chama para entrar com o Discord | `scripts/liga/e2e.mjs` sai com 0 | sim no localhost, 02/12/2026 |

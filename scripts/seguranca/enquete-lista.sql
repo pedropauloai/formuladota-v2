@@ -1,7 +1,8 @@
 -- Teste da lista pública de quem quer jogar (migration 260, spec docs/enquete-liga.md): o aceite só existe em Sim de
--- conta e com a versão do aviso; a leitura pública devolve só o nick e a foto, só de quem aceitou, sem banido e sem
--- conta apagada; visitante e logado não leem a tabela de votos. Cria votos numa enquete de teste e termina SEMPRE num
--- erro proposital (RESULTADO: ...): nada fica gravado. PASSA quando todos os itens dizem "=ok"; cada "=FALHOU" é uma
+-- conta e com a versão do aviso; a leitura pública devolve só o nick e a foto, só de quem aceitou naquela enquete,
+-- sem banido, sem conta apagada, sem e-mail nem id do Discord, e nunca mais de 200; o voto antigo (as duas enquetes de
+-- verdade) não aparece; visitante e logado não leem a tabela de votos. Cria votos numa enquete de teste e 205 contas
+-- falsas, e termina SEMPRE num erro proposital (RESULTADO: ...): nada fica gravado. PASSA quando todos os itens dizem "=ok"; cada "=FALHOU" é uma
 -- regressão. Sem a 260 os itens falham: para testar antes de aplicar, junte o SQL dela antes deste arquivo, numa
 -- consulta só (o erro do fim desfaz os dois).
 -- Rodar: node <scratchpad>/sql-com-tentativas.mjs nyvbfdsxjpiwgdroptdi scripts/seguranca/enquete-lista.sql 4 10
@@ -17,13 +18,17 @@ declare
   aparelho constant text := 'd:0f9e8d7c-6b5a-4c3d-8e2f-1a0b9c8d7e6f';
   esperado_nick text;
   esperado_foto text;
+  vazou int;
+  aceites_reais int;
   primeiro jsonb;
   chaves text;
   n int;
   r text[] := '{}';
 begin
+  -- ua e ud têm e-mail e id do Discord: o item G confere que nenhum dos dois sai na leitura pública.
   select p.id into ua from public.profiles p
    where p.behavior_status is distinct from 'banned' and coalesce(btrim(p.username), '') <> ''
+     and p.email is not null and p.discord_id is not null
    order by p.id limit 1;
   select p.id into ub from public.profiles p
    where p.behavior_status is distinct from 'banned' and p.id <> ua order by p.id limit 1;
@@ -31,6 +36,7 @@ begin
    where p.behavior_status is distinct from 'banned' and p.id not in (ua, ub) order by p.id limit 1;
   select p.id into ud from public.profiles p
    where p.behavior_status is distinct from 'banned' and p.id not in (ua, ub, uc)
+     and p.email is not null and p.discord_id is not null
      and exists (select 1 from public.steam_links s where s.user_id = p.id and coalesce(s.avatar_url, '') <> '')
    order by p.id limit 1;
   select p.id into ue from public.profiles p where p.behavior_status = 'banned' order by p.id limit 1;
@@ -143,6 +149,53 @@ begin
   exception when others then
     r := array_append(r, ('E1_conta_apagada_sai_da_lista=FALHOU(' || sqlerrm || ')')::text);
   end;
+
+  -- F. A chave: o aceite de uma enquete não aparece em outra, e nas enquetes de verdade só sai quem aceitou.
+  reset role;
+  insert into public.poll_votes (poll_key, voter_key, user_id, answer, lista_publica_em, lista_publica_aviso)
+  values ('teste_260_outra', 'u:' || uc, uc, 'sim', now(), aviso);
+  select count(*) into aceites_reais from public.poll_votes v join public.profiles p on p.id = v.user_id
+   where v.poll_key = 'liga_gratis_24h' and v.answer = 'sim' and v.lista_publica_em is not null
+     and p.behavior_status is distinct from 'banned';
+  set local role anon;
+  select count(*) into n from public.quem_quer_jogar(k) q
+   where q.nick = (select coalesce(nullif(btrim(p.username), ''), 'Jogador') from public.profiles p where p.id = uc);
+  r := array_append(r, (case when n = 0 then 'F1_aceite_de_outra_enquete_nao_vaza=ok' else 'F1_aceite_de_outra_enquete_nao_vaza=FALHOU(' || n || ')' end)::text);
+  select count(*) into n from public.quem_quer_jogar('teste_260_outra');
+  r := array_append(r, (case when n = 1 then 'F2_cada_enquete_com_a_sua_lista=ok' else 'F2_cada_enquete_com_a_sua_lista=FALHOU(' || n || ')' end)::text);
+  select count(*) into n from public.quem_quer_jogar('liga_formuladota', 200);
+  r := array_append(r, (case when n = 0 then 'F3_votos_da_enquete_antiga_nunca_aparecem=ok' else 'F3_votos_da_enquete_antiga_nunca_aparecem=FALHOU(' || n || ')' end)::text);
+  select count(*) into n from public.quem_quer_jogar('liga_gratis_24h', 200);
+  r := array_append(r, (case when n = aceites_reais then 'F4_na_enquete_nova_so_quem_aceitou=ok(' || n || ')' else 'F4_na_enquete_nova_so_quem_aceitou=FALHOU(' || n || ' de ' || aceites_reais || ')' end)::text);
+
+  -- G. Nada sensível: nenhum valor devolvido é o e-mail ou o id do Discord de quem está na lista.
+  reset role;
+  select count(*) into vazou
+    from public.quem_quer_jogar(k) q
+    cross join public.profiles p
+   where p.id in (ua, ud)
+     and (q.nick in (p.email, p.discord_id)
+          or strpos(coalesce(q.foto, ''), p.email) > 0
+          or strpos(coalesce(q.foto, ''), p.discord_id) > 0);
+  r := array_append(r, (case when vazou = 0 then 'G1_sem_email_e_sem_id_do_discord=ok' else 'G1_sem_email_e_sem_id_do_discord=FALHOU(' || vazou || ')' end)::text);
+
+  -- H. O teto: 205 contas falsas aceitando, e a leitura pública devolve no máximo 200 (e 100 sem limite).
+  with novos as (
+    insert into auth.users (id, instance_id, aud, role, email, raw_user_meta_data, created_at, updated_at)
+    select gen_random_uuid(), '00000000-0000-0000-0000-000000000000', 'authenticated', 'authenticated',
+           'teste260.' || g || '@exemplo.invalid', jsonb_build_object('full_name', 'Teste 260 ' || g), now(), now()
+      from generate_series(1, 205) g
+    returning id
+  )
+  insert into public.poll_votes (poll_key, voter_key, user_id, answer, lista_publica_em, lista_publica_aviso)
+  select 'teste_260_teto', 'u:' || id, id, 'sim', now(), aviso from novos;
+  set local role anon;
+  select count(*) into n from public.quem_quer_jogar('teste_260_teto', 100000);
+  r := array_append(r, (case when n = 200 then 'H1_teto_de_200=ok' else 'H1_teto_de_200=FALHOU(' || n || ')' end)::text);
+  select count(*) into n from public.quem_quer_jogar('teste_260_teto', null);
+  r := array_append(r, (case when n = 100 then 'H2_sem_limite_vem_100=ok' else 'H2_sem_limite_vem_100=FALHOU(' || n || ')' end)::text);
+  select count(*) into n from public.quem_quer_jogar('teste_260_teto', -5);
+  r := array_append(r, (case when n = 1 then 'H3_limite_negativo_vem_1=ok' else 'H3_limite_negativo_vem_1=FALHOU(' || n || ')' end)::text);
 
   raise exception 'RESULTADO: %', array_to_string(r, ' ');
 end $$;

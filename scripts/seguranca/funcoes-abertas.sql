@@ -17,7 +17,8 @@ with aprovadas_visitante (assinatura, motivo) as (
     ('get_queue_searchers()',            'contador "na fila" da barra do topo, também para visitante (quem busca partida é público)'),
     ('get_public_mini_profile(uuid)',    'cartão do jogador ao passar o mouse no ranking e nas partidas, também para visitante'),
     ('is_admin()',                       'helper de RLS nas políticas de leitura pública (loja, coaches, pacotes, novidades); devolve false sem login'),
-    ('is_party_member(uuid)',            'helper de RLS das políticas de leitura das tabelas de grupo (TO public); devolve false sem login')
+    ('is_party_member(uuid)',            'helper de RLS das políticas de leitura das tabelas de grupo (TO public); devolve false sem login'),
+    ('quem_quer_jogar(text, integer)',   'lista pública de quem quer jogar na /liga e no card da enquete (260): só nick e foto de quem aceitou o aviso, até 200')
 ),
 internas (assinatura, motivo) as (
   values
