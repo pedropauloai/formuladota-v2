@@ -51,6 +51,8 @@ import { minhasPartidasOn } from "@/lib/analise/flag";
 import { battlepassVendaOn } from "@/lib/battlepass/flag";
 import { condutaLigaOn } from "@/lib/conduta/flag";
 import { paginasRotuladas } from "@/lib/busca/paginas-server";
+import { chatGlobalEmTeste, chatGlobalOn } from "@/lib/chat-global/flag";
+import { topicoDoChat } from "@/lib/chat-global/flag-chave";
 import { avisoFilaAtivo } from "@/lib/conduta/aviso-fila-server";
 import { getUnreadChangelogCount } from "@/lib/queries/changelog";
 import { isLiveOnAir } from "@/lib/loja/fila/server";
@@ -230,6 +232,8 @@ export async function ClientShell({
   const showBattlepass = await battlepassVendaOn();
   // Chave minhas_partidas: o atalho de Minhas partidas entra nos atalhos do jogador (o servidor local do e2e lê a linha de teste).
   const showMinhasPartidas = !isVisitor && (await minhasPartidasOn());
+  // Chave chat_global: a aba Global no chat de baixo, e o chat aparece também para o visitante, que lê.
+  const globalTopico = (await chatGlobalOn()) ? topicoDoChat(chatGlobalEmTeste()) : null;
   // As páginas da busca do site (Ctrl+K), com as mesmas chaves das abas; a conduta do admin pela chave dela, só para o admin.
   const paginasBusca = await paginasRotuladas({
     logado: !isVisitor,
@@ -240,6 +244,7 @@ export async function ClientShell({
     rankedComPro: showRankedComPro,
     minhasPartidas: showMinhasPartidas,
     condutaLiga: adminFlag && (await condutaLigaOn()),
+    chatGlobal: adminFlag && globalTopico !== null,
   });
   // Flag enquete_liga: a enquete da Liga no lugar do Top do ranking da coluna direita.
   const showEnqueteLiga = featureFlags.enquete_liga;
@@ -371,21 +376,26 @@ export async function ClientShell({
           />
         )}
 
-        {/* Convite de sala (banner), convite de grupo (popup central) e chat bar */}
+        {/* Convite de sala (banner), convite de grupo (popup central) e o painel de voz */}
         {!isVisitor && user && (
           <>
             <LobbyInviteListener userId={user.id} initialInvites={lobbyInvites} />
             <PartyInvitePopup userId={user.id} initialInvites={partyInvites} />
             <PainelVoz />
-            <ChatBar
-              currentUserId={user.id}
-              currentUserAvatar={avatar}
-              party={myParty}
-              lobbyId={myOpenLobby?.id ?? null}
-              initialInbox={dmInbox}
-              friends={friendsPanel.friends}
-            />
           </>
+        )}
+        {/* Chat de baixo: quem está logado sempre; o visitante só com o chat global ligado, para ler. */}
+        {(user || globalTopico) && (
+          <ChatBar
+            currentUserId={user?.id ?? null}
+            currentUserAvatar={avatar}
+            party={myParty}
+            lobbyId={myOpenLobby?.id ?? null}
+            initialInbox={dmInbox}
+            friends={friendsPanel.friends}
+            globalTopico={globalTopico}
+            isAdmin={adminFlag}
+          />
         )}
 
         {!hideBottomBar && (
@@ -511,21 +521,26 @@ export async function ClientShell({
         />
       )}
 
-      {/* Convite de sala (banner), convite de grupo (popup central) e chat bar */}
+      {/* Convite de sala (banner), convite de grupo (popup central) e o painel de voz */}
       {!isVisitor && user && (
         <>
           <LobbyInviteListener userId={user.id} initialInvites={lobbyInvites} />
           <PartyInvitePopup userId={user.id} initialInvites={partyInvites} />
           <PainelVoz />
-          <ChatBar
-            currentUserId={user.id}
-            currentUserAvatar={avatar}
-            party={myParty}
-            lobbyId={myOpenLobby?.id ?? null}
-            initialInbox={dmInbox}
-            friends={friendsPanel.friends}
-          />
         </>
+      )}
+      {/* Chat de baixo: quem está logado sempre; o visitante só com o chat global ligado, para ler. */}
+      {(user || globalTopico) && (
+        <ChatBar
+          currentUserId={user?.id ?? null}
+          currentUserAvatar={avatar}
+          party={myParty}
+          lobbyId={myOpenLobby?.id ?? null}
+          initialInbox={dmInbox}
+          friends={friendsPanel.friends}
+          globalTopico={globalTopico}
+          isAdmin={adminFlag}
+        />
       )}
 
       {!hideBottomBar && (

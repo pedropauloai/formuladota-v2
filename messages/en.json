@@ -4386,7 +4386,37 @@
     "dmEmpty": "No messages with {name} yet.",
     "dmPlaceholder": "Message {name}",
     "sendError": "Couldn't send the message. Try again.",
-    "dmNotFriends": "You can only message friends."
+    "dmNotFriends": "You can only message friends.",
+    "tabGlobal": "Global",
+    "globalEmpty": "No messages in the global chat yet.",
+    "globalPlaceholder": "Message everyone",
+    "entrarParaEscrever": "Sign in with Discord",
+    "globalRitmo": "Wait {segundos}s to send another one.",
+    "globalRepetida": "You just sent that message.",
+    "globalPalavra": "The message has a word the chat doesn't allow.",
+    "globalSilenciadoAte": "You are muted in the global chat until {quando}.",
+    "globalSilenciado": "You are muted in the global chat.",
+    "globalLonga": "Up to {max} characters per message.",
+    "globalContaBloqueada": "Your account can't write in the chat.",
+    "apagarMensagem": "Delete message",
+    "apagar": "Delete",
+    "confirmarApagar": "Confirm: delete message",
+    "copiarTexto": "Copy text",
+    "textoCopiado": "Text copied.",
+    "copiaFalhou": "Couldn't copy.",
+    "verPerfilDe": "View {nome}'s profile",
+    "silenciarAutor": "Mute {nome}",
+    "denunciarMensagem": "Report message",
+    "silenciarTitulo": "Mute {nome} in the global chat",
+    "silenciarPorQuanto": "For how long",
+    "silenciar1h": "1 hour",
+    "silenciar1d": "1 day",
+    "silenciar7d": "7 days",
+    "silenciarSempre": "Forever",
+    "silenciarMotivo": "Reason (optional)",
+    "silenciarApagarJunto": "Also delete this message",
+    "cancelar": "Cancel",
+    "silenciar": "Mute"
   },
   "memberOnly": {
     "profileTitle": "Player profile",
@@ -5583,6 +5613,7 @@
       "adminTorneios": "Tournaments",
       "adminLobbies": "Lobbies",
       "adminConduta": "Conduct",
+      "adminChat": "Global chat",
       "adminPartidas": "Matches"
     },
     "termos": {
@@ -5618,6 +5649,7 @@
       "adminTorneios": "admin championships",
       "adminLobbies": "admin rooms matches",
       "adminConduta": "admin reports punishments",
+      "adminChat": "admin global chat moderation messages mute",
       "adminPartidas": "admin history scoreboard"
     }
   }

@@ -15,6 +15,7 @@ const DESLIGADO: FiltroPaginas = {
   rankedComPro: false,
   minhasPartidas: false,
   condutaLiga: false,
+  chatGlobal: false,
 };
 const chaves = (filtro: Partial<FiltroPaginas>) => paginasDaBusca({ ...DESLIGADO, ...filtro }).map((p) => p.chave);
 
@@ -61,9 +62,9 @@ describe("páginas da busca: filtro por chave e por admin", () => {
 
   it("a chave vale também para o admin: desligada, a página some para ele", () => {
     const desligadas = chaves({ logado: true, admin: true });
-    for (const chave of ["fila", "sala", "subirMmr", "adminSalas", "adminPros", "adminFichas", "adminConduta"]) expect(desligadas).not.toContain(chave);
-    const ligadas = chaves({ logado: true, admin: true, loja: true, sala: true, rankedComPro: true, condutaLiga: true });
-    expect(ligadas).toEqual(expect.arrayContaining(["fila", "sala", "subirMmr", "adminSalas", "adminPros", "adminFichas", "adminConduta"]));
+    for (const chave of ["fila", "sala", "subirMmr", "adminSalas", "adminPros", "adminFichas", "adminConduta", "adminChat"]) expect(desligadas).not.toContain(chave);
+    const ligadas = chaves({ logado: true, admin: true, loja: true, sala: true, rankedComPro: true, condutaLiga: true, chatGlobal: true });
+    expect(ligadas).toEqual(expect.arrayContaining(["fila", "sala", "subirMmr", "adminSalas", "adminPros", "adminFichas", "adminConduta", "adminChat"]));
   });
 
   it("cada endereço é uma página que existe no site", () => {

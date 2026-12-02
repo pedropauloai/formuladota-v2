@@ -37,10 +37,11 @@ export type ChavePagina =
   | "adminTorneios"
   | "adminLobbies"
   | "adminConduta"
+  | "adminChat"
   | "adminPartidas";
 
 /** A chave de que a página depende (o mesmo nome da prop na barra de cima). */
-export type Requisito = "loja" | "sala" | "liga" | "rankedComPro" | "minhasPartidas" | "condutaLiga";
+export type Requisito = "loja" | "sala" | "liga" | "rankedComPro" | "minhasPartidas" | "condutaLiga" | "chatGlobal";
 
 export interface PaginaDef {
   chave: ChavePagina;
@@ -68,6 +69,8 @@ export interface FiltroPaginas {
   rankedComPro: boolean;
   minhasPartidas: boolean;
   condutaLiga: boolean;
+  /** Chave chat_global: a moderação do chat global no admin. */
+  chatGlobal: boolean;
 }
 
 const SITE: readonly PaginaDef[] = [
@@ -107,6 +110,7 @@ const ADMIN: readonly PaginaDef[] = [
   { chave: "adminTorneios", href: "/admin/torneios", grupo: "admin" },
   { chave: "adminLobbies", href: "/admin/lobbies", grupo: "admin" },
   { chave: "adminConduta", href: "/admin/conduta", grupo: "admin", requer: "condutaLiga" },
+  { chave: "adminChat", href: "/admin/chat", grupo: "admin", requer: "chatGlobal" },
   { chave: "adminPartidas", href: "/admin/partidas", grupo: "admin" },
 ];
 

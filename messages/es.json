@@ -4386,7 +4386,37 @@
     "dmEmpty": "Aún no hay mensajes con {name}.",
     "dmPlaceholder": "Mensaje para {name}",
     "sendError": "No se pudo enviar el mensaje. Inténtalo de nuevo.",
-    "dmNotFriends": "Solo puedes enviar mensajes a tus amigos."
+    "dmNotFriends": "Solo puedes enviar mensajes a tus amigos.",
+    "tabGlobal": "Global",
+    "globalEmpty": "Todavía no hay mensajes en el chat global.",
+    "globalPlaceholder": "Mensaje para todos",
+    "entrarParaEscrever": "Entrar con Discord",
+    "globalRitmo": "Espera {segundos} s para enviar otro.",
+    "globalRepetida": "Acabas de enviar ese mensaje.",
+    "globalPalavra": "El mensaje tiene una palabra que el chat no acepta.",
+    "globalSilenciadoAte": "Estás silenciado en el chat global hasta {quando}.",
+    "globalSilenciado": "Estás silenciado en el chat global.",
+    "globalLonga": "Hasta {max} caracteres por mensaje.",
+    "globalContaBloqueada": "Tu cuenta no puede escribir en el chat.",
+    "apagarMensagem": "Borrar el mensaje",
+    "apagar": "Borrar",
+    "confirmarApagar": "Confirmar: borrar el mensaje",
+    "copiarTexto": "Copiar el texto",
+    "textoCopiado": "Texto copiado.",
+    "copiaFalhou": "No se pudo copiar.",
+    "verPerfilDe": "Ver el perfil de {nome}",
+    "silenciarAutor": "Silenciar a {nome}",
+    "denunciarMensagem": "Denunciar el mensaje",
+    "silenciarTitulo": "Silenciar a {nome} en el chat global",
+    "silenciarPorQuanto": "Por cuánto tiempo",
+    "silenciar1h": "1 hora",
+    "silenciar1d": "1 día",
+    "silenciar7d": "7 días",
+    "silenciarSempre": "Para siempre",
+    "silenciarMotivo": "Motivo (opcional)",
+    "silenciarApagarJunto": "Borrar también este mensaje",
+    "cancelar": "Cancelar",
+    "silenciar": "Silenciar"
   },
   "memberOnly": {
     "profileTitle": "Perfil de jugador",
@@ -5583,6 +5613,7 @@
       "adminTorneios": "Torneos",
       "adminLobbies": "Lobbies",
       "adminConduta": "Conducta",
+      "adminChat": "Chat global",
       "adminPartidas": "Partidas"
     },
     "termos": {
@@ -5618,6 +5649,7 @@
       "adminTorneios": "admin campeonatos",
       "adminLobbies": "admin salas partidas",
       "adminConduta": "admin denuncias castigos",
+      "adminChat": "admin chat global moderación mensajes silenciar",
       "adminPartidas": "admin historial marcador"
     }
   }

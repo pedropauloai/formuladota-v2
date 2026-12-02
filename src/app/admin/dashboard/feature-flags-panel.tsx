@@ -26,6 +26,7 @@ const FLAG_DEFS: FlagDef[] = [
   { key: "matchmaking_mmr_range", label: "Faixa de MMR no matchmaking" },
   { key: "enquete_liga", label: "Enquete da Liga do FORMULADOTA" },
   { key: "sala_voz", label: "Sala de voz com tela", description: "Desligado: quem estiver numa sala sai em até 2 s." },
+  { key: "chat_global", label: "Chat global (a conversa de todo o site no chat de baixo)", description: "Desligado: a aba Global some e o visitante deixa de ver o chat." },
   { key: "loja", label: "Loja do site", description: "Desligado: a página do pedido já feito continua abrindo." },
   { key: "loja_shards", label: "Loja de Shards (comprar e trocar na /planos)", description: "Desligado: a parte dos Shards some da /planos; o saldo de cada um continua." },
   { key: "minhas_partidas", label: "Minhas partidas e o Relatório FORMULADOTA (Battlepass)", description: "Desligado: a página e o placar das ranked importadas somem, e a importação para." },

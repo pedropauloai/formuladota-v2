@@ -21,6 +21,7 @@ import {
   LineChart,
   ListOrdered,
   Medal,
+  MessagesSquare,
   Palette,
   Radio,
   ReceiptText,
@@ -76,6 +77,7 @@ const ICONE: Record<ChavePagina, LucideIcon> = {
   adminTorneios: Trophy,
   adminLobbies: Gamepad2,
   adminConduta: ShieldAlert,
+  adminChat: MessagesSquare,
   adminPartidas: History,
 };
 
