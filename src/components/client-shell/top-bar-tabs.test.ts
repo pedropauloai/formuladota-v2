@@ -2,12 +2,19 @@ import { describe, expect, it } from "vitest";
 import { LIGA_TABS, principalTabDefs, type TopBarTabFlags } from "./top-bar-tabs";
 
 // O estado de hoje: loja ligada; liga, sala de voz e Ranked com PRO desligados.
-const HOJE: TopBarTabFlags = { showRankedComPro: false, showLoja: true, showLiga: false, showSala: false };
+const HOJE: TopBarTabFlags = { showRankedComPro: false, showLoja: true, showLiga: false, showSala: false, showBattlepass: false };
 const hrefs = (flags: Partial<TopBarTabFlags> = {}) => principalTabDefs({ ...HOJE, ...flags }).map((d) => d.href);
 
 describe("abas principais do topbar", () => {
-  it("abre com a Fila da party, e sem a liga ficam Fila, Partidas, Meta e Loja", () => {
-    expect(hrefs()).toEqual(["/fila", "/partidas", "/meta", "/loja"]);
+  it("ordem do PPA (02/12/2026): Meta, Liga, Partidas, Loja e Fila", () => {
+    expect(hrefs()).toEqual(["/meta", "/liga", "/partidas", "/loja", "/fila"]);
+  });
+
+  it("a Liga vem logo depois da Meta, com qualquer flag", () => {
+    for (const showLiga of [true, false]) {
+      const list = hrefs({ showLiga });
+      expect(list.indexOf("/liga")).toBe(list.indexOf("/meta") + 1);
+    }
   });
 
   it("Fila e Loja seguem a flag loja (sem loja não há fila da party)", () => {
@@ -16,14 +23,14 @@ describe("abas principais do topbar", () => {
     expect(hrefs({ showLoja: false, showRankedComPro: true })).not.toContain("/loja");
   });
 
-  it("põe a LOJA logo depois de META", () => {
+  it("a Fila vem logo depois da Loja", () => {
     const list = hrefs();
-    expect(list.indexOf("/loja")).toBe(list.indexOf("/meta") + 1);
+    expect(list.indexOf("/fila")).toBe(list.indexOf("/loja") + 1);
   });
 
-  it("mantém Subir MMR preso à flag ranked_com_pro, antes da Fila", () => {
+  it("mantém Subir MMR preso à flag ranked_com_pro, antes de tudo", () => {
     expect(hrefs({ showRankedComPro: true })[0]).toBe("/ranked-com-pro");
-    expect(hrefs({ showRankedComPro: true })[1]).toBe("/fila");
+    expect(hrefs({ showRankedComPro: true })[1]).toBe("/meta");
     expect(hrefs()).not.toContain("/ranked-com-pro");
   });
 
@@ -36,11 +43,17 @@ describe("abas principais do topbar", () => {
     expect(hrefs({ showLiga: true }).slice(-3)).toEqual(["/ranking", "/times", "/torneios"]);
   });
 
-  it("a Sala de voz vem logo depois da Fila, só com a flag sala_voz", () => {
+  it("a Sala de voz vem logo depois da Liga, só com a flag sala_voz", () => {
     expect(hrefs()).not.toContain("/sala");
     const list = hrefs({ showSala: true });
-    expect(list.indexOf("/sala")).toBe(list.indexOf("/fila") + 1);
-    expect(hrefs({ showSala: true, showLoja: false })[0]).toBe("/sala");
+    expect(list.indexOf("/sala")).toBe(list.indexOf("/liga") + 1);
+  });
+
+  it("a aba Battlepass fecha o grupo de compra, depois da Fila, só com a venda do Battlepass ligada", () => {
+    expect(hrefs()).not.toContain("/planos");
+    const list = hrefs({ showBattlepass: true });
+    expect(list.indexOf("/planos")).toBe(list.indexOf("/fila") + 1);
+    expect(hrefs({ showBattlepass: true, showLoja: false })).toContain("/planos");
   });
 
   it("Partidas e Meta não mudam com nenhuma flag", () => {
@@ -49,7 +62,7 @@ describe("abas principais do topbar", () => {
         for (const showLiga of [true, false]) {
           for (const showSala of [true, false]) {
             const list = hrefs({ showRankedComPro, showLoja, showLiga, showSala });
-            expect(list.filter((h) => h === "/partidas" || h === "/meta")).toEqual(["/partidas", "/meta"]);
+            expect(list.filter((h) => h === "/partidas" || h === "/meta")).toEqual(["/meta", "/partidas"]);
           }
         }
       }

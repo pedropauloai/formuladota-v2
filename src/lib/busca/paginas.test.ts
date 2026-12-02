@@ -20,15 +20,15 @@ const chaves = (filtro: Partial<FiltroPaginas>) => paginasDaBusca({ ...DESLIGADO
 
 describe("páginas da busca: filtro por chave e por admin", () => {
   it("visitante com tudo desligado vê só as páginas abertas", () => {
-    expect(chaves({})).toEqual(["partidas", "meta", "planos", "liga", "novidades", "conduta"]);
+    expect(chaves({})).toEqual(["meta", "liga", "partidas", "planos", "novidades", "conduta"]);
   });
 
   it("quem entrou ganha coleção, perfil e configurações", () => {
-    expect(chaves({ logado: true })).toEqual(["partidas", "meta", "planos", "liga", "novidades", "colecao", "perfil", "configuracoes", "conduta"]);
+    expect(chaves({ logado: true })).toEqual(["meta", "liga", "partidas", "planos", "novidades", "colecao", "perfil", "configuracoes", "conduta"]);
   });
 
   it("cada página atrás de chave aparece só com a chave ligada, no lugar dela na barra", () => {
-    expect(chaves({ loja: true })).toEqual(["fila", "partidas", "meta", "loja", "planos", "liga", "novidades", "conduta"]);
+    expect(chaves({ loja: true })).toEqual(["meta", "liga", "partidas", "loja", "fila", "planos", "novidades", "conduta"]);
     expect(chaves({ sala: true })).toContain("sala");
     expect(chaves({ liga: true })).toEqual(expect.arrayContaining(["ranking", "times", "torneios"]));
     expect(chaves({ rankedComPro: true })).toContain("subirMmr");

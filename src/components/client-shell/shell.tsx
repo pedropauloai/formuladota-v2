@@ -48,6 +48,7 @@ import { DashboardTopBar } from "./top-bar";
 import { getCommunityCounters } from "@/actions/community";
 import { getFeatureFlags } from "@/lib/queries/feature-flags";
 import { minhasPartidasOn } from "@/lib/analise/flag";
+import { battlepassVendaOn } from "@/lib/battlepass/flag";
 import { condutaLigaOn } from "@/lib/conduta/flag";
 import { paginasRotuladas } from "@/lib/busca/paginas-server";
 import { avisoFilaAtivo } from "@/lib/conduta/aviso-fila-server";
@@ -225,6 +226,8 @@ export async function ClientShell({
   const showLiga = featureFlags.fila_competitiva;
   // Flag sala_voz: a aba da sala de voz pública da live entra na barra ao lado da Fila.
   const showSala = featureFlags.sala_voz;
+  // Flag battlepass_venda: a aba do Battlepass entra no menu junto com a venda (a mesma leitura da /planos).
+  const showBattlepass = await battlepassVendaOn();
   // Chave minhas_partidas: o atalho de Minhas partidas entra nos atalhos do jogador (o servidor local do e2e lê a linha de teste).
   const showMinhasPartidas = !isVisitor && (await minhasPartidasOn());
   // As páginas da busca do site (Ctrl+K), com as mesmas chaves das abas; a conduta do admin pela chave dela, só para o admin.
@@ -291,6 +294,7 @@ export async function ClientShell({
             showLoja={showLoja}
             showLiga={showLiga}
             showSala={showSala}
+            showBattlepass={showBattlepass}
             showMinhasPartidas={showMinhasPartidas}
             lojaLive={lojaLive}
             changelogUnread={changelogUnread}
@@ -431,6 +435,7 @@ export async function ClientShell({
         showLoja={showLoja}
         showLiga={showLiga}
         showSala={showSala}
+        showBattlepass={showBattlepass}
         showMinhasPartidas={showMinhasPartidas}
         lojaLive={lojaLive}
         changelogUnread={changelogUnread}

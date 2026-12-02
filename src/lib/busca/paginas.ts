@@ -71,13 +71,13 @@ export interface FiltroPaginas {
 }
 
 const SITE: readonly PaginaDef[] = [
-  { chave: "fila", href: "/fila", grupo: "site", requer: "loja" },
+  { chave: "meta", href: "/meta", grupo: "site" },
+  { chave: "liga", href: "/liga", grupo: "site" },
   { chave: "sala", href: "/sala", grupo: "site", requer: "sala" },
   { chave: "partidas", href: "/partidas", grupo: "site" },
-  { chave: "meta", href: "/meta", grupo: "site" },
   { chave: "loja", href: "/loja", grupo: "site", requer: "loja" },
+  { chave: "fila", href: "/fila", grupo: "site", requer: "loja" },
   { chave: "planos", href: "/planos", grupo: "site" },
-  { chave: "liga", href: "/liga", grupo: "site" },
   { chave: "ranking", href: "/ranking", grupo: "site", requer: "liga" },
   { chave: "times", href: "/times", grupo: "site", requer: "liga" },
   { chave: "torneios", href: "/torneios", grupo: "site", requer: "liga" },

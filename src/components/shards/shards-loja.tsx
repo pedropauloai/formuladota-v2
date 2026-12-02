@@ -33,16 +33,19 @@ function Saldo({ saldo }: { saldo: number }) {
   );
 }
 
-/** battlepassAVenda: o bônus do Battlepass aparece como "quando o Battlepass voltar" enquanto ele está fora de venda. */
-export function ShardsLoja({ loja, battlepassAVenda }: { loja: LojaDeShards; battlepassAVenda: boolean }) {
+/**
+ * battlepassAVenda: o bônus do Battlepass aparece como "quando o Battlepass voltar" enquanto ele está fora de venda.
+ * titleAs: h2 quando a loja vem depois do Battlepass, que então é o título principal da página.
+ */
+export function ShardsLoja({ loja, battlepassAVenda, titleAs: Title = "h1" }: { loja: LojaDeShards; battlepassAVenda: boolean; titleAs?: "h1" | "h2" }) {
   const t = useTranslations("shards");
   return (
     <div data-shards-loja className={cn(WRAP, "relative space-y-10 pt-6 md:pt-8")}>
       <header className="flex flex-wrap items-end justify-between gap-5">
         <div className="max-w-2xl space-y-3">
-          <h1 id="shards-titulo" className="font-display-condensed text-[3.4rem] uppercase leading-[0.85] text-text-display md:text-[4.8rem]">
+          <Title id="shards-titulo" className="font-display-condensed text-[3.4rem] uppercase leading-[0.85] text-text-display md:text-[4.8rem]">
             {t.rich("title", { gold: (chunks) => <span className="text-gold [text-shadow:0_0_28px_var(--fd-raw-gold-glow)]">{chunks}</span> })}
-          </h1>
+          </Title>
           <p className="font-display text-lg font-medium leading-snug text-text-display md:text-[1.375rem]">{t("lead")}</p>
         </div>
         {loja.saldo !== null && <Saldo saldo={loja.saldo} />}

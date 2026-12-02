@@ -88,6 +88,8 @@ interface Props {
   showLiga: boolean;
   /** Flag sala_voz: a aba da sala de voz pública da live. */
   showSala: boolean;
+  /** Flag battlepass_venda: aba do Battlepass, que leva à /planos. */
+  showBattlepass?: boolean;
   /** Chave minhas_partidas: o atalho de Minhas partidas nos atalhos do jogador. */
   showMinhasPartidas?: boolean;
   /** Live do PPA no ar: a aba Fila ganha o ponto vermelho. */
@@ -117,6 +119,7 @@ export function DashboardTopBar({
   showLoja,
   showLiga,
   showSala,
+  showBattlepass = false,
   showMinhasPartidas = false,
   lojaLive,
   changelogUnread,
@@ -126,7 +129,7 @@ export function DashboardTopBar({
 }: Props) {
   const t = useTranslations();
   const inQueue = myQueues.length > 0;
-  const principalTabs: TopBarTabDef[] = principalTabDefs({ showRankedComPro, showLoja, showLiga, showSala }).map(
+  const principalTabs: TopBarTabDef[] = principalTabDefs({ showRankedComPro, showLoja, showLiga, showSala, showBattlepass }).map(
     (d) => ({ href: d.href, label: t(`nav.${d.key}`), live: d.key === "fila" && lojaLive })
   );
 
