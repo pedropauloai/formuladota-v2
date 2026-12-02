@@ -7,7 +7,7 @@ const DISCORD = { href: "https://discord.com/invite/USntaFRS6x", label: "Discord
 
 export const PRIVACIDADE: LegalDoc = {
   title: "Política de privacidade",
-  updatedAt: "01/12/2026",
+  updatedAt: "02/12/2026",
   sections: [
     {
       title: "Quem cuida dos seus dados",
@@ -43,7 +43,7 @@ export const PRIVACIDADE: LegalDoc = {
         "Entender de onde vêm as visitas e as vendas.",
       ],
       paragraphs: [
-        "As bases da lei para isso são a execução do serviço que você contrata (conta, fila, compras), o cumprimento de obrigação legal (registro de acesso) e o interesse legítimo em manter o site seguro e medir as visitas.",
+        "As bases da lei para isso são a execução do serviço que você contrata (conta, fila, compras), o cumprimento de obrigação legal (registro de acesso), o interesse legítimo em manter o site seguro e medir as visitas, e o seu consentimento para o nick e a foto na lista de quem quer jogar a liga, que fica gravado com a data e o aviso que você viu.",
       ],
     },
     {
@@ -51,6 +51,7 @@ export const PRIVACIDADE: LegalDoc = {
       items: [
         "Nome, foto, recado, heróis favoritos, redes sociais, SteamID, medalha, MMR, vitórias e derrotas, e quando você esteve online.",
         "As partidas e o placar de cada uma, e o seu nome e a sua foto na fila da live.",
+        "Se você votar Sim na enquete da liga com a sua conta, o seu nick e a sua foto na lista de quem quer jogar, até você tirar o nome.",
         "Banimento e suspensão aparecem no Mural, com o motivo.",
         "O e-mail, o WhatsApp, o saldo e as compras não são públicos: só você e o PPA veem.",
       ],

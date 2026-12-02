@@ -107,10 +107,16 @@ export async function lerEnqueteLiga({ userId, aparelhoId }: Votante, isAdmin: b
   }
 }
 
-/** A enquete para quem abre a página: a conta logada (se houver) e o aparelho do cookie. */
-export async function lerEnqueteDeQuemVe(isAdmin: boolean): Promise<EnqueteEstado | null> {
-  const [user, aparelhoId] = await Promise.all([getCurrentUser(), lerAparelho()]);
-  return lerEnqueteLiga({ userId: user?.id ?? null, aparelhoId }, isAdmin);
+/**
+ * O que o card e a /liga recebem do servidor, para quem abre a página (a conta logada, se houver, e o aparelho do
+ * cookie): o voto, a lista pública e se a pessoa está logada. Null se o banco falhar.
+ */
+export async function lerEnqueteComLista(
+  isAdmin: boolean
+): Promise<{ estado: EnqueteEstado; lista: QuemQuerJogar[]; logado: boolean } | null> {
+  const [user, aparelhoId, lista] = await Promise.all([getCurrentUser(), lerAparelho(), lerListaQuemQuerJogar()]);
+  const estado = await lerEnqueteLiga({ userId: user?.id ?? null, aparelhoId }, isAdmin);
+  return estado ? { estado, lista, logado: user !== null } : null;
 }
 
 /**

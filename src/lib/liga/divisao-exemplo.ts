@@ -149,3 +149,18 @@ export function melhorSemARegra(b: Balanceamento): number {
   });
   return melhor;
 }
+
+/**
+ * A melhor divisão válida que a busca já tinha achado depois de olhar as k primeiras (k de 0 a 126): é o que a
+ * ilustração mostra nos times enquanto a busca anda. Antes da primeira válida, vale a primeira válida da lista.
+ */
+export function melhorAteCada(b: Balanceamento): number[] {
+  const primeiraValida = b.divisoes.findIndex((d) => d.separaOsDoisMaisFortes);
+  const saida: number[] = [primeiraValida];
+  let melhor = -1;
+  b.divisoes.forEach((d, i) => {
+    if (d.separaOsDoisMaisFortes && (melhor < 0 || d.diferenca < b.divisoes[melhor]!.diferenca)) melhor = i;
+    saida.push(melhor < 0 ? primeiraValida : melhor);
+  });
+  return saida;
+}

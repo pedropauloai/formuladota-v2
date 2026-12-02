@@ -6,6 +6,7 @@ import {
   chanceDeVitoria,
   doisMaisFortes,
   jogadoresDeExemplo,
+  melhorAteCada,
   melhorSemARegra,
   todasAsDivisoes,
 } from "./divisao-exemplo";
@@ -114,5 +115,23 @@ describe("chance de vitória", () => {
     const chance = chanceDeVitoria(4300, 4000);
     const { radiantDelta } = calculateMmrDelta({ radiantAvgMmr: 4300, direAvgMmr: 4000, radiantWon: true });
     expect(radiantDelta).toBe(Math.round(ELO_K * (1 - chance)));
+  });
+});
+
+describe("a busca andando", () => {
+  it("termina na escolhida e nunca mostra uma divisão que junta os dois mais fortes", () => {
+    for (let s = 1; s <= 100; s += 1) {
+      const b = balancear(jogadoresDeExemplo(s));
+      const passos = melhorAteCada(b);
+      expect(passos).toHaveLength(127);
+      expect(passos[126]).toBe(b.escolhida);
+      for (const i of passos) expect(b.divisoes[i]!.separaOsDoisMaisFortes).toBe(true);
+    }
+  });
+
+  it("a diferença do melhor até agora só cai", () => {
+    const b = balancear(jogadoresDeExemplo(SEMENTE_PADRAO));
+    const difs = melhorAteCada(b).slice(1).map((i) => b.divisoes[i]!.diferenca);
+    for (let k = 1; k < difs.length; k += 1) expect(difs[k]).toBeLessThanOrEqual(difs[k - 1]!);
   });
 });
