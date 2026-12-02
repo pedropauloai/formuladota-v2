@@ -42,7 +42,15 @@ internas (assinatura, motivo) as (
     ('award_xp(uuid, integer, text, jsonb)', 'só os gatilhos antigos de XP chamam, e passam pela conceder_progresso'),
     ('grant_doctrine_question_xp()', 'o XP do quiz passa pelo servidor, uma vez por pergunta (219)'),
     ('progresso_marcos_da_party(uuid)', 'só o gatilho da partida e o retroativo chamam (220)'),
-    ('progresso_retroativo()',       'roda na migration 220')
+    ('progresso_retroativo()',       'roda na migration 220'),
+    ('shards_trocar_por_partida(uuid, boolean)', 'troca de Shards por partida (224): só o servidor, depois de conferir a sessão'),
+    ('shards_trocar_por_cosmetico(uuid, uuid)',  'troca de Shards por cosmético (224): só o servidor, depois de conferir a sessão'),
+    ('shards_devolver_pacote(uuid, uuid)',       'arrependimento do pacote (224): só o servidor, depois de conferir a sessão'),
+    ('shards_desfazer_devolucao(uuid, integer)', 'só o servidor, quando o Mercado Pago recusa o estorno (224)'),
+    ('shards_estornar_pacote(uuid, uuid, integer)', 'só o gatilho do pacote reembolsado (224)'),
+    ('shards_compras_do_usuario(uuid, boolean)', 'os pacotes de quem está logado: só o servidor lê, depois de conferir a sessão (224)'),
+    ('shards_menor_saldo_desde(uuid, bigint)',   'régua do arrependimento: só as funções dos Shards (224)'),
+    ('shards_devolucao_do_pacote(uuid)',         'só as funções dos Shards (224)')
 ),
 definer as (
   select p.oid,

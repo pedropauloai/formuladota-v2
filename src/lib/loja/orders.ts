@@ -45,6 +45,8 @@ export interface PricedOrder {
   paymentMinutes?: number;
   /** Quanto tempo a vaga fica segurada enquanto o pagamento não cai; o padrão é o da agenda. */
   holdMinutes?: number;
+  /** Pacote de Shards: quantos o pagamento credita (o gatilho do pedido pago, migration 224). */
+  shards?: number;
 }
 
 export interface OrderContext {
@@ -186,6 +188,7 @@ async function insertOrder(order: PricedOrder, ctx: OrderContext): Promise<strin
       referrer_host: origin.referrer_host ?? null,
       landing_path: origin.landing_path ?? null,
       is_test: isTestMode(),
+      shards: order.shards ?? null,
     })
     .select("id")
     .single();

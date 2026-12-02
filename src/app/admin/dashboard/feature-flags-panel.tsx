@@ -25,6 +25,7 @@ const FLAG_DEFS: FlagDef[] = [
   { key: "enquete_liga", label: "Enquete da Liga do FORMULADOTA" },
   { key: "sala_voz", label: "Sala de voz com tela", description: "Desligado: quem estiver numa sala sai em até 2 s." },
   { key: "loja", label: "Loja do site", description: "Desligado: a página do pedido já feito continua abrindo." },
+  { key: "loja_shards", label: "Loja de Shards (comprar e trocar na /planos)", description: "Desligado: a parte dos Shards some da /planos; o saldo de cada um continua." },
 ];
 
 export function FeatureFlagsPanel({ initial }: { initial: FeatureFlags }) {

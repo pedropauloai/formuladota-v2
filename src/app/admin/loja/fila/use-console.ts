@@ -123,7 +123,7 @@ export function useArrivals(entries: AdminQueueEntry[]) {
     if (seen.current) {
       for (const e of entries) {
         if (e.state !== "aguardando" || seen.current.has(e.id) || Date.now() - Date.parse(e.queuedAt) > NEW_WINDOW_MS) continue;
-        const how = e.courtesy ? "cortesia" : e.battlepass ? "Battlepass" : `saldo ${e.matches - e.played}`;
+        const how = e.courtesy ? "cortesia" : e.shardsTrade ? "troca de Shards" : e.battlepass ? "Battlepass" : `saldo ${e.matches - e.played}`;
         toast(`${e.name} entrou na fila`, { description: `${how} · ${e.position}º da fila` });
       }
     }

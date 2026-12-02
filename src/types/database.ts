@@ -3326,6 +3326,7 @@ export type Database = {
           product_title: string
           quantity: number
           referrer_host: string | null
+          shards: number | null
           status: string
           updated_at: string
           user_id: string | null
@@ -3365,6 +3366,7 @@ export type Database = {
           product_title: string
           quantity?: number
           referrer_host?: string | null
+          shards?: number | null
           status?: string
           updated_at?: string
           user_id?: string | null
@@ -3404,6 +3406,7 @@ export type Database = {
           product_title?: string
           quantity?: number
           referrer_host?: string | null
+          shards?: number | null
           status?: string
           updated_at?: string
           user_id?: string | null
@@ -3459,6 +3462,7 @@ export type Database = {
           label: string
           price_cents: number
           product_id: string
+          shards: number | null
           slug: string
         }
         Insert: {
@@ -3469,6 +3473,7 @@ export type Database = {
           label: string
           price_cents: number
           product_id: string
+          shards?: number | null
           slug: string
         }
         Update: {
@@ -3479,6 +3484,7 @@ export type Database = {
           label?: string
           price_cents?: number
           product_id?: string
+          shards?: number | null
           slug?: string
         }
         Relationships: [
@@ -5611,6 +5617,35 @@ export type Database = {
           utm_source: string
           visits: number
         }[]
+      }
+      shards_compras_do_usuario: {
+        Args: { p_is_test: boolean; p_user_id: string }
+        Returns: {
+          devolucao_ativa: boolean
+          menor_saldo: number
+          metodo: string
+          order_id: string
+          pago_em: string
+          shards: number
+          status: string
+          valor_cents: number
+        }[]
+      }
+      shards_desfazer_devolucao: {
+        Args: { p_order_id: string; p_tentativa: number }
+        Returns: boolean
+      }
+      shards_devolver_pacote: {
+        Args: { p_order_id: string; p_user_id: string }
+        Returns: Json
+      }
+      shards_trocar_por_cosmetico: {
+        Args: { p_cosmetic_id: string; p_user_id: string }
+        Returns: Json
+      }
+      shards_trocar_por_partida: {
+        Args: { p_is_test: boolean; p_user_id: string }
+        Returns: Json
       }
       slugify_handle: { Args: { input: string }; Returns: string }
       store_remarcar_agenda: {

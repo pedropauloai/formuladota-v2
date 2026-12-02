@@ -16,7 +16,8 @@ export type FeatureFlagKey =
   | "fila_competitiva"
   | "salas_manuais"
   | "enquete_liga"
-  | "sala_voz";
+  | "sala_voz"
+  | "loja_shards";
 
 export interface FeatureFlags {
   ranked_com_pro: boolean;
@@ -43,6 +44,9 @@ export interface FeatureFlags {
   /** Sala de voz com tela (spec em docs/comunicacao/spec.md). OFF = /sala some para todos,
    *  inclusive o admin, e a aba dela sai da barra de cima. */
   sala_voz: boolean;
+  /** Loja de Shards na /planos (migration 224, spec em docs/loja/shards.md). OFF = a parte dos Shards some da
+   *  /planos para todos, inclusive o admin, e comprar, trocar e devolver recusam. Ligar é decisão do PPA. */
+  loja_shards: boolean;
 }
 
 // Defaults quando a linha não existe / erro de leitura (falha fechada: feature off).
@@ -57,6 +61,7 @@ const DEFAULTS: FeatureFlags = {
   salas_manuais: false,
   enquete_liga: false,
   sala_voz: false,
+  loja_shards: false,
 };
 
 // React.cache: page e ClientShell chamam no mesmo request — 1 query só.

@@ -47,6 +47,7 @@ describe("statementText", () => {
       [{ kind: "cortesia", at, matches: null }, "Cortesia do PPA"],
       [{ kind: "ajuste", at, before: 7, after: 4 }, "O PPA mudou o saldo de 7 para 4"],
       [{ kind: "jogou", at, matchId: "8881277429" }, "Partida jogada com o PPA"],
+      [{ kind: "shards", at }, "Troca de 1.500 Shards: 1 partida"],
     ];
     for (const [event, text] of cases) expect(textIn(pt, "pt", event)).toBe(text);
   });

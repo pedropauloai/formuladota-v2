@@ -169,4 +169,8 @@ export const XP_SOURCE_LABELS: Record<string, string> = {
   marco: "Marco",
   quiz: "Pergunta do quiz",
   legado: "Atividade no site",
+  pacote: "Pacote de Shards",
+  troca: "Troca de Shards",
+  pacote_devolvido: "Pacote devolvido",
+  pacote_restituido: "Devolução não concluída",
 };

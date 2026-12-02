@@ -35,6 +35,8 @@ export interface AdminQueueEntry {
   battlepass: boolean;
   /** O Pedro pôs na fila pelo painel, sem pagamento. */
   courtesy: boolean;
+  /** Partida trocada por Shards na /planos (migration 224). */
+  shardsTrade?: boolean;
   /** Partidas jogadas na live atual. */
   playedToday: number;
   /** Última vez na party do PPA: a base do revezamento (null = nunca jogou). */
@@ -149,6 +151,7 @@ export async function getAdminQueue(): Promise<AdminQueue> {
       boughtOffline,
       battlepass: e.source === "battlepass",
       courtesy: e.source === "cortesia",
+      shardsTrade: e.source === "shards",
       playedToday: e.playedToday ?? 0,
       lastTurnAt: e.lastTurnAt ?? null,
     };

@@ -84,15 +84,16 @@ export async function equipCosmetic(cosmeticId: string): Promise<ActionResult> {
   if (!cos) return { success: false, error: "Cosmético inexistente" };
 
   const req = (cos.requirement ?? { kind: "free" }) as CosmeticRequirement;
+  // A posse vale para todo item: o de mérito trocado por Shards (migration 224) é da pessoa mesmo sem o nível.
+  const { data: own } = await supabase
+    .from("user_cosmetics")
+    .select("cosmetic_id")
+    .eq("user_id", user.id)
+    .eq("cosmetic_id", cosmeticId)
+    .maybeSingle();
   if (req.kind === "locked") {
-    const { data: own } = await supabase
-      .from("user_cosmetics")
-      .select("cosmetic_id")
-      .eq("user_id", user.id)
-      .eq("cosmetic_id", cosmeticId)
-      .maybeSingle();
     if (!own) return { success: false, error: "Você ainda não tem esse item." };
-  } else {
+  } else if (!own) {
     const { data: levelRow } = await supabase
       .from("user_levels")
       .select("total_xp_earned")

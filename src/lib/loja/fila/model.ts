@@ -3,11 +3,12 @@
 
 export type QueueState = "aguardando" | "na_party";
 
-/** Compra paga (pedido da loja), entrada antiga do Battlepass (migration 192) ou cortesia do PPA pelo painel (migration 178). */
-export type QueueSource = "pedido" | "battlepass" | "cortesia";
+/** Compra paga (pedido da loja), entrada antiga do Battlepass (migration 192), cortesia do PPA pelo painel (migration 178)
+ *  ou partida trocada por Shards (migration 224). */
+export type QueueSource = "pedido" | "battlepass" | "cortesia" | "shards";
 
 export function toQueueSource(value: string | null): QueueSource {
-  return value === "battlepass" || value === "cortesia" ? value : "pedido";
+  return value === "battlepass" || value === "cortesia" || value === "shards" ? value : "pedido";
 }
 
 export interface QueueEntry {

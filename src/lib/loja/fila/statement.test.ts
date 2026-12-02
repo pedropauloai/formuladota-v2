@@ -60,6 +60,17 @@ describe("buildStatement", () => {
     ]);
   });
 
+  it("a partida trocada por Shards entra na data da troca", () => {
+    const rows: StatementRows = {
+      ...empty,
+      bookings: [booking("s1", { source: "shards", created_at: "2026-12-02T15:00:00.000Z" }), booking("s2", { source: "shards", created_at: "2026-12-02T16:00:00.000Z" })],
+    };
+    expect(buildStatement(rows)).toEqual([
+      { kind: "shards", at: "2026-12-02T16:00:00.000Z" },
+      { kind: "shards", at: "2026-12-02T15:00:00.000Z" },
+    ]);
+  });
+
   it("o reembolso entra na data em que a compra saiu da fila, com a data da compra", () => {
     const rows: StatementRows = {
       ...empty,
