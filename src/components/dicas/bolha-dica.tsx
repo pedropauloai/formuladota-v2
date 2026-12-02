@@ -4,16 +4,21 @@
 // na mesma proporção da página no monitor de 1440 de altura. Carrega sob demanda: nenhuma página leva este código
 // de saída, só quem passa o mouse num ícone.
 
-import { useEffect, useId, useLayoutEffect, useRef, useState, type ReactNode } from "react";
+import { useEffect, useId, useLayoutEffect, useMemo, useRef, useState, type ReactNode } from "react";
 import { createPortal } from "react-dom";
+import { useTranslations } from "next-intl";
+import { dicaDoEvento } from "@/components/match/timeline/event-tip";
+import { useNumberFormats } from "@/components/match/timeline/format";
 import { computePos, floatingRoot, type FloatingPos } from "@/components/ui/floating-position";
 import { panel } from "@/components/v2/plate";
 import type { AlvoDica, LadoDica } from "@/lib/dota/dicas/alvo";
 import { dicas, type Idioma, type PastaDica } from "@/lib/dota/dicas/carregar";
 import { textoEstatistica } from "@/lib/dota/dicas/estatisticas";
 import { ROTULOS_DICAS } from "@/lib/dota/dicas/rotulos";
-import type { DicaHabilidade, DicaHeroi, DicaItem } from "@/lib/dota/dicas/tipos";
+import type { DicaEvento, DicaHabilidade, DicaHeroi, DicaItem } from "@/lib/dota/dicas/tipos";
+import { linhaDoTempo } from "@/lib/dota/timeline/tip-source";
 import { cn } from "@/lib/utils";
+import { ConteudoEvento } from "./conteudo-evento";
 import { ConteudoHabilidade } from "./conteudo-habilidade";
 import { ConteudoEstatistica, ConteudoHeroi, ConteudoTalento } from "./conteudo-heroi";
 import { ConteudoItem } from "./conteudo-item";
@@ -52,18 +57,27 @@ function useDica(pedido: Pedido | null, idioma: Idioma): unknown {
   return dados;
 }
 
+/** A dica do acontecimento, montada na hora com a linha do tempo que a aba Gráficos registrou. */
+function useEvento(alvo: AlvoDica): DicaEvento | null {
+  const t = useTranslations("linhaTempo");
+  const fmt = useNumberFormats();
+  return useMemo(() => (alvo.tipo === "evento" ? dicaDoEvento(linhaDoTempo(), alvo.ref, t, fmt) : null), [alvo, t, fmt]);
+}
+
 const LARGURA: Record<AlvoDica["tipo"], string> = {
   item: "w-[21.5rem]",
   habilidade: "w-[22.5rem]",
   heroi: "w-[19rem]",
   talento: "w-max max-w-[18rem]",
   estatistica: "w-max max-w-[18rem]",
+  evento: "w-[19rem]",
 };
 
 const ORIGEM: Record<LadoDica, string> = { top: "origin-bottom", bottom: "origin-top", left: "origin-right", right: "origin-left" };
 
 /** O conteúdo de cada tipo; undefined enquanto chega; null quando não há o que mostrar. */
-function conteudoDe(alvo: AlvoDica, dados: unknown, idioma: Idioma): ReactNode | null | undefined {
+function conteudoDe(alvo: AlvoDica, dados: unknown, idioma: Idioma, evento: DicaEvento | null): ReactNode | null | undefined {
+  if (alvo.tipo === "evento") return evento ? <ConteudoEvento dica={evento} /> : null;
   const rotulos = ROTULOS_DICAS[idioma];
   if (alvo.tipo === "estatistica") {
     const texto = textoEstatistica(alvo.id, idioma);
@@ -73,6 +87,7 @@ function conteudoDe(alvo: AlvoDica, dados: unknown, idioma: Idioma): ReactNode |
   if (alvo.tipo === "item") return <ConteudoItem chave={alvo.chave} dica={dados as DicaItem} rotulos={rotulos} />;
   if (alvo.tipo === "habilidade") return <ConteudoHabilidade chave={alvo.chave} dica={dados as DicaHabilidade} rotulos={rotulos} />;
   if (alvo.tipo === "heroi") return <ConteudoHeroi dica={dados as DicaHeroi} rotulos={rotulos} />;
+  if (alvo.tipo !== "talento") return null;
   const talento = (dados as DicaHeroi).talentos[alvo.chave];
   return talento ? <ConteudoTalento texto={talento} rotulos={rotulos} /> : null;
 }
@@ -98,7 +113,8 @@ export default function BolhaDica({ el, alvo, lado, instantanea, idioma, aoFecha
   const caixa = useRef<HTMLDivElement>(null);
   const [pos, setPos] = useState<FloatingPos | null>(null);
   const dados = useDica(pedidoDe(alvo), idioma);
-  const conteudo = conteudoDe(alvo, dados, idioma);
+  const evento = useEvento(alvo);
+  const conteudo = conteudoDe(alvo, dados, idioma, evento);
   const visivel = conteudo !== null;
 
   // Mede antes da pintura e de novo quando o texto chega e a caixinha cresce: o lado e o encaixe na tela mudam junto.

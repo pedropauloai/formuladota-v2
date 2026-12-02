@@ -2,17 +2,19 @@
 
 // As faixas de eventos embaixo do gráfico, na mesma escala de tempo: os objetivos da partida (prédios, Roshan,
 // Atormentador, primeiro sangue) e as lutas (a barra de cada uma na cor de quem levou o ouro). A faixa de cada herói
-// em foco fica em player-lane.tsx. Clicar num evento leva o cursor até ele.
+// em foco fica em player-lane.tsx. Clicar num evento leva o cursor até ele; o mouse em cima abre a dica com o
+// acontecimento inteiro (event-tip.ts).
 
 import type { ReactNode } from "react";
 import { useTranslations } from "next-intl";
 import { Castle, Crown, Droplet, Gem, Shield, TowerControl } from "lucide-react";
 import type { ObjectiveMark, TimelineData } from "@/lib/dota/timeline/types";
-import type { AtributosDica, SemDica } from "@/lib/dota/dicas/alvo";
+import { dicaEvento, type AtributosDica, type SemDica } from "@/lib/dota/dicas/alvo";
 import { cn } from "@/lib/utils";
 import { fightLabel, objectiveLabel } from "./event-labels";
 import { useNumberFormats } from "./format";
 import { useFrame } from "./time-frame";
+import { useEventTips } from "./use-event-tips";
 import type { TimelineApi } from "./use-timeline";
 
 export interface LaneItem {
@@ -24,7 +26,7 @@ export interface LaneItem {
   size: number;
   /** Largura, quando não é quadrado (a etiqueta com o preço da morte). */
   width?: number;
-  /** A dica de mouse do item comprado: ela substitui o title (o instante aparece no gráfico). */
+  /** A dica de mouse (item comprado ou acontecimento): ela substitui o title (o instante aparece no gráfico). */
   dica?: AtributosDica | SemDica;
 }
 
@@ -84,9 +86,13 @@ function objectiveIcon(data: TimelineData, o: ObjectiveMark): ReactNode {
 
 export function ObjectiveLane({ data, api, className }: { data: TimelineData; api: TimelineApi; className?: string }) {
   const t = useTranslations("linhaTempo");
-  const items = data.objectives
-    .filter((o) => o.kind !== "aegis")
-    .map((o, i) => ({ key: `o${i}`, t: o.t, label: objectiveLabel(t, data, o), node: objectiveIcon(data, o), size: 16 }));
+  useEventTips(data);
+  // O índice é o da lista inteira (com a Égide): é o endereço da dica do acontecimento.
+  const items = data.objectives.flatMap((o, i) =>
+    o.kind === "aegis"
+      ? []
+      : [{ key: `o${i}`, t: o.t, label: objectiveLabel(t, data, o), node: objectiveIcon(data, o), size: 16, dica: dicaEvento({ tipo: "objetivo", indice: i }, { focavel: false }) }],
+  );
   return <Lane api={api} items={items} rowHeight={18} maxRows={3} className={className} />;
 }
 
@@ -94,9 +100,10 @@ export function FightLane({ data, api, className }: { data: TimelineData; api: T
   const t = useTranslations("linhaTempo");
   const fmt = useNumberFormats();
   const scale = useFrame();
+  useEventTips(data);
   return (
     <div className={cn("relative h-4", className)}>
-      {data.fights.map((f) => {
+      {data.fights.map((f, i) => {
         const left = scale.xOf(f.start);
         const width = Math.max(5, scale.xOf(f.end) - left);
         const label = fightLabel(t, f, fmt.full(Math.abs(f.goldSwing)));
@@ -105,8 +112,8 @@ export function FightLane({ data, api, className }: { data: TimelineData; api: T
             key={f.start}
             type="button"
             tabIndex={-1}
-            title={label}
             aria-label={label}
+            {...dicaEvento({ tipo: "batalha", indice: i }, { focavel: false })}
             onClick={() => api.pin(f.start)}
             onPointerEnter={() => api.preview(f.start)}
             className={cn(
