@@ -22,6 +22,7 @@ export function plateClass(kind: PlateKind, tone: PlateTone = "neutral"): string
     styles.plate,
     kind === "tab" && styles.tab,
     kind === "icon" && styles.icon,
+    kind === "cta" && styles.cta,
     tone === "gold" && styles.gold,
     tone === "brand" && styles.brand,
   );

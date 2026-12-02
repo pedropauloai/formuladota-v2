@@ -2,7 +2,7 @@ import { describe, expect, it } from "vitest";
 import { LIGA_TABS, principalTabDefs, type TopBarTabFlags } from "./top-bar-tabs";
 
 // O estado de hoje: loja ligada; liga, sala de voz e Ranked com PRO desligados.
-const HOJE: TopBarTabFlags = { showRankedComPro: false, showLoja: true, showLiga: false, showSala: false, showBattlepass: false };
+const HOJE: TopBarTabFlags = { showRankedComPro: false, showLoja: true, showLiga: false, showSala: false };
 const hrefs = (flags: Partial<TopBarTabFlags> = {}) => principalTabDefs({ ...HOJE, ...flags }).map((d) => d.href);
 
 describe("abas principais do topbar", () => {
@@ -49,11 +49,10 @@ describe("abas principais do topbar", () => {
     expect(list.indexOf("/sala")).toBe(list.indexOf("/liga") + 1);
   });
 
-  it("a aba Battlepass fecha o grupo de compra, depois da Fila, só com a venda do Battlepass ligada", () => {
-    expect(hrefs()).not.toContain("/planos");
-    const list = hrefs({ showBattlepass: true });
-    expect(list.indexOf("/planos")).toBe(list.indexOf("/fila") + 1);
-    expect(hrefs({ showBattlepass: true, showLoja: false })).toContain("/planos");
+  it("o Battlepass não é aba de navegação: vive na placa dourada da direita (PPA, 02/12/2026)", () => {
+    const tudoLigado = { showRankedComPro: true, showLoja: true, showLiga: true, showSala: true, ...{ showBattlepass: true } };
+    expect(principalTabDefs(tudoLigado).map((d) => d.href)).not.toContain("/planos");
+    expect(principalTabDefs(tudoLigado).map((d) => d.key)).not.toContain("battlepass");
   });
 
   it("Partidas e Meta não mudam com nenhuma flag", () => {
