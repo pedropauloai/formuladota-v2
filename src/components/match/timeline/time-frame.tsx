@@ -83,7 +83,20 @@ export function TimeFrame({ api, left, right, label, className, children }: Time
       />
       {width > 0 && <FrameContext.Provider value={scale}>{children}</FrameContext.Provider>}
       {width > 0 && <TenMinuteLines scale={scale} />}
+      {width > 0 && api.ghost !== null && <GhostLine x={scale.xOf(api.ghost)} label={clock(api.ghost)} />}
       {width > 0 && <Playhead x={scale.xOf(api.t)} label={clock(api.t)} pinned={!api.hovering} />}
+    </div>
+  );
+}
+
+/** Com o instante travado pelo clique: onde o mouse está, sem mexer no mapa nem no cartão. Clicar ali leva o tempo. */
+function GhostLine({ x, label }: { x: number; label: string }) {
+  return (
+    <div aria-hidden="true" data-linha-fantasma className="pointer-events-none absolute inset-y-0 z-[var(--z-elevated)]" style={{ left: x }}>
+      <div className="absolute inset-y-0 w-0 -translate-x-1/2 border-l border-dashed border-text-display/55" />
+      <span className="absolute -top-0.5 -translate-x-1/2 -translate-y-full rounded-sm bg-bg-deep/80 px-1.5 py-0.5 font-display-condensed text-sm leading-none tabular-nums text-text-muted">
+        {label}
+      </span>
     </div>
   );
 }
@@ -110,15 +123,22 @@ function TenMinuteLines({ scale }: { scale: TimeScale }) {
   );
 }
 
-/** Os minutos embaixo do gráfico, de 10 em 10, na escala da moldura. */
-export function TimeAxis() {
+/** Os minutos embaixo do gráfico, de 10 em 10, na escala da moldura: clicar num deles pausa exatamente ali. */
+export function TimeAxis({ api }: { api: TimelineApi }) {
   const scale = useFrame();
   return (
     <div aria-hidden="true" className="relative h-6 font-display text-[0.78rem] font-semibold tabular-nums text-text-muted">
       {[0, ...tenMinuteMarks(scale.end)].map((t) => (
-        <span key={t} className="absolute top-1.5 -translate-x-1/2" style={{ left: scale.xOf(t) }}>
+        <button
+          key={t}
+          type="button"
+          tabIndex={-1}
+          onClick={() => api.pin(t)}
+          className="absolute top-1 -translate-x-1/2 rounded-sm px-1 transition-colors hover:bg-bg-elevated hover:text-gold-bright"
+          style={{ left: scale.xOf(t) }}
+        >
           {clock(t)}
-        </span>
+        </button>
       ))}
     </div>
   );

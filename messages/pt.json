@@ -4908,6 +4908,8 @@
     "legendGold": "Vantagem de ouro",
     "legendXp": "Vantagem de XP",
     "cardGold": "Ouro",
-    "cardXp": "XP"
+    "cardXp": "XP",
+    "paused": "Pausado",
+    "releaseAria": "Soltar o instante e voltar a seguir o mouse"
   }
 }

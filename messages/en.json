@@ -4908,6 +4908,8 @@
     "legendGold": "Gold advantage",
     "legendXp": "XP advantage",
     "cardGold": "Gold",
-    "cardXp": "XP"
+    "cardXp": "XP",
+    "paused": "Paused",
+    "releaseAria": "Release the moment and follow the mouse again"
   }
 }

@@ -78,7 +78,7 @@ export function TimelinePanel({ data: base, replayUrl }: { data: TimelineData; r
             {api.selected.slice(0, DETAIL_LIMIT).map((player) => (
               <PlayerLane key={player} data={data} api={api} player={player} />
             ))}
-            <TimeAxis />
+            <TimeAxis api={api} />
             <FloatingCard data={data} api={api} follow={api.hovering || api.playing} />
           </TimeFrame>
           <HeroStrip data={data} api={api} />
