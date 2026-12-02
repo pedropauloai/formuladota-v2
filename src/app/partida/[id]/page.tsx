@@ -15,9 +15,8 @@ import { UserHoverCard } from "@/components/profile/user-hover-card";
 import { XpAvatarRing } from "@/components/ui/xp-avatar-ring";
 import { MedalPair } from "@/components/ui/medal-pair";
 import { rankTierToDotaRank } from "@/components/profile/career-stats";
-import { getGatedTierForLevel, xpProgress, mmrFromRankTier } from "@/lib/levels";
+import { xpProgress } from "@/lib/levels";
 import type { DotaRank } from "@/components/ui/dota-rank-medal";
-import type { HonorRank } from "@/components/ui/honor-rank-medal";
 
 export const dynamic = "force-dynamic";
 
@@ -47,7 +46,6 @@ type MatchPlayer = {
   level: number;
   xpPct: number;
   dotaRank: DotaRank;
-  honorRank: HonorRank;
   /** Ícone da função (pos-N) e nome já resolvido via i18n. */
   rolePos: string | null;
   roleName: string | null;
@@ -178,9 +176,8 @@ export default async function PartidaPage({
       avatar: sl?.avatar_url || pr?.avatar_url || null,
       level,
       xpPct: xpProgress(lv?.total_xp_earned ?? 0).pct,
-      // Medalha SKILL = rank Valve real → fallback Herald. HONRA = nível (gated por rank).
+      // Medalha SKILL = rank Valve real → fallback Herald.
       dotaRank: rankTierToDotaRank(car.rankTier, car.leaderboardRank) ?? "herald",
-      honorRank: getGatedTierForLevel(level, mmrFromRankTier(car.rankTier)),
       rolePos: meta?.pos ?? null,
       roleName: meta ? t(meta.key) : null,
     };
@@ -338,8 +335,8 @@ function TeamColumn({
                 </span>
               </div>
             </UserHoverCard>
-            {/* Par de medalhas SKILL + HONRA ao lado do nome. */}
-            <MedalPair dotaRank={p.dotaRank} honorRank={p.honorRank} size="sm" />
+            {/* Medalha SKILL ao lado do nome. */}
+            <MedalPair dotaRank={p.dotaRank} size="sm" />
           </li>
         ))}
       </ul>

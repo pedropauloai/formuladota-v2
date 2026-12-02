@@ -12,26 +12,15 @@ import { Link } from "@/i18n/navigation";
 import Image from "next/image";
 import { useTranslations } from "next-intl";
 
-export type ProfileTab =
-  | "perfil"
-  | "historico"
-  | "conquistas"
-  | "conduta"
-  | "progresso";
+// A aba Conquistas saiu na progressão nova (01/12/2026): os marcos viraram linhas do extrato no Progresso.
+export type ProfileTab = "perfil" | "historico" | "conduta" | "progresso";
 
-export const VALID_TABS: ProfileTab[] = [
-  "perfil",
-  "historico",
-  "conquistas",
-  "conduta",
-  "progresso",
-];
+export const VALID_TABS: ProfileTab[] = ["perfil", "historico", "conduta", "progresso"];
 
 // Mapa tab → chave i18n — resolvido no render via t() (Dota 2 client style uppercase)
 const TAB_LABEL_KEYS: Record<ProfileTab, string> = {
   perfil: "tabPerfil",
   historico: "tabHistorico",
-  conquistas: "tabConquistas",
   conduta: "tabConduta",
   progresso: "tabProgresso",
 };

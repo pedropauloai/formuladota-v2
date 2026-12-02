@@ -379,10 +379,8 @@ function TeamList({
             careerRankTier: m.rankTier,
             careerLeaderboardRank: m.leaderboardRank,
             seasonMmr: m.seasonMmr,
-            level: m.level,
           });
           const dotaRank = badges.skillRank;
-          const honorRank = badges.honorRank;
           return (
             <li
               key={m.userId}
@@ -409,8 +407,8 @@ function TeamList({
                   {m.userId === meId ? t("you") : m.name}
                 </span>
               </UserHoverCard>
-              {/* Par de medalhas SKILL + HONRA. */}
-              <MedalPair dotaRank={dotaRank} honorRank={honorRank} size="sm" />
+              {/* Medalha SKILL (a faixa de nível saiu da tela em 01/12/2026). */}
+              <MedalPair dotaRank={dotaRank} size="sm" />
               {m.accepted ? (
                 <Check size={14} className="shrink-0 text-play-primary" aria-hidden="true" />
               ) : (

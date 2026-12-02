@@ -6,6 +6,7 @@
 import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
 import { createClient } from "@/lib/supabase/server";
+import { createServiceClient } from "@/lib/supabase/service";
 import { botInviteToLobby } from "@/lib/bot";
 import { getFeatureFlags } from "@/lib/queries/feature-flags";
 
@@ -227,10 +228,13 @@ export async function startMatch(input: {
     return { success: false, error: "Lobby não está aberto." };
   }
 
-  const { error } = await supabase
+  // O estado da sala muda só pelo servidor (migration 219), depois de conferir acima que é o líder.
+  const { error } = await createServiceClient()
     .from("lobbies")
     .update({ status: "in_progress" })
-    .eq("id", input.lobbyId);
+    .eq("id", input.lobbyId)
+    .eq("created_by", user.id)
+    .eq("status", "open");
   if (error) return { success: false, error: "Erro ao iniciar partida." };
 
   revalidatePath(`/lobbies/${input.lobbyId}`);

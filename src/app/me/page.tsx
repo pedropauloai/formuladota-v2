@@ -10,16 +10,14 @@ import { redirect } from "next/navigation";
 import { getTranslations } from "next-intl/server";
 import { ClientShell } from "@/components/client-shell/shell";
 import { ProfilePage } from "@/components/profile/profile-page";
-import { getImmortalRank } from "@/lib/queries/immortal-leaderboard";
 import { VALID_TABS, type ProfileTab } from "@/components/profile/profile-tabs";
 import { getProfileForMe } from "@/lib/queries/profile";
 import { getCareerStats } from "@/lib/queries/career";
 import { getFormulaDotaProfileStats } from "@/lib/queries/formuladota-stats";
 import { syncPlayerStats } from "@/app/perfil/actions";
-import { computeRankBadges } from "@/lib/dota/rank-badges";
+import { valveMedal } from "@/lib/dota/rank-badges";
 import { getCoachingReviewsForUser } from "@/lib/queries/coaching-reviews";
 import { refreshSteamIdentity } from "@/lib/steam/refresh-identity";
-import type { HonorRank } from "@/components/ui/honor-rank-medal";
 import { xpProgress } from "@/lib/levels";
 import { getEquippedForUser } from "@/lib/queries/cosmetics";
 import { createClient } from "@/lib/supabase/server";
@@ -76,18 +74,9 @@ export default async function MePage({ searchParams }: PageProps) {
       getEquippedForUser(supabase, profile.userId),
     ]);
 
-  // Medalhas via FONTE ÚNICA (computeRankBadges): SKILL = rank Valve real; HONRA =
-  // nível com gate pela skill. O SEASON é computado no ProfilePage (de profile.mmr,
-  // o MMR da temporada) com a mesma conversão canônica.
+  // A medalha do perfil é a real da Valve (rank_tier público), a mesma do mini-perfil e do cartão do mouse.
   const { level, pct: xpPct } = xpProgress(levelRow.data?.total_xp_earned ?? 0);
-  const badges = computeRankBadges({
-    careerRankTier: career?.rankTier ?? null,
-    careerLeaderboardRank: career?.leaderboardRank ?? null,
-    seasonMmr: profile.mmr,
-    level,
-  });
-  const dotaRank = badges.skillRank;
-  const honorRank: HonorRank = badges.honorRank;
+  const valve = valveMedal(career?.rankTier ?? null, career?.leaderboardRank ?? null);
 
   const extData = ext.success ? ext.data : null;
 
@@ -108,16 +97,15 @@ export default async function MePage({ searchParams }: PageProps) {
   // Fundo do perfil = profile_theme equipado; default (nada) = fundo premium limpo.
   const centerHero = equippedForBg.profileTheme ?? undefined;
 
-  // Posição no leaderboard de Imortais (#N + elite → medalha vermelha).
-  const [immortalRank, members] = await Promise.all([getImmortalRank(profile.userId), battlepassMembers([profile.userId])]);
+  const members = await battlepassMembers([profile.userId]);
 
+  // Sem a coluna da direita (decisão do PPA de 01/12/2026): o perfil usa a largura toda, como no Dota.
   return (
-    <ClientShell currentRoute="/me" immersive centerHero={centerHero}>
+    <ClientShell currentRoute="/me" immersive centerHero={centerHero} hideRightSidebar>
       <ProfilePage
         profile={profile}
         activeTab={activeTab}
-        dotaRank={dotaRank}
-        honorRank={honorRank}
+        valveMedal={valve}
         level={level}
         xpPct={xpPct}
         editing={editing}
@@ -125,7 +113,6 @@ export default async function MePage({ searchParams }: PageProps) {
         coachingReviews={coachingReviews}
         general={general}
         fdota={fdotaStats}
-        immortalRank={immortalRank}
         battlepass={members.has(profile.userId)}
       />
     </ClientShell>

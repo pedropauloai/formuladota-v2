@@ -10,14 +10,12 @@ import { battlepassMembers } from "@/lib/battlepass/server";
 import { getEquippedForUser } from "@/lib/queries/cosmetics";
 import { ClientShell } from "@/components/client-shell/shell";
 import { ProfilePage } from "@/components/profile/profile-page";
-import { getImmortalRank } from "@/lib/queries/immortal-leaderboard";
 import { VALID_TABS, type ProfileTab } from "@/components/profile/profile-tabs";
 import { getPublicProfile } from "@/lib/queries/profile";
 import { getCareerStats } from "@/lib/queries/career";
 import { getFormulaDotaProfileStats } from "@/lib/queries/formuladota-stats";
 import { syncPlayerStats } from "@/app/perfil/actions";
-import { computeRankBadges } from "@/lib/dota/rank-badges";
-import type { HonorRank } from "@/components/ui/honor-rank-medal";
+import { valveMedal } from "@/lib/dota/rank-badges";
 import { xpProgress } from "@/lib/levels";
 import type { ProfileFriendState } from "@/components/profile/profile-friend-button";
 
@@ -75,16 +73,9 @@ export async function ProfileView({
         friendship.data.requester_id === viewerId ? "pending_out" : "pending_in";
   }
 
-  // Medalhas via FONTE ÚNICA (computeRankBadges) — igual ao /me, mini-perfil e hover.
+  // A medalha do perfil é a real da Valve, igual ao /me, ao mini-perfil e ao cartão do mouse.
   const { level, pct: xpPct } = xpProgress(levelRow.data?.total_xp_earned ?? 0);
-  const badges = computeRankBadges({
-    careerRankTier: career?.rankTier ?? null,
-    careerLeaderboardRank: career?.leaderboardRank ?? null,
-    seasonMmr: profile.mmr,
-    level,
-  });
-  const dotaRank = badges.skillRank;
-  const honorRank: HonorRank = badges.honorRank;
+  const valve = valveMedal(career?.rankTier ?? null, career?.leaderboardRank ?? null);
 
   const extData = ext.success ? ext.data : null;
   const general = extData
@@ -101,15 +92,15 @@ export async function ProfileView({
     : null;
   const centerHero = equippedForBg.profileTheme ?? undefined;
 
-  const [immortalRank, members] = await Promise.all([getImmortalRank(userId), battlepassMembers([userId])]);
+  const members = await battlepassMembers([userId]);
 
+  // Sem a coluna da direita, como o /me (decisão do PPA de 01/12/2026).
   return (
-    <ClientShell currentRoute={currentRoute} immersive centerHero={centerHero}>
+    <ClientShell currentRoute={currentRoute} immersive centerHero={centerHero} hideRightSidebar>
       <ProfilePage
         profile={profile}
         activeTab={activeTab}
-        dotaRank={dotaRank}
-        honorRank={honorRank}
+        valveMedal={valve}
         level={level}
         xpPct={xpPct}
         editing={false}
@@ -121,7 +112,6 @@ export async function ProfileView({
         fdota={fdotaStats}
         friendState={friendState}
         friendshipId={friendshipId}
-        immortalRank={immortalRank}
         battlepass={members.has(userId)}
       />
     </ClientShell>

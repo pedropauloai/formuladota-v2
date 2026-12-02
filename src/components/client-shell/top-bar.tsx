@@ -3,8 +3,8 @@
 //
 // Esquerda: engrenagem + placa do logo (desce abaixo da barra, com brilho) + abas em placas
 // chanfradas. Centro: status da fila ou PROs online. Direita: contadores da comunidade +
-// atalhos em placas (Planos na placa dourada, no lugar do Dota Plus) + CONDUTA e ENTRAR em
-// placas vermelhas.
+// atalhos em placas (Novidades e Coleção) + CONDUTA e ENTRAR em placas vermelhas. O atalho de
+// Planos saiu (01/12/2026): a página não tem o que vender com as salas pausadas; a rota continua.
 //
 // Abas principais: visíveis para todos, inclusive visitante (Pedro 2026-06-18). "Subir MMR"
 // e "Loja" obedecem às flags ranked_com_pro e loja, que são autoritativas (top-bar-tabs.ts).
@@ -19,7 +19,6 @@ import {
   Radio,
   Swords,
   Palette,
-  Crown,
   Bell,
   type LucideIcon,
 } from "lucide-react";
@@ -224,7 +223,6 @@ export function DashboardTopBar({
             <div className="hidden h-full items-stretch gap-1 sm:flex">
               <ChangelogBell unread={changelogUnread} label={t("shell.news")} />
               <TopBarIconTip icon={Palette} label={t("shell.collection")} href="/colecao" />
-              <TopBarIconTip icon={Crown} label={t("shell.plans")} href="/planos" tone="gold" />
             </div>
           )}
           {/* Conduta fica fora no mobile (vive na gaveta MobileNav) para caber na barra. */}

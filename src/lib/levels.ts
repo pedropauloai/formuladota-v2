@@ -1,8 +1,6 @@
-// Helpers do sistema de nível (HONOR) — ladder 0–30.
-// O NÍVEL da conta É o HONOR (decisão Pedro 2026-06-02, ver
-// docs/foundations/PROGRESSION_SYSTEM via .planning/PROGRESSION_REDESIGN_SPEC.md).
-// 5 medalhas nos marcos 6/12/18/25/30 (+ Novato pré-medalha).
-// Mapeia tier → ícone Lucide + cor + label PT-BR.
+// Helpers do sistema de nível (0–30). Desde 01/12/2026 a faixa (Novato a Místico) não aparece mais
+// como medalha na tela: TIER_CONFIG e getTierForLevel seguem só para a cor do anel do avatar e para o
+// mérito dos cosméticos (src/lib/cosmetics.ts). O nível e o XP até o próximo vêm de xpNoNivel.
 
 import {
   Sprout,
@@ -121,47 +119,6 @@ export function getTierForLevel(level: number): Tier {
   return "mistico";
 }
 
-// MMR Valve minimo por medalha (escala oficial, mesma de mmrToDotaRank).
-const DIVINE_MMR = 5000;
-const IMMORTAL_MMR = 6000;
-
-/**
- * Converte a medalha Valve REAL (rankTier: dezena = medalha, 8 = Imortal, 7 =
- * Divine) num MMR equivalente SÓ pro co-requisito de skill do gate de honra
- * (getGatedTierForLevel). Imortal → 6000, Divine → 5000, abaixo → 0. null = sem
- * rank público. É a fonte CERTA do gate: o MMR da liga começa ~1000 pra todos e
- * NÃO reflete a skill Valve, então usá-lo rebaixaria Imortais a Ás indevidamente.
- */
-export function mmrFromRankTier(rankTier: number | null | undefined): number | null {
-  if (rankTier == null) return null;
-  const medal = Math.floor(rankTier / 10);
-  if (medal >= 8) return IMMORTAL_MMR;
-  if (medal === 7) return DIVINE_MMR;
-  return 0;
-}
-
-/**
- * Banda HONOR com CO-REQUISITO DE SKILL no topo (decisão Pedro 2026-06-02):
- * Lendário (25) exige medalha Valve Divine+; Místico (30) exige Imortal. Bandas 0–24 = só nível.
- * Se o nível habilita Lendário/Místico mas a medalha (derivada do MMR Valve atual) não alcança,
- * rebaixa pro maior tier permitido. A medalha é dinâmica — passar o MMR atual valida na hora.
- * mmr null/baixo => sem acesso ao topo.
- */
-export function getGatedTierForLevel(
-  level: number,
-  mmr: number | null | undefined,
-): Tier {
-  const band = getTierForLevel(level);
-  const m = mmr ?? 0;
-  if (band === "mistico" && m < IMMORTAL_MMR) {
-    return m >= DIVINE_MMR ? "lendario" : "as";
-  }
-  if (band === "lendario" && m < DIVINE_MMR) {
-    return "as";
-  }
-  return band;
-}
-
 // Espelho da curva de level_thresholds (migration 021): XP cumulativo pra ATINGIR cada
 // nível (índice 0 = nível 1, piso 0). Permite calcular a barra de XP no client sem query.
 // Nível N ocupa [CUMULATIVE[N-1], CUMULATIVE[N]). Mantém alinhado com o banco.
@@ -201,14 +158,15 @@ export function xpNoNivel(totalXp: number): { level: number; pct: number; xp: nu
   return { level, pct, xp: Math.max(0, totalXp - piso), custo: teto - piso };
 }
 
+/** O motivo de cada linha do extrato de XP e Shards (progresso_extrato.origem), como aparece no /progresso. */
 export const XP_SOURCE_LABELS: Record<string, string> = {
-  match_completed: "Partida concluída",
-  doctrine_question: "Pergunta da doutrina",
-  doctrine_accepted: "Doutrina aceita",
-  doctrine_accepted_backfill: "Doutrina aceita",
-  badge_earned: "Badge conquistada",
-  badge_earned_backfill: "Badge conquistada",
-  tournament_register: "Inscrição em torneio",
-  tournament_won: "Vitória em torneio",
-  daily_login: "Login diário",
+  saldo_anterior: "Saldo anterior",
+  nivel: "Subiu de nível",
+  nivel_estorno: "Nível desfeito no reembolso",
+  party: "Partida com o PPA",
+  compra: "Compra na loja",
+  reembolso: "Compra reembolsada",
+  marco: "Marco",
+  quiz: "Pergunta do quiz",
+  legado: "Atividade no site",
 };

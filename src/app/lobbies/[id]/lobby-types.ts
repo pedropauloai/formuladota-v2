@@ -1,8 +1,6 @@
 // Tipos compartilhados da SALA (LobbyRoom + subcomponentes + fetch-actions).
 // Sem "use client": só tipos e constantes — importável de server e client.
 
-import type { HonorRank } from "@/components/ui/honor-rank-medal";
-
 export interface PlayerSlot {
   userId: string;
   team: "radiant" | "dire" | "spectator";
@@ -13,8 +11,6 @@ export interface PlayerSlot {
   avatarUrl: string | null;
   /** MMR atual do perfil — exibido em gold no slot (null = sem calibração). */
   mmr: number | null;
-  /** Banda HONOR derivada do nível da conta (gated por MMR no topo). */
-  honorRank: HonorRank;
 }
 
 export interface LobbyData {

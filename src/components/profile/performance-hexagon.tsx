@@ -16,6 +16,8 @@ const H = 235;
 const CX = W / 2;
 const CY = 120;
 const R = 80;
+// Folga dos lados para o rótulo comprido (LAST HITS) não sair cortado quando o painel é mais alto que largo.
+const FOLGA = 28;
 
 function angle(i: number, n: number): number {
   return (-90 + (i * 360) / n) * (Math.PI / 180);
@@ -52,7 +54,7 @@ export function PerformanceHexagon({
   );
 
   return (
-    <svg viewBox={`0 0 ${W} ${H}`} width="100%" height="100%" role="img" aria-label={t("performanceHexagon")}>
+    <svg viewBox={`${-FOLGA} 0 ${W + FOLGA * 2} ${H}`} width="100%" height="100%" role="img" aria-label={t("performanceHexagon")}>
       {/* Grade. */}
       {rings.map((pts, i) => (
         <polygon

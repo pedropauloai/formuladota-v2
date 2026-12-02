@@ -2,7 +2,7 @@
 //
 // LAYOUT (Pedro 2026-05-26 — drag completo confirmado):
 //   ┌─────────────────────────────────────────────────────────────────┐
-//   │ [○ PERFIL / HISTÓRICO / CONQUISTAS / CONDUTA]                   │ ← submenu fixed
+//   │ [○ PERFIL / HISTÓRICO / CONDUTA / PROGRESSO]                    │ ← submenu fixed
 //   ├─────────────────────────────────────────────────────────────────┤
 //   │ [Avatar] NOME (28px)                          [EDITAR PERFIL]   │ ← header âncora
 //   │   XL     [ícones sociais]                                       │   (NÃO arrastável)
@@ -33,8 +33,6 @@ import { useTranslations } from "next-intl";
 import { Pencil, Check } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { MedalPair } from "@/components/ui/medal-pair";
-import { mmrToDotaRank } from "@/components/queue/queue-helpers";
-import { mmrToTier, IMMORTAL_ELITE_TOP, IMMORTAL_LEADERBOARD_TOP } from "@/lib/mmr";
 import { ProfileTabs, type ProfileTab } from "./profile-tabs";
 import { SocialIconsRow } from "./social-icons-row";
 import { ValveCredential } from "./valve-credential";
@@ -42,7 +40,6 @@ import { SyncSteamButton } from "./sync-steam-button";
 import { steam64To32 } from "@/lib/dota/opendota";
 import { DashboardGrid } from "./dashboard-grid";
 import { TabHistorico } from "./tab-historico";
-import { TabConquistas } from "./tab-conquistas";
 import { TabConduta } from "./tab-conduta";
 import { TabProgresso } from "./tab-progresso";
 import { AvatarPortraitEdit } from "./avatar-portrait-edit";
@@ -58,16 +55,15 @@ import { getHeroById, type HeroData } from "@/lib/queries/heroes";
 import { BackgroundPicker } from "./background-picker";
 import type { ProfileForMe } from "@/lib/queries/profile";
 import type { CareerStats } from "@/lib/dota/career";
-import type { DotaRank } from "@/components/ui/dota-rank-medal";
-import type { HonorRank } from "@/components/ui/honor-rank-medal";
+import type { ValveMedal } from "@/lib/dota/rank-badges";
 import type { CoachingReview } from "@/lib/queries/coaching-reviews";
 import { BattlepassSeal } from "@/components/battlepass/battlepass-seal";
 
 interface Props {
   profile: ProfileForMe;
   activeTab: ProfileTab;
-  dotaRank: DotaRank;
-  honorRank: HonorRank;
+  /** Medalha real da Valve (rank_tier público); null quando o perfil do Dota não mostra. */
+  valveMedal: ValveMedal | null;
   /** Nível da conta + progresso de XP no nível (0-1) — anel de XP do header. */
   level: number;
   xpPct?: number;
@@ -89,8 +85,6 @@ interface Props {
   /** Estado da amizade com o viewer (só perfil público) → botão no header. */
   friendState?: ProfileFriendState;
   friendshipId?: string | null;
-  /** Posição no leaderboard de Imortais (null se abaixo do piso). elite = medalha vermelha. */
-  immortalRank?: { position: number; elite: boolean } | null;
   /** Assinatura do Battlepass ativa: o selo ao lado do nick. */
   battlepass?: boolean;
 }
@@ -98,8 +92,7 @@ interface Props {
 export function ProfilePage({
   profile,
   activeTab,
-  dotaRank,
-  honorRank,
+  valveMedal,
   level,
   xpPct = 0,
   editing,
@@ -111,29 +104,9 @@ export function ProfilePage({
   fdota = null,
   friendState,
   friendshipId = null,
-  immortalRank = null,
   battlepass = false,
 }: Props) {
   const t = useTranslations("perfil");
-  // Rank FormulaDota (Eixo 2, sazonal) — 3º selo, só quando há MMR de temporada.
-  // Leaderboard de Imortais (estilo oficial Dota): #1–#10 medalha ESCURA (anel),
-  // #11–#30 medalha VERMELHA, ambas com a POSIÇÃO (#N) gravada na placa.
-  const lbPos = immortalRank && immortalRank.position <= IMMORTAL_LEADERBOARD_TOP
-    ? immortalRank.position
-    : null;
-  const seasonRank =
-    profile.mmr === null
-      ? undefined
-      : lbPos != null && lbPos <= IMMORTAL_ELITE_TOP
-        ? "immortal-leaderboard"
-        : lbPos != null
-          ? "immortal-top-100"
-          : mmrToDotaRank(profile.mmr);
-  const seasonLeaderboardNumber = lbPos ?? undefined;
-  // Estrelas da sub-divisão (1–5). SKILL Valve = unidade do rank_tier (medalha×10+estrela);
-  // sem rank Valve, o selo cai no MMR da liga → mesmas estrelas do sazonal.
-  const seasonStars = profile.mmr !== null ? mmrToTier(profile.mmr).stars : undefined;
-  const dotaStars = career?.rankTier ? career.rankTier % 10 : seasonStars;
   // Navegação coerente: próprio = /me; público = /perfil/u/[id]. Todas as abas
   // funcionam pra qualquer user (Progresso/Conquistas lidos por userId; o
   // histórico de XP e o coaching, que são pessoais, ficam ocultos no público).
@@ -226,49 +199,20 @@ export function ProfilePage({
                 initialAvatar={profile.avatarUrl}
                 initialPortrait={profile.heroPortraitSlug}
               />
-              {/* Medalhas ENTRE a foto e o nome — fiel ao cliente Dota 2 (a patente
-                  vive coladinha ao retrato, antes da identidade). Pedro 2026-07-02. */}
-              {/* Entre foto e nome ficam SÓ as medalhas do NOSSO sistema (rank
-                  sazonal + honra). A Valve saiu do par (skillInline=false) e virou
-                  credencial discreta ao lado do nome. Pedro 2026-07-02. */}
-              <MedalPair
-                dotaRank={dotaRank}
-                dotaStars={dotaStars}
-                honorRank={honorRank}
-                seasonRank={seasonRank}
-                seasonStars={seasonStars}
-                seasonLeaderboardNumber={seasonLeaderboardNumber}
-                skillInline={false}
-                size="lg"
-                className="shrink-0"
-              />
+              {/* Medalha ENTRE a foto e o nome, fiel ao cliente Dota 2. Desde 01/12/2026 é a medalha real
+                  da Valve (a faixa de nível e a medalha da temporada saíram da tela). */}
+              {valveMedal && (
+                <MedalPair dotaRank={valveMedal.rank} dotaStars={valveMedal.stars} size="lg" className="shrink-0" />
+              )}
               <div className="flex-1 min-w-0">
                 <div className="flex items-center gap-2.5">
                   <h1 className="font-display text-[28px] font-bold text-text-display leading-tight truncate">
                     {profile.username ?? t("anonymous")}
                   </h1>
                   {battlepass && <BattlepassSeal />}
-                  {/* Posição no leaderboard de Imortais (#N) — acima do piso Imortal,
-                      o que vale é a POSIÇÃO. Elite (top N) em vermelho. */}
-                  {immortalRank && (
-                    <span
-                      className={`shrink-0 rounded-sm border px-1.5 py-0.5 font-display-condensed text-base font-bold tabular-nums leading-none ${
-                        immortalRank.elite
-                          ? "border-brand-primary/50 bg-brand-primary/15 text-brand-primary"
-                          : "border-gold/40 bg-gold/10 text-gold"
-                      }`}
-                      title={t("immortalRankTitle", { position: immortalRank.position })}
-                    >
-                      #{immortalRank.position}
-                    </span>
-                  )}
-                  {/* Credencial da CONTA Valve — medalha pequena/dimmed + link STRATZ.
-                      Info da conta preservada, mas SEM competir com a nossa medalha
-                      (Pedro 2026-07-02). Só quando há carreira Valve (rank real). */}
+                  {/* Link do perfil no STRATZ (a medalha da Valve já está entre a foto e o nome). */}
                   {career && (
                     <ValveCredential
-                      rank={dotaRank}
-                      stars={dotaStars}
                       stratzHref={
                         profile.steamId64
                           ? `https://stratz.com/players/${steam64To32(profile.steamId64)}`
@@ -352,20 +296,12 @@ export function ProfilePage({
         </div>
       )}
 
-      {activeTab === "conquistas" && (
-        <div className="flex-1 min-h-0 overflow-y-auto p-6">
-          <TabConquistas userId={profile.userId} />
-        </div>
-      )}
-
       {activeTab === "conduta" && (
         <div className="flex-1 min-h-0 overflow-y-auto p-6">
           <TabConduta
-            honorRank={honorRank}
+            userId={profile.userId}
+            isOwn={isOwn}
             behaviorStatus={profile.behaviorStatus}
-            doctrineAcceptedAt={profile.doctrineAcceptedAt}
-            commends={null /* V2: RPC get_user_commends */}
-            strikes={null /* V2: RPC get_user_strikes */}
             coachingReviews={coachingReviews}
           />
         </div>

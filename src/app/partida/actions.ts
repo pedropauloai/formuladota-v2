@@ -4,9 +4,19 @@ import { revalidatePath } from "next/cache";
 import { createClient } from "@/lib/supabase/server";
 import { createServiceClient } from "@/lib/supabase/service";
 
-// Define a senha do lobby Steam exibida na página da partida.
-// RLS de lobbies só permite ao criador OU admin — se não autorizado, o UPDATE não
-// afeta linhas (data.length === 0), e devolvemos "sem permissão".
+type ClienteDaSessao = Awaited<ReturnType<typeof createClient>>;
+
+// Quem pode mexer na sala: quem a criou ou o admin. Desde a migration 219 o estado e a senha da sala só
+// mudam pelo servidor (service role), então a regra que antes era da RLS fica aqui, antes de gravar.
+async function podeMexerNaSala(supabase: ClienteDaSessao, lobbyId: string, userId: string): Promise<boolean> {
+  const [{ data: lobby }, { data: perfil }] = await Promise.all([
+    supabase.from("lobbies").select("created_by").eq("id", lobbyId).maybeSingle(),
+    supabase.from("profiles").select("is_admin").eq("id", userId).maybeSingle(),
+  ]);
+  return !!lobby && (lobby.created_by === userId || perfil?.is_admin === true);
+}
+
+// Define a senha do lobby Steam exibida na página da partida (o criador ou o admin).
 export async function setLobbyPassword(
   lobbyId: string,
   password: string
@@ -22,16 +32,11 @@ export async function setLobbyPassword(
   } = await supabase.auth.getUser();
   if (!user) return { success: false, error: "Não autenticado." };
 
-  const { data, error } = await supabase
-    .from("lobbies")
-    .update({ password: clean })
-    .eq("id", lobbyId)
-    .select("id");
-
-  if (error) return { success: false, error: "Erro ao salvar a senha." };
-  if (!data || data.length === 0) {
+  if (!(await podeMexerNaSala(supabase, lobbyId, user.id))) {
     return { success: false, error: "Você não tem permissão pra editar esta sala." };
   }
+  const { error } = await createServiceClient().from("lobbies").update({ password: clean }).eq("id", lobbyId);
+  if (error) return { success: false, error: "Erro ao salvar a senha." };
 
   revalidatePath(`/partida/${lobbyId}`);
   return { success: true };
@@ -39,7 +44,7 @@ export async function setLobbyPassword(
 
 // Descarta a partida: marca lobbies.status='cancelled'. É o sinal que o bot Steam
 // (bot-server.js) detecta no poll pra expulsar todos e finalizar o lobby Steam.
-// Mesma RLS do setLobbyPassword: só criador OU admin afeta a linha (senão data vazio).
+// Mesma regra do setLobbyPassword: só o criador OU o admin.
 export async function discardMatch(
   lobbyId: string
 ): Promise<{ success: boolean; error?: string }> {
@@ -49,22 +54,17 @@ export async function discardMatch(
   } = await supabase.auth.getUser();
   if (!user) return { success: false, error: "Não autenticado." };
 
-  const { data, error } = await supabase
-    .from("lobbies")
-    .update({ status: "cancelled" })
-    .eq("id", lobbyId)
-    .select("id");
-
-  if (error) return { success: false, error: "Erro ao descartar a partida." };
-  if (!data || data.length === 0) {
+  if (!(await podeMexerNaSala(supabase, lobbyId, user.id))) {
     return { success: false, error: "Você não tem permissão pra descartar esta partida." };
   }
+  const { error } = await createServiceClient().from("lobbies").update({ status: "cancelled" }).eq("id", lobbyId);
+  if (error) return { success: false, error: "Erro ao descartar a partida." };
 
   // Limpa a FILA dos jogadores dessa partida: sem isso, as entradas match_queue
   // ficam 'matched' apontando pro lobby cancelado e o usuário fica preso no "Voltar à
   // partida". match_queue só tem RLS self (cada user mexe na própria), então a limpeza
   // de TODOS os jogadores usa service client — sistêmica, e só roda APÓS a autorização
-  // ter sido confirmada pelo update de lobbies acima (RLS criador/admin).
+  // (criador ou admin) conferida acima.
   try {
     const service = createServiceClient();
     await service
