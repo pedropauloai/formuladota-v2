@@ -93,8 +93,9 @@ function PlayerRows({ data, api }: { data: TimelineData; api: TimelineApi }) {
 
 function CompareRow({ data, api }: { data: TimelineData; api: TimelineApi }) {
   const fmt = useNumberFormats();
+  // A comparação é de dois: com três ou mais heróis acesos, o cartão só destaca os escolhidos.
   const [a, b] = api.selected;
-  if (a === undefined || b === undefined || isTeamMetric(api.metric)) return null;
+  if (api.selected.length !== 2 || a === undefined || b === undefined || isTeamMetric(api.metric)) return null;
   const rows = metricRanking(data, api.metric, api.t);
   const value = (i: number) => rows.find((r) => r.index === i)?.value ?? 0;
   return (

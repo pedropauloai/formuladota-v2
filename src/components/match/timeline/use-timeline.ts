@@ -6,6 +6,7 @@
 
 import { useCallback, useEffect, useRef, useState, type KeyboardEvent } from "react";
 import { endOf } from "@/lib/dota/timeline/instant";
+import { nextSelection } from "@/lib/dota/timeline/selection";
 import type { MetricId, TimelineData } from "@/lib/dota/timeline/types";
 import { useSound } from "@/lib/sound/hooks";
 
@@ -68,16 +69,13 @@ function useArrowKeys(step: (delta: number) => void) {
   }, [step]);
 }
 
-/** Foco e comparação: clicar liga e desliga; o terceiro herói troca a comparação e o foco fica. */
+/** Os heróis escolhidos nas fotos: clicar liga e desliga, sem limite (nextSelection). */
 function useSelection() {
   const play = useSound();
   const [selected, setSelected] = useState<number[]>([]);
   const toggle = useCallback((player: number) => {
     play("click");
-    setSelected((cur) => {
-      if (cur.includes(player)) return cur.filter((p) => p !== player);
-      return cur.length === 0 ? [player] : [cur[0] ?? player, player];
-    });
+    setSelected((cur) => nextSelection(cur, player));
   }, [play]);
   return { selected, toggle };
 }

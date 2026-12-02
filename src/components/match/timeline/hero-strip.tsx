@@ -1,7 +1,8 @@
 "use client";
 
 // Os retratos dos 10 heróis (versão A), como a barra de heróis do cliente: clicar acende a linha dele e apaga as
-// outras; o segundo herói entra como comparação. Morto no instante, o retrato escurece com o tempo que falta.
+// outras, quantos o jogador quiser; com dois, o segundo vira a comparação (VS). Morto no instante, o retrato escurece
+// com o tempo que falta.
 
 import Image from "next/image";
 import { useTranslations } from "next-intl";
@@ -25,7 +26,7 @@ function Portrait({ data, p, api }: { data: TimelineData; p: TimelinePlayer; api
       className={cn(
         "group relative flex w-full min-w-0 flex-col overflow-hidden rounded-sm bg-bg-deep text-left ring-1 ring-border-strong transition-[opacity,box-shadow] duration-(--motion-duration-micro)",
         order === 0 && "ring-2 ring-gold-bright",
-        order === 1 && "ring-2 ring-text-display",
+        order >= 1 && "ring-2 ring-text-display",
         dim && "opacity-45 hover:opacity-80",
       )}
     >
@@ -34,7 +35,7 @@ function Portrait({ data, p, api }: { data: TimelineData; p: TimelinePlayer; api
         {respawn !== null && (
           <span className="absolute inset-0 grid place-items-center font-display-condensed text-xl tabular-nums text-text-display">{respawn}</span>
         )}
-        {order === 1 && <span className="absolute right-1 top-1 rounded-sm bg-bg-deep/90 px-1 font-display text-[0.6rem] font-bold tracking-[0.1em] text-text-display">{t("vs")}</span>}
+        {order === 1 && api.selected.length === 2 && <span className="absolute right-1 top-1 rounded-sm bg-bg-deep/90 px-1 font-display text-[0.6rem] font-bold tracking-[0.1em] text-text-display">{t("vs")}</span>}
       </span>
       <span className="h-1 w-full" style={{ backgroundColor: p.color }} aria-hidden="true" />
       <span className="truncate px-1.5 py-1 font-body text-[0.72rem] text-text-muted group-hover:text-text-display">{p.name}</span>

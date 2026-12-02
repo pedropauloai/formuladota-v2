@@ -11,6 +11,7 @@ import { useTranslations } from "next-intl";
 import { Maximize2 } from "lucide-react";
 import { Panel, plate } from "@/components/v2";
 import type { TimelineData } from "@/lib/dota/timeline/types";
+import { DETAIL_LIMIT } from "@/lib/dota/timeline/selection";
 import { metricsWithReplay } from "@/lib/dota/timeline/with-replay";
 import { cn } from "@/lib/utils";
 import { BoxSummary } from "./box-summary";
@@ -74,7 +75,7 @@ export function TimelinePanel({ data: base, replayUrl }: { data: TimelineData; r
             {api.metric === "advantage" && <AdvantageLegend />}
             <FightLane data={data} api={api} className="mt-2" />
             <ObjectiveLane data={data} api={api} className="mt-1" />
-            {api.selected.map((player) => (
+            {api.selected.slice(0, DETAIL_LIMIT).map((player) => (
               <PlayerLane key={player} data={data} api={api} player={player} />
             ))}
             <TimeAxis />
