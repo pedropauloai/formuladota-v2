@@ -11,6 +11,28 @@ export const BUILD_PAIRS: readonly BuildPair[] = ["di", "la", "ca", "hg"];
 /** O visitante vê o Imortal, o /meta de antes da faixa. */
 export const DEFAULT_FAIXA: Faixa = "imm";
 
+/** O topo que a STRATZ separa: a build do topo da ficha é a deste par, em qualquer faixa escolhida. */
+export const TOP_PAIR: BuildPair = "di";
+
+export function isTopPair(pair: BuildPair): boolean {
+  return pair === TOP_PAIR;
+}
+
+/** As medalhas oficiais (os arquivos em public/icons/dota-ranks) de cada faixa, da menor para a maior. */
+export type MedalName = "herald" | "guardian" | "crusader" | "archon" | "legend" | "ancient" | "divine" | "immortal";
+
+const FAIXA_MEDALS: Record<Faixa, readonly MedalName[]> = {
+  imm: ["immortal"],
+  di: ["divine", "immortal"],
+  la: ["legend", "ancient"],
+  ca: ["crusader", "archon"],
+  hg: ["herald", "guardian"],
+};
+
+export function faixaMedals(faixa: Faixa): readonly MedalName[] {
+  return FAIXA_MEDALS[faixa];
+}
+
 const STRATZ_BRACKETS: Record<Faixa, readonly string[]> = {
   imm: ["IMMORTAL"],
   di: ["DIVINE", "IMMORTAL"],

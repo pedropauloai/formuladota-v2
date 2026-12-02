@@ -1,6 +1,7 @@
-// A aba Partidas: as vitórias recentes do topo que a STRATZ escolheu como guia, com a medalha, o K/D/A, o IMP, os
-// 6 itens do fim com o minuto da compra e as habilidades de 1 a 10. O clique abre a partida na STRATZ, fora do
-// site. O texto diz que são vitórias: a build de quem ganhou, não a média.
+// A aba Partidas, no molde da aba Matches do Dota2ProTracker: as partidas do topo (vitórias e derrotas dos
+// jogadores de Divino e Imortal que a STRATZ destaca com o herói na função), cada linha com o resultado, a medalha
+// e o nome do profissional quando é um, o K/D/A, o IMP, os 6 itens do fim com o minuto da compra e as habilidades
+// de 1 a 10. O clique abre a partida na STRATZ, fora do site.
 
 import { ExternalLink } from "lucide-react";
 import { getTranslations } from "next-intl/server";
@@ -15,21 +16,21 @@ import { TH } from "@/components/match/shared";
 
 type T = Awaited<ReturnType<typeof getTranslations<"metaHero">>>;
 
-export function stratzMatchUrl(id: number): string {
+function stratzMatchUrl(id: number): string {
   return `https://stratz.com/matches/${id}`;
 }
 
-export function mmss(seconds: number): string {
+function mmss(seconds: number): string {
   return `${Math.floor(seconds / 60)}:${String(seconds % 60).padStart(2, "0")}`;
 }
 
 /** "há 3 horas" ou "há 2 dias", a partir do começo da partida. */
-export function ago(t: T, atSeconds: number, now: Date): string {
+function ago(t: T, atSeconds: number, now: Date): string {
   const hours = Math.max(1, Math.round((now.getTime() / 1000 - atSeconds) / 3600));
   return hours < 48 ? t("agoHours", { count: hours }) : t("agoDays", { count: Math.round(hours / 24) });
 }
 
-export function Medal({ rank }: { rank: number | null }) {
+function Medal({ rank }: { rank: number | null }) {
   const medal = rankTierToDotaRank(rank, null);
   if (!medal) return <span className="text-text-faded">-</span>;
   const stars = rank !== null && rank < 80 ? rank % 10 : undefined;
@@ -43,7 +44,10 @@ function MatchRow({ heroId, m, t, now }: { heroId: number; m: RecentMatch; t: T;
         <span className={cn("font-display-condensed text-lg uppercase leading-none", m.won ? "text-success" : "text-brand-text")}>{m.won ? t("won") : t("lost")}</span>
       </td>
       <td className="px-2 py-2">
-        <Medal rank={m.rank} />
+        <span className="flex items-center gap-2">
+          <Medal rank={m.rank} />
+          {m.pro && <span className="font-display-condensed text-lg uppercase leading-none tracking-[0.04em] text-gold">{m.pro}</span>}
+        </span>
       </td>
       <td className="px-2 py-2 font-body text-sm tabular-nums text-text-display">{`${m.kills} / ${m.deaths} / ${m.assists}`}</td>
       <td className="px-2 py-2 font-body text-sm tabular-nums text-gold">{m.imp ?? "-"}</td>

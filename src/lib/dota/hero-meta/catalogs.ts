@@ -24,7 +24,6 @@ interface CatalogItem {
   name: string;
   dname: string;
   img: string;
-  cost: number;
 }
 
 const HERO_ABILITIES = heroAbilitiesCatalog as Record<string, RawEntry>;
@@ -40,9 +39,4 @@ export function heroAbilities(heroId: number): HeroAbilitySet | null {
 /** Nome interno do item (blink, dagon_2, recipe_...), ou null fora do catálogo. */
 export function itemKey(itemId: number): string | null {
   return ITEMS[String(itemId)]?.name ?? null;
-}
-
-/** Preço do item no catálogo (0 para o que não se compra). */
-export function itemCost(itemId: number): number {
-  return ITEMS[String(itemId)]?.cost ?? 0;
 }

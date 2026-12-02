@@ -1,6 +1,7 @@
 // Os itens da build no formato do guia da loja do jogo: Iniciais, Começo, Meio e Fim, com o minuto mediano da
 // compra em ouro embaixo de cada item, e as Botas e os Situacionais numa faixa só. O item do núcleo (mais da metade
-// compra) leva a borda dourada; a vitória de quem comprou cedo e tarde só aparece com amostra.
+// compra) leva a borda dourada; a vitória de quem comprou cedo e tarde só aparece com amostra. Na faixa do topo, os
+// iniciais e as botas já estão na build do topo (hero-top.tsx) e saem daqui.
 
 import { getTranslations } from "next-intl/server";
 import { cn } from "@/lib/utils";
@@ -90,7 +91,7 @@ function StartingColumn({ build, t, locale }: { build: HeroBuild; t: T; locale: 
   );
 }
 
-function ChipStrip({ title, chips }: { title: string; chips: Array<{ id: number; label: string; hint: string }> }) {
+export function ChipStrip({ title, chips }: { title: string; chips: Array<{ id: number; label: string; hint: string }> }) {
   if (chips.length === 0) return null;
   return (
     <div className="flex min-w-0 flex-wrap items-center gap-x-3 gap-y-2">
@@ -105,25 +106,33 @@ function ChipStrip({ title, chips }: { title: string; chips: Array<{ id: number;
   );
 }
 
-export async function ItemsPanel({ build }: { build: HeroBuild }) {
+export async function ItemsPanel({ build, start = true }: { build: HeroBuild; start?: boolean }) {
   const [t, locale] = await Promise.all([getTranslations("metaHero"), pageLocale()]);
   const mean = build.matches > 0 ? (build.wins / build.matches) * 100 : 50;
   const share = (v: number) => fmtPct(v * 100, locale, 0);
+  const boots = start ? build.boots : [];
   return (
     <section className={cn(panel("neutral"), "flex flex-col")} aria-labelledby="ficha-itens">
       <PanelTitle aside={t("coreLegend")}>
-        <span id="ficha-itens">{t("itemsTitle")}</span>
+        <span id="ficha-itens">{start ? t("itemsTitle") : t("allItemsTitle")}</span>
       </PanelTitle>
-      <div className="grid grid-cols-[minmax(0,0.8fr)_repeat(3,minmax(0,1fr))] divide-x divide-border-subtle max-lg:grid-cols-2">
-        <StartingColumn build={build} t={t} locale={locale} />
+      <div
+        className={cn(
+          "grid divide-x divide-border-subtle max-lg:grid-cols-2",
+          start ? "grid-cols-[minmax(0,0.8fr)_repeat(3,minmax(0,1fr))]" : "grid-cols-3"
+        )}
+      >
+        {start && <StartingColumn build={build} t={t} locale={locale} />}
         {PHASES.map((phase) => (
           <PhaseColumn key={phase} phase={phase} items={build.phases[phase]} t={t} locale={locale} mean={mean} />
         ))}
       </div>
-      <div className="flex flex-wrap gap-x-8 gap-y-3 border-t border-border-subtle px-3 py-3">
-        <ChipStrip title={t("boots")} chips={build.boots.map((b) => ({ id: b.itemId, label: t("minute", { minute: b.minute }), hint: t("share", { value: share(b.share) }) }))} />
-        <ChipStrip title={t("situational")} chips={build.situational.map((s) => ({ id: s.itemId, label: share(s.share), hint: t("minute", { minute: s.minute }) }))} />
-      </div>
+      {(boots.length > 0 || build.situational.length > 0) && (
+        <div className="flex flex-wrap gap-x-8 gap-y-3 border-t border-border-subtle px-3 py-3">
+          <ChipStrip title={t("boots")} chips={boots.map((b) => ({ id: b.itemId, label: t("minute", { minute: b.minute }), hint: t("share", { value: share(b.share) }) }))} />
+          <ChipStrip title={t("situational")} chips={build.situational.map((s) => ({ id: s.itemId, label: share(s.share), hint: t("minute", { minute: s.minute }) }))} />
+        </div>
+      )}
     </section>
   );
 }

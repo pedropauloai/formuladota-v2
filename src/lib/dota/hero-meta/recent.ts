@@ -1,11 +1,23 @@
-// Partidas recentes do topo: o guia da STRATZ (as partidas que ela escolhe como exemplo, hoje vitórias de
-// Divino e Imortal com bom desempenho) e os detalhes delas numa segunda consulta, em lote. Lógica pura.
-// A consulta do guia com campos aninhados levava 8 s; só com o essencial, 1,4 s (medido em 01/12/2026).
-
-import { MIN_RECENT_MATCHES } from "./sample";
+// Partidas do topo: o guia da STRATZ aponta os jogadores de Divino e Imortal que acabaram de ganhar bem com o
+// herói na função, e uma segunda consulta traz as partidas recentes deles com o herói, vitórias e derrotas. É a
+// amostra das partidas do topo da ficha e da ordem das habilidades (top.ts). Lógica pura.
+// Medido em 02/12/2026: com 8 contas a consulta passa no limite de complexidade da STRATZ (10 contas: 325 mil
+// contra 310 mil) e leva 0,6 s; o guia devolve no máximo 10 partidas, sem paginar.
 
 /** O guia devolve no máximo 10 partidas por pedido. */
 export const RECENT_TAKE = 10;
+/** Contas por consulta: com 10 a STRATZ recusa por complexidade. */
+export const TOP_PLAYERS = 8;
+/** Partidas mais novas de cada conta com o herói na função. */
+export const TOP_TAKE = 20;
+/** Partidas guardadas por combinação (as mais novas do patch): a amostra cresce a cada busca. */
+export const MAX_STORED = 100;
+/** Medalha mínima da partida para contar como do topo (70 = Divino sem estrela). */
+export const MIN_TOP_RANK = 70;
+/** Pontos de habilidade guardados por partida: a ficha usa os 10 primeiros. */
+const SKILLS_KEPT = 10;
+// Turbo, Ability Draft e afins compram e sobem diferente: só os modos do jogo normal entram.
+const NORMAL_MODES = new Set(["ALL_PICK", "ALL_PICK_RANKED", "CAPTAINS_MODE", "CAPTAINS_DRAFT", "RANDOM_DRAFT", "SINGLE_DRAFT"]);
 
 export interface GuideRef {
   matchId: number;
@@ -28,10 +40,12 @@ export interface RecentMatch {
   durationSeconds: number;
   /** Os 6 itens do fim, com o minuto da primeira compra de cada um (null se a compra não veio). */
   items: Array<[number, number | null]>;
-  /** Habilidades na ordem em que subiram (talentos incluídos). */
+  /** Habilidades na ordem em que subiram (talentos incluídos), até o 10º ponto. */
   skills: number[];
   /** Nome do profissional, só quando a conta é de profissional e não é anônima. */
   pro: string | null;
+  /** A vitória do guia, que trouxe o jogador para a amostra: fica fora da conta da ordem que mais vence. */
+  guide?: boolean;
 }
 
 type Row = Record<string, unknown>;
@@ -54,13 +68,22 @@ export function guideRefs(raw: unknown, heroId: number): GuideRef[] {
     .sort((a, b) => b.at - a.at);
 }
 
+/** As contas do guia, sem repetir, da que ganhou mais recente para a mais antiga. */
+export function topAccounts(refs: GuideRef[], max = TOP_PLAYERS): number[] {
+  return [...new Set([...refs].sort((a, b) => b.at - a.at).map((r) => r.steamAccountId))].slice(0, max);
+}
+
 const MATCH_FIELDS =
-  "id didRadiantWin durationSeconds startDateTime rank players(steamAccountId: __CONTA__) { heroId isVictory kills deaths assists imp " +
+  "id durationSeconds startDateTime rank gameMode players(steamAccountId: __CONTA__) { heroId isVictory kills deaths assists imp " +
   "item0Id item1Id item2Id item3Id item4Id item5Id abilities { abilityId } stats { itemPurchases { itemId time } } " +
   "steamAccount { isAnonymous proSteamAccount { name } } }";
 
-export function recentMatchesQuery(refs: GuideRef[]): string {
-  const parts = refs.map((r, i) => `m${i}: match(id: ${r.matchId}) { ${MATCH_FIELDS.replace("__CONTA__", String(r.steamAccountId))} }`);
+/** Uma consulta: as partidas recentes de cada conta com o herói na função, desde o começo do patch. */
+export function topMatchesQuery(accounts: number[], heroId: number, position: number, sinceSeconds: number): string {
+  const request = `{heroIds: [${heroId}], positionIds: [POSITION_${position}], startDateTime: ${sinceSeconds}, take: ${TOP_TAKE}}`;
+  const parts = accounts
+    .slice(0, TOP_PLAYERS)
+    .map((account, i) => `p${i}: player(steamAccountId: ${account}) { matches(request: ${request}) { ${MATCH_FIELDS.replace("__CONTA__", String(account))} } }`);
   return `{ ${parts.join(" ")} }`;
 }
 
@@ -81,7 +104,7 @@ function proName(account: Row | null): string | null {
   return typeof name === "string" && name.trim() ? name.trim() : null;
 }
 
-function toRecent(match: Row, player: Row): RecentMatch {
+function toRecent(match: Row, player: Row, guide: boolean): RecentMatch {
   const bought = firstPurchaseMinutes(rec(player.stats)?.itemPurchases);
   const finalItems = [0, 1, 2, 3, 4, 5].map((i) => num(player[`item${i}Id`])).filter((id) => id > 0);
   return {
@@ -95,57 +118,56 @@ function toRecent(match: Row, player: Row): RecentMatch {
     imp: typeof player.imp === "number" ? player.imp : null,
     durationSeconds: num(match.durationSeconds),
     items: finalItems.map((id): [number, number | null] => [id, bought.get(id) ?? null]),
-    skills: list(player.abilities).map((a) => num(a.abilityId)).filter((id) => id > 0),
+    skills: list(player.abilities)
+      .map((a) => num(a.abilityId))
+      .filter((id) => id > 0)
+      .slice(0, SKILLS_KEPT),
     pro: proName(rec(player.steamAccount)),
+    guide,
   };
 }
 
-/** A resposta em lote, na ordem do guia; partida que não veio (ou sem o herói) fica de fora. */
-export function parseRecentMatches(raw: unknown, refs: GuideRef[], heroId: number): RecentMatch[] {
+/** Só partida do jogo normal, de Divino para cima (ou sem medalha conhecida) e com o herói pedido. */
+function isTopMatch(match: Row, player: Row | undefined, heroId: number): player is Row {
+  const rank = typeof match.rank === "number" ? match.rank : null;
+  return !!player && num(player.heroId) === heroId && NORMAL_MODES.has(String(match.gameMode)) && (rank === null || rank >= MIN_TOP_RANK);
+}
+
+/** As partidas de todas as contas da resposta, da mais nova para a mais velha, sem repetir partida. */
+export function parseTopMatches(raw: unknown, heroId: number, guideIds: ReadonlySet<number>): RecentMatch[] {
   const data = rec(rec(raw)?.data);
-  return refs.flatMap((_, i) => {
-    const match = rec(data?.[`m${i}`]);
-    const player = list(match?.players).find((p) => num(p.heroId) === heroId);
-    return match && player ? [toRecent(match, player)] : [];
-  });
+  const byId = new Map<number, RecentMatch>();
+  for (const alias of Object.values(data ?? {})) {
+    for (const match of list(rec(alias)?.matches)) {
+      const player = list(match.players)[0];
+      if (num(match.id) <= 0 || byId.has(num(match.id)) || !isTopMatch(match, player, heroId)) continue;
+      byId.set(num(match.id), toRecent(match, player, guideIds.has(num(match.id))));
+    }
+  }
+  return [...byId.values()].sort((a, b) => b.at - a.at);
 }
 
-export interface SkillSequence {
-  skills: number[];
-  /** Partidas que seguiram exatamente a sequência. */
-  count: number;
-  /** Partidas com pontos suficientes para entrar na conta. */
-  total: number;
-}
-
-/** A sequência exata mais repetida nos `length` primeiros pontos; no empate, a da partida mais nova. */
-export function commonSequence(matches: Array<Pick<RecentMatch, "skills">>, length: number): SkillSequence | null {
-  const eligible = matches.filter((m) => m.skills.length >= length);
-  const counts = new Map<string, { skills: number[]; count: number; order: number }>();
-  eligible.forEach((m, order) => {
-    const skills = m.skills.slice(0, length);
-    const key = skills.join(",");
-    const cur = counts.get(key) ?? { skills, count: 0, order };
-    cur.count += 1;
-    counts.set(key, cur);
-  });
-  const best = [...counts.values()].sort((a, b) => b.count - a.count || a.order - b.order)[0];
-  return best ? { skills: best.skills, count: best.count, total: eligible.length } : null;
-}
-
-/** A partida guardada no banco tem o formato desta versão. */
+/** A partida guardada no banco tem o formato da ficha (a de antes, só de vitórias do guia, também serve). */
 export function isRecentMatch(value: unknown): value is RecentMatch {
   const o = value as Record<string, unknown> | null;
   return !!o && typeof o.id === "number" && typeof o.won === "boolean" && Array.isArray(o.items) && Array.isArray(o.skills);
 }
 
-/** A sequência só é "a mais comum" quando se repete em duas partidas ou mais. */
-const MIN_REPEAT = 2;
+/** Guardada já com a marca do guia: a de antes (só vitórias do guia, sem a marca) sai na primeira junção. */
+function isMarked(value: unknown): value is RecentMatch {
+  return isRecentMatch(value) && typeof value.guide === "boolean";
+}
 
-/** O que a ficha mostra: só as partidas do patch atual (desde `sinceSeconds`) e a sequência que se repete. */
-export function recentForPage(matches: RecentMatch[], sinceSeconds: number): { matches: RecentMatch[]; skills: SkillSequence | null } {
-  const kept = matches.filter((m) => m.at >= sinceSeconds);
-  if (kept.length < MIN_RECENT_MATCHES) return { matches: [], skills: null };
-  const seq = commonSequence(kept, 10);
-  return { matches: kept, skills: seq && seq.count >= MIN_REPEAT ? seq : null };
+/** O que fica guardado: as já guardadas e as novas, sem repetir, só do patch e as mais novas até o limite. */
+export function mergeTopMatches(stored: unknown[], fresh: RecentMatch[], sinceSeconds: number, max = MAX_STORED): RecentMatch[] {
+  const byId = new Map<number, RecentMatch>();
+  for (const m of stored.filter(isMarked)) byId.set(m.id, m);
+  for (const m of fresh) {
+    const before = byId.get(m.id);
+    byId.set(m.id, { ...m, guide: m.guide === true || before?.guide === true });
+  }
+  return [...byId.values()]
+    .filter((m) => m.at >= sinceSeconds)
+    .sort((a, b) => b.at - a.at)
+    .slice(0, max);
 }

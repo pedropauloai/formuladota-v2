@@ -38,6 +38,8 @@ export interface ItemStat {
   /** Minuto mediano da primeira compra. */
   minute: number;
   core: boolean;
+  /** Vitória ajustada de quem comprou; null com pouca amostra. */
+  winRate: number | null;
   /** Quem comprou até o minuto mediano e quem comprou depois; null com pouca amostra. */
   early: SplitStat | null;
   late: SplitStat | null;
@@ -60,7 +62,8 @@ function itemStat([itemId, minutes, counts, wins]: BuildWeekData["items"][number
     return ctx.low || sn === 0 ? null : { matches: sn, winRate: shownWinRate(sw, sn, ctx.meanPct) };
   };
   const share = n / ctx.matches;
-  return { itemId, matches: n, share, minute, core: share >= CORE_SHARE, early: split(true), late: split(false) };
+  const winRate = ctx.low ? null : shownWinRate(sum(wins), n, ctx.meanPct);
+  return { itemId, matches: n, share, minute, core: share >= CORE_SHARE, winRate, early: split(true), late: split(false) };
 }
 
 /** Dagon 2 quando o Dagon está na lista: o nível seguinte é a mesma compra continuada. */
