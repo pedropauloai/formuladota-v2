@@ -364,14 +364,14 @@
       "visitanteVotou": "Para o seu nick aparecer na lista, entre com o Discord.",
       "entrarDiscord": "Entrar com o Discord",
       "votarSim": "Votar Sim",
-      "votouSim": "Você votou Sim.",
+      "votouSim": "Você votou Sim",
       "deMeta": "de {meta}",
       "querJogar": "{count, plural, =0 {pessoas disseram Sim} one {pessoa disse Sim} other {pessoas disseram Sim}}",
       "condicao": "Com {meta} Sim, o PPA liga o bot que cria as salas e a liga volta.",
       "metaBatida": "A meta de {meta} Sim chegou. A liga volta quando o bot estiver no ar.",
       "copiarLink": "Copiar o link",
       "linkCopiado": "Link copiado",
-      "votoContado": "Voto contado."
+      "votoContado": "Voto contado"
     },
     "playWithPpa": "Jogar com o PPA",
     "shardsAria": "Seus Shards: {valor}",

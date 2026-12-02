@@ -20,7 +20,7 @@ export async function LigaHero({ comEnquete }: { comEnquete: boolean }) {
           <header className="space-y-4">
             <h1
               id="liga-titulo"
-              className="font-display-condensed text-[3rem] uppercase leading-[0.86] text-text-display md:text-[4.25rem]"
+              className="text-balance font-display-condensed text-[3rem] uppercase leading-[0.86] text-text-display md:text-[4.25rem]"
             >
               {t.rich("heroTitle", {
                 gold: (chunks) => <span className="text-gold [text-shadow:0_0_28px_var(--fd-raw-gold-glow)]">{chunks}</span>,

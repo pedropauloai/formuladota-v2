@@ -46,13 +46,14 @@ function useBusca(semente: number, alvo: React.RefObject<HTMLElement | null>) {
   useEffect(() => {
     if (!visto || window.matchMedia("(prefers-reduced-motion: reduce)").matches) return;
     let quadro = 0;
-    const inicio = performance.now();
+    let inicio: number | null = null;
+    // O primeiro quadro zera a busca e os seguintes andam pelo tempo: o estado só muda dentro do quadro.
     const passo = (agora: number) => {
+      inicio ??= agora;
       const k = Math.min(TOTAL, Math.floor(((agora - inicio) / DURACAO_MS) * TOTAL));
       setCursor(k);
       if (k < TOTAL) quadro = requestAnimationFrame(passo);
     };
-    setCursor(0);
     quadro = requestAnimationFrame(passo);
     return () => cancelAnimationFrame(quadro);
   }, [semente, visto]);

@@ -23,19 +23,16 @@ const PASSOS = 17;
 
 export function FilaAoVivo({ textos }: { textos: TextosDaFila }) {
   const jogadores = useMemo(() => jogadoresDeExemplo(SEMENTE_PADRAO), []);
-  const [cheios, setCheios] = useState(10);
+  // null = parada na fila cheia (o servidor desenha assim, e assim fica com menos movimento).
+  const [passo, setPasso] = useState<number | null>(null);
 
   useEffect(() => {
     if (window.matchMedia("(prefers-reduced-motion: reduce)").matches) return;
-    let passo = 0;
-    setCheios(0);
-    const id = window.setInterval(() => {
-      passo = (passo + 1) % PASSOS;
-      setCheios(Math.min(passo, 10));
-    }, PASSO_MS);
+    const id = window.setInterval(() => setPasso((p) => ((p ?? 0) + 1) % PASSOS), PASSO_MS);
     return () => window.clearInterval(id);
   }, []);
 
+  const cheios = passo === null ? 10 : Math.min(passo, 10);
   const fechou = cheios === 10;
   return (
     <figure data-liga-fila className="space-y-2">

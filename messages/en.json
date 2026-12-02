@@ -364,14 +364,14 @@
       "visitanteVotou": "To show your nickname on the list, sign in with Discord.",
       "entrarDiscord": "Sign in with Discord",
       "votarSim": "Vote Yes",
-      "votouSim": "You voted Yes.",
+      "votouSim": "You voted Yes",
       "deMeta": "of {meta}",
       "querJogar": "{count, plural, =0 {people said Yes} one {person said Yes} other {people said Yes}}",
       "condicao": "With {meta} Yes votes, PPA turns on the bot that creates the lobbies and the league comes back.",
       "metaBatida": "The goal of {meta} Yes votes was reached. The league returns when the bot is online.",
       "copiarLink": "Copy the link",
       "linkCopiado": "Link copied",
-      "votoContado": "Vote counted."
+      "votoContado": "Vote counted"
     },
     "playWithPpa": "Play with PPA",
     "shardsAria": "Your Shards: {valor}",

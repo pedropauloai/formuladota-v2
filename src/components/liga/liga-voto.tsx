@@ -78,7 +78,7 @@ function Votar({ enquete }: { enquete: Enquete }) {
         </p>
       ) : (
         <div className="flex flex-wrap items-center gap-x-4 gap-y-2">
-          <p className="max-w-sm font-body text-xs leading-relaxed text-text-muted">{t("visitanteLista")}</p>
+          <p className="max-w-md font-body text-xs leading-relaxed text-text-muted">{t("visitanteLista")}</p>
           <EntrarComDiscord pequeno />
         </div>
       )}
@@ -115,7 +115,7 @@ function Votou({ enquete }: { enquete: Enquete }) {
       )}
       {!enquete.logado && (
         <div className="flex flex-wrap items-center gap-x-4 gap-y-2">
-          <p className="max-w-sm font-body text-xs leading-relaxed text-text-muted">{t("visitanteVotou")}</p>
+          <p className="max-w-md font-body text-xs leading-relaxed text-text-muted">{t("visitanteVotou")}</p>
           <EntrarComDiscord pequeno />
         </div>
       )}
@@ -130,7 +130,7 @@ export function LigaVoto() {
   const { estado } = enquete;
   const metaBatida = estado.sim >= META_LIGA;
   return (
-    <div data-liga-voto data-liga-sim={estado.sim} data-liga-na-lista={estado.naLista} className="space-y-4" aria-busy={enquete.pendente}>
+    <div data-liga-voto data-liga-sim={estado.sim} data-liga-estado-lista={estado.naLista} className="space-y-4" aria-busy={enquete.pendente}>
       <Contagem sim={estado.sim} />
       <CasasDaMeta sim={estado.sim} />
       <p className="font-body text-sm leading-relaxed text-text-body">

@@ -126,3 +126,26 @@ Escopo: salas de voz com compartilhamento de tela em `/sala/[id]`, pelo Cloudfla
 - Não prova conformidade jurídica com o ECA Digital: os controles estão ligados aos artigos na spec, e a regulamentação da ANPD pode pedir mais (verificação de idade mais forte, por exemplo).
 - Não prova a idade de quem entra: a sala não pede idade (decisão do PPA de 30/11/2026); valem a conta identificada, a denúncia e o banimento.
 - Não cobre compartilhar tela pelo Firefox, pelo Safari ou pelo celular, que não capturam o áudio do jogo.
+
+## Página da liga e lista de quem quer jogar (frente aberta em 02/12/2026)
+
+Escopo: a `/liga`, que explica como a liga grátis e 24 horas vai funcionar (decisões do PPA de 02/12/2026) para mais gente votar Sim na enquete `liga_gratis_24h`, e a lista pública de quem votou Sim logado depois de ver o aviso de que o nick fica público. Spec: [docs/enquete-liga.md](enquete-liga.md). Denominador fechado: **10 critérios**.
+
+| # | Critério | Como se prova | Estado |
+|---|---|---|---|
+| L1 | O aceite da lista fica no banco e só existe em Sim de conta, com a versão do aviso; a leitura pública devolve só nick e foto, sem banido e sem conta apagada; visitante e logado não leem a tabela de votos | `scripts/seguranca/enquete-lista.sql` termina no `RESULTADO` com todos os itens `=ok`, e a migration 260 registrada com versão por data | sim, 02/12/2026 (18 de 18 itens; migration 260 registrada como `20261202124316`) |
+| L2 | A página abre com todas as seções, as cinco capturas reais e a imagem de prévia | `scripts/liga/e2e.mjs` sai com 0 | sim no localhost, 02/12/2026 |
+| L3 | O Sim logado põe o nick e a foto na lista da página e no card da coluna; o Sim de antes do aviso não aparece; tirar o nome mantém o voto | `scripts/liga/e2e.mjs` sai com 0 | sim no localhost, 02/12/2026 |
+| L4 | O visitante conta no número e não entra na lista; a página o chama para entrar com o Discord | `scripts/liga/e2e.mjs` sai com 0 | sim no localhost, 02/12/2026 |
+| L5 | O número da página é o do banco | `scripts/liga/e2e.mjs` confere a cada voto | sim no localhost, 02/12/2026 |
+| L6 | O admin vê quem votou nas duas enquetes, com nick, resposta, data e os votos sem conta; quem não é admin não vê | `scripts/liga/e2e.mjs` sai com 0 | sim no localhost, 02/12/2026 |
+| L7 | O teste não deixa voto nem usuário e não mexe na enquete de verdade | o fim do `scripts/liga/e2e.mjs` (enquete de teste pela `ENQUETE_CHAVE`) | sim no localhost, 02/12/2026 |
+| L8 | Tipos, lint e testes passam | `pnpm typecheck`, `pnpm lint` e `pnpm test` saem com 0 | sim, 02/12/2026 |
+| L9 | A página no ar abre a primeira dobra com o voto | requisição a `https://www.formuladota.com.br/liga` com 200 e o `data-liga-voto` no HTML, depois do deploy | não (o deploy é da sessão que mescla) |
+| L10 | O PPA decidiu se a liga entra no menu de cima | decisão escrita com data | não (proposta no PR) |
+
+### O que o percentual não significa
+
+- Não prova que mais gente vai votar: a página é a ferramenta; o número se lê no `/admin/enquetes`.
+- As capturas da partida encontrada usam uma proposta com nomes de exemplo, criada e apagada pelo `scripts/liga/capturas.mjs`; a sala, o placar e o MMR são de partidas reais.
+- O balanceamento da página é uma ilustração da regra com jogadores sorteados por código; a divisão de verdade é da frente da conduta.

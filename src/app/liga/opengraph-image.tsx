@@ -34,7 +34,7 @@ function Time({ nome, cor, ranks }: { nome: string; cor: string; ranks: string[]
             key={`${rank}-${i}`}
             style={{ display: "flex", width: 82, height: 82, alignItems: "center", justifyContent: "center", background: C.bg, border: `2px solid ${C.borda}`, borderRadius: 4 }}
           >
-            <img src={`${BASE}/icons/dota-ranks/${rank}.png`} width={68} height={68} />
+            <img src={`${BASE}/icons/dota-ranks/${rank}.png`} width={68} height={68} alt="" />
           </div>
         ))}
       </div>
@@ -56,7 +56,7 @@ export default async function Image() {
       <div style={{ display: "flex", width: "100%", height: "100%", background: C.bg, padding: 56, fontFamily: "Barlow", color: C.texto }}>
         <div style={{ display: "flex", flexDirection: "column", justifyContent: "space-between", flex: 1 }}>
           <div style={{ display: "flex", alignItems: "center", gap: 14 }}>
-            <img src={`${BASE}/brand/formuladota-mark.png`} width={48} height={48} style={{ borderRadius: 4 }} />
+            <img src={`${BASE}/brand/formuladota-mark.png`} width={48} height={48} style={{ borderRadius: 4 }} alt="" />
             <div style={{ display: "flex", fontFamily: "Barlow Condensed", fontSize: 30, letterSpacing: 3 }}>FORMULADOTA</div>
           </div>
           <div style={{ display: "flex", flexDirection: "column", fontFamily: "Barlow Condensed", fontSize: 96, lineHeight: 0.9 }}>
