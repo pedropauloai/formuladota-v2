@@ -11,6 +11,7 @@
 // - Placar das partidas com a galera: guarda o JSON do OpenDota e pede a análise do replay (até 3 idas).
 // - Reprodução das partidas com a galera: guarda a do STRATZ antes que ele apague (uma partida por rodada).
 // - Minhas partidas (Battlepass): renova a lista de ranked dos assinantes, completa as partidas e limpa as sem dono.
+// - Chat global: apaga as mensagens com mais de 30 dias e as que passam das 5.000 mais novas de cada ambiente.
 // Separado do cron de partidas para que pausar aquele job (bots parados) não pause a loja.
 // Alguma tarefa falhou → 500, e o aviso no Discord sai pelo estado em cron_task_status.
 
@@ -31,6 +32,7 @@ import { refreshPartyMatchCache } from "@/lib/dota/party-match-cache-server";
 import { refreshStratzReplays } from "@/lib/dota/stratz-replay-server";
 import { roundFailure } from "@/lib/dota/stratz-replay-plan";
 import { refreshMinhasPartidas, rodadaNeutra } from "@/lib/analise/rodada-server";
+import { limparChatGlobal } from "@/lib/chat-global/dados";
 
 export const dynamic = "force-dynamic";
 export const runtime = "nodejs";
@@ -66,6 +68,10 @@ export async function POST(req: Request) {
     }),
     // Com a chave desligada, ou sem nada a fazer, a rodada não diz nada sobre a saúde da tarefa.
     runTask("minhas-partidas", () => refreshMinhasPartidas(), { isNeutral: rodadaNeutra }),
+    // Rodada sem nada a apagar não diz nada sobre a saúde da tarefa.
+    runTask("chat-global", () => limparChatGlobal(createServiceClient()), {
+      isNeutral: (r) => r.antigas + r.excesso + r.bloqueios === 0,
+    }),
   ]);
   return finishCronRun(outcomes);
 }

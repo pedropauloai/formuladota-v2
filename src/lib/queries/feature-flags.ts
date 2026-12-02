@@ -20,7 +20,8 @@ export type FeatureFlagKey =
   | "sala_voz"
   | "loja_shards"
   | "minhas_partidas"
-  | "conduta_liga";
+  | "conduta_liga"
+  | "chat_global";
 
 export interface FeatureFlags {
   ranked_com_pro: boolean;
@@ -59,6 +60,9 @@ export interface FeatureFlags {
   /** Conduta da liga (migrations 240 a 242, spec em docs/conduta/spec.md): denúncia, punição, chance de vitória e aviso da
    *  fila. OFF = nada disso aparece para ninguém, inclusive o admin, e o cron não avalia partida. */
   conduta_liga: boolean;
+  /** Chat global (migration 300, spec em docs/comunicacao/chat-global.md): a aba Global no chat de baixo, que o visitante
+   *  lê. OFF = a aba, a /admin/chat e as ações somem para todos, inclusive o admin. */
+  chat_global: boolean;
 }
 
 // Defaults quando a linha não existe / erro de leitura (falha fechada: feature off).
@@ -77,6 +81,7 @@ const DEFAULTS: FeatureFlags = {
   loja_shards: false,
   minhas_partidas: false,
   conduta_liga: false,
+  chat_global: false,
 };
 
 // React.cache: page e ClientShell chamam no mesmo request — 1 query só.

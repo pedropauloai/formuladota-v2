@@ -419,6 +419,156 @@ export type Database = {
         }
         Relationships: []
       }
+      chat_global_denuncias: {
+        Row: {
+          autor_id: string | null
+          criada_em: string
+          denunciante_id: string | null
+          detalhes: string
+          id: string
+          is_test: boolean
+          mensagem_id: number
+          motivo: string
+          resolvida_em: string | null
+          resolvida_por: string | null
+          status: string
+          texto: string
+        }
+        Insert: {
+          autor_id?: string | null
+          criada_em?: string
+          denunciante_id?: string | null
+          detalhes?: string
+          id?: string
+          is_test?: boolean
+          mensagem_id: number
+          motivo: string
+          resolvida_em?: string | null
+          resolvida_por?: string | null
+          status?: string
+          texto: string
+        }
+        Update: {
+          autor_id?: string | null
+          criada_em?: string
+          denunciante_id?: string | null
+          detalhes?: string
+          id?: string
+          is_test?: boolean
+          mensagem_id?: number
+          motivo?: string
+          resolvida_em?: string | null
+          resolvida_por?: string | null
+          status?: string
+          texto?: string
+        }
+        Relationships: []
+      }
+      chat_global_mensagens: {
+        Row: {
+          autor_id: string
+          chave: string
+          criada_em: string
+          id: number
+          is_test: boolean
+          texto: string
+        }
+        Insert: {
+          autor_id: string
+          chave: string
+          criada_em?: string
+          id?: never
+          is_test?: boolean
+          texto: string
+        }
+        Update: {
+          autor_id?: string
+          chave?: string
+          criada_em?: string
+          id?: never
+          is_test?: boolean
+          texto?: string
+        }
+        Relationships: []
+      }
+      chat_global_moderacao: {
+        Row: {
+          acao: string
+          admin_id: string | null
+          alvo_id: string | null
+          criada_em: string
+          detalhe: Json
+          id: number
+          is_test: boolean
+          mensagem_id: number | null
+          texto: string | null
+        }
+        Insert: {
+          acao: string
+          admin_id?: string | null
+          alvo_id?: string | null
+          criada_em?: string
+          detalhe?: Json
+          id?: never
+          is_test?: boolean
+          mensagem_id?: number | null
+          texto?: string | null
+        }
+        Update: {
+          acao?: string
+          admin_id?: string | null
+          alvo_id?: string | null
+          criada_em?: string
+          detalhe?: Json
+          id?: never
+          is_test?: boolean
+          mensagem_id?: number | null
+          texto?: string | null
+        }
+        Relationships: []
+      }
+      chat_global_silencios: {
+        Row: {
+          ate: string | null
+          criado_em: string
+          criado_por: string | null
+          duracao: string
+          id: string
+          is_test: boolean
+          mensagem_id: number | null
+          motivo: string
+          revogado_em: string | null
+          revogado_por: string | null
+          user_id: string
+        }
+        Insert: {
+          ate?: string | null
+          criado_em?: string
+          criado_por?: string | null
+          duracao: string
+          id?: string
+          is_test?: boolean
+          mensagem_id?: number | null
+          motivo?: string
+          revogado_em?: string | null
+          revogado_por?: string | null
+          user_id: string
+        }
+        Update: {
+          ate?: string | null
+          criado_em?: string
+          criado_por?: string | null
+          duracao?: string
+          id?: string
+          is_test?: boolean
+          mensagem_id?: number | null
+          motivo?: string
+          revogado_em?: string | null
+          revogado_por?: string | null
+          user_id?: string
+        }
+        Relationships: []
+      }
       coach_queue_entries: {
         Row: {
           coach_id: string
@@ -6185,6 +6335,35 @@ export type Database = {
       cancel_pro_waiting_entries: {
         Args: { p_coach_id: string; p_reason: string }
         Returns: number
+      }
+      chat_global_apagar: { Args: { p_admin: string; p_mensagem: number; p_motivo: string }; Returns: boolean }
+      chat_global_denunciar: {
+        Args: { p_denunciante: string; p_detalhes: string; p_mensagem: number; p_motivo: string }
+        Returns: string
+      }
+      chat_global_descartar_denuncia: { Args: { p_admin: string; p_denuncia: string }; Returns: boolean }
+      chat_global_enviar: {
+        Args: { p_autor: string; p_chave: string; p_is_test: boolean; p_texto: string }
+        Returns: Json
+      }
+      chat_global_limpar: { Args: never; Returns: Json }
+      chat_global_recentes: { Args: { p_is_test: boolean; p_limite?: number }; Returns: Json }
+      chat_global_registrar_bloqueio: {
+        Args: { p_autor: string; p_is_test: boolean; p_termos: string[] }
+        Returns: boolean
+      }
+      chat_global_remover_silencio: { Args: { p_admin: string; p_silencio: string }; Returns: boolean }
+      chat_global_silenciar: {
+        Args: {
+          p_admin: string
+          p_apagar: boolean
+          p_duracao: string
+          p_is_test: boolean
+          p_mensagem: number | null
+          p_motivo: string
+          p_user: string
+        }
+        Returns: Json
       }
       community_counters: { Args: never; Returns: Json }
       conduta_aplicar_admin: {
