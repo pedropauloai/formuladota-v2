@@ -94,3 +94,36 @@ export interface RotulosDica {
 }
 
 export type TipoDica = "item" | "habilidade" | "heroi" | "talento" | "estatistica";
+
+/** Um herói citado no acontecimento, com o rostinho e o time (a cor do nome). */
+export interface HeroiNoEvento {
+  nome: string;
+  icone: string | null;
+  time: "radiant" | "dire" | null;
+}
+
+/** Pedaço de frase do acontecimento: texto corrido ou um herói. */
+export type PedacoEvento = string | HeroiNoEvento;
+
+export type LinhaEvento =
+  | { frase: PedacoEvento[] }
+  | { rotulo: string; valor: string; forte?: boolean }
+  | { time: "radiant" | "dire"; rotulo: string; herois: HeroiNoEvento[]; vazio: string };
+
+export type SimboloEvento = "torre" | "quartel" | "ancestral" | "roshan" | "tormenta" | "batalha" | "portal" | "recompra" | "runa";
+
+export type IconeEvento =
+  | { heroi: HeroiNoEvento }
+  | { item: string }
+  | { simbolo: SimboloEvento; time: "radiant" | "dire" | null };
+
+/** A caixinha de um acontecimento da linha do tempo, montada no navegador a partir da aba Gráficos. */
+export interface DicaEvento {
+  titulo: string;
+  /** A cor oficial da runa, no ponto ao lado do nome. */
+  cor?: string;
+  /** "12:34" ou "23:10 a 23:45"; null quando não aconteceu (torre de pé até o fim). */
+  tempo: string | null;
+  icone: IconeEvento | null;
+  secoes: LinhaEvento[][];
+}

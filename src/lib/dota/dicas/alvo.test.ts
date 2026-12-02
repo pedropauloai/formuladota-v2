@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { dicaEstatistica, dicaHabilidade, dicaHeroi, dicaItem, dicaTalento, lerAlvo } from "./alvo";
+import { dicaEstatistica, dicaEvento, dicaHabilidade, dicaHeroi, dicaItem, dicaTalento, lerAlvo } from "./alvo";
 
 describe("endereço da dica no HTML (data-dica)", () => {
   it("lê cada tipo de dica", () => {
@@ -35,5 +35,37 @@ describe("endereço da dica no HTML (data-dica)", () => {
     for (const atributos of [dicaItem("ultimate_scepter"), dicaHeroi(129), dicaTalento(1, "special_bonus_unique_antimage"), dicaEstatistica("kda")]) {
       expect(lerAlvo(atributos["data-dica"])).not.toBeNull();
     }
+  });
+});
+
+describe("endereço da dica de um acontecimento da linha do tempo", () => {
+  it("escreve e lê cada acontecimento", () => {
+    const refs = [
+      { tipo: "vitima", jogador: 0, t: 430 },
+      { tipo: "morte", indice: 12 },
+      { tipo: "runa", indice: 3 },
+      { tipo: "recompra", indice: 1 },
+      { tipo: "sentinela", indice: 40 },
+      { tipo: "predio", id: "radiant_tower1_top" },
+      { tipo: "objetivo", indice: 0 },
+      { tipo: "batalha", indice: 7 },
+      { tipo: "roshan", t: 2300 },
+      { tipo: "roshan", t: -60 },
+      { tipo: "portal" },
+    ] as const;
+    for (const ref of refs) {
+      const atributos = dicaEvento(ref, { focavel: false });
+      expect(lerAlvo(atributos["data-dica"])).toEqual({ tipo: "evento", ref });
+    }
+    expect(dicaEvento({ tipo: "vitima", jogador: 0, t: 430 })).toEqual({ "data-dica": "evento:vitima:0:430", tabIndex: 0 });
+  });
+
+  it("recusa acontecimento desconhecido, número torto e prédio com caminho", () => {
+    expect(lerAlvo("evento:festa:1")).toBeNull();
+    expect(lerAlvo("evento:vitima:x:430")).toBeNull();
+    expect(lerAlvo("evento:vitima:0")).toBeNull();
+    expect(lerAlvo("evento:morte:-1")).toBeNull();
+    expect(lerAlvo("evento:predio:../x")).toBeNull();
+    expect(lerAlvo("evento:portal:1")).toBeNull();
   });
 });
