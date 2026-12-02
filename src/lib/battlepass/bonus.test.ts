@@ -1,16 +1,22 @@
 import { describe, expect, it } from "vitest";
 import { BATTLEPASS } from "./config";
-import { bonusSchedule, firstPaidAt, nextBonusAt, type BonusPayment } from "./bonus";
+import { bonusSchedule, nextBonusAt, type BonusPayment } from "./bonus";
 
 const T = Date.parse("2026-12-02T15:00:00Z");
 const DAY = 24 * 60 * 60 * 1000;
 const at = (days: number) => new Date(T + days * DAY).toISOString();
 
+let seq = 0;
 const pay = (over: Partial<BonusPayment> = {}): BonusPayment => ({
+  id: `pag-${String((seq += 1)).padStart(3, "0")}`,
+  subscriptionId: "sub-pix",
+  method: "pix",
   plano: "mensal",
   status: "pago",
   paidAt: at(0),
   periodStart: at(0),
+  periodEnd: at(30),
+  refundRequestedAt: null,
   ...over,
 });
 
@@ -31,7 +37,7 @@ describe("calendário do bônus de Shards", () => {
     expect(bonusSchedule(pay({ paidAt: at(40), periodStart: at(40) }), at(0))).toEqual([at(40)]);
   });
 
-  it("o primeiro mês da primeira assinatura cai no 8º dia, quando a garantia de 7 dias acaba", () => {
+  it("o primeiro mês de uma assinatura nova cai no 8º dia, quando a garantia de 7 dias acaba", () => {
     expect(bonusSchedule(pay(), at(0))).toEqual([at(7)]);
     const annual = bonusSchedule(pay({ plano: "anual" }), at(0));
     expect(annual[0]).toBe(at(7));
@@ -51,18 +57,30 @@ describe("calendário do bônus de Shards", () => {
   });
 });
 
-describe("primeiro pagamento e próximo crédito", () => {
-  it("o primeiro pagamento conta pago, devolução pedida e devolvido, como a garantia", () => {
-    const payments = [pay({ paidAt: at(5) }), pay({ status: "reembolsado", paidAt: at(1) }), pay({ status: "pendente", paidAt: null })];
-    expect(firstPaidAt(payments)).toBe(at(1));
-    expect(firstPaidAt([pay({ status: "pendente", paidAt: null })])).toBeNull();
-  });
-
+describe("próximo crédito, a cada contratação", () => {
   it("o próximo crédito é o primeiro vencimento depois de agora, só de pagamento pago", () => {
-    const annual = pay({ plano: "anual" });
+    const annual = pay({ plano: "anual", periodEnd: at(365) });
     expect(nextBonusAt([annual], new Date(T + 3 * DAY))).toBe(at(7));
     expect(nextBonusAt([annual], new Date(T + 8 * DAY))).toBe(at(30));
     expect(nextBonusAt([annual], new Date(T + 400 * DAY))).toBeNull();
     expect(nextBonusAt([pay({ status: "reembolso_pedido" })], new Date(T))).toBeNull();
+  });
+
+  it("na volta depois de vencer, o 1º crédito da assinatura nova espera o 8º dia de novo", () => {
+    const old = pay({ paidAt: at(-60), periodStart: at(-60), periodEnd: at(-30) });
+    const back = pay({ paidAt: at(0), periodStart: at(0), periodEnd: at(30) });
+    expect(nextBonusAt([old, back], new Date(T + 3 * DAY))).toBe(at(7));
+  });
+
+  it("na volta depois do reembolso, também", () => {
+    const refunded = pay({ status: "reembolso_pedido", paidAt: at(-5), periodStart: at(-5), periodEnd: at(25), refundRequestedAt: at(-4) });
+    const back = pay({ paidAt: at(0), periodStart: at(0), periodEnd: at(30) });
+    expect(nextBonusAt([refunded, back], new Date(T + 1 * DAY))).toBe(at(7));
+  });
+
+  it("a renovação do cartão credita no começo do período, sem esperar de novo", () => {
+    const first = pay({ method: "cartao", subscriptionId: "sub-cartao", paidAt: at(-30), periodStart: at(-30), periodEnd: at(0) });
+    const renewal = pay({ method: "cartao", subscriptionId: "sub-cartao", paidAt: at(0.5), periodStart: at(0.5), periodEnd: at(30) });
+    expect(nextBonusAt([first, renewal], new Date(T))).toBe(at(0.5));
   });
 });

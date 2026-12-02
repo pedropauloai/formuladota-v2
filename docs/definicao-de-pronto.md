@@ -63,7 +63,7 @@ Spec: [loja/fila-da-party.md](loja/fila-da-party.md). Critérios do [plano v3](l
 
 ## Battlepass FORMULADOTA (frente aberta em 19/11/2026)
 
-Escopo: a assinatura do site (R$ 89,90 por mês ou R$ 899 por ano desde 02/12/2026; R$ 120 em 19/11), com a análise das partidas, o bônus de Shards, a análise ao vivo, o selo e a garantia de 7 dias. Spec: [battlepass/spec.md](battlepass/spec.md). Denominador fechado: **13 critérios** em vigor (eram 9; B6 e B7 aposentados; B10 a B15 entraram em 02/12/2026 com o plano anual e o bônus).
+Escopo: a assinatura do site (R$ 89,90 por mês ou R$ 899 por ano desde 02/12/2026; R$ 120 em 19/11), com a análise das partidas, o bônus de Shards, a análise ao vivo, o selo e a garantia de 7 dias. Spec: [battlepass/spec.md](battlepass/spec.md). Denominador fechado: **14 critérios** em vigor (eram 9; B6 e B7 aposentados; B10 a B15 entraram em 02/12/2026 com o plano anual e o bônus, e B16 no mesmo dia, com a garantia a cada assinatura nova).
 
 Decisão do PPA em 30/11/2026: a party com o PPA saiu do Battlepass e se vende por partida na `/party` (migration 203), e o Battlepass só se vende com as salas no ar; B6 e B7 provavam a party do assinante e ficam aposentados.
 
@@ -80,10 +80,11 @@ Decisão do PPA em 30/11/2026: a party com o PPA saiu do Battlepass e se vende p
 | B9 | Em produção, a compra abre o checkout do Mercado Pago com R$ 120 e o nome Battlepass FORMULADOTA (sem pagar) | `node scripts/battlepass/verificar-producao.mjs` cria a assinatura pendente com a credencial real, confere valor e nome, e cancela | sim, 19/11/2026 (10 de 10 no domínio real; assinatura de verificação cancelada e jogador de teste apagado) |
 | B10 | O anual custa 10 vezes o mensal, e preço e bônus moram só em `src/lib/battlepass/config.ts` (nenhum preço do Battlepass escrito à mão nos textos) | `pnpm test` (`plano.test.ts`) e `grep -rn "89,90\|89.90" messages/` vazio | sim no localhost, 02/12/2026 |
 | B11 | O Pix anual libera 365 dias e soma ao período que vale; o cartão anual abre no Mercado Pago a assinatura de 12 em 12 meses com o preço do ano, e a volta espera a cobrança | `scripts/seguranca/battlepass-anual.sql` (itens B e I) e `pnpm battlepass:anual` | sim, 02/12/2026 (banco de produção 21 de 21; `pnpm battlepass:anual` 43 de 43 no sandbox, com os 2 avisos do Discord pulados) |
-| B12 | O bônus dá 1.500 Shards por período de 30 dias pago: nada antes do 8º dia, uma vez só, nada de pagamento devolvido ou em revisão, 12 no anual e nunca o 13º | `battlepass-anual.sql` (itens C a J), `bonus.test.ts` e `pnpm battlepass:anual` | sim, 02/12/2026 |
+| B12 | O bônus dá 1.500 Shards por período de 30 dias pago: nada antes do 8º dia de cada assinatura nova, uma vez só, nada de pagamento devolvido ou em revisão, 12 no anual e nunca o 13º | `battlepass-anual.sql` (itens C a J), `bonus.test.ts` e `pnpm battlepass:anual` | sim, 02/12/2026 |
 | B13 | A garantia do anual devolve o valor inteiro, e os avisos de venda e de reembolso dizem o plano | `pnpm battlepass:anual` (valor e encerramento) e `notify-text.test.ts` (o texto do aviso) | sim no localhost, 02/12/2026 (o aviso no canal de teste do Discord não se confere aqui: `SALES_DISCORD_TEST_WEBHOOK_URL` não está no `.env.local`) |
 | B14 | "Como ganhar Shards" mostra o que o banco credita | `battlepass-anual.sql` (itens L), `regras.test.ts` e `pnpm battlepass:anual` (tela contra `progresso_regras` e contra o bônus creditado) | sim, 02/12/2026 |
 | B15 | A venda de produção continua desligada depois do trabalho | último item do `pnpm battlepass:anual` e `feature_flags.battlepass_venda = false` | sim, 02/12/2026 |
+| B16 | A garantia de 7 dias vale a cada assinatura nova (a primeira, a volta depois de vencer ou do reembolso) e não na renovação do cartão nem no Pix pago com o Battlepass valendo; o bônus e a análise na live começam no 8º dia de cada assinatura nova, e o banco recusa o pedido da análise antes; os termos dizem as duas coisas | `pnpm test` (`contract.test.ts`, `state.test.ts`, `bonus.test.ts`, `live.test.ts` e `termos.test.ts`, vistos falhando antes) e os testes de banco `battlepass.sql` (H e S), `battlepass-anual.sql` (G e G2) e `analise-na-live.sql` (a carência) | sim, 02/12/2026 (banco de produção, nada gravado: 6 itens vermelhos sem a migration 310; com ela, 30, 22 e 55 itens `=ok`) |
 
 ### O que o percentual não significa
 

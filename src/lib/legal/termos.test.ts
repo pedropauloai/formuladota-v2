@@ -27,6 +27,18 @@ describe("termos: seção do Battlepass", () => {
     expect(texto).toContain(`Garantia de ${BATTLEPASS.guaranteeDays} dias`);
   });
 
+  it("a garantia vale a cada nova assinatura, e não nas renovações (o mínimo do art. 49 do CDC)", () => {
+    expect(texto).toContain("garantia vale a cada nova assinatura, e não nas renovações");
+    expect(texto).not.toContain("uma vez por pessoa");
+  });
+
+  it("diz em uma linha que o bônus e a análise ao vivo começam no 8º dia de cada assinatura nova", () => {
+    const linha = (battlepass?.items ?? []).filter((i) => i.includes(`${BATTLEPASS.guaranteeDays + 1}º dia de cada assinatura nova`));
+    expect(linha).toHaveLength(1);
+    expect(linha[0]).toMatch(/Shards/);
+    expect(linha[0]).toMatch(/análise ao vivo/);
+  });
+
   it("não promete ganho de MMR", () => {
     expect(texto).toContain("Não há garantia de vitória nem de ganho de MMR");
   });

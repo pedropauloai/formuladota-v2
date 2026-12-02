@@ -5370,6 +5370,8 @@
     "livePedirAria": "Pedir análisis en directo de la partida {id}",
     "liveDisponivel": "Disponible hasta el {data}",
     "liveProxima": "El próximo a partir del {data}",
+    "liveCarencia": "Se abre el {data} a las {hora}, en el 8.º día de la suscripción",
+    "liveFechar": "Cerrar",
     "liveNaFila": "En la cola del directo",
     "liveTagAnalisada": "Analizada en directo",
     "liveAnalisada": "Analizada el {data}",
@@ -5382,6 +5384,7 @@
     "liveCancelar": "Cancelar",
     "liveErroAberto": "Ya tienes un pedido en la cola del directo.",
     "liveErroUsado": "El análisis de este mes ya se hizo.",
+    "liveErroCarencia": "El análisis en vivo se abre en el 8.º día de la suscripción.",
     "liveErroSemBattlepass": "El análisis en directo viene con el Battlepass.",
     "liveErroPartida": "Esa partida no está entre las tuyas.",
     "liveErroFalhou": "No se pudo pedir ahora. Inténtalo de nuevo."

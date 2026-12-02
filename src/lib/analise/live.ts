@@ -1,7 +1,8 @@
 // A análise na live, benefício do Battlepass (spec: docs/battlepass/analise.md, seção "Análise na live"): uma por
-// janela de 30 dias do período pago (o mensal tem uma; o anual, 12, a última com o resto do ano) e nenhum pedido novo
-// enquanto houver um na fila. A recusa devolve o direito. Regra pura, a mesma do banco (analise_live_janela_de,
-// analise_live_janela e analise_live_pedir, migration 280): a tela decide o botão por aqui e o banco garante.
+// janela de 30 dias do período pago (o mensal tem uma; o anual, 12, a última com o resto do ano), só a partir do 8º
+// dia de cada assinatura nova (a garantia de 7 dias dela acabou) e nenhum pedido novo enquanto houver um na fila. A
+// recusa devolve o direito. Regra pura, a mesma do banco (analise_live_janela_de e analise_live_janela, migration 280,
+// e analise_live_pedir, migration 310): a tela decide o botão por aqui e o banco garante.
 
 const DIA_MS = 86_400_000;
 
@@ -48,12 +49,14 @@ export interface PedidoLike {
   periodoInicio: string;
 }
 
-export type Bloqueio = "sem_battlepass" | "pedido_aberto" | "periodo_usado";
+export type Bloqueio = "sem_battlepass" | "carencia" | "pedido_aberto" | "periodo_usado";
 
 export interface Situacao {
   pode: boolean;
   bloqueio: Bloqueio | null;
   janela: Janela | null;
+  /** Na carência: quando o direito começa (o 8º dia da assinatura nova, benefitsStartAt). */
+  liberaEm?: string;
 }
 
 const iso = (ms: number): string => new Date(ms).toISOString();
@@ -97,9 +100,23 @@ export function janelaDoPeriodo(periodo: Periodo, agora: Date): Janela {
 /** O banco grava microssegundos; a janela calculada aqui tem milissegundos. */
 const mesmoInstante = (a: string, b: string): boolean => Math.abs(Date.parse(a) - Date.parse(b)) < 1;
 
-/** Pode pedir agora? A ordem é a do banco: Battlepass, pedido na fila, janela já usada. */
-export function situacaoDoPedido({ ativo, janela, pedidos }: { ativo: boolean; janela: Janela | null; pedidos: readonly PedidoLike[] }): Situacao {
+/**
+ * Pode pedir agora? A ordem é a do banco: Battlepass, a carência da assinatura nova (`liberaEm`, de benefitsStartAt),
+ * pedido na fila, janela já usada.
+ */
+export function situacaoDoPedido({
+  ativo,
+  janela,
+  pedidos,
+  liberaEm = null,
+}: {
+  ativo: boolean;
+  janela: Janela | null;
+  pedidos: readonly PedidoLike[];
+  liberaEm?: string | null;
+}): Situacao {
   if (!ativo || !janela) return { pode: false, bloqueio: "sem_battlepass", janela };
+  if (liberaEm) return { pode: false, bloqueio: "carencia", janela, liberaEm };
   if (pedidos.some((p) => p.status === "na_fila")) return { pode: false, bloqueio: "pedido_aberto", janela };
   if (pedidos.some((p) => p.status === "analisada" && mesmoInstante(p.periodoInicio, janela.inicio))) {
     return { pode: false, bloqueio: "periodo_usado", janela };

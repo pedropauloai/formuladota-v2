@@ -5370,6 +5370,8 @@
     "livePedirAria": "Request a live analysis of match {id}",
     "liveDisponivel": "Available until {data}",
     "liveProxima": "Next one from {data}",
+    "liveCarencia": "Opens on {data} at {hora}, on day 8 of your subscription",
+    "liveFechar": "Close",
     "liveNaFila": "In the live queue",
     "liveTagAnalisada": "Analyzed live",
     "liveAnalisada": "Analyzed on {data}",
@@ -5382,6 +5384,7 @@
     "liveCancelar": "Cancel",
     "liveErroAberto": "You already have a request in the live queue.",
     "liveErroUsado": "This month's analysis is already done.",
+    "liveErroCarencia": "The live analysis opens on day 8 of your subscription.",
     "liveErroSemBattlepass": "The live analysis comes with the Battlepass.",
     "liveErroPartida": "That match isn't one of yours.",
     "liveErroFalhou": "Couldn't request it now. Try again."

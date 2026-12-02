@@ -97,7 +97,17 @@ function bonusPaymentsByUser(payments: readonly AdminPaymentRow[]): Map<string, 
   const byUser = new Map<string, BonusPayment[]>();
   for (const p of payments) {
     const list = byUser.get(p.user_id) ?? [];
-    list.push({ plano: planoOf(p.plano), status: p.status, paidAt: p.paid_at, periodStart: p.period_start });
+    list.push({
+      id: p.id,
+      subscriptionId: p.subscription_id,
+      method: p.method,
+      plano: planoOf(p.plano),
+      status: p.status,
+      paidAt: p.paid_at,
+      periodStart: p.period_start,
+      periodEnd: p.period_end,
+      refundRequestedAt: p.refund_requested_at,
+    });
     byUser.set(p.user_id, list);
   }
   return byUser;

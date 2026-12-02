@@ -18,7 +18,7 @@ import { TendenciaDasPartidas } from "@/components/minhas-partidas/tendencia";
 import { ListaDePartidas, type LiveNaLista } from "@/components/minhas-partidas/lista";
 import { EstadoDaLive } from "@/components/minhas-partidas/live-estado";
 import { AtualizarPartidas } from "@/components/minhas-partidas/atualizar";
-import { hora } from "@/components/minhas-partidas/comum";
+import { diaMes, hora } from "@/components/minhas-partidas/comum";
 
 export const dynamic = "force-dynamic";
 
@@ -29,16 +29,17 @@ export async function generateMetadata(): Promise<Metadata> {
   return { title: t("metaTitle"), description: t("metaDescription") };
 }
 
-/** O estado do último pedido de cada partida (o mais novo vale), para a lista. */
-function naLista(live: LiveDaPessoa | null): LiveNaLista | null {
+/** O estado do último pedido de cada partida (o mais novo vale) e a linha da carência, para a lista. */
+function naLista(live: LiveDaPessoa | null, carencia: string | null): LiveNaLista | null {
   if (!live) return null;
   const porPartida = new Map<number, StatusPedido>();
   for (const p of [...live.pedidos].reverse()) porPartida.set(p.dotaMatchId, p.status);
-  return { pode: live.pode, porPartida };
+  return { pode: live.pode, carencia, porPartida };
 }
 
 async function Conteudo({ userId }: { userId: string }) {
   const [t, locale, dados, live] = await Promise.all([getTranslations("minhasPartidas"), getLocale(), dadosDaPagina(userId), liveDaPessoaOuNada(userId, true)]);
+  const carencia = live?.liberaEm ? t("liveCarencia", { data: diaMes(live.liberaEm, locale), hora: hora(live.liberaEm, locale) }) : null;
   return (
     <>
       <header className="flex flex-wrap items-end justify-between gap-3">
@@ -58,7 +59,7 @@ async function Conteudo({ userId }: { userId: string }) {
       ) : (
         <>
           <TendenciaDasPartidas tendencia={dados.tendencia} />
-          <ListaDePartidas partidas={dados.partidas} comRelatorio={dados.comRelatorio} live={naLista(live)} />
+          <ListaDePartidas partidas={dados.partidas} comRelatorio={dados.comRelatorio} live={naLista(live, carencia)} />
         </>
       )}
     </>

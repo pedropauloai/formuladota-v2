@@ -1,20 +1,25 @@
--- Teste de regressão do pedido da análise na live (migration 280): o dono só pede para a própria partida (ranked
+-- Teste de regressão do pedido da análise na live (migrations 280 e 310): o dono só pede para a própria partida (ranked
 -- importada ou lobby do site), quem não assina não pede, um pedido por janela de 30 dias (o anual tem 12), nenhum novo
--- com um na fila, a recusa devolve o direito, e ninguém cria, muda ou apaga pedido pelo navegador. Confere também que a
+-- com um na fila, a recusa devolve o direito, o pedido só abre no 8º dia de cada assinatura nova (a carência, que a
+-- renovação não reabre), e ninguém cria, muda ou apaga pedido pelo navegador. Confere também que a
 -- janela do banco é a mesma de src/lib/analise/live.test.ts (mensal, cartão, anual e a folga) e que o banco recusa dado
 -- torto. Termina SEMPRE num erro proposital (RESULTADO: ...), então a transação inteira volta e nada fica gravado.
 -- "pedido do dono aceito", "lobby do site aceito", "decisão do PPA" e "recusa devolve o direito" são os controles
--- positivos: sem a migration eles falham e o resultado sai vermelho.
+-- positivos: sem a migration eles falham e o resultado sai vermelho. Sem a 310, a carência falha.
 -- PASSA quando todos os itens do RESULTADO dizem "=ok"; cada "=FALHOU" é uma regressão.
 -- Rodar: node <scratchpad>/sql-com-tentativas.mjs nyvbfdsxjpiwgdroptdi scripts/seguranca/analise-na-live.sql 4 10
 do $$
 declare
   dono uuid;
   outro uuid;
+  novo uuid;
+  renova uuid;
   admin uuid;
   liga_user uuid;
   liga_match bigint;
   sub_outro uuid;
+  sub_novo uuid;
+  sub_renova uuid;
   pedido uuid;
   pedido_outro uuid;
   pedido_liga uuid;
@@ -42,8 +47,18 @@ begin
      and not exists (select 1 from public.subscriptions s where s.user_id = p.id)
      and not exists (select 1 from public.match_players mp where mp.user_id = p.id)
    order by p.id limit 1;
+  select p.id into novo from public.profiles p
+   where not coalesce(p.is_admin, false) and p.id is distinct from liga_user and p.id not in (dono, outro)
+     and not exists (select 1 from public.subscriptions s where s.user_id = p.id)
+     and not exists (select 1 from public.match_players mp where mp.user_id = p.id)
+   order by p.id limit 1;
+  select p.id into renova from public.profiles p
+   where not coalesce(p.is_admin, false) and p.id is distinct from liga_user and p.id not in (dono, outro, novo)
+     and not exists (select 1 from public.subscriptions s where s.user_id = p.id)
+     and not exists (select 1 from public.match_players mp where mp.user_id = p.id)
+   order by p.id limit 1;
   select id into admin from public.profiles where is_admin order by id limit 1;
-  if dono is null or outro is null or admin is null or liga_user is null then
+  if dono is null or outro is null or novo is null or renova is null or admin is null or liga_user is null then
     raise exception 'RESULTADO: faltam jogadores, admin ou partida do lobby para o teste';
   end if;
 
@@ -213,6 +228,57 @@ begin
   exception when others then
     reset role;
     r := array_append(r, 'lobby do site aceito=FALHOU');
+  end;
+
+  -- A carência da assinatura nova (migration 310): o pedido abre no 8º dia, e antes o banco recusa com a data. A volta
+  -- depois de vencer é assinatura nova (novo: um mês de 100 dias atrás e o Pix de 2 dias atrás).
+  begin
+    insert into public.subscriptions (user_id, status, tier, provider, is_test, started_at, next_payment_date)
+    values (novo, 'authorized', 'battlepass', 'pix', true, now() - 2 * dia, now() + 28 * dia)
+    returning id into sub_novo;
+    insert into public.subscription_payments (subscription_id, user_id, method, status, amount_cents, paid_amount_cents, period_start, period_end, paid_at, is_test)
+    values (sub_novo, novo, 'pix', 'pago', 8990, 8990, now() - 100 * dia, now() - 70 * dia, now() - 100 * dia, true),
+           (sub_novo, novo, 'pix', 'pago', 8990, 8990, now() - 2 * dia, now() + 28 * dia, now() - 2 * dia, true);
+    insert into public.ranked_partidas (dota_match_id, start_time, duration_s) values (4, now(), 2400), (5, now(), 2400);
+    insert into public.minhas_partidas (user_id, dota_match_id, account_id, player_slot, hero_id, vitoria, inicio, duracao_s)
+    values (novo, 4, 13, 0, 2, true, now(), 2400), (renova, 5, 14, 0, 3, false, now(), 2400);
+    set local role service_role;
+    res := public.analise_live_pedir(novo, 4, null, null, true);
+    reset role;
+    select count(*) into n from public.analise_live_pedidos where user_id = novo;
+    r := array_append(r, 'carência da volta depois de vencer recusada com a data=' ||
+      case when res->>'resultado' = 'carencia' and (res->>'libera_em')::timestamptz = now() - 2 * dia + interval '7 days' and n = 0
+      then 'ok' else 'FALHOU(' || coalesce(res->>'resultado', 'null') || ')' end);
+    -- Seis dias depois (o pagamento da volta passa a ter 8 dias), o pedido abre.
+    update public.subscription_payments
+       set paid_at = paid_at - 6 * dia, period_start = period_start - 6 * dia, period_end = period_end - 6 * dia
+     where user_id = novo and is_test and paid_at > now() - 3 * dia;
+    set local role service_role;
+    res := public.analise_live_pedir(novo, 4, null, null, true);
+    reset role;
+    r := array_append(r, 'no 8º dia da assinatura nova o pedido abre=' ||
+      case when res->>'resultado' = 'ok' then 'ok' else 'FALHOU(' || coalesce(res->>'resultado', 'null') || ')' end);
+  exception when others then
+    reset role;
+    r := array_append(r, 'carência da assinatura nova=FALHOU(' || sqlerrm || ')');
+  end;
+  -- O Pix pago com o Battlepass valendo (renova: pago há 6 dias, um dia antes do fim do mês anterior) não reabre a
+  -- carência.
+  begin
+    insert into public.subscriptions (user_id, status, tier, provider, is_test, started_at, next_payment_date)
+    values (renova, 'authorized', 'battlepass', 'pix', true, now() - 35 * dia, now() + 25 * dia)
+    returning id into sub_renova;
+    insert into public.subscription_payments (subscription_id, user_id, method, status, amount_cents, paid_amount_cents, period_start, period_end, paid_at, is_test)
+    values (sub_renova, renova, 'pix', 'pago', 8990, 8990, now() - 35 * dia, now() - 5 * dia, now() - 35 * dia, true),
+           (sub_renova, renova, 'pix', 'pago', 8990, 8990, now() - 5 * dia, now() + 25 * dia, now() - 6 * dia, true);
+    set local role service_role;
+    res := public.analise_live_pedir(renova, 5, null, null, true);
+    reset role;
+    r := array_append(r, 'a renovação não reabre a carência=' ||
+      case when res->>'resultado' = 'ok' then 'ok' else 'FALHOU(' || coalesce(res->>'resultado', 'null') || ')' end);
+  exception when others then
+    reset role;
+    r := array_append(r, 'a renovação não reabre a carência=FALHOU(' || sqlerrm || ')');
   end;
 
   -- Os índices seguram mesmo fora da função (o servidor gravando direto).

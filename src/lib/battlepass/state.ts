@@ -1,7 +1,8 @@
-// Estado do Battlepass de quem está logado: regra pura, a mesma do banco (battlepass_ativo e
-// battlepass_pedir_reembolso, migration 190). A página e os testes leem daqui.
+// Estado do Battlepass de quem está logado: regra pura, a mesma do banco (battlepass_ativo, migration 190, e
+// battlepass_pedir_reembolso, migration 310). A página e os testes leem daqui.
 
 import { BATTLEPASS, DAY_MS } from "./config";
+import { contractStartOf, guaranteeEndsAt, type ContractPayment } from "./contract";
 import { planoPeriodDays, type Plano } from "./plano";
 
 export interface SubscriptionLike {
@@ -18,10 +19,8 @@ export interface SubscriptionLike {
   cancelledAt?: string | null;
 }
 
-export interface PaymentLike {
-  status: string;
+export interface PaymentLike extends ContractPayment {
   method: "cartao" | "pix";
-  paidAt: string | null;
   amountCents: number;
   paidAmountCents: number | null;
 }
@@ -74,21 +73,27 @@ export interface RefundWindow {
   totalCents: number;
 }
 
-const PAID_OR_REFUNDED = new Set(["pago", "reembolso_pedido", "reembolsado"]);
+/**
+ * O que a garantia devolve: o que foi pago na contratação atual até 7 dias depois do pagamento que a começou. Nada
+ * fora do prazo, nem na contratação cuja garantia já foi usada (o pagamento que a começou não está mais pago).
+ * Renovação do cartão e Pix pago com o Battlepass valendo não abrem garantia nova (contract.ts).
+ */
+export function refundablePayments<T extends PaymentLike>(payments: readonly T[], now: Date): T[] {
+  const start = contractStartOf(payments, now);
+  if (!start || start.status !== "pago") return [];
+  const begin = time(start.paidAt);
+  const deadline = guaranteeEndsAt(start);
+  if (now.getTime() > deadline) return [];
+  return payments.filter((p) => p.status === "pago" && p.paidAt && time(p.paidAt) >= begin && time(p.paidAt) <= deadline);
+}
 
-/** Garantia de 7 dias, uma vez por pessoa: conta a partir do primeiro pagamento do Battlepass. */
+/** Garantia de 7 dias, a cada nova assinatura: o prazo e o total que volta, ou null sem garantia aberta. */
 export function refundWindow(payments: readonly PaymentLike[], now: Date): RefundWindow | null {
-  const paid = payments
-    .filter((p) => p.paidAt && PAID_OR_REFUNDED.has(p.status))
-    .sort((a, b) => time(a.paidAt) - time(b.paidAt));
-  const first = paid[0];
-  if (!first || first.status !== "pago") return null;
-  const deadline = time(first.paidAt) + BATTLEPASS.guaranteeDays * DAY_MS;
-  if (now.getTime() > deadline) return null;
-  const totalCents = paid
-    .filter((p) => p.status === "pago" && time(p.paidAt) <= deadline)
-    .reduce((sum, p) => sum + (p.paidAmountCents ?? p.amountCents), 0);
-  return { deadline: new Date(deadline).toISOString(), totalCents };
+  const refundable = refundablePayments(payments, now);
+  const start = contractStartOf(payments, now);
+  if (refundable.length === 0 || !start) return null;
+  const totalCents = refundable.reduce((sum, p) => sum + (p.paidAmountCents ?? p.amountCents), 0);
+  return { deadline: new Date(guaranteeEndsAt(start)).toISOString(), totalCents };
 }
 
 /**
