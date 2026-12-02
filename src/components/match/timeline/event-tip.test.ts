@@ -73,11 +73,11 @@ describe("dica de cada acontecimento da aba Gráficos (partida real)", () => {
 
   it("sentinela: de quem, o tipo, quanto durou e quem destruiu", () => {
     const destruida = dica({ tipo: "sentinela", indice: 1 });
-    expect(destruida).toMatchObject({ titulo: "Sentinela Observadora", tempo: "-0:20 a 3:16", icone: { item: "ward_observer" } });
+    expect(destruida).toMatchObject({ titulo: "Ward", tempo: "-0:20 a 3:16", icone: { item: "ward_observer" } });
     expect(linhas(destruida)).toEqual(["Posta por Clinkz", "Durou: 3:36", "Destruída por Mirana"]);
     expect(linhas(dica({ tipo: "sentinela", indice: 2 }))).toEqual(["Posta por Nyx Assassin", "Durou: 7:00", "Expirou"]);
     const ateOFim = dica({ tipo: "sentinela", indice: 115 });
-    expect(ateOFim).toMatchObject({ titulo: "Sentinela Reveladora", tempo: "47:21 a 53:59" });
+    expect(ateOFim).toMatchObject({ titulo: "Sentry", tempo: "47:21 a 53:59" });
     expect(linhas(ateOFim)).toEqual(["Posta por Ring Master", "Durou: 6:38", "Ficou até o fim da partida"]);
   });
 
