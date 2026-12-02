@@ -15,6 +15,7 @@ const PUBLIC_ROUTES: { path: string; priority: number }[] = [
   { path: "/", priority: 1 },
   { path: "/loja", priority: 0.9 },
   { path: "/manifesto", priority: 0.9 },
+  { path: "/liga", priority: 0.8 },
   { path: "/metodologia", priority: 0.8 },
   { path: "/planos", priority: 0.8 },
   { path: "/ranking", priority: 0.7 },

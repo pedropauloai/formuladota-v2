@@ -3069,6 +3069,8 @@ export type Database = {
         Row: {
           answer: string
           created_at: string
+          lista_publica_aviso: string | null
+          lista_publica_em: string | null
           poll_key: string
           updated_at: string
           user_id: string | null
@@ -3077,6 +3079,8 @@ export type Database = {
         Insert: {
           answer: string
           created_at?: string
+          lista_publica_aviso?: string | null
+          lista_publica_em?: string | null
           poll_key: string
           updated_at?: string
           user_id?: string | null
@@ -3085,6 +3089,8 @@ export type Database = {
         Update: {
           answer?: string
           created_at?: string
+          lista_publica_aviso?: string | null
+          lista_publica_em?: string | null
           poll_key?: string
           updated_at?: string
           user_id?: string | null

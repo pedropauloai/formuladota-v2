@@ -2,7 +2,7 @@
 // conteúdo REAL do sistema (Pedro 2026-07-02): últimas partidas, top do ranking,
 // temporada e Mural da Vergonha — além de comunidade + doutrina. PROs/fila ficam
 // SOMENTE no center (sem duplicação). Conteúdo é 100% público (visitante vê igual).
-// Com a flag enquete_liga ligada, a enquete da Liga ocupa o lugar do Top do ranking.
+// Com a flag enquete_liga ligada, a enquete da Liga ocupa o lugar do Top do ranking, com a lista de quem quer jogar.
 // Desde 24/11/2026 (PPA): o primeiro card são as partidas que ele registra com o ID no painel da
 // fila depois de jogar com a galera (party_participacoes), com o resultado e o placar que o cron
 // resume no cache (store_owner_proof); o Mural só aparece com a fila competitiva (a liga) ligada.
@@ -36,7 +36,7 @@ import { XpAvatarRing } from "@/components/ui/xp-avatar-ring";
 import { DotaRankMedal } from "@/components/ui/dota-rank-medal";
 import { mmrToDotaRank } from "@/components/queue/queue-helpers";
 import { mmrToTier, IMMORTAL_FLOOR, IMMORTAL_ELITE_TOP, IMMORTAL_LEADERBOARD_TOP } from "@/lib/mmr";
-import { lerEnqueteDeQuemVe } from "@/lib/enquete/server";
+import { lerEnqueteComLista } from "@/lib/enquete/server";
 import { partyMatchHref } from "@/lib/dota/match-href";
 import { dicaHeroi } from "@/lib/dota/dicas/alvo";
 import { CardHeader } from "./sidebar-card-header";
@@ -74,7 +74,7 @@ export async function DashboardRightSidebar({
   // Com a enquete no lugar, o ranking nem é buscado; sem a liga, nem o ranking nem o Mural.
   const [{ topRanking, bans, season }, enquete, owner, partyMatches] = await Promise.all([
     getSidebarData({ ranking: showLiga && !showEnqueteLiga, mural: showLiga }),
-    showEnqueteLiga ? lerEnqueteDeQuemVe(isAdmin) : Promise.resolve(null),
+    showEnqueteLiga ? lerEnqueteComLista(isAdmin) : Promise.resolve(null),
     getOwnerProof(),
     // Sem o banco, o card mostra o vazio em vez de derrubar a coluna.
     showPartyMatches

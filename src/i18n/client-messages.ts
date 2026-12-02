@@ -4,6 +4,7 @@
 export const SERVER_ONLY_NAMESPACES = [
   "admin",
   "conduta",
+  "liga",
   "manifesto",
   "metodologia",
   "pgMisc",
