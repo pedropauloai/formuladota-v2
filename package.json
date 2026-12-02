@@ -24,6 +24,7 @@
     "cf:verificar": "bash scripts/verificar-no-ar.sh",
     "loja:e2e": "node scripts/loja/e2e.mjs && node scripts/loja/e2e-fila.mjs && node scripts/loja/e2e-fila-saidas.mjs && node scripts/loja/e2e-fila-cortesia.mjs",
     "loja:live-auto": "node scripts/loja/verificar-live-automatica.mjs",
+    "loja:shards": "node scripts/loja/e2e-shards.mjs",
     "admin:painel": "node scripts/admin/e2e-painel.mjs",
     "battlepass:e2e": "node scripts/battlepass/e2e.mjs",
     "sala:latencia": "node scripts/sala/latencia.mjs",
