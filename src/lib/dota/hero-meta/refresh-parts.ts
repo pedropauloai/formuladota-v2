@@ -1,15 +1,13 @@
-// As partes da tarefa "meta-herois" que rodam a cada 6 horas: a lista e as notas de patch da Valve, a semeadura
-// da fila (as combinações que valem ficha em cada faixa) e a Build do PPA. Cada uma falha sozinha.
+// As partes da tarefa "meta-herois" que rodam a cada 6 horas: a lista e as notas de patch da Valve e a semeadura
+// da fila (as combinações que valem ficha em cada faixa). Cada uma falha sozinha.
 
 import "server-only";
 import type { DotaPatch } from "../meta-period";
 import { getSummaries, summaryKey } from "../meta/store";
 import { sortPatches } from "../meta/windows";
-import { fetchStratzQuery } from "../stratz-fetch";
 import { BUILD_PAIRS } from "./faixas";
 import { combosFromStats, seedRows, type Combo } from "./plan";
-import { parsePpaMatches, ppaBuilds, ppaMatchesQuery, type PpaHeroBuild, type PpaMatch } from "./ppa";
-import { PATCH_LIST_KEY, PATCH_NOTES_KEY, PPA_KEY, SEED_KEY, readCache, readCacheTimes, seedQueue, writeCache, type Supabase } from "./store";
+import { PATCH_LIST_KEY, PATCH_NOTES_KEY, SEED_KEY, readCache, readCacheTimes, seedQueue, writeCache, type Supabase } from "./store";
 import { fetchValveHeroNotes, fetchValvePatches } from "./valve-fetch";
 import type { HeroPatchNotes } from "./valve-patches";
 import type { BuildWindow } from "./weeks";
@@ -22,14 +20,6 @@ export interface PatchNotesData {
   v: 1;
   /** Nome do patch → notas por herói. */
   notes: Record<string, HeroPatchNotes>;
-}
-
-export interface PpaData {
-  v: 1;
-  patch: string;
-  since: number;
-  accounts: number;
-  builds: Record<string, PpaHeroBuild>;
 }
 
 export const isDue = (at: string | undefined, now: Date, everyMs = SLOW_EVERY_MS): boolean => !at || now.getTime() - Date.parse(at) >= everyMs;
@@ -82,31 +72,4 @@ export async function refreshSeed(supabase: Supabase, window: BuildWindow | null
   await seedQueue(supabase, recent, "dota_hero_recent");
   await writeCache(supabase, SEED_KEY, { v: 1, stamp, combos: combos.length }, now);
   return `semeada (${combos.length} combinações)`;
-}
-
-/** A Build do PPA: as partidas das contas próprias dele desde o começo do patch atual. */
-export async function refreshPpa(
-  supabase: Supabase,
-  apiKey: string,
-  patches: DotaPatch[],
-  at: string | undefined,
-  now: Date
-): Promise<{ part: string; calls: number; remainingDay: number | null }> {
-  if (!isDue(at, now)) return { part: "fresca", calls: 0, remainingDay: null };
-  const current = sortPatches(patches).filter((p) => Date.parse(p.startedAt) <= now.getTime()).at(-1);
-  if (!current) return { part: "sem patch", calls: 0, remainingDay: null };
-  const { data, error } = await supabase.from("ppa_dota_accounts").select("account_id").eq("kind", "propria");
-  if (error) throw new Error(`ler as contas do PPA falhou: ${error.message}`);
-  const since = Math.floor(Date.parse(current.startedAt) / 1000);
-  const matches: PpaMatch[] = [];
-  let remainingDay: number | null = null;
-  for (const { account_id: account } of data ?? []) {
-    const r = await fetchStratzQuery(apiKey, ppaMatchesQuery(Number(account), since), HERO_QUERY_TIMEOUT_MS);
-    remainingDay = r.remainingDay ?? remainingDay;
-    matches.push(...parsePpaMatches(r.body, Number(account)));
-  }
-  const builds = ppaBuilds(matches, since);
-  const ppa: PpaData = { v: 1, patch: current.name, since, accounts: (data ?? []).length, builds };
-  await writeCache(supabase, PPA_KEY, ppa, now);
-  return { part: `renovada (${Object.keys(builds).length} heróis)`, calls: (data ?? []).length, remainingDay };
 }

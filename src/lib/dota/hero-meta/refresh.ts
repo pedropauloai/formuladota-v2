@@ -1,33 +1,34 @@
-// Tarefa "meta-herois" do cron do site: busca na STRATZ a build, os confrontos e as partidas recentes das fichas
+// Tarefa "meta-herois" do cron do site: busca na STRATZ a build, os confrontos e as partidas do topo das fichas
 // de herói e guarda no banco; a página só lê (a STRATZ às vezes recusa a rede da Cloudflare, e o cron tenta de
-// novo). Por rodada: até 6 builds (3 de cada vez) e 1 combinação de partidas recentes; a cada 6 horas, os patches
-// da Valve, a semeadura da fila e a Build do PPA. O freio da cota (plan.ts) protege a reprodução e o perfil.
+// novo). Por rodada: até 6 builds (3 de cada vez) e 1 combinação de partidas do topo (o guia e as partidas das
+// contas dele, 2 chamadas); a cada 6 horas, os patches da Valve e a semeadura da fila. O freio da cota (plan.ts)
+// protege a reprodução e o perfil.
 
 import "server-only";
 import { serverEnv } from "@/lib/env";
 import { createServiceClient } from "@/lib/supabase/service";
 import { fetchStratzQuery, StratzError } from "../stratz-fetch";
 import { markMatchups, planRecent, planRound, REFRESH_EVERY_MS, type BuildJob } from "./plan";
-import { guideQuery, guideRefs, parseRecentMatches, recentMatchesQuery } from "./recent";
-import { HERO_QUERY_TIMEOUT_MS, refreshPatchList, refreshPatchNotes, refreshPpa, refreshSeed } from "./refresh-parts";
+import { guideQuery, guideRefs, mergeTopMatches, parseTopMatches, topAccounts, topMatchesQuery, type RecentMatch } from "./recent";
+import { HERO_QUERY_TIMEOUT_MS, isPatchList, refreshPatchList, refreshPatchNotes, refreshSeed } from "./refresh-parts";
 import { buildWeekQuery, parseBuildWeek, parseMatchupWeek, sum } from "./stratz-build";
 import {
   BUDGET_KEY,
   PATCH_LIST_KEY,
   PATCH_NOTES_KEY,
-  PPA_KEY,
   deleteOldWeeks,
   readCache,
   readCacheTimes,
   readMatchupStates,
   readQueueCandidates,
   readRecentCandidates,
+  readRecentMatches,
   writeCache,
   writeRecent,
   writeWeek,
   type Supabase,
 } from "./store";
-import { buildWindow, weekStartOf, WEEK_MS, MAX_WEEKS } from "./weeks";
+import { buildWindow, currentPatchStart, weekStartOf, WEEK_MS, MAX_WEEKS } from "./weeks";
 
 const PARALLEL = 3;
 /** O valor da cota guardado vale por uma hora (a STRATZ zera a cota do dia e o freio não pode ficar preso). */
@@ -79,42 +80,45 @@ async function runBuild(supabase: Supabase, apiKey: string, job: BuildJob, round
   }
 }
 
-async function runRecent(supabase: Supabase, apiKey: string, heroId: number, position: number, round: HeroMetaRound, now: Date): Promise<void> {
+interface RecentJob {
+  heroId: number;
+  position: number;
+  /** Começo do patch em vigor, em segundos: partida de antes não entra. */
+  since: number;
+}
+
+/** O guia aponta quem acabou de ganhar bem com o herói; as partidas dessas contas se juntam às já guardadas. */
+async function runRecent(supabase: Supabase, apiKey: string, job: RecentJob, round: HeroMetaRound, now: Date): Promise<void> {
   try {
     round.chamadas += 1;
-    const guide = await fetchStratzQuery(apiKey, guideQuery(heroId, position), HERO_QUERY_TIMEOUT_MS);
-    const refs = guideRefs(guide.body, heroId);
-    let matches: unknown[] = [];
-    if (refs.length > 0) {
+    const guide = await fetchStratzQuery(apiKey, guideQuery(job.heroId, job.position), HERO_QUERY_TIMEOUT_MS);
+    round.restamDia = guide.remainingDay ?? round.restamDia;
+    const refs = guideRefs(guide.body, job.heroId);
+    const accounts = topAccounts(refs);
+    let fresh: RecentMatch[] = [];
+    if (accounts.length > 0) {
       round.chamadas += 1;
-      const batch = await fetchStratzQuery(apiKey, recentMatchesQuery(refs), HERO_QUERY_TIMEOUT_MS);
+      const batch = await fetchStratzQuery(apiKey, topMatchesQuery(accounts, job.heroId, job.position, job.since), HERO_QUERY_TIMEOUT_MS);
       round.restamDia = batch.remainingDay ?? round.restamDia;
-      matches = parseRecentMatches(batch.body, refs, heroId);
+      fresh = parseTopMatches(batch.body, job.heroId, new Set(refs.map((r) => r.matchId)));
     }
-    await writeRecent(supabase, heroId, position, { matches }, now);
+    const stored = await readRecentMatches(supabase, job.heroId, job.position);
+    await writeRecent(supabase, job.heroId, job.position, { matches: mergeTopMatches(stored, fresh, job.since) }, now);
     round.recentes += 1;
   } catch (err) {
-    await writeRecent(supabase, heroId, position, { error: noteFailure(round, `recentes ${heroId}/${position}`, err) }, now);
+    const message = noteFailure(round, `recentes ${job.heroId}/${job.position}`, err);
+    await writeRecent(supabase, job.heroId, job.position, { error: message }, now);
   }
 }
 
-async function slowParts(supabase: Supabase, apiKey: string, round: HeroMetaRound, now: Date) {
-  const [small, times] = await Promise.all([readCache(supabase, [PATCH_LIST_KEY, BUDGET_KEY]), readCacheTimes(supabase, [PATCH_NOTES_KEY, PPA_KEY])]);
+async function slowParts(supabase: Supabase, round: HeroMetaRound, now: Date) {
+  const [small, times] = await Promise.all([readCache(supabase, [PATCH_LIST_KEY, BUDGET_KEY]), readCacheTimes(supabase, [PATCH_NOTES_KEY])]);
   const list = small.get(PATCH_LIST_KEY);
   const { patches, part } = await refreshPatchList(supabase, list?.data, list?.at, now);
   round.partes.patches = part;
   const steps: Array<[string, () => Promise<string>]> = [
     ["notas", () => refreshPatchNotes(supabase, patches, times.get(PATCH_NOTES_KEY), now)],
     ["semeadura", () => refreshSeed(supabase, buildWindow(patches, now), now)],
-    [
-      "ppa",
-      async () => {
-        const r = await refreshPpa(supabase, apiKey, patches, times.get(PPA_KEY), now);
-        round.chamadas += r.calls;
-        round.restamDia = r.remainingDay ?? round.restamDia;
-        return r.part;
-      },
-    ],
   ];
   for (const [name, step] of steps) {
     round.partes[name] = await step().catch((err: unknown) => `falhou: ${noteFailure(round, name, err)}`);
@@ -131,7 +135,7 @@ export async function refreshHeroMeta(now = new Date()): Promise<HeroMetaRound> 
   if (!apiKey) throw new Error("STRATZ_API_KEY ausente");
   const supabase = createServiceClient();
   const round = newRound();
-  const { patches, remainingDay } = await slowParts(supabase, apiKey, round, now);
+  const { patches, remainingDay } = await slowParts(supabase, round, now);
   const window = buildWindow(patches, now);
   const openWeek = window?.open ? (window.weeks.at(-1) ?? null) : null;
   const staleBefore = new Date(now.getTime() - REFRESH_EVERY_MS).toISOString();
@@ -144,19 +148,22 @@ export async function refreshHeroMeta(now = new Date()): Promise<HeroMetaRound> 
     await Promise.all(jobs.slice(i, i + PARALLEL).map((job) => runBuild(supabase, apiKey, job, round, now)));
   }
   const recent = planRecent(now, await readRecentCandidates(supabase, staleBefore), round.restamDia ?? remainingDay);
-  if (recent) await runRecent(supabase, apiKey, recent.heroId, recent.position, round, now);
+  if (recent) await runRecent(supabase, apiKey, { ...recent, since: currentPatchStart(patches, now) }, round, now);
   if (round.restamDia !== null) await writeCache(supabase, BUDGET_KEY, { remainingDay: round.restamDia }, now);
   // Uma vez por hora: o que passou da janela (4 semanas e uma de folga) sai do banco.
   if (now.getUTCMinutes() === 0) await deleteOldWeeks(supabase, weekStartOf(now.getTime() - (MAX_WEEKS + 1) * WEEK_MS));
   return round;
 }
 
-/** As partidas recentes de uma combinação agora, fora da fila (o roteiro de carga usa). */
+/** As partidas do topo de uma combinação agora, fora da fila (o roteiro de carga usa). */
 export async function refreshRecentNow(heroId: number, position: number, now = new Date()): Promise<HeroMetaRound> {
   const apiKey = serverEnv.STRATZ_API_KEY;
   if (!apiKey) throw new Error("STRATZ_API_KEY ausente");
+  const supabase = createServiceClient();
+  const raw = (await readCache(supabase, [PATCH_LIST_KEY])).get(PATCH_LIST_KEY)?.data;
+  const since = currentPatchStart(isPatchList(raw) ? raw.patches : [], now);
   const round = newRound();
-  await runRecent(createServiceClient(), apiKey, heroId, position, round, now);
+  await runRecent(supabase, apiKey, { heroId, position, since }, round, now);
   return round;
 }
 

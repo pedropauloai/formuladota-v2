@@ -1,12 +1,12 @@
-// Habilidades e talentos da build. A sequência dos 10 primeiros pontos vem das vitórias recentes do topo, na
-// grade do guia do cliente (uma linha por habilidade, o quadrado marcado no nível em que ela subiu); o primeiro
-// ponto e o nível em que maximiza vêm da faixa escolhida. Os talentos seguem a árvore do cliente, do 25 ao 10.
+// Habilidades e talentos da build. Na build do topo, a ordem dos 10 primeiros pontos das partidas do topo, a mais
+// jogada e a que mais vence, uma linha cada (iguais, vira uma linha só); em qualquer build, o primeiro ponto e o
+// nível em que maximiza da faixa. Os talentos seguem a árvore do cliente, do 25 ao 10.
 
 import { getTranslations } from "next-intl/server";
 import { cn } from "@/lib/utils";
 import { panel } from "@/components/v2";
 import type { AbilityLevelStat, HeroBuild, TalentStat } from "@/lib/dota/hero-meta/assemble";
-import type { SkillSequence } from "@/lib/dota/hero-meta/recent";
+import type { SkillOrder, SkillOrders } from "@/lib/dota/hero-meta/top";
 import { fmtPct, toneClass } from "../meta-parts";
 import { pageLocale } from "../meta-header";
 import { getAbilityById } from "@/lib/queries/abilities";
@@ -15,43 +15,37 @@ import { AbilityIcon, PanelTitle, talentText } from "./hero-parts";
 
 type T = Awaited<ReturnType<typeof getTranslations<"metaHero">>>;
 
-function SequenceGrid({ heroId, seq, t }: { heroId: number; seq: SkillSequence; t: T }) {
-  const rows = [...new Set(seq.skills)];
+const sameSkills = (a: SkillOrder, b: SkillOrder) => a.skills.join(",") === b.skills.join(",");
+
+function OrderRow({ heroId, label, note, order, t }: { heroId: number; label: string; note: string; order: SkillOrder; t: T }) {
   return (
-    <div className="flex flex-col gap-2">
-      <p className="flex flex-wrap items-baseline gap-x-2 font-body text-xs text-text-faded">
-        <span className="font-semibold uppercase tracking-[0.08em] text-text-muted">{t("skillsSequence")}</span>
-        {t("skillsSequenceNote", { count: seq.count, total: seq.total })}
-      </p>
-      <table className="w-full border-separate border-spacing-1 font-body text-[0.7rem] tabular-nums">
-        <thead>
-          <tr>
-            <th scope="col" className="w-9">
-              <span className="sr-only">{t("skillsTitle")}</span>
-            </th>
-            {seq.skills.map((_, i) => (
-              <th key={i} scope="col" className="font-semibold text-text-faded">
-                {i + 1}
-              </th>
-            ))}
-          </tr>
-        </thead>
-        <tbody>
-          {rows.map((abilityId) => (
-            <tr key={abilityId}>
-              <th scope="row" className="pr-1">
-                <AbilityIcon heroId={heroId} id={abilityId} size={28} talentLabel={t("talent")} />
-              </th>
-              {seq.skills.map((id, i) => (
-                <td key={i} className={cn("h-7 rounded-sm text-center", id === abilityId ? "bg-gold/85 font-bold text-bg-deep" : "bg-bg-deep/60")}>
-                  {id === abilityId ? i + 1 : ""}
-                </td>
-              ))}
-            </tr>
-          ))}
-        </tbody>
-      </table>
+    <div className="flex flex-col gap-1.5" data-ordem-habilidades={label}>
+      <span className="flex flex-wrap items-baseline gap-x-2 font-body text-xs">
+        <span className="font-semibold uppercase tracking-[0.08em] text-text-muted">{label}</span>
+        <span className="tabular-nums text-text-faded">{note}</span>
+      </span>
+      <ol className="flex flex-wrap gap-1">
+        {order.skills.map((id, i) => (
+          <li key={i} className="flex flex-col items-center gap-0.5">
+            <AbilityIcon heroId={heroId} id={id} size={30} talentLabel={t("talent")} />
+            <span className="font-body text-[0.65rem] tabular-nums text-text-faded">{i + 1}</span>
+          </li>
+        ))}
+      </ol>
     </div>
+  );
+}
+
+function Orders({ heroId, orders, t }: { heroId: number; orders: SkillOrders; t: T }) {
+  const { played, wins, total } = orders;
+  if (!played) return null;
+  const playedNote = t("orderPlayedNote", { count: played.matches, total });
+  if (wins && sameSkills(played, wins)) return <OrderRow heroId={heroId} label={t("orderBoth")} note={playedNote} order={played} t={t} />;
+  return (
+    <>
+      <OrderRow heroId={heroId} label={t("orderPlayed")} note={playedNote} order={played} t={t} />
+      {wins && <OrderRow heroId={heroId} label={t("orderWins")} note={t("orderWinsNote", { wins: wins.wins, count: wins.matches })} order={wins} t={t} />}
+    </>
   );
 }
 
@@ -70,13 +64,13 @@ function LevelChips({ heroId, title, items, t }: { heroId: number; title: string
   );
 }
 
-export async function SkillsPanel({ heroId, build, skills }: { heroId: number; build: HeroBuild; skills: SkillSequence | null }) {
+export async function SkillsPanel({ heroId, build, orders }: { heroId: number; build: HeroBuild; orders?: SkillOrders | null }) {
   const t = await getTranslations("metaHero");
   return (
     <section className={cn(panel("neutral"), "flex flex-col")}>
       <PanelTitle>{t("skillsTitle")}</PanelTitle>
       <div className="flex flex-col gap-4 px-3 py-3">
-        {skills && <SequenceGrid heroId={heroId} seq={skills} t={t} />}
+        {orders && <Orders heroId={heroId} orders={orders} t={t} />}
         <LevelChips heroId={heroId} title={t("skillsFirst")} items={build.firstPoint} t={t} />
         <LevelChips heroId={heroId} title={t("skillsMax")} items={build.maxOrder} t={t} />
       </div>

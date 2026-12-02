@@ -234,9 +234,10 @@ function MaybeTooltip({
 
 /**
  * Tamanhos em pixels para cada variant de size.
- * sm=32 md=48 lg=72 xl=128
+ * xs=28 (dentro de uma aba de filtro) sm=32 md=48 lg=72 xl=128
  */
 const SIZE_PX: Record<NonNullable<DotaRankMedalProps["size"]>, number> = {
+  xs: 28,
   sm: 32,
   md: 48,
   lg: 72,
@@ -248,6 +249,7 @@ const SIZE_PX: Record<NonNullable<DotaRankMedalProps["size"]>, number> = {
  * Usa classes size-* do Tailwind v3+ (equivale a w-* h-*).
  */
 const SIZE_CLASS: Record<NonNullable<DotaRankMedalProps["size"]>, string> = {
+  xs: "size-7",
   sm: "size-8",
   md: "size-12",
   lg: "size-[4.5rem]",
@@ -286,10 +288,10 @@ export interface DotaRankMedalProps {
 
   /**
    * Tamanho da medalha.
-   * sm=32px | md=48px | lg=72px | xl=128px
+   * xs=28px | sm=32px | md=48px | lg=72px | xl=128px
    * @default "md"
    */
-  size?: "sm" | "md" | "lg" | "xl"
+  size?: "xs" | "sm" | "md" | "lg" | "xl"
 
   /**
    * Exibe label de texto abaixo da medalha.

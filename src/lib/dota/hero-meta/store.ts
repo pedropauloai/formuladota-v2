@@ -1,6 +1,6 @@
-// O banco da ficha do herói (migration 221): a fila e as semanas em dota_hero_week, as partidas recentes em
-// dota_hero_recent e o que é um bloco só em dota_meta_cache (patches, notas, Build do PPA, cota). Service role:
-// só o servidor grava. A rodada do cron lê só linhas candidatas (poucas por consulta), nunca a fila inteira.
+// O banco da ficha do herói (migration 221): a fila e as semanas em dota_hero_week, as partidas do topo em
+// dota_hero_recent e o que é um bloco só em dota_meta_cache (patches, notas, cota). Service role: só o servidor
+// grava. A rodada do cron lê só linhas candidatas (poucas por consulta), nunca a fila inteira.
 
 import "server-only";
 import type { createServiceClient } from "@/lib/supabase/service";
@@ -12,7 +12,6 @@ export type Supabase = ReturnType<typeof createServiceClient>;
 
 export const PATCH_LIST_KEY = "meta_patch_list_v1";
 export const PATCH_NOTES_KEY = "meta_patch_notes_v1";
-export const PPA_KEY = "meta_ppa_v1";
 export const BUDGET_KEY = "meta_herois_cota";
 export const SEED_KEY = "meta_herois_semeado";
 /** Linhas lidas por consulta de candidatas: a rodada usa no máximo 6. */
@@ -159,6 +158,13 @@ export async function readRecentCandidates(supabase: Supabase, staleBefore: stri
   }));
 }
 
+/** As partidas do topo já guardadas de uma combinação (a busca nova junta com elas). */
+export async function readRecentMatches(supabase: Supabase, heroId: number, position: number): Promise<unknown[]> {
+  const { data, error } = await supabase.from("dota_hero_recent").select("matches").eq("hero_id", heroId).eq("position", position).maybeSingle();
+  if (error) throw new Error(`ler as partidas do topo falhou: ${error.message}`);
+  return Array.isArray(data?.matches) ? (data.matches as unknown[]) : [];
+}
+
 export async function writeRecent(supabase: Supabase, heroId: number, position: number, result: { matches: unknown[] } | { error: string }, now: Date): Promise<void> {
   const at = now.toISOString();
   const row =
@@ -166,5 +172,5 @@ export async function writeRecent(supabase: Supabase, heroId: number, position: 
       ? { hero_id: heroId, position, last_attempt_at: at, last_error: result.error.slice(0, ERROR_MAX) }
       : { hero_id: heroId, position, matches: result.matches as Json, refreshed_at: at, last_attempt_at: at, last_error: null };
   const { error } = await supabase.from("dota_hero_recent").upsert(row, { onConflict: "hero_id,position" });
-  if (error) throw new Error(`gravar as partidas recentes falhou: ${error.message}`);
+  if (error) throw new Error(`gravar as partidas do topo falhou: ${error.message}`);
 }

@@ -1,6 +1,7 @@
 // O que a ficha do herói (/meta/[herói]) mostra: só lê o banco (o cron busca na STRATZ). A aba escolhida decide o
-// que se lê: os confrontos, as notas do patch e as cinco faixas da tendência só carregam na aba deles. Uma
-// combinação sem dado e com amostra vira pedido na fila do cron (a tela diz que os dados estão chegando).
+// que se lê: os confrontos, as notas do patch e as cinco faixas da tendência só carregam na aba deles. A build do
+// topo (Divino e Imortal) vem junto em qualquer faixa, e as partidas do topo dão a lista e a ordem das habilidades.
+// Uma combinação sem dado e com amostra vira pedido na fila do cron (a tela diz que os dados estão chegando).
 
 import "server-only";
 import heroesCatalog from "@/data/dota-heroes.json";
@@ -9,20 +10,22 @@ import type { DotaPatch } from "../meta-period";
 import { getSummaries } from "../meta/store";
 import { heroesFromCatalog, type PeriodInfo } from "../meta/view";
 import { assembleBuild, sumBuildWeeks, type HeroBuild } from "./assemble";
-import { buildPairOf, FAIXAS, type BuildPair, type Faixa } from "./faixas";
+import { buildPairOf, FAIXAS, TOP_PAIR, type BuildPair, type Faixa } from "./faixas";
 import { defaultPosition, heroPositions, heroTrend, periodOf, type HeroPositionStat, type HeroTrendRow } from "./hero-view";
 import { assembleMatchups, sumMatchupWeeks, type HeroMatchups } from "./matchups";
-import type { PpaHeroBuild } from "./ppa";
-import { isRecentMatch, recentForPage, type RecentMatch, type SkillSequence } from "./recent";
-import { isPatchList, type PatchNotesData, type PpaData } from "./refresh-parts";
+import { isRecentMatch, type RecentMatch } from "./recent";
+import { isPatchList, type PatchNotesData } from "./refresh-parts";
 import { MIN_WIN_SAMPLE } from "./sample";
-import { PATCH_LIST_KEY, PATCH_NOTES_KEY, PPA_KEY, readCache, type Supabase } from "./store";
+import { PATCH_LIST_KEY, PATCH_NOTES_KEY, readCache, type Supabase } from "./store";
 import { isBuildWeekData, isMatchupWeekData } from "./stratz-build";
 import type { HeroPageState } from "./url-state";
 import type { PatchNoteSection } from "./valve-patches";
-import { buildWindow, type BuildWindow } from "./weeks";
+import { topForPage, type SkillOrders } from "./top";
+import { buildWindow, currentPatchStart, type BuildWindow } from "./weeks";
 
 const HEROES = heroesFromCatalog(heroesCatalog);
+/** Linhas da aba Partidas: as mais novas do patch (a ordem das habilidades usa todas as guardadas). */
+export const TOP_ROWS = 30;
 
 export interface HeroPageData {
   heroId: number;
@@ -34,15 +37,20 @@ export interface HeroPageData {
   summaryAt: string | null;
   patches: DotaPatch[];
   window: BuildWindow | null;
+  /** A build da faixa escolhida (no Imortal, a de Divino e Imortal). */
   build: HeroBuild | null;
   buildAt: string | null;
   /** A combinação não tem dado ainda e entrou na fila do cron. */
   arriving: boolean;
+  /** A build do topo (Divino e Imortal) na mesma função; na faixa do topo é a própria build. */
+  top: HeroBuild | null;
+  topAt: string | null;
   matchups: HeroMatchups | null;
+  /** As partidas do topo do patch atual, da mais nova para a mais velha. */
   recent: RecentMatch[];
   recentAt: string | null;
-  skills: SkillSequence | null;
-  ppa: { build: PpaHeroBuild; patch: string } | null;
+  /** A ordem das habilidades das partidas do topo: a mais jogada e a que mais vence. */
+  orders: SkillOrders | null;
   notes: Array<{ patch: string; sections: PatchNoteSection[] }> | null;
   trend: HeroTrendRow[] | null;
 }
@@ -113,17 +121,11 @@ async function weeksView(supabase: Supabase, a: { heroId: number; position: numb
   };
 }
 
-/** O começo do patch em vigor, em segundos (as vitórias recentes de antes dele ficam de fora). */
-function currentPatchStart(patches: DotaPatch[], now: Date): number {
-  const current = patches.filter((p) => Date.parse(p.startedAt) <= now.getTime()).sort((a, b) => Date.parse(b.startedAt) - Date.parse(a.startedAt))[0];
-  return current ? Date.parse(current.startedAt) / 1000 : 0;
-}
-
 export async function loadHeroPage(heroId: number, state: HeroPageState, fallbackFaixa: Faixa, now = new Date()): Promise<HeroPageData> {
   const supabase = createServiceClient();
   const faixa = state.faixa ?? fallbackFaixa;
   const pair = buildPairOf(faixa);
-  const keys = [PATCH_LIST_KEY, PPA_KEY, ...(state.tab === "patch" ? [PATCH_NOTES_KEY] : [])];
+  const keys = [PATCH_LIST_KEY, ...(state.tab === "patch" ? [PATCH_NOTES_KEY] : [])];
   const [summaries, cache] = await Promise.all([getSummaries(state.tab === "tendencia" ? FAIXAS : [faixa]), readCache(supabase, keys)]);
   const summary = summaries.get(faixa)?.summary;
   const positions = summary ? heroPositions(summary, HEROES, heroId) : null;
@@ -134,12 +136,15 @@ export async function loadHeroPage(heroId: number, state: HeroPageState, fallbac
   const matches = positions?.find((p) => p.position === position)?.matches ?? 0;
   // A Build também lê os confrontos: em 3440 o resumo deles vira a terceira coluna.
   const withMatchups = state.tab === "confrontos" || state.tab === "build";
-  const [weeks, recent] = await Promise.all([
-    weeksView(supabase, { heroId, position, pair, weeks: window?.weeks ?? [], matches, withMatchups }),
+  const args = { heroId, position, pair, weeks: window?.weeks ?? [], matches };
+  // A build do topo: na faixa do topo é a própria build; nas outras, a de Divino e Imortal na mesma função.
+  const [weeks, recent, topWeeks] = await Promise.all([
+    weeksView(supabase, { ...args, withMatchups }),
     readRecent(supabase, heroId, position),
+    pair === TOP_PAIR ? null : weeksView(supabase, { ...args, pair: TOP_PAIR, withMatchups: false }),
   ]);
-  const ppa = cache.get(PPA_KEY)?.data as PpaData | undefined;
-  const shown = recentForPage(recent.matches, currentPatchStart(patches, now));
+  const top = topWeeks ?? weeks;
+  const shown = topForPage(recent.matches, currentPatchStart(patches, now), TOP_ROWS);
   const summaryList = new Map([...summaries.entries()].map(([f, s]) => [f, s.summary]));
   return {
     heroId,
@@ -152,10 +157,11 @@ export async function loadHeroPage(heroId: number, state: HeroPageState, fallbac
     patches,
     window,
     ...weeks,
+    top: top.build,
+    topAt: top.buildAt,
     recent: shown.matches,
     recentAt: recent.at,
-    skills: shown.skills,
-    ppa: ppa?.builds?.[String(heroId)] ? { build: ppa.builds[String(heroId)] as PpaHeroBuild, patch: ppa.patch } : null,
+    orders: shown.orders,
     notes: state.tab === "patch" ? notesOf(cache.get(PATCH_NOTES_KEY)?.data, heroId, patches) : null,
     trend: state.tab === "tendencia" ? heroTrend(summaryList, HEROES, heroId, position) : null,
   };

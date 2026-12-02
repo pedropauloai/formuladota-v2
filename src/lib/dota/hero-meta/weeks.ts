@@ -81,3 +81,9 @@ export function buildWindow(patches: DotaPatch[], now: Date): BuildWindow | null
   const before = weeksBetween(Date.parse(previous.startedAt), Date.parse(current.startedAt), false);
   return before.length > 0 ? windowOf(previous, before, nowMs, true) : null;
 }
+
+/** O começo do patch em vigor, em segundos (0 sem patch): as partidas do topo de antes dele ficam de fora. */
+export function currentPatchStart(patches: DotaPatch[], now: Date): number {
+  const current = sortPatches(patches).findLast((p) => Date.parse(p.startedAt) <= now.getTime());
+  return current ? Date.parse(current.startedAt) / 1000 : 0;
+}

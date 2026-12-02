@@ -17,6 +17,7 @@ import { META_ROLES, type MetaRole } from "@/lib/dota/meta/view";
 import type { PeriodKind } from "@/lib/dota/meta/windows";
 import { fmtNum } from "./meta-parts";
 import { faixaLabels } from "./faixa-label";
+import { FaixaMedals } from "./faixa-medals";
 
 export async function pageLocale(): Promise<Locale> {
   const current = await getLocale();
@@ -121,7 +122,7 @@ export async function PeriodTabs({ data }: { data: MetaPageData }) {
   );
 }
 
-/** Seletor de faixa: a escolha vai na URL (inclusive o Imortal), para o link levar a faixa junto. */
+/** Seletor de faixa, com as medalhas de cada uma: a escolha vai na URL (inclusive o Imortal), para o link levar a faixa junto. */
 export async function FaixaTabs({ state, current }: { state: MetaPageState; current: Faixa }) {
   const [t, labels] = await Promise.all([getTranslations("meta"), faixaLabels()]);
   return (
@@ -132,8 +133,9 @@ export async function FaixaTabs({ state, current }: { state: MetaPageState; curr
           key={faixa}
           href={metaHref(state, { faixa })}
           aria-current={current === faixa ? "page" : undefined}
-          className={cn(plate({ kind: "tab", small: true }), "min-h-9 px-3 text-base")}
+          className={cn(plate({ kind: "tab", small: true }), "min-h-9 gap-2 pl-2 pr-3 text-base")}
         >
+          <FaixaMedals faixa={faixa} />
           {labels[faixa]}
         </Link>
       ))}

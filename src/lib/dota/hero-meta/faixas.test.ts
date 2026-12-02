@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { FAIXAS, buildPairOf, faixaFromRankTier, isFaixa, stratzBrackets, stratzPair } from "./faixas";
+import { FAIXAS, TOP_PAIR, buildPairOf, faixaFromRankTier, faixaMedals, isFaixa, isTopPair, stratzBrackets, stratzPair } from "./faixas";
 
 describe("faixas do meta", () => {
   it("vão do Imortal ao Arauto e Guardião, nessa ordem", () => {
@@ -35,6 +35,20 @@ describe("faixas do meta", () => {
     expect(stratzBrackets("imm")).toEqual(["IMMORTAL"]);
     expect(stratzBrackets("di")).toEqual(["DIVINE", "IMMORTAL"]);
     expect(stratzBrackets("ca")).toEqual(["CRUSADER", "ARCHON"]);
+  });
+
+  it("o seletor mostra as medalhas oficiais de cada faixa: o par, ou o Imortal sozinho", () => {
+    expect(faixaMedals("imm")).toEqual(["immortal"]);
+    expect(faixaMedals("di")).toEqual(["divine", "immortal"]);
+    expect(faixaMedals("la")).toEqual(["legend", "ancient"]);
+    expect(faixaMedals("ca")).toEqual(["crusader", "archon"]);
+    expect(faixaMedals("hg")).toEqual(["herald", "guardian"]);
+  });
+
+  it("a build do topo é a do par Divino e Imortal", () => {
+    expect(TOP_PAIR).toBe("di");
+    expect(isTopPair(buildPairOf("imm"))).toBe(true);
+    expect(isTopPair("la")).toBe(false);
   });
 
   it("valor da URL fora da lista não é faixa", () => {

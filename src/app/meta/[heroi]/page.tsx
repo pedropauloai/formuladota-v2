@@ -1,6 +1,6 @@
-// /meta/[herói]: a ficha do herói numa faixa de medalha. Abas Build (padrão), Confrontos, Partidas, Mudanças do
-// patch e Tendência; na coluna da direita, a Build do PPA com o botão de jogar com ele, as vitórias recentes do topo
-// e o "Como ler". O dado vem do banco (o cron busca na STRATZ): a página nunca chama a STRATZ.
+// /meta/[herói]: a ficha do herói numa faixa de medalha. Abas Build (padrão, com a build do topo em cima),
+// Confrontos, Partidas (as partidas do topo), Mudanças do patch e Tendência; na coluna da direita, o "Como ler".
+// O dado vem do banco (o cron busca na STRATZ): a página nunca chama a STRATZ.
 
 import type { Metadata } from "next";
 import { notFound } from "next/navigation";
@@ -20,7 +20,7 @@ import { BuildTab } from "@/components/meta/hero/hero-build";
 import { MatchupsTab } from "@/components/meta/hero/hero-matchups";
 import { MatchesTab } from "@/components/meta/hero/hero-matches";
 import { PatchTab, TrendTab } from "@/components/meta/hero/hero-patch-trend";
-import { HeroHowToRead, PpaCard, RecentCard } from "@/components/meta/hero/hero-side";
+import { HeroHowToRead } from "@/components/meta/hero/hero-side";
 import { HeroCredit } from "@/components/meta/hero/hero-credit";
 
 export const dynamic = "force-dynamic";
@@ -68,8 +68,6 @@ export default async function HeroMetaPage(props: Props) {
   const [data, tm] = await Promise.all([loadSafe(hero, state), getTranslations("meta")]);
   const right = data ? (
     <RightColumn>
-      <PpaCard data={data} heroName={hero.name_en} />
-      <RecentCard data={data} />
       <HeroHowToRead />
     </RightColumn>
   ) : undefined;
