@@ -14,7 +14,7 @@ import { cn } from "@/lib/utils";
 import { extratoDoComprador } from "./actions";
 import { dia, metodo, Pagamento, quando, reais, Status } from "./pecas";
 
-export const COLUNAS_PESSOA = "grid grid-cols-[minmax(0,1.5fr)_7.5rem_7rem_minmax(0,1.3fr)_7rem_1.5rem] items-center gap-x-4";
+export const COLUNAS_PESSOA = "grid grid-cols-[minmax(0,1.5fr)_10.5rem_7rem_minmax(0,1.3fr)_7rem_1.5rem] items-center gap-x-4";
 
 function Extrato({ userId, teste }: { userId: string; teste: boolean }) {
   const [eventos, setEventos] = useState<StatementEvent[] | null>(null);
@@ -83,13 +83,21 @@ export function LinhaPessoa({ pessoa, teste }: { pessoa: PessoaVista; teste: boo
           <span className="truncate text-text-display">{pessoa.nomeVisto}</span>
           {pessoa.admin && <span className="shrink-0 rounded-sm border border-white/15 px-1.5 text-xs uppercase tracking-wide text-text-muted">admin</span>}
         </span>
-        <span className={cn("tabular-nums", pessoa.pago_cents > 0 ? "text-gold" : "text-text-faded")}>{reais(pessoa.pago_cents)}</span>
+        <span className="tabular-nums">
+          <span className={cn("block", pessoa.pago_cents > 0 ? "text-gold" : "text-text-faded")}>{reais(pessoa.pago_cents)}</span>
+          {pessoa.doado_cents > 0 && (
+            <span className="block whitespace-nowrap text-sm text-text-muted" data-compra-doado={pessoa.doado_cents}>
+              + {reais(pessoa.doado_cents)} doação
+            </span>
+          )}
+        </span>
         <span className="tabular-nums text-text-body">
           {pessoa.pedidos_pagos}
           <span className="text-text-faded"> de {pessoa.pedidos}</span>
         </span>
         <span className="truncate text-text-body">
-          {pessoa.partidas_compradas} {pessoa.partidas_compradas === 1 ? "comprada" : "compradas"}, {pessoa.partidas_jogadas}{" "}
+          {pessoa.partidas_compradas} {pessoa.partidas_compradas === 1 ? "comprada" : "compradas"}
+          {pessoa.partidas_doacao > 0 ? `, ${pessoa.partidas_doacao} por doação` : ""}, {pessoa.partidas_jogadas}{" "}
           {pessoa.partidas_jogadas === 1 ? "jogada" : "jogadas"}, <span className="text-gold">saldo {pessoa.saldo}</span>
         </span>
         <span className="tabular-nums text-text-muted">{dia(pessoa.ultima_compra)}</span>

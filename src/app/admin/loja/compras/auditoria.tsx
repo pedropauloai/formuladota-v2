@@ -119,6 +119,7 @@ export function Auditoria({ pessoas, teste, inicial }: Props) {
       <div className="flex flex-wrap gap-x-12 gap-y-4" data-compras-totais>
         <Total valor={reais(totais.pagoCents)} rotulo="pagos" ouro />
         {totais.reembolsadoCents > 0 && <Total valor={reais(totais.reembolsadoCents)} rotulo="reembolsados" />}
+        {totais.doadoCents > 0 && <Total valor={reais(totais.doadoCents)} rotulo="em doações, fora do pago" />}
         <Total valor={String(totais.pessoas)} rotulo={totais.pessoas === 1 ? "pessoa" : "pessoas"} />
         <Total valor={String(totais.pedidosPagos)} rotulo={totais.pedidosPagos === 1 ? "pedido pago" : "pedidos pagos"} />
         <Total valor={String(totais.saldo)} rotulo="partidas em aberto" />

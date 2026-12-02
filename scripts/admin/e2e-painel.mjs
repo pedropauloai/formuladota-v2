@@ -1,5 +1,5 @@
-// pnpm admin:painel: a visão geral do admin e a auditoria de compras (migration 208) com pedidos de teste
-// conhecidos. Um admin de teste confere na visão geral (?testes=1): a receita de hoje é a que o banco soma,
+// pnpm admin:painel: a visão geral do admin e a auditoria de compras (migrations 208 e 230) com pedidos de
+// teste conhecidos. A doação convertida em partidas fica fora da receita e do que a pessoa pagou. Um admin de teste confere na visão geral (?testes=1): a receita de hoje é a que o banco soma,
 // a mentoria vendida no serviço, o comprador entre os que mais pagaram, as pendências (aviso não entregue,
 // sem entrega, Pix aberto, fila) e as abas do período; e na auditoria: a pessoa com o que pagou e o saldo,
 // os pedidos e o extrato ao abrir a linha, quem não pagou só com "Incluir quem não pagou", o Pix aberto no
@@ -60,7 +60,13 @@ async function semear(state, comprador, outro) {
   if (jogouErro) throw new Error(`partida de teste: ${jogouErro.message}`);
 }
 
-async function visaoGeral(page, comprador) {
+/** Doação da live que o PPA converteu em partidas (Pix de fora com origem doacao): não é venda. */
+async function semearDoacao(state, doador) {
+  const festa = await produto("vaga-na-party");
+  await pedido(state, { ...festa, user_id: doador.id, buyer_name: doador.name, buyer_email: doador.email, variant_label: "41 partidas", amount_cents: 50000, paid_amount_cents: 50000, quantity: 41, payment_method: "pix_fora", status: "pago", created_at: antes(40), paid_at: antes(40), notified_at: antes(40), details: { origem: "doacao" } });
+}
+
+async function visaoGeral(page, comprador, doador) {
   await page.goto(`${BASE}/admin/dashboard?periodo=hoje&testes=1`);
   const hero = page.locator("[data-painel-receita]");
   await hero.waitFor({ timeout: 90_000 });
@@ -72,6 +78,9 @@ async function visaoGeral(page, comprador) {
   const linha = await page.locator('[data-painel-servico="mentoria"]').innerText();
   check("a mentoria vendida aparece no serviço", mentoria.pedidos >= 1 && linha.includes(reais(mentoria.receita_cents)), linha.replace(/\s+/g, " "));
   check("quem comprou aparece entre os que mais pagaram", (await page.locator(`[data-painel-comprador="${comprador.id}"]`).count()) === 1);
+  const doacao = await page.locator("[data-painel-doacoes]").getAttribute("data-painel-doacoes").catch(() => null);
+  check("a doação aparece à parte, com o valor do banco", vendas.doacoes >= 1 && vendas.doacoes_cents >= 50000 && doacao === String(vendas.doacoes_cents), `${doacao} / ${vendas.doacoes_cents}`);
+  check("quem só doou não entra entre os que mais pagaram", (await page.locator(`[data-painel-comprador="${doador.id}"]`).count()) === 0);
   for (const chave of ["sem_aviso", "sem_entrega", "fila", "pix_aberto"]) {
     check(`a pendência ${chave} aparece`, (await page.locator(`[data-painel-pendencia="${chave}"]`).count()) === 1);
   }
@@ -81,7 +90,7 @@ async function visaoGeral(page, comprador) {
   check("a aba do período troca o período", !!foi && (await page.getByRole("link", { name: "7 dias" }).getAttribute("aria-current")) === "page");
 }
 
-async function auditoria(page, state, comprador, outro) {
+async function auditoria(page, state, comprador, outro, doador) {
   await page.goto(`${BASE}/admin/loja/compras?testes=1`);
   const linha = page.locator(`[data-compra-pessoa="${comprador.id}"]`);
   await linha.waitFor({ timeout: 90_000 });
@@ -95,6 +104,11 @@ async function auditoria(page, state, comprador, outro) {
     return t.includes("Carregando") ? null : t;
   }, 30_000, 500);
   check("aberta, a linha mostra o extrato da party", !!extrato && /3 partidas/.test(extrato), (extrato ?? "").replace(/\s+/g, " ").slice(0, 120));
+  const doou = page.locator(`[data-compra-pessoa="${doador.id}"]`);
+  const textoDoou = (await doou.innerText().catch(() => "")).replace(/\s+/g, " ");
+  check("quem só doou aparece com o pago zerado e a doação à parte", textoDoou.includes(reais(0)) && textoDoou.includes(`+ ${reais(50000)} doação`) && textoDoou.includes("41 por doação"), textoDoou);
+  const totais = (await page.locator("[data-compras-totais]").innerText()).replace(/\s+/g, " ");
+  check("os totais mostram a doação fora do pago", totais.includes("em doações, fora do pago"), totais);
   await page.locator("[data-compras-busca]").fill(outro.email);
   check("quem só gerou Pix fica fora por padrão", (await page.locator(`[data-compra-pessoa="${outro.id}"]`).count()) === 0);
   await page.locator("[data-compras-todos]").check();
@@ -157,12 +171,14 @@ async function run() {
     await db.from("profiles").update({ is_admin: true }).eq("id", admin.id);
     const comprador = await createTestBuyer(`e2e.painel.${RUN}@formuladota.com.br`, `Comprador Painel ${RUN}`);
     const outro = await createTestBuyer(`e2e.painel.pix.${RUN}@formuladota.com.br`, `Pix Painel ${RUN}`);
-    state.users.push(comprador.id, outro.id);
+    const doador = await createTestBuyer(`e2e.painel.doacao.${RUN}@formuladota.com.br`, `Doador Painel ${RUN}`);
+    state.users.push(comprador.id, outro.id, doador.id);
     await semear(state, comprador, outro);
+    await semearDoacao(state, doador);
     browser = await chromium.launch({ channel: "chrome", headless: true });
     const page = await (await buyerContext(browser, admin, { desktop: true })).newPage();
-    await visaoGeral(page, comprador);
-    await auditoria(page, state, comprador, outro);
+    await visaoGeral(page, comprador, doador);
+    await auditoria(page, state, comprador, outro, doador);
     await capturas(browser, admin, 1920, 1080);
     await capturas(browser, admin, 3440, 1440);
     console.log(`Capturas em ${SHOTS}`);

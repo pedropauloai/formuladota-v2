@@ -30,6 +30,11 @@ export function Receita({ vendas, periodo, className }: { vendas: Vendas; period
               {reais(vendas.reembolsado_cents)} {vendas.reembolsados === 1 ? "reembolsado" : "reembolsados"} ({contagem(vendas.reembolsados, "pedido", "pedidos")})
             </p>
           )}
+          {vendas.doacoes > 0 && (
+            <p className="mt-1 text-[15px] text-text-muted" data-painel-doacoes={vendas.doacoes_cents}>
+              {reais(vendas.doacoes_cents)} em {contagem(vendas.doacoes, "doação", "doações")}, fora da receita
+            </p>
+          )}
         </div>
         <div className="flex flex-wrap gap-x-10 gap-y-4 pb-1">
           <Numero valor={vendas.pedidos_pagos.toLocaleString("pt-BR")} rotulo={vendas.pedidos_pagos === 1 ? "pedido pago" : "pedidos pagos"} />
