@@ -4906,6 +4906,37 @@
     "legendGold": "Vantagem de ouro",
     "legendXp": "Vantagem de XP",
     "cardGold": "Ouro",
-    "cardXp": "XP"
+    "cardXp": "XP",
+    "paused": "Pausado",
+    "releaseAria": "Soltar o instante e voltar a seguir o mouse",
+    "legend": {
+      "button": "Legenda",
+      "title": "Legenda",
+      "close": "Fechar a legenda",
+      "map": "No mapa",
+      "lanes": "Nas faixas",
+      "tower": "Torre de pé, na cor do time",
+      "barracks": "Quartel",
+      "fort": "Ancestral",
+      "fallen": "Prédio derrubado",
+      "obs": "Observadora",
+      "sentry": "Sentinela",
+      "death": "Morte no instante",
+      "fight": "Luta",
+      "roshan": "Roshan (apagado: morto)",
+      "portal": "Portal",
+      "trail": "Rastro do herói aceso",
+      "firstblood": "Primeiro sangue",
+      "towerDown": "Torre derrubada",
+      "barracksDown": "Quartel derrubado",
+      "fortDown": "Ancestral destruído",
+      "roshanKill": "Roshan abatido",
+      "tormentor": "Atormentador abatido",
+      "fightBar": "Luta: mortes de cada lado, na cor de quem levou o ouro",
+      "kill": "Abate",
+      "deathPrice": "Morte, com o preço",
+      "buyback": "Buyback",
+      "rune": "Runa"
+    }
   }
 }

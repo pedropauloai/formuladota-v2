@@ -44,12 +44,16 @@ describe("minimapa por patch, cada imagem com o seu enquadramento", () => {
     expect([Math.abs(bx - 592), Math.abs(by - 583)].every((d) => d < 12)).toBe(true);
   });
 
-  it("os portais do 7.42 ficam onde os heróis saltam nas partidas, não nas espirais (a toca da Tormenta)", () => {
-    // Os pontos fixos de ida e volta dos saltos com uns 4 s de canalização nas 23 partidas guardadas do STRATZ: no alto e
-    // embaixo (75 saltos em 13 partidas) e perto dos cantos (63 saltos em 10 partidas), em cima das escadas da arte.
-    const medidos: [number, number][] = [[104.6, 192.0], [148.8, 61.2], [77.3, 184.6], [176.7, 69.5]];
-    expect(NEW.portals).toHaveLength(4);
+  it("os 2 portais do 7.42 ficam onde os heróis saltam nas partidas, não nas espirais (a toca da Tormenta)", () => {
+    // Os pontos fixos de ida e volta dos saltos com uns 4 s de canalização, nas partidas do 7.42 (patch 61): no alto e
+    // embaixo, 75 saltos em 13 partidas, em cima das escadas da arte. O par perto dos cantos só aparece nas partidas do
+    // 7.41 (patch 60): era o portal de antes e não entra.
+    const medidos: [number, number][] = [[104.6, 192.0], [148.8, 61.2]];
+    expect(NEW.portals).toHaveLength(2);
     for (const [x, y] of medidos) expect(NEW.portals.some((p) => Math.hypot(p.x - x, p.y - y) < 1.5)).toBe(true);
+    for (const [x, y] of [[77.3, 184.6], [176.7, 69.5]] as [number, number][]) {
+      expect(NEW.portals.some((p) => Math.hypot(p.x - x, p.y - y) < 10)).toBe(false);
+    }
     // As espirais da arte, (67, 126) e (833, 748), são a toca da Tormenta: nenhum portal fica em cima delas.
     const spots = NEW.portals.map((p) => px(p.x, p.y));
     for (const [x, y] of spots) {

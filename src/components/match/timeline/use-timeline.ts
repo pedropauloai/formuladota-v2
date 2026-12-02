@@ -1,10 +1,11 @@
 "use client";
 
 // O estado da linha do tempo: o segundo fixado (clique, arraste, teclado, tocar) e o de passagem (o mouse em cima
-// do gráfico mostra o instante sem fixar), a subpágina, os heróis em foco (até dois: o segundo é a comparação) e o
-// tocar, que anda 1 minuto de jogo por segundo.
+// do gráfico mostra o instante sem fixar), a subpágina, os heróis em foco e o tocar, que anda 1 minuto de jogo por
+// segundo. Clicar trava o instante: o mouse passa a mostrar só a linha-fantasma, até soltar (Esc ou o "Pausado").
 
 import { useCallback, useEffect, useRef, useState, type KeyboardEvent } from "react";
+import { hoverMode } from "@/lib/dota/timeline/clock-mode";
 import { endOf } from "@/lib/dota/timeline/instant";
 import { nextSelection } from "@/lib/dota/timeline/selection";
 import type { MetricId, TimelineData } from "@/lib/dota/timeline/types";
@@ -19,6 +20,11 @@ export interface TimelineApi {
   t: number;
   pinned: number;
   hovering: boolean;
+  /** Com o instante travado: onde o mouse está, para a linha-fantasma (não muda o mapa nem o cartão). */
+  ghost: number | null;
+  /** O clique travou o instante: o mouse não mexe mais no mapa e no cartão. */
+  locked: boolean;
+  release: () => void;
   end: number;
   playing: boolean;
   metric: MetricId;
@@ -94,6 +100,8 @@ function useClock(end: number) {
   const play = useSound();
   const [pinned, setPinnedState] = useState(end);
   const [hover, setHover] = useState<number | null>(null);
+  const [ghost, setGhost] = useState<number | null>(null);
+  const [locked, setLocked] = useState(false);
   const [playing, setPlaying] = useState(false);
   const pinnedRef = useRef(end);
   const setPinned = useCallback((t: number) => {
@@ -102,21 +110,33 @@ function useClock(end: number) {
   }, []);
   const stop = useCallback(() => setPlaying(false), []);
   usePlayback(playing, end, pinnedRef, setPinned, stop);
-  // Fixar apaga o instante de passagem: arrastando ou no teclado, o que aparece é o fixado.
+  // Fixar (clique, arraste, teclado) pausa e trava o instante: o mouse depois só mostra a linha-fantasma.
   const pin = useCallback((t: number) => {
     setPlaying(false);
     setHover(null);
+    setLocked(true);
     setPinned(Math.max(0, Math.min(end, t)));
   }, [end, setPinned]);
   const step = useCallback((delta: number) => pin(Math.round(pinnedRef.current) + delta), [pin]);
+  const release = useCallback(() => {
+    setLocked(false);
+    setGhost(null);
+  }, []);
   const togglePlay = useCallback(() => {
     play("click");
     setHover(null);
+    setGhost(null);
     if (!playing && pinnedRef.current >= end) setPinned(0);
+    // Pausar pelo botão também trava: o tempo fica onde parou, e o play continua dali.
+    if (playing) setLocked(true);
     setPlaying((p) => !p);
   }, [play, playing, end, setPinned]);
-  const preview = useCallback((t: number | null) => setHover(playing ? null : t), [playing]);
-  return { pinned, hover, playing, pin, step, togglePlay, preview };
+  const preview = useCallback((t: number | null) => {
+    const mode = hoverMode(playing, locked);
+    setHover(mode === "previa" ? t : null);
+    setGhost(mode === "fantasma" ? t : null);
+  }, [playing, locked]);
+  return { pinned, hover, ghost, locked, playing, pin, step, togglePlay, preview, release };
 }
 
 export function useTimeline(data: TimelineData, initialMetric: MetricId): TimelineApi {
@@ -125,7 +145,7 @@ export function useTimeline(data: TimelineData, initialMetric: MetricId): Timeli
   const { selected, toggle } = useSelection();
   const { metric, setMetric } = useMetric(data, initialMetric);
   useArrowKeys(clock.step);
-  const { togglePlay, pin } = clock;
+  const { togglePlay, pin, release, locked } = clock;
   const onKeyDown = useCallback((event: KeyboardEvent<HTMLElement>) => {
     const el = event.target as HTMLElement;
     if (event.key === " " && !el.closest("button, a, input")) {
@@ -134,10 +154,13 @@ export function useTimeline(data: TimelineData, initialMetric: MetricId): Timeli
     } else if (event.key === "Home" || event.key === "End") {
       event.preventDefault();
       pin(event.key === "Home" ? 0 : end);
+    } else if (event.key === "Escape" && locked) {
+      event.preventDefault();
+      release();
     }
-  }, [togglePlay, pin, end]);
+  }, [togglePlay, pin, end, locked, release]);
   return {
-    t: clock.hover ?? clock.pinned, pinned: clock.pinned, hovering: clock.hover !== null, end, playing: clock.playing,
-    metric, selected, setMetric, pin, preview: clock.preview, togglePlay, step: clock.step, toggle, onKeyDown,
+    t: clock.hover ?? clock.pinned, pinned: clock.pinned, hovering: clock.hover !== null, ghost: clock.ghost, locked, release,
+    end, playing: clock.playing, metric, selected, setMetric, pin, preview: clock.preview, togglePlay, step: clock.step, toggle, onKeyDown,
   };
 }
