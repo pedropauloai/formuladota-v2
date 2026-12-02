@@ -1,4 +1,5 @@
 -- Teste de regressão das funções SECURITY DEFINER do schema public (migration 164). Só leitura.
+-- Não termina em erro: juntar uma migration antes dele para testá-la sem aplicar a CONFIRMA em produção.
 -- PASSA quando a consulta volta VAZIA; cada linha é uma regressão a corrigir.
 -- Rodar: node <scratchpad>/sql.mjs nyvbfdsxjpiwgdroptdi file scripts/seguranca/funcoes-abertas.sql
 -- Função nova que o visitante precisa chamar entra em aprovadas_visitante, com o motivo.

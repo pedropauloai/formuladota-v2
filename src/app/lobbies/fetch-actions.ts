@@ -5,6 +5,7 @@
 
 import { createClient } from "@/lib/supabase/server";
 import { getSteamIdentityMap, resolveIdentity } from "@/lib/queries/identities";
+import { senhaDaSala } from "@/lib/queries/senha-da-sala";
 import { parseCareerStats } from "@/lib/dota/career";
 import { getHeroById } from "@/lib/queries/heroes";
 import type { SignatureHero } from "@/components/dota/hero-video-backdrop";
@@ -75,7 +76,7 @@ export async function fetchLobbyRoom(lobbyId: string): Promise<LobbyRoomData | n
   const { data: lobby } = await supabase
     .from("lobbies")
     .select(
-      "id, name, password, game_mode, status, max_players, created_by, steam_lobby_id, mmr_target_min, mmr_target_max, created_at, started_at"
+      "id, name, game_mode, status, max_players, created_by, steam_lobby_id, mmr_target_min, mmr_target_max, created_at, started_at"
     )
     .eq("id", lobbyId)
     .single();
@@ -138,7 +139,7 @@ export async function fetchLobbyRoom(lobbyId: string): Promise<LobbyRoomData | n
     lobby: {
       id: lobby.id,
       name: lobby.name,
-      password: lobby.password,
+      password: await senhaDaSala(supabase, lobby.id),
       gameMode: lobby.game_mode,
       status: lobby.status,
       maxPlayers: lobby.max_players,

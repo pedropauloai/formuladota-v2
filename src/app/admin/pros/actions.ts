@@ -540,7 +540,8 @@ export async function enrichMatchFromOpenDota(
   // Aplica MMR ao ranking da temporada (best-effort — falha aqui não quebra a
   // confirmação da PT; a partida já está 'realizada' e as fichas consumidas).
   try {
-    await applyMatchMmr(supabase, matchId);
+    // Pela chave de serviço: a função do MMR não é chamável pela sessão (migration 222); o acesso já foi validado acima.
+    await applyMatchMmr(createServiceClient() as never, matchId);
   } catch (e) {
     console.error(
       "[enrichMatch] applyMatchMmr falhou:",
