@@ -20,7 +20,7 @@ export function PlanSwitch({ plano, onChange }: { plano: Plano; onChange: (plano
           aria-pressed={plano === p}
           data-bp-plano={p}
           onClick={() => onChange(p)}
-          className={cn(plate({ kind: "tab" }), "relative w-full")}
+          className={cn(plate({ kind: "tab" }), "relative min-h-12 w-full")}
         >
           {t(`plans.${p}`)}
           {p === "anual" && free > 0 && (

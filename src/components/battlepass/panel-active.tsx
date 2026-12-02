@@ -19,13 +19,9 @@ import { PlanSwitch } from "./plan-switch";
 
 type ActiveView = Extract<BattlepassView, { state: "ativo" }>;
 
-const FAR_MS = 180 * 24 * 60 * 60 * 1000;
-
-/** A data curta ("19 de dezembro") perto; no anual ou longe (Pix somado a um ano), com o ano. */
+/** A data com o ano ("19 de dezembro de 2027"): no anual, ou no Pix somado a um ano, o fim está longe. */
 function useUntilText(view: ActiveView): string {
-  const dates = useBattlepassDates();
-  const far = view.plano === "anual" || Date.parse(view.until) - Date.now() > FAR_MS;
-  return far ? dates.day(view.until) : dates.dayMonth(view.until);
+  return useBattlepassDates().day(view.until);
 }
 
 function StatusLine({ view, confirmed }: { view: ActiveView; confirmed: boolean }) {

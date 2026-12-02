@@ -116,7 +116,7 @@ function FontesDeXp({ xp }: { xp: Regras["xp"] }) {
 function ShardsPorNivel({ niveis }: { niveis: Regras["niveis"] }) {
   const t = useTranslations("shards");
   return (
-    <ol className="grid grid-cols-[repeat(auto-fill,minmax(6.25rem,1fr))] gap-1.5">
+    <ol className="grid grid-cols-3 gap-1.5 sm:grid-cols-5 lg:grid-cols-10">
       {niveis.map((n) => (
         <li
           key={n.nivel}
@@ -140,10 +140,10 @@ export function ComoGanhar({ regras, battlepassAVenda }: { regras: Regras; battl
         {t("earnTitle")}
       </h2>
       <div className="grid gap-4 lg:grid-cols-[minmax(0,1.2fr)_minmax(0,0.8fr)]">
-        <Panel className="px-5 py-2">
+        <Panel wrapperClassName="h-full" className="h-full px-5 py-2">
           <FontesDeShards regras={regras} battlepassAVenda={battlepassAVenda} />
         </Panel>
-        <Panel className="space-y-1 px-5 pb-2 pt-4">
+        <Panel wrapperClassName="h-full" className="h-full space-y-1 px-5 pb-2 pt-4">
           <h3 className={SUBTITULO}>{t("earnXpTitle")}</h3>
           <FontesDeXp xp={regras.xp} />
         </Panel>

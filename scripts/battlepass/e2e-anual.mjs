@@ -1,20 +1,12 @@
-// Plano anual e bônus de Shards do Battlepass de ponta a ponta no servidor local, contra o sandbox do Mercado Pago, o
-// banco real (linhas is_test) e o canal de teste do Discord. Spec: docs/battlepass/spec.md. Falha alto no primeiro erro.
-// A venda de produção (battlepass_venda) fica desligada: o servidor local lê a linha de teste por BATTLEPASS_FLAG_KEY,
-// e a loja de Shards a sua por SHARDS_FLAG_KEY. Rodar (o roteiro sobe o servidor com as duas, ou reaproveita o de pé):
-//   pnpm battlepass:anual
-//   node <scratchpad>/rodar-com-branch.mjs <clone> <cópia principal> scripts/battlepass/e2e-anual.mjs 3121 \
-//     BATTLEPASS_FLAG_KEY=battlepass_venda_e2e SHARDS_FLAG_KEY=loja_shards_bp_e2e
-// O que prova:
-// - A /planos escolhe entre mensal e anual: o anual mostra o preço do ano, o valor por mês, os meses grátis e a linha
-//   de que o cartão renova a cada 12 meses; a lista do Battlepass tem o bônus e a análise ao vivo.
-// - Pix anual: o pagamento aprovado libera 365 dias e avisa o PPA com "1 ano"; o Pix mensal soma 30 dias ao fim do ano.
-// - Bônus: nada antes do 8º dia; no 8º dia, um crédito do valor que a tela mostra, uma vez só, visível no /progresso.
-// - Cartão anual: o Mercado Pago recebe a assinatura de 12 em 12 meses com o preço do ano; a volta espera a cobrança,
-//   e o Pix de quem desiste é do mesmo plano.
-// - Garantia do anual: devolve o valor inteiro, o aviso diz "plano anual", e o pagamento devolvido nunca credita.
-// - "Como ganhar Shards" mostra o que o banco credita (progresso_regras e o bônus creditado).
-// - Capturas da escolha do plano, da lista do Battlepass e de "Como ganhar Shards" em 1920x1080 e 3440x1440.
+// Plano anual e bônus de Shards do Battlepass de ponta a ponta no servidor local, contra o sandbox do Mercado Pago e o
+// banco real (linhas is_test). Spec: docs/battlepass/spec.md. Falha alto no primeiro erro. A venda de produção fica
+// desligada: o servidor local lê as linhas de teste por BATTLEPASS_FLAG_KEY e SHARDS_FLAG_KEY. Rodar: pnpm battlepass:anual
+// ou node <scratchpad>/rodar-com-branch.mjs <clone> <cópia principal> scripts/battlepass/e2e-anual.mjs 3121
+// BATTLEPASS_FLAG_KEY=battlepass_venda_e2e SHARDS_FLAG_KEY=loja_shards_bp_e2e.
+// Prova: a escolha mensal/anual na tela (preço do ano, valor por mês, meses grátis, renovação do cartão) e a lista com o
+// bônus e a análise ao vivo; o Pix anual de 365 dias e o mensal somado ao fim dele; o bônus (nada antes do 8º dia,
+// um crédito do valor da tela no 8º, uma vez só, no /progresso); o cartão anual de 12 em 12 meses no Mercado Pago; a
+// garantia do anual (valor inteiro, sem bônus); "Como ganhar Shards" igual ao banco; e as capturas em 1920 e 3440.
 // O sandbox só autoriza cartão com conta de comprador de teste: a primeira cobrança anual se prova com a primeira real.
 
 import { mkdirSync } from "node:fs";
@@ -32,6 +24,7 @@ process.env.LOJA_E2E_PORT ??= "3121";
 
 const comum = await import("../loja/e2e-comum.mjs");
 const { env, db, BASE, checker, waitFor, startServer, stopServer, createTestBuyer, buyerContext, deleteTestUsers, discordContentWith, webhook } = comum;
+const { bonusLines, mp, paymentsOf, reais, sandboxApprove, subOf, vitrine } = await import("./e2e-pecas.mjs");
 const { chromium } = await import("playwright-core");
 
 const RUN = randomUUID().slice(0, 8);
@@ -39,36 +32,19 @@ const DAY = 24 * 60 * 60 * 1000;
 const CAPTURAS = process.env.BP_CAPTURAS ?? join(tmpdir(), "formuladota-capturas-battlepass-anual");
 const { results, check } = checker();
 const near = (iso, expectedMs, toleranceMs = 10 * 60_000) => !!iso && Math.abs(Date.parse(iso) - expectedMs) <= toleranceMs;
-const reais = (cents) => `${(cents / 100).toFixed(2).replace(".", ",")}`;
-// O preço como a página mostra: sem ",00" quando é inteiro (formatPrice).
-const vitrine = (cents) => (cents % 100 === 0 ? `R$ ${cents / 100}` : `R$ ${reais(cents)}`);
 
 const setFlag = (key, enabled, label) => db.from("feature_flags").upsert({ key, enabled, label }, { onConflict: "key" });
-const subOf = async (userId) => (await db.from("subscriptions").select("*").eq("user_id", userId).eq("is_test", true).order("created_at", { ascending: false })).data ?? [];
-const paymentsOf = async (userId) => (await db.from("subscription_payments").select("*").eq("user_id", userId).order("created_at", { ascending: true })).data ?? [];
-const bonusLines = async (userId) => (await db.from("progresso_extrato").select("chave, shards, xp, descricao").eq("user_id", userId).eq("origem", "battlepass")).data ?? [];
 const panel = (page) => page.locator("[data-bp-estado]").first();
 
-/** Aprova no sandbox com cartão de teste, na referência do Pix (o Pix de teste não se aprova sozinho). */
-async function sandboxApprove(reference, amount, email) {
-  const tokenRes = await fetch(`https://api.mercadopago.com/v1/card_tokens?public_key=${env.MP_PUBLIC_KEY}`, {
-    method: "POST",
-    headers: { "Content-Type": "application/json" },
-    body: JSON.stringify({ card_number: "5031433215406351", expiration_month: 11, expiration_year: 2030, security_code: "123", cardholder: { name: "APRO", identification: { type: "CPF", number: "12345678909" } } }),
-  });
-  const token = await tokenRes.json();
-  if (!token.id) throw new Error(`token de cartão de teste: HTTP ${tokenRes.status}`);
-  const payRes = await fetch("https://api.mercadopago.com/v1/payments", {
-    method: "POST",
-    headers: { Authorization: `Bearer ${env.MP_ACCESS_TOKEN}`, "Content-Type": "application/json", "X-Idempotency-Key": randomUUID() },
-    body: JSON.stringify({ transaction_amount: amount, token: token.id, description: "Teste de ponta a ponta do Battlepass anual", installments: 1, payment_method_id: "master", external_reference: reference, payer: { email, identification: { type: "CPF", number: "12345678909" } } }),
-  });
-  return payRes.json();
-}
-
-async function mp(path, init = {}) {
-  const response = await fetch(`https://api.mercadopago.com${path}`, { ...init, headers: { Authorization: `Bearer ${env.MP_ACCESS_TOKEN}`, "Content-Type": "application/json", ...(init.headers ?? {}) } });
-  return response.json();
+// Aviso de teste no Discord só com o canal de teste configurado (salesChannel); sem ele, o texto com o plano se prova
+// em notify-text.test.ts.
+const discordOn = !!env.SALES_DISCORD_TEST_WEBHOOK_URL;
+async function noticeCheck(label, fragment) {
+  if (!discordOn) {
+    console.log(`PULADO  ${label}: SALES_DISCORD_TEST_WEBHOOK_URL fora do .env.local (texto provado em notify-text.test.ts)`);
+    return;
+  }
+  check(label, !!(await discordContentWith(fragment)), fragment);
 }
 
 async function openPlanos(page) {
@@ -129,8 +105,7 @@ async function annualPix(page, buyer, prices) {
   check("Pix anual: vale 365 dias", near(until, Date.now() + 365 * DAY), until ?? "");
   check("Pix anual: o painel diz plano anual", (await panel(page).getAttribute("data-bp-plano-ativo")) === "anual");
   check("Pix anual: o período do pagamento é de 365 dias", Date.parse(payment.period_end) - Date.parse(payment.period_start) === 365 * DAY);
-  const notice = await discordContentWith("pagou 1 ano de Battlepass no Pix");
-  check("Pix anual: o aviso de venda no Discord diz 1 ano", !!notice && notice.content.includes(reais(prices.annual)));
+  await noticeCheck("Pix anual: o aviso de venda no Discord diz 1 ano", `pagou 1 ano de Battlepass no Pix (R$ ${reais(prices.annual)})`);
   return payment;
 }
 
@@ -213,8 +188,7 @@ async function annualRefund(browser, buyer, prices, shards) {
   await page.locator("[data-bp-reembolso-confirmar]").first().click();
   const ended = await waitFor(async () => (["encerrado", "nenhum"].includes(await panel(page).getAttribute("data-bp-estado")) ? true : null), 30_000, 1000);
   check("garantia: o acesso termina na hora", ended === true);
-  const notice = await discordContentWith(`(plano anual). Devolver R$ ${reais(prices.annual)}`);
-  check("garantia: o aviso do reembolso diz o plano anual e o valor inteiro", !!notice);
+  await noticeCheck("garantia: o aviso do reembolso diz o plano anual e o valor inteiro", `(plano anual). Devolver R$ ${reais(prices.annual)}`);
   await db.from("subscription_payments").update({ paid_at: new Date(Date.now() - 9 * DAY).toISOString(), period_start: new Date(Date.now() - 9 * DAY).toISOString() }).eq("id", payment.id);
   await db.rpc("battlepass_bonus_rodada", { p_is_test: true, p_shards: shards, p_limite: 100 });
   check("garantia: o pagamento devolvido nunca credita o bônus", (await bonusLines(buyer.id)).length === 0);
