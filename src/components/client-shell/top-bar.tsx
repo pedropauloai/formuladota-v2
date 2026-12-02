@@ -2,9 +2,10 @@
 // Ref: "dota 2 menu.png" (medidas em docs/foundations/DOTA2_CLIENT_REFERENCE.md).
 //
 // Esquerda: engrenagem + placa do logo (desce abaixo da barra, com brilho) + abas em placas
-// chanfradas. Centro: status da fila ou PROs online. Direita: contadores da comunidade +
-// atalhos em placas (Novidades e Coleção) + CONDUTA e ENTRAR em placas vermelhas. O atalho de
-// Planos saiu (01/12/2026): a página não tem o que vender com as salas pausadas; a rota continua.
+// chanfradas. Centro: status da fila ou PROs online. Direita: busca do site (Ctrl+K, 02/12/2026) +
+// contadores da comunidade + atalhos em placas (Novidades e Coleção) + CONDUTA e ENTRAR em placas
+// vermelhas. O atalho de Planos saiu (01/12/2026): a página não tem o que vender com as salas
+// pausadas; a rota continua (e a busca acha).
 //
 // Abas principais: visíveis para todos, inclusive visitante (Pedro 2026-06-18). "Subir MMR"
 // e "Loja" obedecem às flags ranked_com_pro e loja, que são autoritativas (top-bar-tabs.ts).
@@ -38,6 +39,8 @@ import type { CommunityCounters } from "@/actions/community";
 import { useTranslations } from "next-intl";
 import { SettingsPopup } from "./settings-popup";
 import { principalTabDefs } from "./top-bar-tabs";
+import { BuscaBarra } from "@/components/busca/busca-barra";
+import type { PaginaRotulada } from "@/lib/busca/paginas";
 import {
   LogoPlate,
   PlateIconLink,
@@ -85,6 +88,8 @@ interface Props {
   showLiga: boolean;
   /** Flag sala_voz: a aba da sala de voz pública da live. */
   showSala: boolean;
+  /** Flag battlepass_venda: aba do Battlepass, que leva à /planos. */
+  showBattlepass?: boolean;
   /** Chave minhas_partidas: o atalho de Minhas partidas nos atalhos do jogador. */
   showMinhasPartidas?: boolean;
   /** Live do PPA no ar: a aba Fila ganha o ponto vermelho. */
@@ -95,6 +100,8 @@ interface Props {
   shards?: number | null;
   /** Fila da liga quase cheia (chave conduta_liga): o aviso valendo, ou null. */
   avisoFila?: { jogadores: number; total: number } | null;
+  /** As páginas da busca (Ctrl+K), já filtradas pelas mesmas chaves das abas e com o rótulo no idioma. */
+  paginasBusca?: PaginaRotulada[];
 }
 
 export function DashboardTopBar({
@@ -112,15 +119,17 @@ export function DashboardTopBar({
   showLoja,
   showLiga,
   showSala,
+  showBattlepass = false,
   showMinhasPartidas = false,
   lojaLive,
   changelogUnread,
   shards = null,
   avisoFila = null,
+  paginasBusca = [],
 }: Props) {
   const t = useTranslations();
   const inQueue = myQueues.length > 0;
-  const principalTabs: TopBarTabDef[] = principalTabDefs({ showRankedComPro, showLoja, showLiga, showSala }).map(
+  const principalTabs: TopBarTabDef[] = principalTabDefs({ showRankedComPro, showLoja, showLiga, showSala, showBattlepass }).map(
     (d) => ({ href: d.href, label: t(`nav.${d.key}`), live: d.key === "fila" && lojaLive })
   );
 
@@ -224,6 +233,9 @@ export function DashboardTopBar({
           )}
         </div>
       )}
+
+      {/* Busca (Ctrl+K) fora do grupo da direita: é a única peça que encolhe quando falta espaço (busca-barra.tsx). */}
+      <BuscaBarra paginas={paginasBusca} />
 
       {/* Direita: contadores da comunidade + preview do admin + placas de atalho e chamadas */}
       <div className="flex h-full shrink-0 items-center gap-1.5 xl:gap-2">

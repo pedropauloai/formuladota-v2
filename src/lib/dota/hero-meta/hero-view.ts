@@ -4,7 +4,7 @@
 
 import type { MetaLetter } from "../meta/scoring";
 import type { MetaSummary } from "../meta/summary";
-import { buildMetaView, SINGLE_ROLES, type HeroInfo, type MetaHeroRow, type MetaRole, type PeriodInfo } from "../meta/view";
+import { aggregate, buildMetaView, SINGLE_ROLES, type HeroInfo, type MetaHeroRow, type MetaRole, type PeriodInfo } from "../meta/view";
 import type { PeriodKind } from "../meta/windows";
 import { FAIXAS, type Faixa } from "./faixas";
 import { MIN_POSITION_SHARE } from "./plan";
@@ -70,6 +70,28 @@ export function heroPositions(summary: MetaSummary, heroes: Map<number, HeroInfo
 export function defaultPosition(stats: HeroPositionStat[]): number | null {
   const best = [...stats].sort((a, b) => b.matches - a.matches)[0];
   return best && best.matches > 0 ? best.position : null;
+}
+
+/** As funções `main` (a regra da ficha) de todos os heróis, da mais jogada à menos, para a troca de herói: 5 contas, não 5 por herói. */
+export function mainRolesByHero(summary: MetaSummary, heroes: Map<number, HeroInfo>): Record<number, number[]> {
+  const periodo = summary.periods.find((p) => p.kind === periodOf(summary));
+  if (!periodo) return {};
+  const porHeroi = new Map<number, Array<{ position: number; matches: number }>>();
+  for (const role of SINGLE_ROLES) {
+    for (const [heroId, conta] of aggregate(periodo.stats, role).byHero) {
+      if (!heroes.has(heroId) || conta.matches <= 0) continue;
+      porHeroi.set(heroId, [...(porHeroi.get(heroId) ?? []), { position: Number(role), matches: conta.matches }]);
+    }
+  }
+  const saida: Record<number, number[]> = {};
+  for (const [heroId, funcoes] of porHeroi) {
+    const total = funcoes.reduce((s, f) => s + f.matches, 0);
+    saida[heroId] = funcoes
+      .filter((f) => f.matches / total >= MIN_POSITION_SHARE)
+      .sort((a, b) => b.matches - a.matches)
+      .map((f) => f.position);
+  }
+  return saida;
 }
 
 /** O herói na função em cada faixa que tem resumo, na ordem das faixas. */

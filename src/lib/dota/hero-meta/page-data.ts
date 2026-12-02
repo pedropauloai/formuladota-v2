@@ -11,7 +11,7 @@ import { getSummaries } from "../meta/store";
 import { heroesFromCatalog, type PeriodInfo } from "../meta/view";
 import { assembleBuild, sumBuildWeeks, type HeroBuild } from "./assemble";
 import { buildPairOf, FAIXAS, TOP_PAIR, type BuildPair, type Faixa } from "./faixas";
-import { defaultPosition, heroPositions, heroTrend, periodOf, type HeroPositionStat, type HeroTrendRow } from "./hero-view";
+import { defaultPosition, mainRolesByHero, heroPositions, heroTrend, periodOf, type HeroPositionStat, type HeroTrendRow } from "./hero-view";
 import { assembleMatchups, sumMatchupWeeks, type HeroMatchups } from "./matchups";
 import { isRecentMatch, type RecentMatch } from "./recent";
 import { isPatchList, type PatchNotesData } from "./refresh-parts";
@@ -53,6 +53,8 @@ export interface HeroPageData {
   orders: SkillOrders | null;
   notes: Array<{ patch: string; sections: PatchNoteSection[] }> | null;
   trend: HeroTrendRow[] | null;
+  /** As funções de verdade de cada herói na faixa: a troca de herói mantém a função quando o outro também a joga. */
+  rolesByHero: Record<number, number[]> | null;
 }
 
 interface WeekRow {
@@ -164,6 +166,7 @@ export async function loadHeroPage(heroId: number, state: HeroPageState, fallbac
     orders: shown.orders,
     notes: state.tab === "patch" ? notesOf(cache.get(PATCH_NOTES_KEY)?.data, heroId, patches) : null,
     trend: state.tab === "tendencia" ? heroTrend(summaryList, HEROES, heroId, position) : null,
+    rolesByHero: summary ? mainRolesByHero(summary, HEROES) : null,
   };
 }
 
