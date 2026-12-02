@@ -164,22 +164,22 @@ export const ESTATISTICAS = {
     es: { nome: "Racha de víctimas", texto: "La mayor cantidad de víctimas seguidas sin morir." },
   },
   observerPlaced: {
-    pt: { nome: "Sentinelas Observadoras colocadas", texto: "Sentinelas Observadoras que o herói colocou para dar visão do mapa." },
+    pt: { nome: "Wards colocadas", texto: "Wards que o herói colocou para dar visão do mapa." },
     en: { nome: "Observer Wards Placed", texto: "Observer Wards the hero placed to give map vision." },
     es: { nome: "Guardianes Observadores colocados", texto: "Guardianes Observadores que el héroe colocó para dar visión del mapa." },
   },
   sentryPlaced: {
-    pt: { nome: "Sentinelas Reveladoras colocadas", texto: "Sentinelas Reveladoras que o herói colocou para ver unidades invisíveis." },
+    pt: { nome: "Sentries colocadas", texto: "Sentries que o herói colocou para ver unidades invisíveis." },
     en: { nome: "Sentry Wards Placed", texto: "Sentry Wards the hero placed to see invisible units." },
     es: { nome: "Guardianes Centinela colocados", texto: "Guardianes Centinela que el héroe colocó para ver unidades invisibles." },
   },
   observerKilled: {
-    pt: { nome: "Sentinelas Observadoras destruídas", texto: "Sentinelas Observadoras inimigas que o herói destruiu." },
+    pt: { nome: "Wards destruídas", texto: "Wards inimigas que o herói destruiu." },
     en: { nome: "Observer Wards Destroyed", texto: "Enemy Observer Wards the hero destroyed." },
     es: { nome: "Guardianes Observadores destruidos", texto: "Guardianes Observadores enemigos que el héroe destruyó." },
   },
   sentryKilled: {
-    pt: { nome: "Sentinelas Reveladoras destruídas", texto: "Sentinelas Reveladoras inimigas que o herói destruiu." },
+    pt: { nome: "Sentries destruídas", texto: "Sentries inimigas que o herói destruiu." },
     en: { nome: "Sentry Wards Destroyed", texto: "Enemy Sentry Wards the hero destroyed." },
     es: { nome: "Guardianes Centinela destruidos", texto: "Guardianes Centinela enemigos que el héroe destruyó." },
   },
