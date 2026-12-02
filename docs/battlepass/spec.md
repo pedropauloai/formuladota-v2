@@ -41,7 +41,7 @@ Quem tem o Battlepass recebe **1.500 Shards a cada período de 30 dias coberto p
 
 ## Análise ao vivo (02/12/2026)
 
-Todo assinante tem direito a **uma análise de partida por mês, ao vivo na live do PPA, a pedido dele**. Não é sorteio. Nesta entrega entra só como item da lista "O que vem no Battlepass" na `/planos`. O botão para o assinante pedir a análise e a fila desses pedidos para o PPA vêm depois, quando a página "Minhas partidas" (outra frente, migration `minhas_partidas`) estiver na `main`: o pedido nasce da partida escolhida lá. Outra frente já começou esse pedido no banco (migration `280_analise_na_live`, uma análise por janela de 30 dias do período pago, 12 no anual).
+Todo assinante tem direito a **uma análise de partida por mês, ao vivo na live do PPA, a pedido dele**. Não é sorteio. Na `/planos` entra como item da lista "O que vem no Battlepass". O pedido nasce em Minhas partidas e vai para a fila do PPA (PR 287, migration 280; regras em `docs/battlepass/analise.md`, seção "Análise na live"): uma por janela de 30 dias do período pago (12 no anual, a mesma conta do bônus de Shards), nenhum pedido novo com um na fila, e a recusa devolve o direito. Os termos da compra (`src/lib/legal/termos.ts`, seção "Battlepass") dizem o mesmo.
 
 ## Decisões técnicas do plano anual e do bônus (02/12/2026)
 

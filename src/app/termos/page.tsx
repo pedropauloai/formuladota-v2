@@ -11,7 +11,7 @@ import { TERMOS } from "@/lib/legal/termos";
 
 export const metadata: Metadata = pagePreview({
   title: "Termos da compra | FORMULADOTA",
-  description: "Quem vende, preço, saldo de partidas, fila, Shards, arrependimento e reembolso.",
+  description: "Quem vende, preço, saldo de partidas, fila, Shards, Battlepass, arrependimento e reembolso.",
   path: "/termos",
 });
 
