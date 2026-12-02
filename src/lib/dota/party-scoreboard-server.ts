@@ -13,6 +13,7 @@ import { ownerProfileId } from "@/lib/loja/owner-profile";
 import { OWNER } from "@/lib/loja/owner";
 import { completeMatch } from "./party-match-cache";
 import { buildPartyScoreboard, matchAccounts, ppaAccountIn, type PartyScoreboard } from "./party-scoreboard";
+import { replayUrlFor } from "./stratz-replay-view-server";
 
 type ServerClient = Awaited<ReturnType<typeof createClient>>;
 
@@ -46,8 +47,12 @@ async function scoreboardFor(match: Record<string, unknown>, supabase: ServerCli
   const owner =
     ppaAccount !== null && ownerId ? { accountId: ppaAccount, userId: ownerId, name: OWNER.short, avatarUrl: OWNER.avatar } : null;
   const userIds = [...new Set([...userByAccount.values(), ...(owner ? [owner.userId] : [])])];
-  const [identities, levels] = await Promise.all([getIdentityMap(supabase, userIds), accountLevels(supabase, userIds)]);
-  return buildPartyScoreboard(match, { userByAccount, identities, levels, owner });
+  const [identities, levels, replay] = await Promise.all([
+    getIdentityMap(supabase, userIds),
+    accountLevels(supabase, userIds),
+    replayUrlFor(supabase, String(match.match_id ?? "")),
+  ]);
+  return { ...buildPartyScoreboard(match, { userByAccount, identities, levels, owner }), replay };
 }
 
 async function accountLevels(supabase: ServerClient, userIds: string[]): Promise<Map<string, { level: number; pct: number }>> {

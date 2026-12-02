@@ -27,6 +27,8 @@ export interface MatchData {
   players: PlayerFull[];
   /** A linha do tempo da aba Gráficos; null sem a análise do replay (sem série por minuto). */
   timeline: TimelineData | null;
+  /** O endereço da reprodução do STRATZ que a aba Gráficos busca ao abrir; só a partida com a galera tem. */
+  replay?: string | null;
   /** A imagem do minimapa do patch da partida (abas Mapas, Presença e Gráficos). */
   minimap: string;
   wards: Ward[];
@@ -72,7 +74,7 @@ export function renderPanel(id: MatchTabId, d: MatchData): ReactNode {
     case "performance":
       return <PerformancePanel players={d.players} />;
     case "graphs":
-      return <GraphsPanel timeline={d.timeline} />;
+      return <GraphsPanel timeline={d.timeline} replay={d.replay ?? null} />;
     case "builds":
       return <BuildsPanel players={d.players} />;
     case "combat":

@@ -14,8 +14,9 @@ const SERIES_FIELD: Record<SeriesKey, string> = {
   healing: "hero_healing_t",
 };
 
-// A vantagem de XP mora dentro de Vantagem, junto com a de ouro (pedido do PPA, 01/12/2026).
-const METRIC_ORDER: MetricId[] = ["networth", "gold", "xp", "lh", "damage", "healing", "advantage"];
+// A vantagem de XP mora dentro de Vantagem, junto com a de ouro, e o XP por jogador deu lugar ao Nível do STRATZ
+// (pedidos do PPA, 01/12/2026).
+const METRIC_ORDER: (Exclude<SeriesKey, "xp"> | "advantage")[] = ["networth", "gold", "lh", "damage", "healing", "advantage"];
 
 export interface SourceSeries {
   team: Team;

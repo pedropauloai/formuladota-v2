@@ -115,3 +115,23 @@ export async function refreshStratzReplays(now = new Date(), timeoutMs = STRATZ_
   if (outcome?.kind === "falhou") console.error("[reproducao-stratz]", plan.fetch?.matchId, outcome.error);
   return roundSummary(plan, outcome, patches, Boolean(apiKey), plan.fetch ? states.get(plan.fetch.matchId) : undefined);
 }
+
+/**
+ * Busca de novo uma partida já guardada com a consulta atual (quando a consulta ganha um campo) e troca o arquivo.
+ * Só troca pela reprodução completa: se o STRATZ já apagou a partida, o arquivo antigo e a linha ficam como estão.
+ */
+export async function refetchStoredReplay(matchId: number, timeoutMs = STRATZ_TIMEOUT_MS, now = new Date()): Promise<ReplayOutcome> {
+  const apiKey = serverEnv.STRATZ_API_KEY;
+  if (!apiKey) return { kind: "falhou", error: "falta a STRATZ_API_KEY no servidor" };
+  const supabase = createServiceClient();
+  const nowIso = now.toISOString();
+  const { data, error } = await supabase
+    .from("party_match_stratz")
+    .select("dota_match_id, attempts, checked_at, fetched_at, gave_up_at, last_error")
+    .eq("dota_match_id", matchId)
+    .maybeSingle();
+  if (error) throw new Error(`ler o estado da reprodução falhou: ${error.message}`);
+  const outcome = await goToStratz(supabase, apiKey, matchId, nowIso, timeoutMs);
+  if (outcome.kind === "guardada") await writePatches(supabase, [rowPatch(matchId, data ? stateFromRow(data) : undefined, outcome, nowIso)]);
+  return outcome;
+}

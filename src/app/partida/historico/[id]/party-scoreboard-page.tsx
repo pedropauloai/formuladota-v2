@@ -36,6 +36,7 @@ async function Scoreboard({ s }: { s: PartyScoreboard }) {
   const data = {
     players: s.players,
     timeline: s.timeline,
+    replay: s.replay,
     minimap: s.minimap,
     wards: s.wards,
     objectives: s.objectives,
