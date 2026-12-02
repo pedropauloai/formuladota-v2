@@ -13,8 +13,10 @@ import { partySlots } from "@/lib/loja/fila/party-slots";
 import { partyMatchHref } from "@/lib/dota/match-href";
 import { PartySlotTile } from "./party-slot";
 
-// Quem jogou (cada herói com quem jogou com ele), resultado, duração, quando e o link, como o histórico do cliente do Dota.
-const COLUMNS = "md:grid md:grid-cols-[minmax(0,1fr)_130px_64px_104px_auto] md:gap-x-5";
+// Quem jogou (cada herói com quem jogou com ele), resultado, duração e quando, como o histórico do cliente do Dota.
+// A linha inteira abre o placar (pedido do PPA, 01/12/2026): o link fica esticado por baixo e só as vagas, que levam
+// ao perfil de quem jogou, ficam por cima dele.
+const COLUMNS = "md:grid md:grid-cols-[minmax(0,1fr)_130px_64px_104px] md:gap-x-5";
 
 type T = Awaited<ReturnType<typeof getTranslations>>;
 
@@ -60,10 +62,15 @@ function MatchRow({ match, summary, locale, t }: { match: RegisteredPartyMatch; 
   const at = summary?.startTime ? new Date(summary.startTime * 1000) : new Date(match.playedAt);
   const when = new Intl.DateTimeFormat(locale, { day: "2-digit", month: "2-digit", hour: "2-digit", minute: "2-digit", timeZone: "America/Sao_Paulo" });
   return (
-    <li className={cn("flex flex-wrap items-center gap-x-4 gap-y-3 px-4 py-3.5 transition-colors hover:bg-bg-elevated/60", COLUMNS)}>
-      <ul aria-label={t("partyColPlayers")} className="flex flex-wrap gap-3">
+    <li className={cn("relative flex flex-wrap items-center gap-x-4 gap-y-3 px-4 py-3.5 transition-colors hover:bg-bg-elevated/60", COLUMNS)}>
+      <Link
+        href={partyMatchHref(match.matchId)}
+        aria-label={t("partyScoreboardAria", { id: match.matchId })}
+        className="absolute inset-0 focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-text-display"
+      />
+      <ul aria-label={t("partyColPlayers")} className="pointer-events-none relative flex flex-wrap gap-3">
         {partySlots(summary, match.players).map((slot) => (
-          <li key={slot.player.userId}>
+          <li key={slot.player.userId} className="pointer-events-auto">
             <PartySlotTile slot={slot} locale={locale} />
           </li>
         ))}
@@ -76,10 +83,6 @@ function MatchRow({ match, summary, locale, t }: { match: RegisteredPartyMatch; 
       <time dateTime={at.toISOString()} className="font-body text-sm tabular-nums text-text-muted">
         {when.format(at)}
       </time>
-      <Link href={partyMatchHref(match.matchId)} aria-label={t("partyScoreboardAria", { id: match.matchId })} className={cn(textLink, "justify-self-end")}>
-        {t("partyScoreboard")}
-        <ArrowRight size={14} aria-hidden="true" />
-      </Link>
     </li>
   );
 }
@@ -121,7 +124,6 @@ export async function PartyMatchesSection() {
             <span>{t("partyColResult")}</span>
             <span>{t("partyColDuration")}</span>
             <span>{t("partyColWhen")}</span>
-            <span />
           </div>
           <ul className="divide-y divide-border-subtle/40">
             {matches.map((m) => (

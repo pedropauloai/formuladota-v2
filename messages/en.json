@@ -536,7 +536,6 @@
     "partyEmptyBody": "The first one shows up here when PPA finishes a match with the party on stream.",
     "partyHowLink": "How the spot works",
     "partyKills": "{party}-{enemy} kills",
-    "partyScoreboard": "View scoreboard",
     "partyScoreboardAria": "View the scoreboard of match {id}"
   },
   "ranking": {

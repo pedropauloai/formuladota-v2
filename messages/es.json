@@ -536,7 +536,6 @@
     "partyEmptyBody": "La primera aparece aquí cuando PPA termine una partida con el grupo en directo.",
     "partyHowLink": "Cómo funciona el cupo",
     "partyKills": "{party} a {enemy} en asesinatos",
-    "partyScoreboard": "Ver marcador",
     "partyScoreboardAria": "Ver el marcador de la partida {id}"
   },
   "ranking": {
