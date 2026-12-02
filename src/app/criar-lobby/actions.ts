@@ -43,8 +43,8 @@ export async function createLobby(formData: FormData): Promise<CreateLobbyResult
   } = await supabase.auth.getUser();
   if (!user) return { success: false, error: "Não autenticado." };
 
-  // Salas pausadas junto com a busca (flag fila_competitiva): é o bot do Dota que cria a sala.
-  if (!(await getFeatureFlags()).fila_competitiva) {
+  // Salas criadas pelo jogador pausadas (flag salas_manuais): é o bot do Dota que cria a sala.
+  if (!(await getFeatureFlags()).salas_manuais) {
     return { success: false, error: SALAS_PAUSADAS };
   }
 

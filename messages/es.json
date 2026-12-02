@@ -317,7 +317,7 @@
     "queuePausedTitle": "Búsqueda en pausa",
     "queuePausedText": "El bot que crea la sala en Dota está fuera de línea. La búsqueda de partida vuelve en cuanto regrese.",
     "salasPausedTitle": "Salas en pausa",
-    "salasPausedText": "El bot que crea la sala en Dota está fuera de línea. Las salas vuelven en cuanto regrese.",
+    "salasPausedText": "El bot de Dota todavía no crea las salas armadas por los jugadores. Vuelven en cuanto lo haga.",
     "searching": "Buscando",
     "cancelSearch": "Cancelar búsqueda",
     "cancelFailed": "No se pudo salir de la cola. Inténtalo de nuevo.",

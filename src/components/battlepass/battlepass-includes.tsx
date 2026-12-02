@@ -82,7 +82,7 @@ function GuaranteeBenefit() {
 }
 
 interface IncludesProps {
-  /** Salas de volta (flag fila_competitiva): some o aviso de pausa. */
+  /** Salas de volta (flag salas_manuais): some o aviso de pausa. */
   roomsOn: boolean;
   /** "Sim" na enquete da liga, com a flag dela ligada; null sem enquete. */
   pollYes: number | null;

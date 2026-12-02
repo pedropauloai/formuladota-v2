@@ -3,7 +3,7 @@
 // Ações do Battlepass na /planos: assinar no cartão, pagar 30 dias no Pix, conferir o pagamento,
 // cancelar a renovação e pedir o dinheiro de volta na garantia. Preço e estado nunca vêm do
 // navegador: o servidor lê a sessão, grava com service role e confere no Mercado Pago. Cobrança
-// nova só com as salas do site no ar (flag fila_competitiva, decisão do PPA em 30/11/2026): sem
+// nova só com as salas do site no ar (flag salas_manuais, decisão do PPA em 30/11/2026): sem
 // elas, cartão e Pix novos voltam "fora_de_venda", e o que já está em andamento segue igual.
 
 import { headers } from "next/headers";
@@ -33,7 +33,7 @@ async function viewer() {
 
 /** Salas do site no ar: só então o Battlepass abre cobrança nova. Flag ilegível conta como desligada. */
 async function roomsOn(): Promise<boolean> {
-  return (await getFeatureFlags()).fila_competitiva;
+  return (await getFeatureFlags()).salas_manuais;
 }
 
 /** Pix com as salas pausadas: só o que já está pendente (pagar ele não abre cobrança nova). */

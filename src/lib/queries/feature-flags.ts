@@ -14,6 +14,7 @@ export type FeatureFlagKey =
   | "matchmaking_mmr_range"
   | "loja"
   | "fila_competitiva"
+  | "salas_manuais"
   | "enquete_liga"
   | "sala_voz";
 
@@ -33,6 +34,9 @@ export interface FeatureFlags {
   /** Fila competitiva (migration 166). OFF = busca pausada para todos: sem o bot da Steam
    *  no ar a partida formada nunca vira sala. Religar quando o bot voltar. */
   fila_competitiva: boolean;
+  /** Salas criadas pelo jogador e a venda do Battlepass, que é para elas (migration 223). OFF = criar e entrar em sala
+   *  manual pausados e o Battlepass fora de venda, mesmo com a busca de volta: o bot ainda não cria sala manual. */
+  salas_manuais: boolean;
   /** Enquete da Liga do FORMULADOTA (migration 180). ON = a coluna direita mostra a enquete no
    *  lugar do Top do ranking; OFF = o ranking volta. Critério em docs/enquete-liga.md. */
   enquete_liga: boolean;
@@ -50,6 +54,7 @@ const DEFAULTS: FeatureFlags = {
   matchmaking_mmr_range: true,
   loja: false,
   fila_competitiva: false,
+  salas_manuais: false,
   enquete_liga: false,
   sala_voz: false,
 };
