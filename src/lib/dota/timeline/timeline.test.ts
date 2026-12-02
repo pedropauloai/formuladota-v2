@@ -2,7 +2,7 @@ import { readFileSync } from "node:fs";
 import { describe, expect, it } from "vitest";
 import { boxSummary, priciestStop, stopsOf } from "./box";
 import { buildTimeline, nameKey, sourceFromMatch, sourceFromRows } from "./build";
-import { buildingsAt, endOf, fightAt, itemsAt, playerAt, rankingAt, recentDeaths, roshanAt, wardsAt } from "./instant";
+import { advantageAt, buildingsAt, endOf, fightAt, itemsAt, playerAt, rankingAt, recentDeaths, roshanAt, wardsAt } from "./instant";
 import { roshanPosAt, ROSHAN_PITS } from "./map";
 import type { Raw } from "./read";
 import type { TimelineData } from "./types";
@@ -15,6 +15,13 @@ const MATCH = JSON.parse(
 const PLAYERS = MATCH.players as Raw[];
 const NAMES = new Map([[nameKey("radiant", 0), "PPA"]]);
 const DATA = buildTimeline(sourceFromMatch(MATCH, NAMES)) as TimelineData;
+// A mesma partida sem o patrimônio, como chegam as de lobby do site (versão antiga do OpenDota).
+const semPatrimonio = (raw: Raw): Raw => {
+  const copy = { ...raw };
+  delete copy.networth_t;
+  return copy;
+};
+const OLD_FOR_ADVANTAGE = buildTimeline(sourceFromMatch({ ...MATCH, players: PLAYERS.map(semPatrimonio) }, NAMES)) as TimelineData;
 
 const TINKER = 0;
 const LYCAN = 7;
@@ -33,7 +40,8 @@ describe("linha do tempo: jogadores e séries", () => {
   it("traz as séries por minuto da análise e abre as subpáginas que têm dado", () => {
     expect(DATA.minutes).toBe(55);
     expect(DATA.durationSec).toBe(3239);
-    expect(DATA.metrics).toEqual(["networth", "gold", "xp", "lh", "damage", "healing", "advantage", "xpAdvantage"]);
+    // Ouro sai quando há patrimônio (as duas curvas quase se sobrepõem); a vantagem de XP vive dentro de Vantagem.
+    expect(DATA.metrics).toEqual(["networth", "xp", "lh", "damage", "healing", "advantage"]);
     expect(DATA.minimap).toMatchObject({ src: "/dota/minimap/minimap-742-inteiro.jpg", min: 56, span: 144 });
     expect(DATA.series.networth?.[TINKER]?.[10]).toBe(3014);
     expect(DATA.series.lh?.[TINKER]?.[10]).toBe(35);
@@ -44,6 +52,11 @@ describe("linha do tempo: jogadores e séries", () => {
   it("a vantagem de ouro é a mesma que o OpenDota manda (radiant_gold_adv)", () => {
     expect(DATA.advantage.gold).toEqual(MATCH.radiant_gold_adv);
     expect(DATA.advantage.xp).toEqual(MATCH.radiant_xp_adv);
+  });
+
+  it("a vantagem lê as duas linhas no mesmo instante: a de ouro pelo patrimônio e a de XP", () => {
+    expect(advantageAt(DATA, 600)).toEqual({ gold: DATA.advantage.networth?.[10], xp: DATA.advantage.xp[10] });
+    expect(advantageAt(OLD_FOR_ADVANTAGE, 600)).toEqual({ gold: OLD_FOR_ADVANTAGE.advantage.gold[10], xp: OLD_FOR_ADVANTAGE.advantage.xp[10] });
   });
 });
 
@@ -189,7 +202,8 @@ describe("linha do tempo: partida sem a versão nova do OpenDota (as de lobby do
   const OLD = buildTimeline(sourceFromRows("x", PLAYERS.map(strip), { objectives: MATCH.objectives, teamfights: MATCH.teamfights }, NAMES)) as TimelineData;
 
   it("corre pelo ouro, tira as subpáginas sem dado e monta as mortes pelos abates, sem preço", () => {
-    expect(OLD.metrics).toEqual(["gold", "xp", "lh", "advantage", "xpAdvantage"]);
+    // Sem patrimônio na versão antiga do OpenDota, o Ouro é o único gráfico de ouro e fica.
+    expect(OLD.metrics).toEqual(["gold", "xp", "lh", "advantage"]);
     expect(OLD.deathsComplete).toBe(false);
     expect(OLD.deaths).toHaveLength(95);
     expect(OLD.deaths.every((d) => d.price === null && d.killerKind === "hero")).toBe(true);

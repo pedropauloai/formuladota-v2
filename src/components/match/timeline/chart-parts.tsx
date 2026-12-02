@@ -50,7 +50,6 @@ export function SignedArea({ plot, values, labels }: { plot: Plot; values: reado
       </defs>
       <path d={area} clipPath={`url(#${id}-acima)`} className="fill-play-primary" fillOpacity={0.2} />
       <path d={area} clipPath={`url(#${id}-abaixo)`} className="fill-brand-primary" fillOpacity={0.24} />
-      <polyline points={pts.join(" ")} fill="none" className="stroke-text-display" strokeWidth={2} strokeLinejoin="round" />
       <text x={scale.left + 8} y={plot.top + 12} className="fill-play-primary font-display text-[0.68rem] font-semibold uppercase tracking-[0.12em]">{labels.radiant}</text>
       <text x={scale.left + 8} y={plot.bottom - 6} className="fill-brand-text font-display text-[0.68rem] font-semibold uppercase tracking-[0.12em]">{labels.dire}</text>
     </g>

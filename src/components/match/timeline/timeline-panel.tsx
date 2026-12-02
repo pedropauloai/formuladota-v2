@@ -17,7 +17,8 @@ import { InstantFacts } from "./instant-facts";
 import { InstantMinimap } from "./instant-minimap";
 import { PlayerLane } from "./player-lane";
 import { TimeAxis, TimeFrame } from "./time-frame";
-import { TimelineChart } from "./timeline-chart";
+import { AdvantageLegend, TimelineChart } from "./timeline-chart";
+import { isTeamMetric } from "@/lib/dota/timeline/instant";
 import { useTimeline } from "./use-timeline";
 
 // Cabe tudo numa tela de 1920x1080 sem rolar, com dois heróis em foco.
@@ -37,6 +38,7 @@ export function TimelinePanel({ data }: { data: TimelineData }) {
         <div className="flex min-w-0 flex-col gap-3">
           <TimeFrame api={api} left={48} right={10} label={t("sliderAria")} className="mt-6">
             <TimelineChart data={data} api={api} height={CHART_HEIGHT} future="fade" stops />
+            {isTeamMetric(api.metric) && <AdvantageLegend />}
             <FightLane data={data} api={api} className="mt-2" />
             <ObjectiveLane data={data} api={api} className="mt-1" />
             {api.selected.map((player) => (

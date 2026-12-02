@@ -14,8 +14,8 @@ export interface MapPoint {
 /** As séries por minuto que a análise do replay traz para cada jogador. */
 export type SeriesKey = "networth" | "gold" | "xp" | "lh" | "damage" | "healing";
 
-/** As subpáginas do gráfico: uma série por jogador ou a vantagem do time. */
-export type MetricId = SeriesKey | "advantage" | "xpAdvantage";
+/** As subpáginas do gráfico: uma série por jogador ou a vantagem do time (ouro e XP juntos). */
+export type MetricId = SeriesKey | "advantage";
 
 export interface TimelinePlayer {
   /** 0 a 4 são os Iluminados e 5 a 9 os Temidos, na ordem do placar. */

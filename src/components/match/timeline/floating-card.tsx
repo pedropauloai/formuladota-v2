@@ -14,18 +14,34 @@ import type { TimelineApi } from "./use-timeline";
 
 const CARD_WIDTH = 236;
 
+// As duas vantagens no instante, cada uma com a cor da linha dela e o time que está na frente.
+const TEAM_ROWS = [
+  { key: "gold", label: "cardGold", swatch: "bg-gold" },
+  { key: "xp", label: "cardXp", swatch: "bg-info" },
+] as const;
+
 function TeamRows({ data, api }: { data: TimelineData; api: TimelineApi }) {
   const t = useTranslations("linhaTempo");
   const fmt = useNumberFormats();
-  const adv = advantageAt(data, api.metric as "advantage" | "xpAdvantage", api.t);
-  const team = adv >= 0 ? "radiant" : "dire";
+  const adv = advantageAt(data, api.t);
   return (
-    <div className="flex items-center justify-between px-2.5 py-2">
-      <span className={cn("font-display text-[0.7rem] font-semibold uppercase tracking-[0.12em]", team === "radiant" ? "text-play-primary" : "text-brand-text")}>
-        {t(team)}
-      </span>
-      <span className="font-display-condensed text-2xl leading-none tabular-nums text-text-display">{fmt.signed(Math.abs(adv))}</span>
-    </div>
+    <ul className="space-y-1.5 px-2.5 py-2">
+      {TEAM_ROWS.map((row) => {
+        const value = adv[row.key];
+        if (value === null) return null;
+        const team = value >= 0 ? "radiant" : "dire";
+        return (
+          <li key={row.key} className="flex items-center gap-2">
+            <span aria-hidden="true" className={cn("h-0.5 w-2.5 shrink-0 rounded-full", row.swatch)} />
+            <span className="min-w-0 flex-1 truncate font-body text-[0.75rem] text-text-body">{t(row.label)}</span>
+            <span className={cn("font-display text-[0.62rem] font-semibold uppercase tracking-[0.1em]", team === "radiant" ? "text-play-primary" : "text-brand-text")}>
+              {t(team)}
+            </span>
+            <span className="font-display-condensed text-xl leading-none tabular-nums text-text-display">{fmt.signed(Math.abs(value))}</span>
+          </li>
+        );
+      })}
+    </ul>
   );
 }
 

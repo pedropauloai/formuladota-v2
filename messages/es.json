@@ -4826,8 +4826,7 @@
       "lh": "Últimos golpes",
       "damage": "Daño a héroes",
       "healing": "Curación",
-      "advantage": "Ventaja",
-      "xpAdvantage": "Ventaja de XP"
+      "advantage": "Ventaja"
     },
     "metricsAria": "Lo que muestra el gráfico",
     "chartAria": "{metric} en el tiempo",
@@ -4900,6 +4899,10 @@
     "boxLost": "Perdido",
     "boxFed": "Entregado",
     "boxMissed": "Farm perdido",
-    "boxNoPrice": "En esta partida solo aparecen las muertes ante héroes, sin el costo."
+    "boxNoPrice": "En esta partida solo aparecen las muertes ante héroes, sin el costo.",
+    "legendGold": "Ventaja de oro",
+    "legendXp": "Ventaja de XP",
+    "cardGold": "Oro",
+    "cardXp": "XP"
   }
 }

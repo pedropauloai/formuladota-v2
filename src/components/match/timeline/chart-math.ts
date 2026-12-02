@@ -31,6 +31,13 @@ export function minuteTicks(scale: TimeScale): number[] {
   return out;
 }
 
+/** As marcas de 10 em 10 minutos que atravessam o gráfico e as faixas (pedido do PPA, 01/12/2026). */
+export function tenMinuteMarks(end: number): number[] {
+  const out: number[] = [];
+  for (let t = 600; t <= end; t += 600) out.push(t);
+  return out;
+}
+
 /** Passo redondo (1, 2, 2,5 ou 5 vezes uma potência de 10) para uns 4 traços no eixo. */
 function niceStep(range: number, target: number): number {
   const raw = range / Math.max(1, target);

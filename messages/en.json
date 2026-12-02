@@ -4826,8 +4826,7 @@
       "lh": "Last hits",
       "damage": "Hero damage",
       "healing": "Healing",
-      "advantage": "Advantage",
-      "xpAdvantage": "XP advantage"
+      "advantage": "Advantage"
     },
     "metricsAria": "What the chart shows",
     "chartAria": "{metric} over time",
@@ -4900,6 +4899,10 @@
     "boxLost": "Lost",
     "boxFed": "Fed",
     "boxMissed": "Missed farm",
-    "boxNoPrice": "This match only has deaths to heroes, without the cost."
+    "boxNoPrice": "This match only has deaths to heroes, without the cost.",
+    "legendGold": "Gold advantage",
+    "legendXp": "XP advantage",
+    "cardGold": "Gold",
+    "cardXp": "XP"
   }
 }
