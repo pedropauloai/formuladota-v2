@@ -17,7 +17,8 @@ interface FlagDef {
 
 const FLAG_DEFS: FlagDef[] = [
   { key: "fila_competitiva", label: "Busca de partida e liga (bot do Dota)" },
-  { key: "salas_manuais", label: "Salas criadas pelo jogador e venda do Battlepass" },
+  { key: "salas_manuais", label: "Salas criadas pelo jogador" },
+  { key: "battlepass_venda", label: "Venda do Battlepass" },
   { key: "ranked_com_pro", label: "Subir MMR / Ranked com PRO" },
   { key: "doctrine_quiz", label: "Quiz de doutrina (gate de matchmaking)" },
   { key: "match_dodge_penalty", label: "Cooldown de recusa (5 min)", description: "Só afeta cooldowns novos." },

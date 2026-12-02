@@ -1,10 +1,9 @@
 // /planos (EN /plans, ES /planes): a página dos Shards e do Battlepass FORMULADOTA. Com a chave loja_shards ligada
 // (autoritativa, spec em docs/loja/shards.md), a loja de Shards vem no alto (saldo, pacotes, trocas e
 // arrependimento) e o Battlepass vira seção embaixo; desligada, a página é só a do Battlepass, a mensalidade de
-// R$ 120 (spec: docs/battlepass/spec.md). Aberta a todos. O Battlepass dá as salas do site e só se vende com elas no
-// ar (flag salas_manuais, decisão do PPA em 30/11/2026): com as salas pausadas, quem não assina vê o
-// estado fora de venda, com a chamada para a party do PPA, que se vende por partida na /party, e quem
-// assina continua com o painel. O painel compra (cartão ou Pix), espera o pagamento e mostra o estado
+// R$ 49,90 (spec: docs/battlepass/spec.md). Aberta a todos. O Battlepass vende a análise das partidas e só abre com
+// ela pronta (flag battlepass_venda): fora de venda, quem não assina vê o estado fora de venda, com a chamada para a
+// party do PPA, que se vende por partida na /fila, e quem assina continua com o painel. O painel compra (cartão ou Pix), espera o pagamento e mostra o estado
 // de quem assina; a volta do checkout do cartão chega com ?assinatura=<id>. O link curto /battlepass
 // (next.config.ts) traz para cá.
 
@@ -17,7 +16,6 @@ import { getFeatureFlags } from "@/lib/queries/feature-flags";
 import { getMyBattlepass, type MyBattlepass } from "@/lib/battlepass/server";
 import { getActiveProduct } from "@/lib/loja/catalog";
 import { PARTY_PRODUCT_SLUG, getViewerSteam } from "@/lib/loja/fila/server";
-import { lerEnqueteLiga } from "@/lib/enquete/server";
 import { languageAlternates, pagePreview } from "@/lib/seo";
 import { cn } from "@/lib/utils";
 import { v2Page } from "@/components/v2";
@@ -40,7 +38,7 @@ export async function generateMetadata(): Promise<Metadata> {
   if (shardsOn) {
     return pagePreview({ title: ts("metaTitle"), description: ts("metaDescription"), path: "/planos", alternates: languageAlternates("/planos") });
   }
-  const description = flags.salas_manuais ? t("metaDescription") : t("offSaleMeta");
+  const description = flags.battlepass_venda ? t("metaDescription") : t("offSaleMeta");
   return pagePreview({ title: t("metaTitle"), description, path: "/planos", alternates: languageAlternates("/planos") });
 }
 
@@ -92,27 +90,24 @@ function PlanosFrame({ children }: { children: ReactNode }) {
 
 export default async function PlanosPage({ searchParams }: { searchParams: SearchParams }) {
   const [user, flags, params, shardsOn] = await Promise.all([getCurrentUser(), getFeatureFlags(), searchParams, lojaShardsOn()]);
+  const onSale = flags.battlepass_venda;
   const roomsOn = flags.salas_manuais;
-  // Enquete só com a flag dela ligada e as salas ainda pausadas: é a régua da volta das salas.
-  const showPoll = flags.enquete_liga && !roomsOn;
-  const [mine, steam, seatCents, poll, shards] = await Promise.all([
+  const [mine, steam, seatCents, shards] = await Promise.all([
     user ? readMine(user.id) : Promise.resolve<Mine>({ me: null, failed: false }),
     user ? getViewerSteam(user.id).catch(() => null) : Promise.resolve(null),
     seatPrice(),
-    showPoll ? lerEnqueteLiga({ userId: null, aparelhoId: null }, false) : Promise.resolve(null),
     readShards(shardsOn, user?.id ?? null),
   ]);
   const titleAs = shards ? "h2" : "h1";
   const shardsTop = shards ? <ShardsLoja loja={shards} /> : null;
   const state = mine.me?.view.state ?? "nenhum";
-  const pollYes = poll?.sim ?? null;
-  // Salas pausadas: o Battlepass não se vende. O painel fica só para quem assina e para a leitura que
-  // falhou (sem saber o estado, ninguém vê a assinatura sumir).
-  if (!roomsOn && !mine.failed && state !== "ativo") {
+  // Fora de venda: o painel fica só para quem assina e para a leitura que falhou (sem saber o estado, ninguém vê a
+  // assinatura sumir).
+  if (!onSale && !mine.failed && state !== "ativo") {
     return (
       <PlanosFrame>
         {shardsTop}
-        <BattlepassOffSale seatCents={seatCents} pollYes={pollYes} titleAs={titleAs} />
+        <BattlepassOffSale seatCents={seatCents} titleAs={titleAs} />
       </PlanosFrame>
     );
   }
@@ -123,8 +118,8 @@ export default async function PlanosPage({ searchParams }: { searchParams: Searc
       {shardsTop}
       <BattlepassHero
         titleAs={titleAs}
-        panel={<BattlepassPanel initial={mine.me} hasSteam={!!steam} returningSubscription={returning} readFailed={mine.failed} onSale={roomsOn} />}
-        includes={<BattlepassIncludes roomsOn={roomsOn} pollYes={pollYes} />}
+        panel={<BattlepassPanel initial={mine.me} hasSteam={!!steam} returningSubscription={returning} readFailed={mine.failed} onSale={onSale} />}
+        includes={<BattlepassIncludes roomsOn={roomsOn} />}
       />
       <BattlepassFree seatCents={seatCents} doctrineOn={flags.doctrine_quiz} />
       <BattlepassFaq />

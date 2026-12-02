@@ -3,7 +3,7 @@
 // Ações do Battlepass na /planos: assinar no cartão, pagar 30 dias no Pix, conferir o pagamento,
 // cancelar a renovação e pedir o dinheiro de volta na garantia. Preço e estado nunca vêm do
 // navegador: o servidor lê a sessão, grava com service role e confere no Mercado Pago. Cobrança
-// nova só com as salas do site no ar (flag salas_manuais, decisão do PPA em 30/11/2026): sem
+// nova só com o Battlepass à venda (flag battlepass_venda, que liga com a análise das partidas pronta): sem
 // elas, cartão e Pix novos voltam "fora_de_venda", e o que já está em andamento segue igual.
 
 import { headers } from "next/headers";
@@ -31,15 +31,15 @@ async function viewer() {
   return user;
 }
 
-/** Salas do site no ar: só então o Battlepass abre cobrança nova. Flag ilegível conta como desligada. */
-async function roomsOn(): Promise<boolean> {
-  return (await getFeatureFlags()).salas_manuais;
+/** Battlepass à venda: só então abre cobrança nova. Flag ilegível conta como desligada. */
+async function onSale(): Promise<boolean> {
+  return (await getFeatureFlags()).battlepass_venda;
 }
 
-/** Pix com as salas pausadas: só o que já está pendente (pagar ele não abre cobrança nova). */
+/** Pix fora de venda: só o que já está pendente (pagar ele não abre cobrança nova). */
 async function pixAllowed(userId: string): Promise<boolean> {
-  if (await roomsOn()) return true;
-  return chargeAllowed({ roomsOn: false, pendingPix: pendingPixOf(await paymentsOf(userId)) !== null });
+  if (await onSale()) return true;
+  return chargeAllowed({ onSale: false, pendingPix: pendingPixOf(await paymentsOf(userId)) !== null });
 }
 
 export type AssinarResult = { ok: true; url: string } | Fail;
@@ -52,7 +52,7 @@ export async function assinarNoCartao(): Promise<AssinarResult> {
   if (!allowRequest("battlepass-assinar", user.id, 6, 10 * 60_000)) return { ok: false, error: "muitas" };
   try {
     // Cartão é sempre cobrança nova: o Mercado Pago abre uma assinatura a cada toque.
-    if (!chargeAllowed({ roomsOn: await roomsOn(), pendingPix: false })) return OFF_SALE;
+    if (!chargeAllowed({ onSale: await onSale(), pendingPix: false })) return OFF_SALE;
     const started = await startCardSubscription({ id: user.id, email: user.email });
     return started.ok ? started : { ok: false, error: "falhou", message: started.error };
   } catch (err) {

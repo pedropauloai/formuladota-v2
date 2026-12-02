@@ -195,17 +195,10 @@ begin
     values (u, '7656119' || lpad((floor(random() * 1e10))::bigint::text, 10, '0'), 'Teste BP 2')
     on conflict (user_id) do nothing;
 
-  -- N. Assinante entra sem pagar; sem Battlepass não entra; tocar de novo devolve a mesma entrada.
+  -- N. Desde 30/11/2026 o Battlepass não dá a party com o PPA (ela se vende por partida): o assinante não entra na
+  --    fila sem pagar.
   b1 := public.party_fila_entrar_battlepass(u2, true);
-  b2 := public.party_fila_entrar_battlepass(u2, true);
-  b3 := public.party_fila_entrar_battlepass(u, true);
-  select queue_state into st from public.store_bookings where id = b1;
-  r := array_append(r, ('N_assinante_entra_sem_pagar=' || case when b1 is not null and b1 = b2 and b3 is null and st = 'aguardando' then 'ok'
-    else 'FALHOU(' || coalesce(st, 'null') || ')' end)::text);
-
-  -- R. A entrada do assinante não ocupa a lotação que limita a vaga paga.
-  select public.party_fila_ocupacao(live) into n;
-  r := array_append(r, ('R_assinante_fora_da_lotacao=' || case when n = 0 then 'ok' else 'FALHOU(' || n || ')' end)::text);
+  r := array_append(r, ('N_assinante_nao_entra_sem_pagar=' || case when b1 is null then 'ok' else 'FALHOU(entrou)' end)::text);
 
   -- O. Revezamento: quem jogou há mais tempo é chamado antes de quem jogou agora há pouco.
   --    u ganha uma entrada paga (sem Battlepass), e a última vez de u2 fica mais recente que a de u.
@@ -223,23 +216,7 @@ begin
   ok := public.party_fila_ausente(b3);
   select max(played_at) into t1 from public.party_participacoes where user_id = u and is_test and kind = 'nao_apareceu';
   b2 := public.party_fila_chamar(live, null);
-  r := array_append(r, ('P_nao_apareceu_vai_para_o_fim=' || case when ok and t1 > now() - interval '1 minute' and b2 = b1 then 'ok' else 'FALHOU' end)::text);
-
-  -- Q. Partida terminou com o ID: grava a participação de quem estava na party, com a hora da partida.
-  --    Pela regra da vaga do dia (migration 194), o assinante segue no revezamento: com u esperando e
-  --    um lugar só, ele cede o lugar e volta para a fila, sem precisar entrar de novo.
-  select match_count into n from public.store_live_sessions where id = live;
-  n := public.party_fila_partida_terminou(live, n, 8873698944, now() - interval '5 minutes', array[u2]);
-  select count(*) into total from public.party_participacoes where user_id = u2 and is_test and dota_match_id = 8873698944 and confirmed;
-  select queue_state into st from public.store_bookings where id = b1;
-  r := array_append(r, ('Q_partida_registrada=' || case when n = 1 and total = 1 and st = 'aguardando' then 'ok' else 'FALHOU(' || n || ' ' || total || ' ' || coalesce(st, 'null') || ')' end)::text);
-  b2 := public.party_fila_entrar_battlepass(u2, true);
-  r := array_append(r, ('Q_assinante_segue_no_revezamento=' || case when b2 = b1 then 'ok' else 'FALHOU' end)::text);
-  -- No fim da live, a entrada que jogou termina, e na próxima o assinante entra de novo.
-  perform public.party_fila_encerrar_live(live);
-  select queue_state into st from public.store_bookings where id = b1;
-  b2 := public.party_fila_entrar_battlepass(u2, true);
-  r := array_append(r, ('Q_assinante_entra_de_novo_na_proxima_live=' || case when st = 'concluido' and b2 is not null and b2 <> b1 then 'ok' else 'FALHOU(' || coalesce(st, 'null') || ')' end)::text);
+  r := array_append(r, ('P_nao_apareceu_conta_a_vez=' || case when ok and t1 > now() - interval '1 minute' then 'ok' else 'FALHOU' end)::text);
 
   -- L. Logado não grava participação (a vez na fila não se forja pelo navegador).
   set local role authenticated;

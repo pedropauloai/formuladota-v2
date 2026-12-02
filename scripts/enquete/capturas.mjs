@@ -63,7 +63,7 @@ try {
 } finally {
   await browser.close();
   if (voterKeys.length > 0) {
-    const { error } = await db.from("poll_votes").delete().eq("poll_key", "liga_formuladota").in("voter_key", voterKeys);
+    const { error } = await db.from("poll_votes").delete().eq("poll_key", "liga_gratis_24h").in("voter_key", voterKeys);
     console.log(error ? `apagar votos das capturas falhou: ${error.message}` : `votos das capturas apagados: ${voterKeys.length}`);
   }
 }

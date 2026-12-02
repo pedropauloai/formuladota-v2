@@ -1,12 +1,11 @@
-// "O que vem no Battlepass", ao lado do painel na primeira dobra: as salas do site (pausadas até a
-// enquete da liga chegar a 50), o selo e a garantia. A party com o PPA não entra: ela se vende por
-// partida na /party (decisão do PPA, 30/11/2026). Desenhado no servidor.
+// "O que vem no Battlepass", ao lado do painel na primeira dobra: a análise das partidas (as ranked e as da liga, com
+// o relatório do PPA), as salas próprias e a liga de assinantes quando chegarem, o selo e a garantia. A party com o
+// PPA não entra: ela se vende por partida na /fila (decisão do PPA, 30/11/2026). Desenhado no servidor.
 
 import type { ReactNode } from "react";
 import { useTranslations } from "next-intl";
-import { BadgeCheck, ShieldCheck, Swords, User } from "lucide-react";
+import { BadgeCheck, LineChart, ShieldCheck, Swords, User } from "lucide-react";
 import { cn } from "@/lib/utils";
-import { META_LIGA, progressoDaMeta } from "@/lib/enquete/liga";
 import { HexBadge, Panel, plate } from "@/components/v2";
 import { CARD_TITLE, SECTION_TITLE } from "./layout";
 
@@ -22,36 +21,21 @@ function SmallBenefit({ icon, title, children }: { icon: ReactNode; title: strin
   );
 }
 
-/** Quantos já disseram Sim na enquete da liga, até a meta: a régua da volta das salas. */
-export function PollProgress({ yes, className }: { yes: number | null; className?: string }) {
+/** A análise das partidas: o conteúdo principal do Battlepass (decisão do PPA, 02/12/2026). */
+function AnalysisBenefit() {
   const t = useTranslations("battlepass");
-  // Com zero votos a barra vazia diria "ninguém quer": ela aparece a partir do primeiro Sim.
-  if (yes === null || yes <= 0) return null;
-  const label = t("roomsPoll", { count: yes, goal: META_LIGA });
   return (
-    <div className={cn("space-y-1.5", className)}>
-      <div
-        role="progressbar"
-        aria-label={label}
-        aria-valuemin={0}
-        aria-valuemax={META_LIGA}
-        aria-valuenow={Math.min(yes, META_LIGA)}
-        className="h-1.5 overflow-hidden rounded-sm bg-bg-deep ring-1 ring-inset ring-border-subtle"
-      >
-        <div className="h-full bg-gold" style={{ width: `${progressoDaMeta(yes)}%` }} />
-      </div>
-      <p className="text-xs text-text-muted">{label}</p>
-    </div>
+    <SmallBenefit icon={<LineChart size={20} className="text-gold" aria-hidden="true" />} title={t("analysisTitle")}>
+      <p className="text-sm leading-relaxed text-text-body">{t("analysisText")}</p>
+    </SmallBenefit>
   );
 }
 
-function RoomsBenefit({ roomsOn, pollYes }: { roomsOn: boolean; pollYes: number | null }) {
+function RoomsBenefit({ roomsOn }: { roomsOn: boolean }) {
   const t = useTranslations("battlepass");
   return (
     <SmallBenefit icon={<Swords size={20} className="text-gold" aria-hidden="true" />} title={roomsOn ? t("roomsTitleOn") : t("roomsTitle")}>
-      <p className="text-sm leading-relaxed text-text-body">{t("roomsText")}</p>
-      {!roomsOn && <p className="text-sm leading-relaxed text-text-muted">{t("roomsPaused", { goal: META_LIGA })}</p>}
-      {!roomsOn && <PollProgress yes={pollYes} className="pt-1" />}
+      <p className="text-sm leading-relaxed text-text-body">{roomsOn ? t("roomsText") : t("roomsSoonText")}</p>
     </SmallBenefit>
   );
 }
@@ -82,13 +66,11 @@ function GuaranteeBenefit() {
 }
 
 interface IncludesProps {
-  /** Salas de volta (flag salas_manuais): some o aviso de pausa. */
+  /** Salas criadas pelo jogador no ar (flag salas_manuais): o item deixa de dizer "quando chegarem". */
   roomsOn: boolean;
-  /** "Sim" na enquete da liga, com a flag dela ligada; null sem enquete. */
-  pollYes: number | null;
 }
 
-export function BattlepassIncludes({ roomsOn, pollYes }: IncludesProps) {
+export function BattlepassIncludes({ roomsOn }: IncludesProps) {
   const t = useTranslations("battlepass");
   return (
     <section aria-labelledby="bp-leva" className="space-y-4 2xl:space-y-5">
@@ -96,7 +78,8 @@ export function BattlepassIncludes({ roomsOn, pollYes }: IncludesProps) {
         {t("includesTitle")}
       </h2>
       <div className="grid gap-4 2xl:gap-5">
-        <RoomsBenefit roomsOn={roomsOn} pollYes={pollYes} />
+        <AnalysisBenefit />
+        <RoomsBenefit roomsOn={roomsOn} />
         <BadgeBenefit />
         <GuaranteeBenefit />
       </div>

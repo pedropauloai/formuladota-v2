@@ -4,7 +4,7 @@ Aberta em 02/12/2026. Plano da progressão: nota `gamificacao-moeda-e-analises.m
 
 ## O que faz
 
-Quem entra na `/planos` compra Shards em pacotes (Pix na própria página ou cartão no formulário do Mercado Pago, também na página), vê o saldo subir quando o pagamento confirma e troca os Shards por uma partida na party do PPA ou por um cosmético da coleção. A partida trocada entra no saldo de partidas da fila, como uma compra. Quem se arrepende em até 7 dias devolve o pacote que não usou: o dinheiro volta pelo Mercado Pago e os Shards saem do saldo na mesma operação. Embaixo continua o Battlepass, fora de venda enquanto a chave `salas_manuais` estiver desligada.
+Quem entra na `/planos` compra Shards em pacotes (Pix na própria página ou cartão no formulário do Mercado Pago, também na página), vê o saldo subir quando o pagamento confirma e troca os Shards por uma partida na party do PPA ou por um cosmético da coleção. A partida trocada entra no saldo de partidas da fila, como uma compra. Quem se arrepende em até 7 dias devolve o pacote que não usou: o dinheiro volta pelo Mercado Pago e os Shards saem do saldo na mesma operação. Embaixo continua o Battlepass, fora de venda enquanto a chave `battlepass_venda` estiver desligada.
 
 A venda nasce desligada (chave `loja_shards`). Ligar é decisão do PPA.
 

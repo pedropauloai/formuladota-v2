@@ -1,9 +1,10 @@
 // Battlepass FORMULADOTA: a mensalidade do site (spec: docs/battlepass/spec.md).
-// Preço e prazos decididos pelo Pedro em 19/11/2026; mudança de preço é decisão dele.
+// Prazos decididos pelo PPA em 19/11/2026; preço de R$ 49,90 decidido por ele em 02/12/2026 (antes R$ 120). Mudança de
+// preço é decisão dele.
 
 export const BATTLEPASS = {
   name: "Battlepass FORMULADOTA",
-  priceCents: 12000,
+  priceCents: 4990,
   /** Cada Pix libera 30 dias; o cartão renova todo mês. */
   periodDays: 30,
   /** Garantia: desistiu em até 7 dias do primeiro pagamento, o dinheiro volta. */
@@ -18,7 +19,7 @@ export const BATTLEPASS = {
 
 export const DAY_MS = 24 * 60 * 60 * 1000;
 
-/** "R$ 120,00": o preço como aparece na página e no aviso de venda. */
+/** "R$ 49,90": o preço como aparece na página e no aviso de venda. */
 export function formatBrl(cents: number): string {
   return (cents / 100).toLocaleString("pt-BR", { style: "currency", currency: "BRL" });
 }

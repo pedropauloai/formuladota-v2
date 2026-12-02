@@ -9,7 +9,6 @@ import { Play } from "lucide-react";
 import { Link } from "@/i18n/navigation";
 import { cn } from "@/lib/utils";
 import { CtaWarp, Price, plate } from "@/components/v2";
-import { PollProgress } from "./battlepass-includes";
 import { WRAP } from "./layout";
 
 const LEAD = "max-w-2xl font-display text-lg font-medium leading-snug text-text-display md:text-[1.375rem]";
@@ -47,13 +46,11 @@ export function BattlepassHero({ panel, includes, titleAs }: { panel: ReactNode;
 interface OffSaleProps {
   /** Preço de uma partida com o PPA, do catálogo da loja; null quando o catálogo não responde. */
   seatCents: number | null;
-  /** "Sim" na enquete da liga, com a flag dela ligada; null sem enquete. */
-  pollYes: number | null;
   titleAs?: TitleTag;
 }
 
-/** O Battlepass fora de venda enquanto as salas do site estão pausadas. */
-export function BattlepassOffSale({ seatCents, pollYes, titleAs }: OffSaleProps) {
+/** O Battlepass fora de venda até a análise das partidas ficar pronta. */
+export function BattlepassOffSale({ seatCents, titleAs }: OffSaleProps) {
   const t = useTranslations("battlepass");
   return (
     <section aria-labelledby="bp-titulo" data-bp-fora-de-venda className={cn(WRAP, "relative pt-10 md:pt-16")}>
@@ -70,7 +67,6 @@ export function BattlepassOffSale({ seatCents, pollYes, titleAs }: OffSaleProps)
           </Link>
           {seatCents !== null && <Price cents={seatCents} unit={t("perMatch")} className="text-[2.6rem]" />}
         </div>
-        <PollProgress yes={pollYes} className="max-w-md" />
       </div>
     </section>
   );

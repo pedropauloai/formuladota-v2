@@ -1,4 +1,4 @@
-// Battlepass no Pix: um Pix de R$ 120 libera 30 dias, sem renovação automática. O pagamento
+// Battlepass no Pix: um Pix do preço do mês libera 30 dias, sem renovação automática. O pagamento
 // confirmado (webhook, conferência da página ou cron) soma 30 dias no banco, numa função só.
 
 import "server-only";
