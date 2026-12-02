@@ -28,6 +28,8 @@
     "admin:painel": "node scripts/admin/e2e-painel.mjs",
     "battlepass:e2e": "node scripts/battlepass/e2e.mjs",
     "analise:e2e": "node scripts/analise/e2e.mjs",
+    "conduta:e2e": "node scripts/conduta/e2e.mjs",
+    "conduta:paridade": "node --env-file=.env.local node_modules/vitest/vitest.mjs run --config scripts/conduta/vitest.config.ts paridade",
     "sala:latencia": "node scripts/sala/latencia.mjs",
     "sala:tela": "node scripts/sala/tela-fluida.mjs",
     "sala:e2e": "node scripts/sala/e2e.mjs",

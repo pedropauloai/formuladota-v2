@@ -5296,7 +5296,7 @@
       "generico": "Could not send. Try again."
     },
     "ligaTitulo": "League",
-    "situacaoRotulo": "Status",
+    "situacaoRotulo": "League status",
     "situacao": {
       "livre": "No penalty",
       "aviso": "Warning on {data}",

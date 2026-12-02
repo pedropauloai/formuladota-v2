@@ -5296,7 +5296,7 @@
       "generico": "No se pudo enviar. Inténtalo de nuevo."
     },
     "ligaTitulo": "Liga",
-    "situacaoRotulo": "Situación",
+    "situacaoRotulo": "Situación en la liga",
     "situacao": {
       "livre": "Sin castigo",
       "aviso": "Aviso el {data}",

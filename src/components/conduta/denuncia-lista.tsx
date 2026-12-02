@@ -103,42 +103,45 @@ export function DenunciaLista({ lobbyId, dotaMatchId, jogadores, feitas }: Props
       </div>
 
       <Dialog.Root open={alvo !== null} onOpenChange={(open) => !open && setAlvo(null)}>
-        <Dialog.Content playSoundOnOpen={false} className="max-w-md space-y-4" data-conduta-dialogo="">
-          <div className="flex items-center gap-3">
-            {alvo && <UserAvatar src={alvo.avatar ?? undefined} alt="" fallback={alvo.nome.slice(0, 2).toUpperCase()} size="sm" />}
-            <Dialog.Title>{alvo?.nome}</Dialog.Title>
-          </div>
-          <Dialog.Description>{t("partidaAnonima")}</Dialog.Description>
-          <fieldset className="space-y-2">
-            <legend className="text-sm text-text-body">{t("motivoRotulo")}</legend>
-            {MOTIVOS_DENUNCIA.map((m) => (
-              <label key={m} className="flex items-center gap-2 text-sm text-text-body">
-                <input type="radio" name="motivo" value={m} checked={motivo === m} onChange={() => setMotivo(m)} data-conduta-motivo={m} />
-                {t(`motivo.${m}`)}
-              </label>
-            ))}
-          </fieldset>
-          <label className="block space-y-1 text-sm text-text-body">
-            <span>{t("textoRotulo")}</span>
-            <textarea
-              value={texto}
-              maxLength={500}
-              rows={3}
-              onChange={(e) => setTexto(e.target.value)}
-              className="w-full rounded-sm border border-border-strong bg-bg-deep px-3 py-2 text-text-display"
-              data-conduta-texto=""
-            />
-          </label>
-          {erro && (
-            <p role="alert" className="text-sm text-error">
-              {t(`erro.${erro}`)}
-            </p>
-          )}
-          <div className="flex justify-end gap-2">
-            <Dialog.Close className={plate({ kind: "ghost", small: true })}>{t("cancelar")}</Dialog.Close>
-            <button type="button" disabled={enviando} onClick={() => void enviar()} className={plate({ kind: "brand", small: true })} data-conduta-enviar="">
-              {t("enviar")}
-            </button>
+        <Dialog.Content playSoundOnOpen={false} className="max-w-md" data-conduta-dialogo="">
+          {/* O conteúdo vai dentro de um bloco próprio: o diálogo embrulha os filhos num bloco animado. */}
+          <div className="space-y-4">
+            <div className="flex items-center gap-3">
+              {alvo && <UserAvatar src={alvo.avatar ?? undefined} alt="" fallback={alvo.nome.slice(0, 2).toUpperCase()} size="sm" />}
+              <Dialog.Title>{alvo?.nome}</Dialog.Title>
+            </div>
+            <Dialog.Description>{t("partidaAnonima")}</Dialog.Description>
+            <fieldset className="space-y-2">
+              <legend className="text-sm text-text-body">{t("motivoRotulo")}</legend>
+              {MOTIVOS_DENUNCIA.map((m) => (
+                <label key={m} className="flex items-center gap-2 text-sm text-text-body">
+                  <input type="radio" name="motivo" value={m} checked={motivo === m} onChange={() => setMotivo(m)} data-conduta-motivo={m} />
+                  {t(`motivo.${m}`)}
+                </label>
+              ))}
+            </fieldset>
+            <label className="block space-y-1 text-sm text-text-body">
+              <span>{t("textoRotulo")}</span>
+              <textarea
+                value={texto}
+                maxLength={500}
+                rows={3}
+                onChange={(e) => setTexto(e.target.value)}
+                className="w-full rounded-sm border border-border-strong bg-bg-deep px-3 py-2 text-text-display"
+                data-conduta-texto=""
+              />
+            </label>
+            {erro && (
+              <p role="alert" className="text-sm text-error">
+                {t(`erro.${erro}`)}
+              </p>
+            )}
+            <div className="flex justify-end gap-2">
+              <Dialog.Close className={plate({ kind: "ghost", small: true })}>{t("cancelar")}</Dialog.Close>
+              <button type="button" disabled={enviando} onClick={() => void enviar()} className={plate({ kind: "brand", small: true })} data-conduta-enviar="">
+                {t("enviar")}
+              </button>
+            </div>
           </div>
         </Dialog.Content>
       </Dialog.Root>

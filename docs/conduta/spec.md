@@ -142,6 +142,7 @@ Migrations 240 (conduta), 241 (fila e balanceamento) e 242 (aviso da fila), apli
 
 - Regras puras, com testes vistos falhando antes: `pnpm test` (degraus e tolerância em `src/lib/conduta/degraus.test.ts`, evidência em `evidencia.test.ts`, palavras em `palavras.test.ts`, as 126 divisões e a chance em `divisao.test.ts`, a situação do jogador em `situacao.test.ts`).
 - Banco: `node <scratchpad>/sql-com-tentativas.mjs nyvbfdsxjpiwgdroptdi scripts/seguranca/conduta.sql 4 10`, que termina sempre no erro proposital `RESULTADO: ...` (nada fica gravado) e passa quando todos os itens dizem `=ok`.
+- A divisão do banco é a do TypeScript: `pnpm conduta:paridade` (200 cenários sorteados com semente fixa e a força das medalhas 0 a 85; só lê).
 - Ponta a ponta com partida simulada: `pnpm conduta:e2e` (servidor local com `CONDUTA_FLAG_KEY=conduta_liga_e2e`): denúncia pela tela, evidência pelo cron, punição aplicada pelo admin pela tela, fila recusando o suspenso, aviso dos 6 de 10 no canal de teste do Discord e na barra, paridade da divisão entre o banco e o TypeScript, e capturas em 1920x1080 e 3440x1440. Cria e apaga os próprios usuários e a partida falsa.
 
 ## O que depende do bot da Steam
