@@ -5,7 +5,7 @@ import { compose } from "./montagem";
 
 const palco = {
   id: "sala", kind: "palco" as const, title: "Sala da live", status: "aberta" as const, ownerId: "ppa", isTest: false,
-  maxMembers: 30, screenPolicy: "dono" as const, audience: "todos" as const, chatOpen: true, closesAt: "2026-11-24T23:00:00Z", voiceMode: "palco" as const, channelPosition: null,
+  maxMembers: 30, screenPolicy: "dono" as const, audience: "todos" as const, chatOpen: true, closesAt: "2026-11-24T23:00:00Z", voiceMode: "palco" as const, channelPosition: null, isAfk: false,
 };
 
 function verdict(over: Partial<Verdict> = {}): Verdict {
@@ -131,5 +131,21 @@ describe("compose: o dono no canal de texto", () => {
     const texto = { ...palco, kind: "texto" as const, title: "geral", maxMembers: 200, channelPosition: 10 };
     const e = compose(verdict({ room: texto, decision: { ok: true, role: "dono" }, userId: "ppa" }), snap({ tracks: [] }), "ppa", "dono", 0);
     expect(e.eu).toMatchObject({ papel: "dono", podeFalar: false, podeEscrever: true, podeCompartilharTela: false });
+  });
+});
+
+describe("compose no canal Ausente (R25)", () => {
+  const ausente = { ...palco, title: "Ausente", maxMembers: 200, channelPosition: 100000, chatOpen: false, isAfk: true };
+
+  it("ninguém fala, compartilha, levanta a mão nem escreve, nem o dono", () => {
+    for (const [eu, papel] of [["eu", "ouvinte"], ["ppa", "dono"]] as const) {
+      const e = compose(verdict({ room: ausente, userId: eu, decision: { ok: true, role: papel } }), snap({ tracks: [] }), eu, papel, 0);
+      expect(e.eu).toMatchObject({ podeFalar: false, podeCompartilharTela: false, podeLevantarMao: false, podeEscrever: false });
+      expect(e.sala).toMatchObject({ ausente: true, canal: true });
+    }
+  });
+
+  it("fora do Ausente, o canal diz que não é ele", () => {
+    expect(compose(verdict(), snap(), "eu", "ouvinte", 0).sala?.ausente).toBe(false);
   });
 });

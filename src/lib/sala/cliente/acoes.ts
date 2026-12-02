@@ -28,6 +28,11 @@ export interface Entrada {
   tipo: RoomKind;
   videoMaxKbps: number;
   podeCompartilharTela: boolean;
+  /** O canal Ausente (R25): sem ligação com o SFU. */
+  ausente: boolean;
+  /** O tempo sem voz que leva ao Ausente e o do aviso, que o servidor decide. */
+  ausenteMs: number;
+  avisoMs: number;
 }
 
 export interface Batimento {
@@ -52,6 +57,10 @@ export const api = (roomId: string) => {
     abrirChat: (aberto: boolean) => postJson<{ ok: true }>(`${base}/chat/abrir`, { aberto }),
     membro: (userId: string, acao: AcaoDono, motivo = "") => postJson<{ ok: true }>(`${base}/membros/${userId}/${acao}`, { motivo }),
     mover: (userId: string, destino: string) => postJson<{ ok: true }>(`${base}/membros/${userId}/mover`, { destino }),
+    /** Vai para o Ausente depois dos 30 minutos sem voz (R25): só a própria pessoa. */
+    irParaAusente: () => postJson<{ ok: true; ausente: string }>(`${base}/ausente`),
+    /** A regra da entrada desta sala, sem entrar (o "Voltar para" do Ausente). */
+    acesso: () => postJson<{ ok: true }>(`${base}/acesso`),
     bloquear: (userId: string) => postJson<{ ok: true }>(`${base}/bloqueios`, { userId }),
     denunciar: (alvo: AlvoDenuncia, motivo: string, detalhes: string) => postJson<{ ok: true }>(`${base}/denuncias`, { ...alvo, motivo, detalhes }),
     convite: (token: string) => postJson<{ ok: true }>(`${base}/convite`, { token }),

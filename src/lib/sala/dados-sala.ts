@@ -51,6 +51,7 @@ export function toRoom(r: RoomRow): RoomRecord {
     closesAt: r.closes_at,
     voiceMode: r.voice_mode as VoiceMode,
     channelPosition: r.channel_position,
+    isAfk: r.is_afk,
     bookingId: r.booking_id,
     liveSessionId: r.live_session_id,
     inviteTokenHash: r.invite_token_hash,

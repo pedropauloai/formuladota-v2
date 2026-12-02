@@ -32,6 +32,8 @@ export interface RoomInfo {
   voiceMode: VoiceMode;
   /** Lugar na lista de canais do servidor; nulo nas salas privadas. */
   channelPosition: number | null;
+  /** O canal Ausente (R25, migration 270): ninguém transmite nem recebe mídia nele. */
+  isAfk: boolean;
 }
 
 export interface MemberInfo {

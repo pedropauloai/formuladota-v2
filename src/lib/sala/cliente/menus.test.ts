@@ -81,6 +81,12 @@ describe("acoesDoCanal (botão direito num canal da árvore)", () => {
   it("sala privada (mentoria, party) não é canal: o dono só entra e copia o link", () => {
     expect(acoesDoCanal(canal({ souDono: true, tipo: "mentoria", listado: false }))).toEqual(["entrar", "copiarLink"]);
   });
+
+  it("o Ausente é fixo: o dono só renomeia (sem modo, privado, ordem nem apagar)", () => {
+    expect(acoesDoCanal(canal({ souDono: true, ausente: true }))).toEqual(["entrar", "copiarLink", "editar"]);
+    expect(acoesDoCanal(canal({ souDono: true, ausente: true, naSala: true }))).toEqual(["copiarLink", "editar"]);
+    expect(acoesDoCanal(canal({ ausente: true }))).toEqual(["entrar", "copiarLink"]);
+  });
 });
 
 describe("acoesDaMensagem (botão direito numa mensagem)", () => {

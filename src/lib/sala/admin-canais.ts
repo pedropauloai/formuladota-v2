@@ -24,6 +24,9 @@ const ERRO_NOME = {
   nome_invalido: "Use só letras, números e espaço (no canal de texto, hífen no lugar do espaço).",
 } as const;
 
+/** O Ausente (R25) é fixo: aberto a todos, no fim da árvore e sem limite; o PPA só muda o nome. */
+const FIXO = "O canal Ausente é fixo: só o nome muda.";
+
 export interface CanalAdmin {
   id: string;
   titulo: string;
@@ -34,21 +37,23 @@ export interface CanalAdmin {
   posicao: number;
   /** Limite de pessoas (no canal de voz). */
   limite: number;
+  /** O canal Ausente (R25), fixo. */
+  ausente: boolean;
 }
 
-type Linha = { id: string; kind: string; title: string; voice_mode: string; audience: string; chat_open: boolean; channel_position: number | null; is_test: boolean; max_members: number };
+type Linha = { id: string; kind: string; title: string; voice_mode: string; audience: string; chat_open: boolean; channel_position: number | null; is_test: boolean; max_members: number; is_afk: boolean };
 
 function canal(r: Linha): CanalAdmin {
   return {
     id: r.id, titulo: r.title, categoria: categoriaDe(r.kind as RoomKind), modo: r.voice_mode as VoiceMode,
-    beneficio: r.audience === "beneficio", chatAberto: r.chat_open, posicao: r.channel_position ?? 0, limite: r.max_members,
+    beneficio: r.audience === "beneficio", chatAberto: r.chat_open, posicao: r.channel_position ?? 0, limite: r.max_members, ausente: r.is_afk,
   };
 }
 
 export async function listChannels(db: Db, isTest: boolean): Promise<CanalAdmin[]> {
   const { data, error } = await db
     .from("voice_rooms")
-    .select("id, kind, title, voice_mode, audience, chat_open, channel_position, is_test, max_members")
+    .select("id, kind, title, voice_mode, audience, chat_open, channel_position, is_test, max_members, is_afk")
     .eq("status", "aberta")
     .eq("is_test", isTest)
     .not("channel_position", "is", null)
@@ -61,7 +66,7 @@ export async function listChannels(db: Db, isTest: boolean): Promise<CanalAdmin[
 async function channelById(db: Db, id: string): Promise<Linha | null> {
   const { data } = await db
     .from("voice_rooms")
-    .select("id, kind, title, voice_mode, audience, chat_open, channel_position, is_test, max_members")
+    .select("id, kind, title, voice_mode, audience, chat_open, channel_position, is_test, max_members, is_afk")
     .eq("id", id)
     .eq("status", "aberta")
     .not("channel_position", "is", null)
@@ -88,7 +93,9 @@ export async function createChannel(db: Db, adminId: string, input: NovoCanal): 
   const nome = normalizarNome(input.nome, input.categoria);
   if (!nome.ok) return { ok: false, erro: ERRO_NOME[nome.erro] };
   const isTest = input.isTest ?? false;
-  const [atuais, settings] = await Promise.all([listChannels(db, isTest), getSettings(db)]);
+  const [todos, settings] = await Promise.all([listChannels(db, isTest), getSettings(db)]);
+  // O Ausente fica de fora da ordem: ele mora no fim da árvore, numa posição só dele.
+  const atuais = todos.filter((c) => !c.ausente);
   const texto = input.categoria === "texto";
   const { data, error } = await db
     .from("voice_rooms")
@@ -119,7 +126,8 @@ export async function renameChannel(db: Db, id: string, bruto: string): Promise<
 export async function moveChannel(db: Db, id: string, direcao: "cima" | "baixo"): Promise<Resultado> {
   const atual = await channelById(db, id);
   if (!atual) return { ok: false, erro: "Canal não encontrado." };
-  const ordem: CanalOrdem[] = (await listChannels(db, atual.is_test)).map((c) => ({ id: c.id, categoria: c.categoria, posicao: c.posicao }));
+  if (atual.is_afk) return { ok: false, erro: FIXO };
+  const ordem: CanalOrdem[] = (await listChannels(db, atual.is_test)).filter((c) => !c.ausente).map((c) => ({ id: c.id, categoria: c.categoria, posicao: c.posicao }));
   for (const p of moverCanal(ordem, id, direcao)) {
     const { error } = await db.from("voice_rooms").update({ channel_position: p.posicao }).eq("id", p.id);
     if (error) return { ok: false, erro: `Não deu para mover: ${error.message}` };
@@ -132,6 +140,7 @@ export async function moveChannel(db: Db, id: string, direcao: "cima" | "baixo")
 export async function setChannelMode(db: Db, id: string, modo: VoiceMode): Promise<Resultado> {
   const atual = await channelById(db, id);
   if (!atual || atual.kind !== "palco") return { ok: false, erro: "Só canal de voz tem modo." };
+  if (atual.is_afk) return { ok: false, erro: FIXO };
   const { error } = await db.from("voice_rooms").update({ voice_mode: modo }).eq("id", id);
   if (error) return { ok: false, erro: `Não deu para mudar o modo: ${error.message}` };
   const [de, para] = modo === "livre" ? ["ouvinte", "falante"] : ["falante", "ouvinte"];
@@ -141,7 +150,7 @@ export async function setChannelMode(db: Db, id: string, modo: VoiceMode): Promi
 }
 
 export async function setChannelAudience(db: Db, id: string, beneficio: boolean): Promise<Resultado> {
-  const { data, error } = await db.from("voice_rooms").update({ audience: beneficio ? "beneficio" : "todos" }).eq("id", id).eq("status", "aberta").not("channel_position", "is", null).select("id");
+  const { data, error } = await db.from("voice_rooms").update({ audience: beneficio ? "beneficio" : "todos" }).eq("id", id).eq("status", "aberta").eq("is_afk", false).not("channel_position", "is", null).select("id");
   if (error || !data?.length) return { ok: false, erro: "Canal não encontrado." };
   mudou(id);
   return { ok: true };
@@ -152,6 +161,7 @@ export async function setChannelLimit(db: Db, id: string, limite: number): Promi
   if (!Number.isInteger(limite) || limite < 2 || limite > 200) return { ok: false, erro: "O limite vai de 2 a 200 pessoas." };
   const atual = await channelById(db, id);
   if (!atual || atual.kind !== "palco") return { ok: false, erro: "Só canal de voz tem limite." };
+  if (atual.is_afk) return { ok: false, erro: FIXO };
   const { error } = await db.from("voice_rooms").update({ max_members: limite }).eq("id", id);
   if (error) return { ok: false, erro: `Não deu para mudar o limite: ${error.message}` };
   mudou(id);
@@ -160,7 +170,7 @@ export async function setChannelLimit(db: Db, id: string, limite: number): Promi
 
 /** Chat fechado: só o dono escreve (um canal de avisos, por exemplo). */
 export async function setChannelChat(db: Db, id: string, aberto: boolean): Promise<Resultado> {
-  const { data, error } = await db.from("voice_rooms").update({ chat_open: aberto }).eq("id", id).eq("status", "aberta").not("channel_position", "is", null).select("id");
+  const { data, error } = await db.from("voice_rooms").update({ chat_open: aberto }).eq("id", id).eq("status", "aberta").eq("is_afk", false).not("channel_position", "is", null).select("id");
   if (error || !data?.length) return { ok: false, erro: "Canal não encontrado." };
   mudou(id);
   return { ok: true };
@@ -169,6 +179,7 @@ export async function setChannelChat(db: Db, id: string, aberto: boolean): Promi
 export async function deleteChannel(db: Db, id: string, now: Date): Promise<Resultado> {
   const atual = await channelById(db, id);
   if (!atual) return { ok: false, erro: "Canal não encontrado." };
+  if (atual.is_afk) return { ok: false, erro: FIXO };
   await closeRoom(db, id, now);
   mudou(id);
   return { ok: true };

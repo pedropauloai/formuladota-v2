@@ -39,6 +39,8 @@ export interface SessaoSnapshot {
   volumes: Record<string, number>;
   /** Som desligado (ensurdecer): não ouve as vozes nem a tela, e o microfone fica mudo. */
   surdo: boolean;
+  /** Segundos até ir para o Ausente, no último minuto sem voz (R25); fora do aviso, nulo. */
+  ausenteEm: number | null;
 }
 
 export const SNAPSHOT_INICIAL: SessaoSnapshot = {
@@ -49,4 +51,5 @@ export const SNAPSHOT_INICIAL: SessaoSnapshot = {
   reconectando: false,
   volumes: {},
   surdo: false,
+  ausenteEm: null,
 };

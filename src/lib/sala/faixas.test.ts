@@ -224,3 +224,18 @@ describe("canal de texto", () => {
     expect(decidePublish(publish({ role: "dono", roomKind: "texto", requested: ["video"] }))).toEqual({ ok: false, code: "sala_sem_midia" });
   });
 });
+
+describe("canal Ausente (R25)", () => {
+  it("ninguém publica voz nem tela no Ausente, nem o dono, em nenhum modo", () => {
+    for (const role of ["dono", "falante", "ouvinte"] as const) {
+      for (const voiceMode of ["palco", "livre"] as const) {
+        expect(decidePublish(publish({ role, roomKind: "palco", voiceMode, ausente: true, requested: ["audio"] }))).toEqual({ ok: false, code: "sala_sem_midia" });
+        expect(decidePublish(publish({ role, roomKind: "palco", voiceMode, ausente: true, requested: ["video"] }))).toEqual({ ok: false, code: "sala_sem_midia" });
+      }
+    }
+  });
+
+  it("fora do Ausente, o canal de voz segue publicando", () => {
+    expect(decidePublish(publish({ role: "falante", roomKind: "palco", voiceMode: "livre", ausente: false }))).toEqual({ ok: true });
+  });
+});

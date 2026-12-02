@@ -82,6 +82,8 @@ export interface CanalItem {
   /** Alguém compartilha a tela agora. */
   aoVivo: boolean;
   donoId: string;
+  /** O canal Ausente (R25): fixo, no fim da árvore, sem limite de lugares. */
+  ausente: boolean;
 }
 
 export interface ListaDeCanais {
@@ -113,27 +115,30 @@ function pessoa(m: NonNullable<CanalBruto["m"]>[number]): PessoaNoCanal {
 
 function item(c: CanalBruto): CanalItem {
   const pessoas = (c.m ?? []).map(pessoa);
-  const lugares = c.k === "texto" ? null : c.x;
+  const lugares = c.k === "texto" || c.af ? null : c.x;
   return {
     id: c.id, endereco: c.sl ?? c.id, titulo: c.t, tipo: c.k, modo: c.v, beneficio: c.a === "beneficio", chatAberto: c.c,
-    online: c.n, lugares, cheio: lugares !== null && c.n >= lugares, pessoas, aoVivo: pessoas.some((p) => p.tela), donoId: c.o,
+    online: c.n, lugares, cheio: lugares !== null && c.n >= lugares, pessoas, aoVivo: pessoas.some((p) => p.tela), donoId: c.o, ausente: !!c.af,
   };
 }
 
 function privada(p: PrivadaBruta): CanalItem {
-  return { id: p.id, endereco: p.sl ?? p.id, titulo: p.t, tipo: p.k, modo: "palco", beneficio: false, chatAberto: false, online: p.n, lugares: null, cheio: false, pessoas: [], aoVivo: false, donoId: p.o };
+  return { id: p.id, endereco: p.sl ?? p.id, titulo: p.t, tipo: p.k, modo: "palco", beneficio: false, chatAberto: false, online: p.n, lugares: null, cheio: false, pessoas: [], aoVivo: false, donoId: p.o, ausente: false };
 }
 
 export function montarLista(canais: CanalBruto[], privadas: PrivadaBruta[]): ListaDeCanais {
   const itens = canais.map(item);
-  return { texto: itens.filter((c) => c.tipo === "texto"), voz: itens.filter((c) => c.tipo !== "texto"), privadas: privadas.map(privada) };
+  // O Ausente vai para o fim dos canais de voz, seja qual for a posição dele no banco.
+  const voz = itens.filter((c) => c.tipo !== "texto");
+  return { texto: itens.filter((c) => c.tipo === "texto"), voz: [...voz.filter((c) => !c.ausente), ...voz.filter((c) => c.ausente)], privadas: privadas.map(privada) };
 }
 
 /** Quem abre /sala vai para o canal de voz em modo palco onde o dono está (a live); senão, para o
- *  primeiro canal de texto; sem ele, o primeiro de voz. Sala privada nunca é o destino. Devolve o endereço. */
+ *  primeiro canal de texto; sem ele, o primeiro de voz. Sala privada e o Ausente nunca são o destino. Devolve o endereço. */
 export function destinoInicial(lista: ListaDeCanais): string | null {
-  const live = lista.voz.find((c) => c.modo === "palco" && c.pessoas.some((p) => p.papel === "dono"));
-  return (live ?? lista.texto[0] ?? lista.voz[0])?.endereco ?? null;
+  const voz = lista.voz.filter((c) => !c.ausente);
+  const live = voz.find((c) => c.modo === "palco" && c.pessoas.some((p) => p.papel === "dono"));
+  return (live ?? lista.texto[0] ?? voz[0])?.endereco ?? null;
 }
 
 /** O canal do endereço da página (o nome ou o código), para a lista marcar o canal aberto. */

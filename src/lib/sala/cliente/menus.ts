@@ -52,6 +52,8 @@ export interface CanalDoMenu {
   /** Primeiro e último da sua categoria (texto ou voz), para subir e descer. */
   primeiro: boolean;
   ultimo: boolean;
+  /** O canal Ausente (R25): fixo no fim da árvore, o dono só muda o nome. */
+  ausente?: boolean;
 }
 
 export function acoesDoCanal(c: CanalDoMenu): AcaoCanal[] {
@@ -60,6 +62,7 @@ export function acoesDoCanal(c: CanalDoMenu): AcaoCanal[] {
   out.push("copiarLink");
   if (!c.souDono || !c.listado) return out;
   out.push("editar");
+  if (c.ausente) return out;
   if (c.tipo !== "texto") out.push("modo");
   out.push("beneficio");
   if (!c.primeiro) out.push("subir");

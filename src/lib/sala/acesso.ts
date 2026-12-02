@@ -60,7 +60,8 @@ export function decideRoomAccess(input: AccessInput): AccessDecision {
   if (room.status !== "aberta" || new Date(room.closesAt) <= input.now) return { ok: false, code: "sala_encerrada" };
   if (!input.identityOk) return { ok: false, code: "conta_sem_identidade" };
   if (input.accountBlocked) return { ok: false, code: "conta_bloqueada" };
-  const full = !input.alreadyIn && input.onlineOthers + 1 > room.maxMembers;
+  // O Ausente não lota: quem passa 30 minutos calado tem de caber lá (R25).
+  const full = !input.alreadyIn && !room.isAfk && input.onlineOthers + 1 > room.maxMembers;
   if (full && !passesWhenFull(room, link.role, input.battlepass)) return { ok: false, code: "sala_lotada" };
   return link;
 }

@@ -83,7 +83,7 @@ describe("registro da sala ativa", () => {
     await reg.entrar(a, A);
     await reg.entrar(reg.daPagina(B.roomId), B);
     expect(a.saidas).toBe(1);
-    expect(reg.atual()?.meta).toEqual(B);
+    expect(reg.atual()?.meta).toEqual({ ...B, veioDe: A });
   });
 
   it("trocar de sala: a entrada na nova espera a saída da anterior chegar ao servidor (senão a pessoa aparecia nas duas)", async () => {
@@ -222,5 +222,46 @@ describe("endereço da sala ativa (nome do canal, migration 207)", () => {
     const depois = montar(armazem);
     await depois.reg.retomar();
     expect(depois.reg.atual()?.meta).toEqual(comNome);
+  });
+
+  it("trocar de sala anota de onde a pessoa veio, na aba também (o Ausente mostra Voltar para ela)", async () => {
+    const { reg, armazem } = montar();
+    await reg.entrar(reg.daPagina(A.roomId), A);
+    await reg.entrar(reg.daPagina(B.roomId), B);
+    expect(reg.atual()?.meta.veioDe).toEqual(A);
+    expect(JSON.parse(armazem?.getItem("formuladota:sala") ?? "null").veioDe).toEqual(A);
+  });
+
+  it("a origem não encadeia: de A para B e de B para C, C guarda só B", async () => {
+    const C: SalaMeta = { roomId: "sala-c", titulo: "Ausente", tipo: "palco", endereco: "ausente" };
+    const { reg } = montar();
+    await reg.entrar(reg.daPagina(A.roomId), A);
+    await reg.entrar(reg.daPagina(B.roomId), B);
+    await reg.entrar(reg.daPagina(C.roomId), C);
+    expect(reg.atual()?.meta).toEqual({ ...C, veioDe: B });
+  });
+
+  it("entrar de novo na mesma sala (depois de uma queda) mantém de onde a pessoa veio", async () => {
+    const { reg } = montar();
+    await reg.entrar(reg.daPagina(A.roomId), A);
+    const b = reg.daPagina(B.roomId);
+    await reg.entrar(b, B);
+    b.mudar("erro", "sem_rede");
+    await reg.entrar(b, B);
+    expect(reg.atual()?.meta.veioDe).toEqual(A);
+  });
+
+  it("recarregar no Ausente volta com a origem; origem estragada volta sem ela", async () => {
+    const armazem = memoria();
+    armazem.setItem("formuladota:sala", JSON.stringify({ ...B, veioDe: A }));
+    const certo = montar(armazem);
+    await certo.reg.retomar();
+    expect(certo.reg.atual()?.meta).toEqual({ ...B, veioDe: A });
+    const estragado = memoria();
+    estragado.setItem("formuladota:sala", JSON.stringify({ ...B, veioDe: { roomId: 7 } }));
+    const outro = montar(estragado);
+    await outro.reg.retomar();
+    expect(outro.reg.atual()?.meta).toEqual(B);
+    expect(outro.criadas[0]?.entradas).toBe(1);
   });
 });

@@ -52,7 +52,8 @@ export interface Estado {
     /** O dono moveu a pessoa para este canal: o navegador dela troca de canal sozinho. */
     movidoPara: string | null;
   };
-  sala?: { titulo: string; tipo: RoomKind; modo: VoiceMode; canal: boolean; fechaEm: string; chatAberto: boolean; lugares: number; videoMaxKbps: number };
+  /** ausente: o canal Ausente (R25), onde ninguém transmite nem recebe mídia. */
+  sala?: { titulo: string; tipo: RoomKind; modo: VoiceMode; canal: boolean; ausente: boolean; fechaEm: string; chatAberto: boolean; lugares: number; videoMaxKbps: number };
   membros?: MembroEstado[];
   faixas?: FaixaEstado[];
   chat?: MensagemEstado[];
@@ -61,7 +62,7 @@ export interface Estado {
 
 function screenReason(v: Verdict, role: MemberRole, othersSharing: boolean): TrackDenyCode | null {
   const { room, settings } = v;
-  if (!room || !settings || !canShareScreen(role, room.kind, room.voiceMode, room.screenPolicy, settings.partyScreenEnabled)) return "tela_nao_permitida";
+  if (!room || !settings || room.isAfk || !canShareScreen(role, room.kind, room.voiceMode, room.screenPolicy, settings.partyScreenEnabled)) return "tela_nao_permitida";
   if (othersSharing) return "tela_ocupada";
   // Sala de teste conta o próprio consumo na hora de publicar; aqui vale o de produção (o aviso da tela).
   if (!room.isTest && settings.usageBytes30d >= capBytesFor(settings.capGb30d)) return "teto_de_trafego";
@@ -94,13 +95,13 @@ export function compose(v: Verdict, snap: RawSnapshot, me: string, decided: Memb
   return {
     saida: null,
     eu: {
-      userId: me, papel: role, podeFalar: room.kind !== "texto" && canPublishVoice(role) && !(forceMuted && role !== "dono"), mutadoPeloDono: forceMuted,
+      userId: me, papel: role, podeFalar: room.kind !== "texto" && canPublishVoice(role) && !room.isAfk && !(forceMuted && role !== "dono"), mutadoPeloDono: forceMuted,
       vozAberta: snap.tracks.some((t) => t.u === me && t.t === "voz"),
-      podeLevantarMao: canRaiseHand(role, room.kind), maoDesde: mine?.h ?? null,
-      podeEscrever: canChat(role, room.kind, live.chat_open), podeCompartilharTela: motivoTela === null, motivoTela,
+      podeLevantarMao: canRaiseHand(role, room.kind) && !room.isAfk, maoDesde: mine?.h ?? null,
+      podeEscrever: canChat(role, room.kind, live.chat_open) && !room.isAfk, podeCompartilharTela: motivoTela === null, motivoTela,
       movidoPara: mine?.mv && mine.mv !== room.id ? mine.mv : null,
     },
-    sala: { titulo: room.title, tipo: room.kind, modo: room.voiceMode, canal: room.channelPosition !== null, fechaEm: live.closes_at, chatAberto: live.chat_open, lugares: room.maxMembers, videoMaxKbps: settings.videoMaxKbps },
+    sala: { titulo: room.title, tipo: room.kind, modo: room.voiceMode, canal: room.channelPosition !== null, ausente: room.isAfk, fechaEm: live.closes_at, chatAberto: live.chat_open, lugares: room.maxMembers, videoMaxKbps: settings.videoMaxKbps },
     membros,
     faixas: tracks.map((t) => ({ sessionId: t.sessionId, trackName: t.trackName, tipo: t.tipo as TrackLabel, userId: t.userId, qualidade: t.qualidade })),
     chat: snap.chat.filter((m) => m.i > chatAfter).map((m) => ({ id: m.i, userId: m.u, texto: m.b, em: m.a })),

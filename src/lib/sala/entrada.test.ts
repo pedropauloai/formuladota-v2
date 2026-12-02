@@ -43,12 +43,13 @@ function bancoCom(linha: Linha): CallContext["db"] {
   return { from } as unknown as CallContext["db"];
 }
 
-function contexto(linha: Linha): CallContext {
+function contexto(linha: Linha, sala: Partial<NonNullable<CallContext["room"]>> = {}): CallContext {
   return {
     userId: "aluno",
     room: {
       id: "sala", kind: "mentoria", title: "Mentoria", status: "aberta", ownerId: "dono", isTest: true, maxMembers: 2,
-      screenPolicy: "dono", audience: "todos", chatOpen: true, closesAt: "2100-01-01T00:00:00.000Z", voiceMode: "palco", channelPosition: null,
+      screenPolicy: "dono", audience: "todos", chatOpen: true, closesAt: "2100-01-01T00:00:00.000Z", voiceMode: "palco", channelPosition: null, isAfk: false,
+      ...sala,
     },
     settings: { capGb30d: 800, videoMaxKbps: 6000, partyScreenEnabled: true, usageBytes30d: 0 },
     member: null,
@@ -84,5 +85,23 @@ describe("enterRoom: a credencial do TURN de quem entra", () => {
     expect(r).toEqual({ ok: false, code: "expulso" });
     expect(linha.turn_username).toBeNull();
     expect(revokeTurnCredential).toHaveBeenCalledWith(expect.anything(), "credencialnova1");
+  });
+});
+
+describe("enterRoom: o canal Ausente (R25)", () => {
+  afterEach(() => vi.clearAllMocks());
+
+  it("entra sem credencial do TURN nem SFU, e a entrada diz que é o Ausente e o tempo da regra", async () => {
+    const linha = { ...linhaAtiva(), room_id: "ausente", moved_to: "outro", moved_at: "2026-11-25T00:00:00.000Z" };
+    const r = await enterRoom(contexto(linha, { id: "ausente", kind: "palco", title: "Ausente", maxMembers: 200, channelPosition: 100000, isAfk: true }));
+    expect(r).toMatchObject({ ok: true, iceServers: [], tipo: "palco", podeCompartilharTela: false, ausente: true, ausenteMs: 30 * 60_000, avisoMs: 60_000 });
+    expect(generateIceServers).not.toHaveBeenCalled();
+    expect(linha.moved_to).toBeNull();
+  });
+
+  it("nos outros canais a entrada também leva o tempo da regra, e não é o Ausente", async () => {
+    vi.mocked(generateIceServers).mockResolvedValue({ iceServers: [{ urls: "turn:turn.exemplo:3478" }], username: "credencialnova1" });
+    const r = await enterRoom(contexto(linhaAtiva()));
+    expect(r).toMatchObject({ ok: true, ausente: false, ausenteMs: 30 * 60_000, avisoMs: 60_000 });
   });
 });

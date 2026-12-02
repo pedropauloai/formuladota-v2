@@ -48,8 +48,9 @@ async function Conteudo({ id, endereco, convite }: { id: string; endereco: strin
   const next = convite ? `/sala/${endereco}?convite=${convite}` : `/sala/${endereco}`;
   if (ctx.decision.ok && ctx.room && ctx.settings) {
     if (ctx.room.kind === "texto") return <CanalTexto key={id} roomId={id} titulo={ctx.room.title} />;
-    const share = canShareScreen(ctx.decision.role, ctx.room.kind, ctx.room.voiceMode, ctx.room.screenPolicy, ctx.settings.partyScreenEnabled);
-    return <SalaView key={id} roomId={id} endereco={endereco} titulo={ctx.room.title} tipo={ctx.room.kind} modo={ctx.room.voiceMode} mostrarTela={share} />;
+    // No Ausente ninguém compartilha a tela (R25).
+    const share = !ctx.room.isAfk && canShareScreen(ctx.decision.role, ctx.room.kind, ctx.room.voiceMode, ctx.room.screenPolicy, ctx.settings.partyScreenEnabled);
+    return <SalaView key={id} roomId={id} endereco={endereco} titulo={ctx.room.title} tipo={ctx.room.kind} modo={ctx.room.voiceMode} mostrarTela={share} ausente={ctx.room.isAfk} />;
   }
   if (ctx.decision.ok) notFound();
   const code = ctx.decision.code;

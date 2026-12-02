@@ -17,6 +17,7 @@ const mentoria: RoomInfo = {
   closesAt: "2026-11-24T23:00:00Z",
   voiceMode: "palco",
   channelPosition: null,
+  isAfk: false,
 };
 const palco: RoomInfo = { ...mentoria, id: "sala-2", kind: "palco", title: "Sala da live", maxMembers: 30 };
 const party: RoomInfo = { ...mentoria, id: "sala-3", kind: "party", title: "Party", maxMembers: 6 };
@@ -184,5 +185,16 @@ describe("decideRoomAccess: canais do servidor", () => {
     expect(decideRoomAccess(input(cheio))).toEqual({ ok: false, code: "sala_lotada" });
     expect(decideRoomAccess(input({ ...cheio, battlepass: true }))).toEqual({ ok: false, code: "sala_lotada" });
     expect(decideRoomAccess(input({ ...cheio, userId: "ppa" }))).toEqual({ ok: true, role: "dono" });
+  });
+
+  it("o Ausente nunca lota: quem é mandado para lá entra mesmo com o canal acima do limite", () => {
+    const ausente: RoomInfo = { ...palco, id: "canal-ausente", title: "Ausente", maxMembers: 200, channelPosition: 100000, isAfk: true };
+    expect(decideRoomAccess(input({ room: ausente, member: null, onlineOthers: 500 }))).toEqual({ ok: true, role: "ouvinte" });
+  });
+
+  it("no Ausente vale o resto da regra da entrada: banido e expulso não entram", () => {
+    const ausente: RoomInfo = { ...palco, id: "canal-ausente", title: "Ausente", maxMembers: 200, channelPosition: 100000, isAfk: true };
+    expect(decideRoomAccess(input({ room: ausente, member: null, bannedByOwner: true }))).toEqual({ ok: false, code: "banido" });
+    expect(decideRoomAccess(input({ room: ausente, member: { role: "ouvinte", status: "expulso", forceMuted: false } }))).toEqual({ ok: false, code: "expulso" });
   });
 });
