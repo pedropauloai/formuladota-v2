@@ -9,7 +9,7 @@ import { fetchStratzQuery } from "../stratz-fetch";
 import { BUILD_PAIRS } from "./faixas";
 import { combosFromStats, seedRows, type Combo } from "./plan";
 import { parsePpaMatches, ppaBuilds, ppaMatchesQuery, type PpaHeroBuild, type PpaMatch } from "./ppa";
-import { PATCH_LIST_KEY, PATCH_NOTES_KEY, PPA_KEY, SEED_KEY, readCache, seedQueue, writeCache, type Supabase } from "./store";
+import { PATCH_LIST_KEY, PATCH_NOTES_KEY, PPA_KEY, SEED_KEY, readCache, readCacheTimes, seedQueue, writeCache, type Supabase } from "./store";
 import { fetchValveHeroNotes, fetchValvePatches } from "./valve-fetch";
 import type { HeroPatchNotes } from "./valve-patches";
 import type { BuildWindow } from "./weeks";
@@ -66,9 +66,11 @@ export async function refreshPatchNotes(supabase: Supabase, patches: DotaPatch[]
 /** A fila ganha uma linha por combinação quando a janela muda ou um resumo de faixa é renovado. */
 export async function refreshSeed(supabase: Supabase, window: BuildWindow | null, now: Date): Promise<string> {
   if (!window) return "sem janela";
-  const [seed, summaries] = await Promise.all([readCache(supabase, [SEED_KEY]), getSummaries(BUILD_PAIRS)]);
-  const stamp = JSON.stringify({ weeks: window.weeks, at: BUILD_PAIRS.map((p) => summaries.get(p)?.at ?? null) });
+  // Só a hora de cada resumo: o resumo inteiro (uns 150 KB) só é lido quando a semana ou uma faixa mudou.
+  const [seed, times] = await Promise.all([readCache(supabase, [SEED_KEY]), readCacheTimes(supabase, BUILD_PAIRS.map(summaryKey))]);
+  const stamp = JSON.stringify({ weeks: window.weeks, at: BUILD_PAIRS.map((p) => times.get(summaryKey(p)) ?? null) });
   if ((seed.get(SEED_KEY)?.data as { stamp?: string } | undefined)?.stamp === stamp) return "em dia";
+  const summaries = await getSummaries(BUILD_PAIRS);
   const combos: Combo[] = [];
   for (const pair of BUILD_PAIRS) {
     const summary = summaries.get(pair)?.summary;
@@ -79,7 +81,7 @@ export async function refreshSeed(supabase: Supabase, window: BuildWindow | null
   const recent = combos.filter((c) => c.pair === "di").map((c) => ({ hero_id: c.heroId, position: c.position }));
   await seedQueue(supabase, recent, "dota_hero_recent");
   await writeCache(supabase, SEED_KEY, { v: 1, stamp, combos: combos.length }, now);
-  return `semeada (${combos.length} combinações, ${summaryKey("di")} e outras)`;
+  return `semeada (${combos.length} combinações)`;
 }
 
 /** A Build do PPA: as partidas das contas próprias dele desde o começo do patch atual. */
