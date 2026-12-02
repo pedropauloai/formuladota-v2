@@ -1,10 +1,12 @@
 "use client";
 
 // O minimapa no instante do cursor: prédios de pé (os que caíram ficam só no contorno), wards vivas com o dono,
-// o Roshan na toca (no patch medido), a luta que está acontecendo e as mortes dos últimos 30 segundos com o herói.
-// Com heróis em foco, as wards dos outros apagam. Cada imagem do mapa tem o seu enquadramento (o do patch), e os
-// portais ganham um ícone, porque no mapa pequeno a espiral da arte some.
+// o Roshan na toca (no patch medido), a luta que está acontecendo, as mortes dos últimos 30 segundos com o herói e,
+// com a reprodução do STRATZ, os 10 heróis andando. Com heróis em foco, as wards e os heróis dos outros apagam.
+// Cada imagem do mapa tem o seu enquadramento (o do patch), e os portais ganham um ícone porque a espiral da arte
+// some no tamanho da aba.
 
+import type { ReactNode } from "react";
 import Image from "next/image";
 import { useTranslations } from "next-intl";
 import { Orbit, Shield } from "lucide-react";
@@ -12,6 +14,7 @@ import { gameCoordToPct, type MinimapFrame } from "@/lib/dota/match-vision";
 import { buildingsAt, clock, fightAt, recentDeaths, roshanAt, wardsAt } from "@/lib/dota/timeline/instant";
 import type { BuildingLife, MapPoint, TimelineData, WardLife } from "@/lib/dota/timeline/types";
 import { cn } from "@/lib/utils";
+import { HeroLayer } from "./hero-layer";
 
 const RECENT = 30;
 
@@ -114,7 +117,18 @@ function PortalMarks({ data, at, label }: { data: TimelineData; at: At; label: s
   );
 }
 
-export function InstantMinimap({ data, t, selected, className }: { data: TimelineData; t: number; selected: number[]; className?: string }) {
+interface MinimapProps {
+  data: TimelineData;
+  t: number;
+  selected: number[];
+  /** O lado do ícone do herói em % do mapa. */
+  heroSize?: number;
+  className?: string;
+  /** O que fica por cima do mapa, nas bordas escuras (o botão da tela cheia e o crédito). */
+  children?: ReactNode;
+}
+
+export function InstantMinimap({ data, t, selected, heroSize, className, children }: MinimapProps) {
   const tr = useTranslations("linhaTempo");
   const at = atFor(data.minimap);
   const { standing, fallen } = buildingsAt(data, t);
@@ -133,7 +147,9 @@ export function InstantMinimap({ data, t, selected, className }: { data: Timelin
         ))}
         <FightRing data={data} t={t} at={at} />
         <DeathMarks data={data} t={t} at={at} />
+        <HeroLayer data={data} t={t} selected={selected} at={at} size={heroSize} />
       </svg>
+      {children}
     </div>
   );
 }

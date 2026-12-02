@@ -58,6 +58,8 @@ export interface PartyScoreboard {
   timeline: TimelineData | null;
   /** A imagem do minimapa do patch da partida. */
   minimap: string;
+  /** O endereço da reprodução do STRATZ (posições, níveis e chance de vitória); null sem o arquivo guardado. */
+  replay: string | null;
   /** As abas com dado, na ordem da barra. */
   tabs: MatchTabId[];
 }
@@ -198,6 +200,7 @@ export function buildPartyScoreboard(match: Record<string, unknown>, ctx: PartyS
     startTime: int(match.start_time),
     timeline: buildTimeline(sourceFromMatch(match, namesFromPlayers(assembled))),
     minimap: minimapSrc(int(match.patch)),
+    replay: null,
     tabs: tabsFor(view),
   };
 }

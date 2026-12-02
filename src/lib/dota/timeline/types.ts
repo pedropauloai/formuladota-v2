@@ -2,6 +2,7 @@
 // navegador calcula o instante do cursor com as funções puras de instant.ts.
 
 import type { MinimapImage } from "@/lib/dota/match-vision";
+import type { ReplayPlayer } from "./replay";
 
 export type Team = "radiant" | "dire";
 
@@ -14,8 +15,11 @@ export interface MapPoint {
 /** As séries por minuto que a análise do replay traz para cada jogador. */
 export type SeriesKey = "networth" | "gold" | "xp" | "lh" | "damage" | "healing";
 
-/** As subpáginas do gráfico: uma série por jogador ou a vantagem do time (ouro e XP juntos). */
-export type MetricId = SeriesKey | "advantage";
+/**
+ * As subpáginas do gráfico: uma série por jogador, a vantagem do time (ouro e XP juntos) e, com a reprodução do
+ * STRATZ, o nível de cada herói e a chance de vitória. O XP por jogador saiu: quem joga não sabe quanto cada nível pede.
+ */
+export type MetricId = Exclude<SeriesKey, "xp"> | "advantage" | "level" | "chance";
 
 export interface TimelinePlayer {
   /** 0 a 4 são os Iluminados e 5 a 9 os Temidos, na ordem do placar. */
@@ -147,6 +151,18 @@ export interface ItemMark {
   until: number | null;
 }
 
+/** A reprodução do STRATZ junto da linha do tempo, que o navegador busca quando a aba Gráficos abre. */
+export interface ReplayData {
+  /** A de cada jogador da linha do tempo (pelo herói); null quando o herói não veio. */
+  players: (ReplayPlayer | null)[];
+  /** Todos com posição: os heróis andam no mapa. */
+  positions: boolean;
+  /** Todos com o segundo de cada nível: a subpágina Nível. */
+  levels: boolean;
+  /** A chance de vitória dos Iluminados por minuto (0 a 1); null sem o dado. */
+  winRates: number[] | null;
+}
+
 export interface TimelineData {
   matchId: string;
   durationSec: number;
@@ -178,4 +194,6 @@ export interface TimelineData {
   minimap: MinimapImage;
   /** As mortes vêm do registro completo; sem ele, só as mortes para heróis aparecem. */
   deathsComplete: boolean;
+  /** A reprodução do STRATZ, que só existe no navegador depois que a aba busca (a partida com a galera). */
+  replay?: ReplayData | null;
 }

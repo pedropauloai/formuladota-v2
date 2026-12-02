@@ -56,8 +56,9 @@ export function advantageAt(data: TimelineData, t: number): { gold: number | nul
   return { gold: at(goldAdvantageRow(data)), xp: at(data.advantage.xp) };
 }
 
-export function isTeamMetric(metric: MetricId): metric is "advantage" {
-  return metric === "advantage";
+/** As subpáginas do time (uma linha só, sem a de cada jogador): a vantagem e a chance de vitória. */
+export function isTeamMetric(metric: MetricId): metric is "advantage" | "chance" {
+  return metric === "advantage" || metric === "chance";
 }
 
 export interface PlayerInstant {

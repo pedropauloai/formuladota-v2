@@ -1,11 +1,11 @@
 // A reprodução de uma partida no STRATZ: a posição de cada herói a cada segundo em que ele se mexe e os
-// eventos (mortes, abates, runas, buybacks, wards, Roshan, prédios), mais IMP e patrimônio por minuto,
-// resultado das rotas e chance de vitória por minuto. O STRATZ apaga isso entre 30 e 35 dias depois da
+// eventos (mortes, abates, runas, buybacks, wards, Roshan, prédios), mais IMP e patrimônio por minuto, o
+// segundo de cada nível, resultado das rotas e chance de vitória por minuto. O STRATZ apaga isso entre 30 e 35 dias depois da
 // partida, e o cron do site copia antes (stratz-replay-server.ts). Regra pura: o cron e o roteiro de prova
 // decidem com isto, e o teste confere sem rede.
 
-/** Muda quando a consulta ganha ou perde campos; vai dentro do arquivo guardado. */
-export const REPLAY_QUERY_VERSION = 1;
+/** Muda quando a consulta ganha ou perde campos; vai dentro do arquivo guardado. A 2 trouxe o nível (stats.level). */
+export const REPLAY_QUERY_VERSION = 2;
 
 /** A consulta enxuta da pesquisa (uns 0,8 MB e de 7 a 17 s): o STRATZ reconstrói uma partida por chamada. */
 export const STRATZ_REPLAY_QUERY = `query Reproducao($id: Long!) {
@@ -28,7 +28,7 @@ export const STRATZ_REPLAY_QUERY = `query Reproducao($id: Long!) {
         runeEvents { time rune action positionX positionY }
         buyBackEvents { time cost }
       }
-      stats { impPerMinute networthPerMinute tripsFountainPerMinute }
+      stats { impPerMinute networthPerMinute tripsFountainPerMinute level }
     }
   }
 }`;

@@ -40,8 +40,9 @@ describe("linha do tempo: jogadores e séries", () => {
   it("traz as séries por minuto da análise e abre as subpáginas que têm dado", () => {
     expect(DATA.minutes).toBe(55);
     expect(DATA.durationSec).toBe(3239);
-    // Ouro sai quando há patrimônio (as duas curvas quase se sobrepõem); a vantagem de XP vive dentro de Vantagem.
-    expect(DATA.metrics).toEqual(["networth", "xp", "lh", "damage", "healing", "advantage"]);
+    // Ouro sai quando há patrimônio (as duas curvas quase se sobrepõem); a vantagem de XP vive dentro de Vantagem, e o
+    // XP por jogador deu lugar ao Nível do STRATZ, que só chega com a reprodução.
+    expect(DATA.metrics).toEqual(["networth", "lh", "damage", "healing", "advantage"]);
     expect(DATA.minimap).toMatchObject({ src: "/dota/minimap/minimap-742-inteiro.jpg", min: 56, span: 144 });
     expect(DATA.series.networth?.[TINKER]?.[10]).toBe(3014);
     expect(DATA.series.lh?.[TINKER]?.[10]).toBe(35);
@@ -203,7 +204,7 @@ describe("linha do tempo: partida sem a versão nova do OpenDota (as de lobby do
 
   it("corre pelo ouro, tira as subpáginas sem dado e monta as mortes pelos abates, sem preço", () => {
     // Sem patrimônio na versão antiga do OpenDota, o Ouro é o único gráfico de ouro e fica.
-    expect(OLD.metrics).toEqual(["gold", "xp", "lh", "advantage"]);
+    expect(OLD.metrics).toEqual(["gold", "lh", "advantage"]);
     expect(OLD.deathsComplete).toBe(false);
     expect(OLD.deaths).toHaveLength(95);
     expect(OLD.deaths.every((d) => d.price === null && d.killerKind === "hero")).toBe(true);

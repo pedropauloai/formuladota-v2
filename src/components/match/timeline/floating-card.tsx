@@ -1,12 +1,14 @@
 "use client";
 
 // O cartão do instante que segue o cursor: o minuto, a subpágina e os 10 jogadores na ordem do valor naquele
-// segundo, com quem está no box (morto) e quanto falta para voltar. Com dois heróis em foco, a diferença entre eles.
+// segundo (o nível, na subpágina Nível), com quem está no box (morto) e quanto falta para voltar. Com dois heróis em
+// foco, a diferença entre eles. Nas do time, as duas vantagens ou a chance de vitória.
 
 import Image from "next/image";
 import { useTranslations } from "next-intl";
-import { advantageAt, clock, isTeamMetric, playerAt, rankingAt } from "@/lib/dota/timeline/instant";
-import type { SeriesKey, TimelineData } from "@/lib/dota/timeline/types";
+import { advantageAt, clock, isTeamMetric, playerAt } from "@/lib/dota/timeline/instant";
+import type { TimelineData } from "@/lib/dota/timeline/types";
+import { chanceAt, metricRanking } from "@/lib/dota/timeline/with-replay";
 import { cn } from "@/lib/utils";
 import { useNumberFormats } from "./format";
 import { useFrame } from "./time-frame";
@@ -45,10 +47,26 @@ function TeamRows({ data, api }: { data: TimelineData; api: TimelineApi }) {
   );
 }
 
+/** A chance de vitória do time que está na frente no instante, a do STRATZ. */
+function ChanceRow({ data, api }: { data: TimelineData; api: TimelineApi }) {
+  const t = useTranslations("linhaTempo");
+  const chance = chanceAt(data, api.t);
+  if (chance === null) return null;
+  const team = chance >= 0.5 ? "radiant" : "dire";
+  return (
+    <div className="flex items-center gap-2 px-2.5 py-2">
+      <span className={cn("min-w-0 flex-1 font-display text-[0.7rem] font-semibold uppercase tracking-[0.1em]", team === "radiant" ? "text-play-primary" : "text-brand-text")}>
+        {t(team)}
+      </span>
+      <span className="font-display-condensed text-xl leading-none tabular-nums text-text-display">{Math.round((team === "radiant" ? chance : 1 - chance) * 100)}%</span>
+    </div>
+  );
+}
+
 function PlayerRows({ data, api }: { data: TimelineData; api: TimelineApi }) {
   const t = useTranslations("linhaTempo");
   const fmt = useNumberFormats();
-  const rows = rankingAt(data, api.metric as SeriesKey, api.t);
+  const rows = metricRanking(data, api.metric, api.t);
   return (
     <ul className="py-1">
       {rows.map((r) => {
@@ -77,7 +95,7 @@ function CompareRow({ data, api }: { data: TimelineData; api: TimelineApi }) {
   const fmt = useNumberFormats();
   const [a, b] = api.selected;
   if (a === undefined || b === undefined || isTeamMetric(api.metric)) return null;
-  const rows = rankingAt(data, api.metric as SeriesKey, api.t);
+  const rows = metricRanking(data, api.metric, api.t);
   const value = (i: number) => rows.find((r) => r.index === i)?.value ?? 0;
   return (
     <div className="flex items-center justify-between border-t border-border-subtle/60 px-2.5 py-1.5 font-body text-[0.75rem]">
@@ -108,7 +126,7 @@ export function FloatingCard({ data, api, follow }: { data: TimelineData; api: T
         <span className="font-display-condensed text-xl leading-none tabular-nums text-gold-bright">{clock(api.t)}</span>
         <span className="font-display text-[0.65rem] font-semibold uppercase tracking-[0.12em] text-text-faded">{t(`metric.${api.metric}`)}</span>
       </div>
-      {isTeamMetric(api.metric) ? <TeamRows data={data} api={api} /> : <PlayerRows data={data} api={api} />}
+      {api.metric === "chance" ? <ChanceRow data={data} api={api} /> : isTeamMetric(api.metric) ? <TeamRows data={data} api={api} /> : <PlayerRows data={data} api={api} />}
       <CompareRow data={data} api={api} />
     </div>
   );
