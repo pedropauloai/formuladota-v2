@@ -28,7 +28,14 @@ const MINIMAPS: (MinimapImage & { fromPatch: number })[] = [
     src: "/dota/minimap/minimap-742-inteiro.jpg",
     min: 56,
     span: 144,
-    portals: [{ x: 66.8, y: 179.7 }, { x: 189.4, y: 80.2 }],
+    // Medidos nos saltos das partidas (ida e volta entre pontos fixos, depois de uns 4 s parado), não na arte: as
+    // espirais da arte são a toca da Tormenta. Um par no alto e embaixo, outro perto dos cantos.
+    portals: [
+      { x: 104.6, y: 192.0 },
+      { x: 148.8, y: 61.2 },
+      { x: 77.3, y: 184.6 },
+      { x: 176.7, y: 69.5 },
+    ],
   },
   { fromPatch: 0, src: "/dota/minimap/minimap-740.jpg", min: 64, span: 127, portals: [] },
 ];

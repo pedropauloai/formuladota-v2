@@ -99,7 +99,7 @@ function RoshanMark({ data, t, at }: { data: TimelineData; t: number; at: At }) 
   );
 }
 
-/** Os portais, como o minimapa do jogo mostra: um disco escuro com o ícone por cima da espiral da arte. */
+/** Os portais, como o minimapa do jogo mostra: um disco escuro com o ícone, nos pontos medidos nos saltos das partidas. */
 function PortalMarks({ data, at, label }: { data: TimelineData; at: At; label: string }) {
   return (
     <>

@@ -63,7 +63,7 @@ function HeroToggles({ data, api }: { data: TimelineData; api: TimelineApi }) {
                 className={cn(
                   "flex min-h-9 items-center gap-2 rounded-sm px-1.5 text-left ring-1 ring-transparent transition-[opacity,box-shadow] duration-(--motion-duration-micro) hover:bg-bg-elevated",
                   order === 0 && "ring-gold-bright",
-                  order === 1 && "ring-text-display",
+                  order >= 1 && "ring-text-display",
                   api.selected.length > 0 && order === -1 && "opacity-45 hover:opacity-80",
                 )}
               >

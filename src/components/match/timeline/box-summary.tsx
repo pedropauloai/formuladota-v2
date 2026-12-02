@@ -8,6 +8,7 @@ import Image from "next/image";
 import { useTranslations } from "next-intl";
 import { boxSummary, stopsOf, type BoxSummary as Box } from "@/lib/dota/timeline/box";
 import { clock } from "@/lib/dota/timeline/instant";
+import { DETAIL_LIMIT } from "@/lib/dota/timeline/selection";
 import type { TimelineData } from "@/lib/dota/timeline/types";
 import { cn } from "@/lib/utils";
 import { useNumberFormats } from "./format";
@@ -19,7 +20,7 @@ const CELL = "text-right font-body text-[0.8rem] tabular-nums";
 export function BoxSummary({ data, api }: { data: TimelineData; api: TimelineApi }) {
   const t = useTranslations("linhaTempo");
   const fmt = useNumberFormats();
-  const rows = api.selected.map((player) => ({ player, box: boxSummary(stopsOf(data, player, api.t)) }));
+  const rows = api.selected.slice(0, DETAIL_LIMIT).map((player) => ({ player, box: boxSummary(stopsOf(data, player, api.t)) }));
   if (rows.length === 0) return null;
   const columns: { key: string; value: (b: Box) => string; strong?: boolean }[] = data.deathsComplete
     ? [
