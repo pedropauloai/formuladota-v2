@@ -20,6 +20,7 @@ import {
   Swords,
   Palette,
   Bell,
+  LineChart,
   type LucideIcon,
 } from "lucide-react";
 import { signInWithDiscord } from "@/app/login/actions";
@@ -83,6 +84,8 @@ interface Props {
   showLiga: boolean;
   /** Flag sala_voz: a aba da sala de voz pública da live. */
   showSala: boolean;
+  /** Chave minhas_partidas: o atalho de Minhas partidas nos atalhos do jogador. */
+  showMinhasPartidas?: boolean;
   /** Live do PPA no ar: a aba Fila ganha o ponto vermelho. */
   lojaLive: boolean;
   /** Novidades publicadas depois da última visita do user (badge do sino). */
@@ -106,6 +109,7 @@ export function DashboardTopBar({
   showLoja,
   showLiga,
   showSala,
+  showMinhasPartidas = false,
   lojaLive,
   changelogUnread,
   shards = null,
@@ -232,6 +236,7 @@ export function DashboardTopBar({
           {!isVisitor && (
             <div className="hidden h-full items-stretch gap-1 sm:flex">
               <ChangelogBell unread={changelogUnread} label={t("shell.news")} />
+              {showMinhasPartidas && <TopBarIconTip icon={LineChart} label={t("minhasPartidas.atalho")} href="/minhas-partidas" />}
               <TopBarIconTip icon={Palette} label={t("shell.collection")} href="/colecao" />
             </div>
           )}

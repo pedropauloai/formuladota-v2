@@ -293,6 +293,11 @@ export const ESTATISTICAS = {
     en: { nome: "Winrate", texto: "The share of matches that ended in a win." },
     es: { nome: "Tasa de victorias", texto: "La parte de las partidas que terminaron en victoria." },
   },
+  notaDesempenho: {
+    pt: { nome: "Nota de desempenho", texto: "A nota do motor de MMR do FORMULADOTA, de 0 a 1: o que a função pede (percentis do herói, lutas e visão) somado ao impacto na partida." },
+    en: { nome: "Performance Score", texto: "The FORMULADOTA MMR engine score, from 0 to 1: what the role asks for (hero percentiles, fights and vision) plus the impact on the match." },
+    es: { nome: "Nota de desempeño", texto: "La nota del motor de MMR de FORMULADOTA, de 0 a 1: lo que pide la función (percentiles del héroe, peleas y visión) sumado al impacto en la partida." },
+  },
 } satisfies Catalogo;
 
 export type IdEstatistica = keyof typeof ESTATISTICAS;

@@ -54,6 +54,7 @@ const TASK_LABELS: Record<string, string> = {
   "sala-voz": "salas de voz (limpeza e teto de tráfego)",
   "placar-party": "placar das partidas com a galera (cache do OpenDota)",
   "reproducao-stratz": "reprodução das partidas com a galera (STRATZ)",
+  "minhas-partidas": "Minhas partidas (ranked dos assinantes na OpenDota)",
 };
 
 function alertText(task: string, kind: "falha" | "voltou", error: string | undefined, since: string | null): string {

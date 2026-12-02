@@ -1,0 +1,143 @@
+// O Relatório do PPA de uma partida: o cabeçalho com herói, resultado e números, os erros que mais custaram (com o
+// minuto e o custo), os acertos, a tarefa para a próxima partida e todas as constatações. Só desenha: o relatório vem
+// pronto e validado do servidor.
+
+import { getLocale, getTranslations } from "next-intl/server";
+import { ArrowLeft, ExternalLink } from "lucide-react";
+import { Link } from "@/i18n/navigation";
+import { cn } from "@/lib/utils";
+import { Panel, plate, textLink } from "@/components/v2";
+import { dicaEstatistica } from "@/lib/dota/dicas/alvo";
+import { partyMatchHref } from "@/lib/dota/match-href";
+import { relogio } from "@/lib/analise/relatorio/textos";
+import type { Constatacao, RelatorioPartida } from "@/lib/analise/relatorio/tipos";
+import { HeroiRetrato, inteiro, nomeDoHeroiNa, notaTexto, TITULO_SECAO } from "./comum";
+
+type T = Awaited<ReturnType<typeof getTranslations>>;
+
+const ROTULO = "font-display text-[0.7rem] font-semibold uppercase tracking-[0.14em] text-text-muted";
+
+function Custo({ c, t, locale }: { c: Constatacao; t: T; locale: string }) {
+  const atraso = typeof c.medida.atraso === "number" ? Math.abs(c.medida.atraso) : null;
+  const texto =
+    c.ouro !== null
+      ? `${c.tipo === "erro" ? "-" : "+"}${t("custoOuro", { ouro: c.ouro.toLocaleString(locale) })}`
+      : atraso !== null
+        ? t("custoTempo", { min: atraso.toLocaleString(locale, { maximumFractionDigits: 1 }) })
+        : null;
+  return (
+    <span className="flex shrink-0 flex-col items-end gap-0.5 text-right">
+      {c.segundo !== null && <span className="font-body text-xs tabular-nums text-text-muted">{relogio(c.segundo)}</span>}
+      {texto && <span className={cn("font-display text-sm font-bold tabular-nums", c.tipo === "erro" ? "text-brand-text" : "text-play-primary")}>{texto}</span>}
+    </span>
+  );
+}
+
+function Item({ c, t, locale }: { c: Constatacao; t: T; locale: string }) {
+  return (
+    <li className="flex items-start justify-between gap-4 border-b border-border-subtle/60 py-2.5 last:border-0" data-constatacao={c.id} data-tipo={c.tipo}>
+      <p className="font-body text-sm leading-relaxed text-text-body">{c.texto}</p>
+      <Custo c={c} t={t} locale={locale} />
+    </li>
+  );
+}
+
+function Lista({ itens, vazio, t, locale, marca }: { itens: Constatacao[]; vazio: string; t: T; locale: string; marca: string }) {
+  if (itens.length === 0) return <p className="font-body text-sm text-text-muted">{vazio}</p>;
+  return (
+    <ul data-resumo={marca}>
+      {itens.map((c) => (
+        <Item key={c.id} c={c} t={t} locale={locale} />
+      ))}
+    </ul>
+  );
+}
+
+function Numeros({ r, t, locale }: { r: RelatorioPartida; t: T; locale: string }) {
+  const p = r.partida;
+  const n = (valor: string, rotulo: string, dica: ReturnType<typeof dicaEstatistica>) => (
+    <div>
+      <dd className="font-display-condensed text-[1.9rem] leading-none tabular-nums text-gold">{valor}</dd>
+      <dt {...dica} className={`mt-1 ${ROTULO}`}>{rotulo}</dt>
+    </div>
+  );
+  return (
+    <dl className="flex flex-wrap gap-x-8 gap-y-3">
+      {n(p.kda.join("/"), t("colKda"), dicaEstatistica("kda", { focavel: false }))}
+      {n(inteiro(p.gpm, locale), t("colGpm"), dicaEstatistica("gpm", { focavel: false }))}
+      {n(inteiro(p.xpm, locale), t("colXpm"), dicaEstatistica("xpm", { focavel: false }))}
+      {n(notaTexto(p.nota, locale), t("colNota"), dicaEstatistica("notaDesempenho", { focavel: false }))}
+    </dl>
+  );
+}
+
+function Cabeca({ r, t, locale }: { r: RelatorioPartida; t: T; locale: string }) {
+  const p = r.partida;
+  return (
+    <Panel className="flex flex-wrap items-center gap-x-6 gap-y-4 px-5 py-4">
+      <HeroiRetrato heroId={p.heroiId} tamanho="lg" />
+      <div className="min-w-0 space-y-1.5">
+        <p className="font-display text-xl font-bold uppercase tracking-[0.06em] text-text-display">{nomeDoHeroiNa(p.heroiId, locale)}</p>
+        <p className="flex flex-wrap items-center gap-2 font-body text-sm text-text-muted">
+          <span className={cn("font-display font-bold uppercase tracking-[0.08em]", p.vitoria ? "text-play-primary" : p.vitoria === false ? "text-brand-text" : "text-text-faded")}>
+            {p.vitoria === null ? t("semResultado") : p.vitoria ? t("vitoria") : t("derrota")}
+          </span>
+          <span>{t("posicao", { n: p.posicao })}</span>
+          <span>{t("duracao", { min: Math.round(p.duracaoS / 60) })}</span>
+          <span className={plate({ kind: "tag", small: true })}>{p.fonte === "liga" ? t("fonteLiga") : t("fonteRanked")}</span>
+        </p>
+      </div>
+      <Numeros r={r} t={t} locale={locale} />
+      <Link href={partyMatchHref(p.id)} className={cn(textLink, "ml-auto gap-2")} data-ver-placar={p.id}>
+        {t("verPlacar")}
+        <ExternalLink size={13} aria-hidden="true" />
+      </Link>
+    </Panel>
+  );
+}
+
+export async function RelatorioView({ relatorio, mostrarAssinar }: { relatorio: RelatorioPartida; mostrarAssinar: boolean }) {
+  const t = await getTranslations("minhasPartidas");
+  const locale = await getLocale();
+  const { resumo, partida } = relatorio;
+  return (
+    <article className="space-y-5" data-relatorio={partida.id} data-completo={partida.analisada ? "1" : "0"}>
+      <header className="flex items-center gap-4">
+        <Link href="/minhas-partidas" aria-label={t("voltar")} title={t("voltar")} className={cn(plate({ kind: "ghost", small: true }), "size-9 min-h-9 px-0")}>
+          <ArrowLeft size={16} aria-hidden="true" />
+        </Link>
+        <h1 className="font-display-condensed text-[2.4rem] uppercase leading-none text-text-display">{t("relatorioTitulo")}</h1>
+      </header>
+      <Cabeca r={relatorio} t={t} locale={locale} />
+      {!partida.analisada && <p className="font-body text-sm text-text-muted" data-aguardando-analise="">{t("aguardandoAnalise")}</p>}
+      <div className="grid gap-3 xl:grid-cols-2">
+        <Panel tone="live" className="px-5 py-4">
+          <h2 className={`mb-1 ${TITULO_SECAO}`}>{t("erros")}</h2>
+          <Lista itens={resumo.erros} vazio={t("semErros")} t={t} locale={locale} marca="erros" />
+        </Panel>
+        <Panel className="px-5 py-4">
+          <h2 className={`mb-1 ${TITULO_SECAO}`}>{t("acertos")}</h2>
+          <Lista itens={resumo.acertos} vazio={t("semAcertos")} t={t} locale={locale} marca="acertos" />
+        </Panel>
+      </div>
+      <Panel tone="gold" className="px-5 py-4" data-tarefa={resumo.tarefa.regra}>
+        <h2 className={`mb-2 ${TITULO_SECAO}`}>{t("tarefa")}</h2>
+        <p className="font-body text-base leading-relaxed text-text-display">{resumo.tarefa.texto}</p>
+      </Panel>
+      <section aria-labelledby="mp-todas" className="space-y-2">
+        <h2 id="mp-todas" className={ROTULO}>{t("todas")}</h2>
+        <Panel className="px-5 py-2">
+          <Lista itens={relatorio.constatacoes} vazio={t("semErros")} t={t} locale={locale} marca="todas" />
+        </Panel>
+      </section>
+      {mostrarAssinar && (
+        <Panel className="flex flex-wrap items-center justify-between gap-4 px-5 py-4">
+          <p className="font-body text-base text-text-body">{t("assinarParaMais")}</p>
+          <Link href="/planos" className={plate({ kind: "cta" })}>
+            {t("assinar")}
+          </Link>
+        </Panel>
+      )}
+    </article>
+  );
+}

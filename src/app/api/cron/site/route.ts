@@ -9,6 +9,7 @@
 // - Sala de voz: fecha sessão sem sinal, encerra sala vencida e cuida do teto de tráfego.
 // - Placar das partidas com a galera: guarda o JSON do OpenDota e pede a análise do replay (até 3 idas).
 // - Reprodução das partidas com a galera: guarda a do STRATZ antes que ele apague (uma partida por rodada).
+// - Minhas partidas (Battlepass): renova a lista de ranked dos assinantes, completa as partidas e limpa as sem dono.
 // Separado do cron de partidas para que pausar aquele job (bots parados) não pause a loja.
 // Alguma tarefa falhou → 500, e o aviso no Discord sai pelo estado em cron_task_status.
 
@@ -27,6 +28,7 @@ import { sweepVoiceRooms } from "@/lib/sala/cron";
 import { refreshPartyMatchCache } from "@/lib/dota/party-match-cache-server";
 import { refreshStratzReplays } from "@/lib/dota/stratz-replay-server";
 import { roundFailure } from "@/lib/dota/stratz-replay-plan";
+import { refreshMinhasPartidas, rodadaNeutra } from "@/lib/analise/rodada-server";
 
 export const dynamic = "force-dynamic";
 export const runtime = "nodejs";
@@ -58,6 +60,8 @@ export async function POST(req: Request) {
       isNeutral: (round) => round.idas === 0,
       failureOf: roundFailure,
     }),
+    // Com a chave desligada, ou sem nada a fazer, a rodada não diz nada sobre a saúde da tarefa.
+    runTask("minhas-partidas", () => refreshMinhasPartidas(), { isNeutral: rodadaNeutra }),
   ]);
   return finishCronRun(outcomes);
 }
