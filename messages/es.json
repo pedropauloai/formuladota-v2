@@ -165,6 +165,8 @@
     "owned": "Es tuyo",
     "missing": "Faltan {count}",
     "loginTrade": "Entrar para canjear",
+    "loginTradeShort": "Entrar",
+    "confirmTradeShort": "Confirmar",
     "refundTitle": "Desistir de un paquete",
     "refundRow": "{count} Shards · {price} · pagado el {date}",
     "refundUntil": "Puedes desistir hasta el {date}, a las {time}.",

@@ -165,6 +165,8 @@
     "owned": "Yours",
     "missing": "{count} short",
     "loginTrade": "Sign in to trade",
+    "loginTradeShort": "Sign in",
+    "confirmTradeShort": "Confirm",
     "refundTitle": "Return a pack",
     "refundRow": "{count} Shards · {price} · paid on {date}",
     "refundUntil": "You can return it until {date} at {time}.",
