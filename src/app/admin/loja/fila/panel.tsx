@@ -11,7 +11,8 @@
 
 import { useRef, useState } from "react";
 import { Toaster } from "sonner";
-import { ExternalLink } from "lucide-react";
+import { ExternalLink, Radio } from "lucide-react";
+import { Link } from "@/i18n/navigation";
 import { panel, v2Page } from "@/components/v2";
 import type { AdminQueue } from "@/lib/loja/fila/admin";
 import type { HistoryMatch } from "@/lib/loja/fila/admin-history";
@@ -61,7 +62,23 @@ function LiveBadge({ data, now }: { data: AdminQueue; now: number }) {
   );
 }
 
-function Header({ data, now }: { data: AdminQueue; now: number }) {
+/** O link para a fila da análise na live, com quantos pedidos esperam; some com Minhas partidas desligada. */
+function AnalisesLink({ count }: { count: number | null }) {
+  if (count === null) return null;
+  return (
+    <Link
+      href="/admin/loja/analises"
+      className="inline-flex h-9 items-center gap-1.5 rounded-[var(--radius-button)] px-3 text-sm text-text-muted transition-colors hover:bg-white/[0.06] hover:text-text-display"
+      data-analises-link={count}
+    >
+      <Radio size={14} aria-hidden="true" />
+      Análises na live
+      {count > 0 && <span className="rounded-sm bg-gold/15 px-1.5 text-xs font-semibold tabular-nums text-gold">{count}</span>}
+    </Link>
+  );
+}
+
+function Header({ data, now, analises }: { data: AdminQueue; now: number; analises: number | null }) {
   const live = data.live;
   const open = live ? Math.max(0, live.queueSize - live.occupied) : 0;
   // A fila da live real não tem tamanho; a contagem só aparece numa live de teste com tamanho menor.
@@ -77,6 +94,7 @@ function Header({ data, now }: { data: AdminQueue; now: number }) {
         {live?.status === "ao_vivo" && <Stat label={live.matchesDone === 1 ? "partida na live" : "partidas na live"} value={live.matchesDone} />}
       </div>
       <div className="ml-auto flex items-center gap-1">
+        <AnalisesLink count={analises} />
         <LiveSettings data={data} />
         <a
           href="/fila"
@@ -97,9 +115,11 @@ interface PanelProps {
   accounts: PpaAccount[];
   /** O preço da partida na loja (null fora de venda): sugere as partidas do Pix fora da loja. */
   offer: PartyPrice | null;
+  /** Pedidos da análise na live na fila; null (ou ausente, na prévia da mesa) com Minhas partidas desligada. */
+  analises?: number | null;
 }
 
-export function AdminQueuePanel({ data, history, accounts, offer }: PanelProps) {
+export function AdminQueuePanel({ data, history, accounts, offer, analises = null }: PanelProps) {
   const live = data.live;
   const party = data.entries.filter((e) => e.state === "na_party");
   const waiting = data.entries.filter((e) => e.state === "aguardando");
@@ -144,7 +164,7 @@ export function AdminQueuePanel({ data, history, accounts, offer }: PanelProps) 
           },
         }}
       />
-      <Header data={data} now={now} />
+      <Header data={data} now={now} analises={analises} />
       <div className="grid gap-5 xl:min-h-0 xl:flex-1 xl:grid-cols-[minmax(0,1fr)_minmax(540px,640px)] xl:grid-rows-[minmax(0,1fr)]">
         {/* O respiro no fim deixa o último cartão sair de baixo da pílula do chat do site. */}
         <div className="min-w-0 space-y-5 xl:min-h-0 xl:overflow-y-auto xl:overscroll-contain xl:pr-1 xl:pb-14" data-mesa-coluna>

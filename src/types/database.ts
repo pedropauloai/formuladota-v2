@@ -132,6 +132,84 @@ export type Database = {
           },
         ]
       }
+      analise_live_pedidos: {
+        Row: {
+          created_at: string
+          decidido_em: string | null
+          decidido_por: string | null
+          dota_match_id: number
+          fonte: string
+          heroi_id: number | null
+          id: string
+          is_test: boolean
+          motivo: string | null
+          nota: string | null
+          periodo_fim: string
+          periodo_inicio: string
+          rank_tier: number | null
+          status: string
+          updated_at: string
+          user_id: string
+          vitoria: boolean | null
+          vod_url: string | null
+        }
+        Insert: {
+          created_at?: string
+          decidido_em?: string | null
+          decidido_por?: string | null
+          dota_match_id: number
+          fonte: string
+          heroi_id?: number | null
+          id?: string
+          is_test?: boolean
+          motivo?: string | null
+          nota?: string | null
+          periodo_fim: string
+          periodo_inicio: string
+          rank_tier?: number | null
+          status?: string
+          updated_at?: string
+          user_id: string
+          vitoria?: boolean | null
+          vod_url?: string | null
+        }
+        Update: {
+          created_at?: string
+          decidido_em?: string | null
+          decidido_por?: string | null
+          dota_match_id?: number
+          fonte?: string
+          heroi_id?: number | null
+          id?: string
+          is_test?: boolean
+          motivo?: string | null
+          nota?: string | null
+          periodo_fim?: string
+          periodo_inicio?: string
+          rank_tier?: number | null
+          status?: string
+          updated_at?: string
+          user_id?: string
+          vitoria?: boolean | null
+          vod_url?: string | null
+        }
+        Relationships: [
+          {
+            foreignKeyName: "analise_live_pedidos_decidido_por_fkey"
+            columns: ["decidido_por"]
+            isOneToOne: false
+            referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "analise_live_pedidos_user_id_fkey"
+            columns: ["user_id"]
+            isOneToOne: false
+            referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       availability_windows: {
         Row: {
           ativo: boolean
@@ -5412,6 +5490,44 @@ export type Database = {
       accept_party_invite: { Args: { p_invite: string }; Returns: string }
       accept_team_invite: { Args: { p_invite_id: string }; Returns: undefined }
       active_subscription_tier: { Args: never; Returns: string }
+      analise_live_decidir: {
+        Args: {
+          p_admin_id: string
+          p_id: string
+          p_motivo: string | null
+          p_status: string
+          p_vod_url: string | null
+        }
+        Returns: string
+      }
+      analise_live_janela: {
+        Args: { p_agora?: string; p_is_test: boolean; p_user_id: string }
+        Returns: {
+          fim: string
+          indice: number
+          inicio: string
+          total: number
+        }[]
+      }
+      analise_live_janela_de: {
+        Args: { p_agora: string; p_fim: string; p_inicio: string }
+        Returns: {
+          fim: string
+          indice: number
+          inicio: string
+          total: number
+        }[]
+      }
+      analise_live_pedir: {
+        Args: {
+          p_dota_match_id: number
+          p_is_test: boolean
+          p_nota: string | null
+          p_rank_tier: number | null
+          p_user_id: string
+        }
+        Returns: Json
+      }
       apply_match_mmr: {
         Args: {
           p_dire_avg?: number

@@ -1,7 +1,7 @@
-// /minhas-partidas: as ranked do assinante e as partidas dos lobbies do site, com a tendência e o Relatório do PPA de
-// cada uma (spec: docs/battlepass/analise.md). Quem não assina vê o que é e como assinar, e o relatório grátis. Atrás
-// da chave minhas_partidas: desligada, 404 para todos, inclusive o admin. A visita só lê o banco; a busca na OpenDota
-// é da ação que a página chama quando a lista venceu.
+// /minhas-partidas: as ranked do assinante e as partidas dos lobbies do site, com a tendência, o Relatório do PPA de
+// cada uma e o pedido da análise na live (spec: docs/battlepass/analise.md). Quem não assina vê o que é e como
+// assinar, e o relatório grátis. Atrás da chave minhas_partidas: desligada, 404 para todos, inclusive o admin. A visita
+// só lê o banco; a busca na OpenDota é da ação que a página chama quando a lista venceu.
 
 import type { Metadata } from "next";
 import { notFound } from "next/navigation";
@@ -11,9 +11,12 @@ import { ClientShell } from "@/components/client-shell/shell";
 import { Panel, v2Page } from "@/components/v2";
 import { cn } from "@/lib/utils";
 import { acessoDe, dadosDaPagina, relatorioGratisDe } from "@/lib/analise/pagina-server";
+import { liveDaPessoaOuNada, type LiveDaPessoa } from "@/lib/analise/live-server";
+import type { StatusPedido } from "@/lib/analise/live";
 import { ExplicacaoMinhasPartidas } from "@/components/minhas-partidas/explicacao";
 import { TendenciaDasPartidas } from "@/components/minhas-partidas/tendencia";
-import { ListaDePartidas } from "@/components/minhas-partidas/lista";
+import { ListaDePartidas, type LiveNaLista } from "@/components/minhas-partidas/lista";
+import { EstadoDaLive } from "@/components/minhas-partidas/live-estado";
 import { AtualizarPartidas } from "@/components/minhas-partidas/atualizar";
 import { hora } from "@/components/minhas-partidas/comum";
 
@@ -26,8 +29,16 @@ export async function generateMetadata(): Promise<Metadata> {
   return { title: t("metaTitle"), description: t("metaDescription") };
 }
 
+/** O estado do último pedido de cada partida (o mais novo vale), para a lista. */
+function naLista(live: LiveDaPessoa | null): LiveNaLista | null {
+  if (!live) return null;
+  const porPartida = new Map<number, StatusPedido>();
+  for (const p of [...live.pedidos].reverse()) porPartida.set(p.dotaMatchId, p.status);
+  return { pode: live.pode, porPartida };
+}
+
 async function Conteudo({ userId }: { userId: string }) {
-  const [t, locale, dados] = await Promise.all([getTranslations("minhasPartidas"), getLocale(), dadosDaPagina(userId)]);
+  const [t, locale, dados, live] = await Promise.all([getTranslations("minhasPartidas"), getLocale(), dadosDaPagina(userId), liveDaPessoaOuNada(userId, true)]);
   return (
     <>
       <header className="flex flex-wrap items-end justify-between gap-3">
@@ -38,6 +49,7 @@ async function Conteudo({ userId }: { userId: string }) {
           <AtualizarPartidas precisa={dados.precisaAtualizar} buscando={t("buscando")} />
         </div>
       </header>
+      {live && <EstadoDaLive live={live} />}
       {dados.partidas.length === 0 ? (
         <Panel className="px-6 py-10 text-center" data-sem-partidas="">
           <p className="font-display text-lg font-bold uppercase tracking-[0.06em] text-text-display">{t("semPartidasTitulo")}</p>
@@ -46,7 +58,7 @@ async function Conteudo({ userId }: { userId: string }) {
       ) : (
         <>
           <TendenciaDasPartidas tendencia={dados.tendencia} />
-          <ListaDePartidas partidas={dados.partidas} comRelatorio={dados.comRelatorio} />
+          <ListaDePartidas partidas={dados.partidas} comRelatorio={dados.comRelatorio} live={naLista(live)} />
         </>
       )}
     </>

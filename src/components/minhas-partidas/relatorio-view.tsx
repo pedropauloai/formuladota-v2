@@ -2,6 +2,7 @@
 // minuto e o custo), os acertos, a tarefa para a próxima partida e todas as constatações. Só desenha: o relatório vem
 // pronto e validado do servidor.
 
+import type { ReactNode } from "react";
 import { getLocale, getTranslations } from "next-intl/server";
 import { ArrowLeft, ExternalLink } from "lucide-react";
 import { Link } from "@/i18n/navigation";
@@ -96,7 +97,8 @@ function Cabeca({ r, t, locale }: { r: RelatorioPartida; t: T; locale: string })
   );
 }
 
-export async function RelatorioView({ relatorio, mostrarAssinar }: { relatorio: RelatorioPartida; mostrarAssinar: boolean }) {
+/** `live`: a faixa da análise na live (só de quem assina), logo abaixo do cabeçalho da partida. */
+export async function RelatorioView({ relatorio, mostrarAssinar, live }: { relatorio: RelatorioPartida; mostrarAssinar: boolean; live?: ReactNode }) {
   const t = await getTranslations("minhasPartidas");
   const locale = await getLocale();
   const { resumo, partida } = relatorio;
@@ -109,6 +111,7 @@ export async function RelatorioView({ relatorio, mostrarAssinar }: { relatorio: 
         <h1 className="font-display-condensed text-[2.4rem] uppercase leading-none text-text-display">{t("relatorioTitulo")}</h1>
       </header>
       <Cabeca r={relatorio} t={t} locale={locale} />
+      {live}
       {!partida.analisada && <p className="font-body text-sm text-text-muted" data-aguardando-analise="">{t("aguardandoAnalise")}</p>}
       <div className="grid gap-3 xl:grid-cols-2">
         <Panel tone="live" className="px-5 py-4">
