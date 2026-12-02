@@ -61,6 +61,7 @@ Para fixes pequenos: `/gsd-quick`. Para debug: `/gsd-debug`.
 - Zod em todos os inputs de API e Server Actions
 - RLS policies obrigatórias em todas as tables Supabase
 - `profiles` tem leitura por coluna (migration 216): visitante e usuário não leem o `email`. Coluna nova em `profiles` precisa de `grant select (coluna) on public.profiles to anon, authenticated`, senão a leitura dela falha
+- `lobbies` também tem leitura por coluna (migration 222): ninguém lê a `password`, que sai só pela `senha_da_sala` (quem criou, quem está no elenco e o admin). Coluna nova em `lobbies` precisa do mesmo grant de leitura. Prova: `scripts/seguranca/lobbies.sql`
 - Validar webhooks (assinatura HMAC)
 
 ### UI — Hierarquia de design (LEI, decidida por Pedro 2026-06-11)

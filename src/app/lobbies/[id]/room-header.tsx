@@ -74,7 +74,7 @@ export function RoomHeader({
             </div>
           </div>
         </div>
-        <PasswordBadge password={lobby.password} />
+        {lobby.password && <PasswordBadge password={lobby.password} />}
       </div>
       {(lobby.status === "in_progress" || lobby.steamLobbyId?.startsWith("DEV-")) && (
         <p className="relative mt-1 font-display text-sm font-semibold uppercase tracking-wide">

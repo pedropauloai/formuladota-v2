@@ -6,6 +6,7 @@ import { createClient } from "@/lib/supabase/server";
 import { serverEnv } from "@/lib/env";
 import { ClientShell } from "@/components/client-shell/shell";
 import { MatchPasswordCard } from "./match-password-card";
+import { senhaDaSala } from "@/lib/queries/senha-da-sala";
 import { MatchRoomStatus } from "@/components/match/match-room-status";
 import { LiveMatchTelemetry } from "@/components/match/live-match-telemetry";
 import { getLiveMatchStats } from "@/app/partida/live-actions";
@@ -68,7 +69,7 @@ export default async function PartidaPage({
   // steam_lobby_id). Resolve por ele primeiro; cai pra steam_lobby_id (legado) e,
   // se o param tem cara de UUID, pro id interno.
   const isUuid = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(id);
-  const cols = "id, name, password, status, game_mode, tier, created_by, dota_match_id, bot_error";
+  const cols = "id, name, status, game_mode, tier, created_by, dota_match_id, bot_error";
   let { data: lobby } = await supabase
     .from("lobbies")
     .select(cols)
@@ -183,6 +184,9 @@ export default async function PartidaPage({
     };
   });
 
+  // A senha da sala só para quem criou, quem está no elenco e o admin (senha_da_sala, migration 222).
+  const senha = user ? await senhaDaSala(supabase, lobbyUuid) : null;
+
   // isAdmin (is_admin RPC). DESCARTAR = só admin.
   let isAdmin = false;
   if (user) {
@@ -264,9 +268,11 @@ export default async function PartidaPage({
           </a>
         )}
 
-        <div className="mb-6">
-          <MatchPasswordCard password={lobby.password as string} />
-        </div>
+        {senha && (
+          <div className="mb-6">
+            <MatchPasswordCard password={senha} />
+          </div>
+        )}
 
         <div className="grid grid-cols-1 gap-4 md:grid-cols-2">
           <TeamColumn title="Iluminados" accent="text-[#00C466]" players={teamOf("radiant")} />

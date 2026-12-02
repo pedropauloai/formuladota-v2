@@ -256,12 +256,13 @@ begin
   exception when insufficient_privilege then
     r := array_append(r, '219: criador não troca senha nem partida=ok');
   end;
+  -- Sala em andamento já não se renomeia (222: o criador mexe só na sala manual aberta, em scripts/seguranca/lobbies.sql).
   begin
     update public.lobbies set name = 'Sala renomeada' where id = lid;
     get diagnostics n = row_count;
-    r := array_append(r, 'criador ainda renomeia a sala=' || case when n = 1 then 'ok' else 'FALHOU' end);
-  exception when others then
-    r := array_append(r, 'criador ainda renomeia a sala=FALHOU');
+    r := array_append(r, '222: criador não renomeia sala em andamento=' || case when n = 0 then 'ok' else 'FALHOU' end);
+  exception when insufficient_privilege then
+    r := array_append(r, '222: criador não renomeia sala em andamento=ok');
   end;
   begin
     insert into public.lobbies (name, password, created_by, status) values ('Sala forjada', 'teste', a, 'completed');

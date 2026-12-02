@@ -16,7 +16,8 @@ export interface PlayerSlot {
 export interface LobbyData {
   id: string;
   name: string;
-  password: string;
+  /** Só para quem criou, quem está no elenco e o admin; null para os demais (senha_da_sala, migration 222). */
+  password: string | null;
   gameMode: string;
   status: string;
   maxPlayers: number;
