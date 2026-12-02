@@ -4819,12 +4819,13 @@
   "linhaTempo": {
     "metric": {
       "networth": "Patrimonio",
+      "level": "Nivel",
       "gold": "Oro",
-      "xp": "XP",
       "lh": "Últimos golpes",
       "damage": "Daño a héroes",
       "healing": "Curación",
-      "advantage": "Ventaja"
+      "advantage": "Ventaja",
+      "chance": "Probabilidad de victoria"
     },
     "metricsAria": "Lo que muestra el gráfico",
     "chartAria": "{metric} en el tiempo",
@@ -4839,6 +4840,10 @@
     "wardObs": "Guardián observador de {hero}, de {from} a {to}",
     "wardSen": "Guardián centinela de {hero}, de {from} a {to}",
     "portal": "Portal",
+    "creditStratz": "Proporcionado por STRATZ",
+    "fullscreen": "Pantalla completa",
+    "fullscreenClose": "Salir de pantalla completa",
+    "fullscreenAria": "Minimapa en pantalla completa",
     "roshanAlive": "Roshan vivo",
     "roshanMaybe": "Roshan puede haber vuelto",
     "roshanDead": "Roshan derrotado por {team} a los {time}",

@@ -223,10 +223,15 @@ export const ESTATISTICAS = {
     en: { nome: "Gold", texto: "The gold the hero had on hand at that moment." },
     es: { nome: "Oro", texto: "El oro que el héroe tenía disponible en ese momento." },
   },
-  xp: {
-    pt: { nome: "Experiência", texto: "A experiência que o herói tinha juntado até aquele momento." },
-    en: { nome: "Experience", texto: "The experience the hero had gathered up to that moment." },
-    es: { nome: "Experiencia", texto: "La experiencia que el héroe había acumulado hasta ese momento." },
+  levelOverTime: {
+    pt: { nome: "Nível", texto: "O nível que o herói tinha naquele momento da partida." },
+    en: { nome: "Level", texto: "The level the hero had at that moment of the match." },
+    es: { nome: "Nivel", texto: "El nivel que tenía el héroe en ese momento de la partida." },
+  },
+  winChance: {
+    pt: { nome: "Probabilidade de vitória", texto: "A chance de cada time vencer naquele momento da partida, estimada pelo STRATZ." },
+    en: { nome: "Win Probability", texto: "Each team's chance of winning at that moment of the match, as estimated by STRATZ." },
+    es: { nome: "Probabilidad de victoria", texto: "La probabilidad de que cada equipo gane en ese momento de la partida, según la estimación de STRATZ." },
   },
   advantage: {
     pt: { nome: "Vantagem", texto: "A diferença de patrimônio líquido e de experiência entre os dois times a cada momento." },

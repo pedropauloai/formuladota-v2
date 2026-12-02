@@ -4819,12 +4819,13 @@
   "linhaTempo": {
     "metric": {
       "networth": "Net worth",
+      "level": "Level",
       "gold": "Gold",
-      "xp": "XP",
       "lh": "Last hits",
       "damage": "Hero damage",
       "healing": "Healing",
-      "advantage": "Advantage"
+      "advantage": "Advantage",
+      "chance": "Win chance"
     },
     "metricsAria": "What the chart shows",
     "chartAria": "{metric} over time",
@@ -4839,6 +4840,10 @@
     "wardObs": "Observer Ward by {hero}, {from} to {to}",
     "wardSen": "Sentry Ward by {hero}, {from} to {to}",
     "portal": "Portal",
+    "creditStratz": "Provided by STRATZ",
+    "fullscreen": "Full screen",
+    "fullscreenClose": "Exit full screen",
+    "fullscreenAria": "Full screen minimap",
     "roshanAlive": "Roshan alive",
     "roshanMaybe": "Roshan may be back",
     "roshanDead": "Roshan killed by {team} at {time}",

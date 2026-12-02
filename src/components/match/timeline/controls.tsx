@@ -17,11 +17,12 @@ import type { TimelineApi } from "./use-timeline";
 const DICA_METRICA: Record<MetricId, IdEstatistica> = {
   networth: "netWorth",
   gold: "gold",
-  xp: "xp",
   lh: "lastHits",
   damage: "heroDamage",
   healing: "heroHealing",
   advantage: "advantage",
+  level: "levelOverTime",
+  chance: "winChance",
 };
 
 export function MetricTabs({ metrics, api, compact = false, className }: { metrics: MetricId[]; api: TimelineApi; compact?: boolean; className?: string }) {

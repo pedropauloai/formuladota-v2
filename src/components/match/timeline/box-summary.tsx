@@ -1,7 +1,8 @@
 "use client";
 
-// O box de quem está em foco (e da comparação, lado a lado), até o instante: quantas paradas, quanto tempo fora e o
-// preço delas, separado em ouro perdido, ouro entregue ao inimigo e farm que deixou de fazer morto.
+// O box de quem está em foco (e da comparação, uma linha cada), até o instante: quantas paradas, quanto tempo fora e
+// o preço delas, separado em ouro perdido, ouro entregue ao inimigo e farm que deixou de fazer morto. Deitado embaixo
+// do minimapa grande, para tudo caber na tela de 1920x1080 sem rolar.
 
 import Image from "next/image";
 import { useTranslations } from "next-intl";
@@ -21,9 +22,9 @@ const CELL = "text-right font-body text-[0.8rem] tabular-nums";
 export function BoxSummary({ data, api }: { data: TimelineData; api: TimelineApi }) {
   const t = useTranslations("linhaTempo");
   const fmt = useNumberFormats();
-  const columns = api.selected.map((player) => ({ player, box: boxSummary(stopsOf(data, player, api.t)) }));
-  if (columns.length === 0) return null;
-  const rows: { key: string; dica: IdEstatistica; value: (b: Box) => string; strong?: boolean }[] = data.deathsComplete
+  const rows = api.selected.map((player) => ({ player, box: boxSummary(stopsOf(data, player, api.t)) }));
+  if (rows.length === 0) return null;
+  const columns: { key: string; dica: IdEstatistica; value: (b: Box) => string; strong?: boolean }[] = data.deathsComplete
     ? [
         { key: "colStops", dica: "boxStops", value: (b) => String(b.stops) },
         { key: "colTimeOut", dica: "boxTimeOut", value: (b) => clock(b.timeOut) },
@@ -33,35 +34,34 @@ export function BoxSummary({ data, api }: { data: TimelineData; api: TimelineApi
         { key: "colPrice", dica: "boxPrice", value: (b) => (b.price === null ? "-" : fmt.full(b.price)), strong: true },
       ]
     : [{ key: "colStops", dica: "boxStops", value: (b) => String(b.stops) }];
-  const grid = columns.length === 2 ? "grid-cols-[minmax(0,1fr)_4.5rem_4.5rem]" : "grid-cols-[minmax(0,1fr)_5rem]";
+  const grid = data.deathsComplete ? "grid-cols-[minmax(0,1fr)_repeat(6,auto)]" : "grid-cols-[minmax(0,1fr)_auto]";
   return (
-    <section aria-label={t("boxTitle")} className="flex flex-col gap-0.5 border-t border-border-subtle/60 pt-2">
-      <div className={cn("grid items-center gap-x-2", grid)}>
-        <span className={LABEL}>{t("boxTitle")}</span>
-        {columns.map(({ player }) => {
-          const p = data.players[player];
-          return p?.heroIcon ? (
-            <span key={player} {...dicaHeroi(p.heroId)} className="ml-auto rounded-sm">
-              <Image src={p.heroIcon} alt={p.heroName} width={18} height={18} unoptimized className="block size-[18px] rounded-sm" />
-            </span>
-          ) : (
-            <span key={player} />
-          );
-        })}
-      </div>
-      {rows.map((row) => (
-        <div key={row.key} className={cn("grid items-center gap-x-2", grid)}>
-          <span className="font-body text-[0.75rem] text-text-muted">
-            <span {...dicaEstatistica(row.dica)} className={DICA_TEXTO}>{t(row.key)}</span>
-          </span>
-          {columns.map(({ player, box }) => (
-            <span key={player} className={cn(CELL, row.strong ? "font-display-condensed text-lg leading-tight text-gold" : "text-text-body")}>
-              {row.value(box)}
-            </span>
-          ))}
-        </div>
+    <section aria-label={t("boxTitle")} className={cn("grid items-center gap-x-3 gap-y-0.5 border-t border-border-subtle/60 pt-2", grid)}>
+      <span className={cn(LABEL, "col-span-full pb-0.5")}>{t("boxTitle")}</span>
+      <span aria-hidden="true" />
+      {columns.map((c) => (
+        <span key={c.key} className={cn(LABEL, "text-right")}>
+          <span {...dicaEstatistica(c.dica)} className={DICA_TEXTO}>{t(c.key)}</span>
+        </span>
       ))}
-      {!data.deathsComplete && <p className="font-body text-[0.7rem] leading-snug text-text-faded">{t("boxNoPrice")}</p>}
+      {rows.map(({ player, box }) => {
+        const p = data.players[player];
+        return [
+          <span key={`h${player}`} className="flex min-w-0 items-center">
+            {p?.heroIcon && (
+              <span {...dicaHeroi(p.heroId)} className="shrink-0 rounded-sm">
+                <Image src={p.heroIcon} alt={p.heroName} width={18} height={18} unoptimized className="block size-[18px] rounded-sm" />
+              </span>
+            )}
+          </span>,
+          ...columns.map((c) => (
+            <span key={`${player}-${c.key}`} className={cn(CELL, c.strong ? "font-display-condensed text-lg leading-tight text-gold" : "text-text-body")}>
+              {c.value(box)}
+            </span>
+          )),
+        ];
+      })}
+      {!data.deathsComplete && <p className="col-span-full font-body text-[0.7rem] leading-snug text-text-faded">{t("boxNoPrice")}</p>}
     </section>
   );
 }

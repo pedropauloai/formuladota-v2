@@ -4819,12 +4819,13 @@
   "linhaTempo": {
     "metric": {
       "networth": "Patrimônio",
+      "level": "Nível",
       "gold": "Ouro",
-      "xp": "XP",
       "lh": "Last hits",
       "damage": "Dano em heróis",
       "healing": "Cura",
-      "advantage": "Vantagem"
+      "advantage": "Vantagem",
+      "chance": "Chance de vitória"
     },
     "metricsAria": "O que o gráfico mostra",
     "chartAria": "{metric} no tempo",
@@ -4839,6 +4840,10 @@
     "wardObs": "Observadora de {hero}, {from} a {to}",
     "wardSen": "Sentinela de {hero}, {from} a {to}",
     "portal": "Portal",
+    "creditStratz": "Fornecido por STRATZ",
+    "fullscreen": "Tela cheia",
+    "fullscreenClose": "Fechar a tela cheia",
+    "fullscreenAria": "Minimapa em tela cheia",
     "roshanAlive": "Roshan vivo",
     "roshanMaybe": "Roshan pode ter voltado",
     "roshanDead": "Roshan abatido pelos {team} às {time}",

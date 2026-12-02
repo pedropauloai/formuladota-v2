@@ -34,7 +34,8 @@
     "sala:arquivos-voz": "node scripts/sala/arquivos-voz.mjs",
     "sala:endereco": "node scripts/sala/e2e-endereco.mjs",
     "stratz:verificar": "node --env-file=.env.local node_modules/vitest/vitest.mjs run --config scripts/stratz/vitest.config.ts verificar-reproducao",
-    "stratz:recuperar": "node --env-file=.env.local node_modules/vitest/vitest.mjs run --config scripts/stratz/vitest.config.ts recuperar-reproducoes"
+    "stratz:recuperar": "node --env-file=.env.local node_modules/vitest/vitest.mjs run --config scripts/stratz/vitest.config.ts recuperar-reproducoes",
+    "stratz:atualizar": "node --env-file=.env.local node_modules/vitest/vitest.mjs run --config scripts/stratz/vitest.config.ts atualizar-reproducoes"
   },
   "dependencies": {
     "@base-ui/react": "^1.4.1",
