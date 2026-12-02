@@ -8,6 +8,8 @@ import { Link } from "@/i18n/navigation";
 import { cn } from "@/lib/utils";
 import { formatPrice } from "@/lib/loja/money";
 import { BATTLEPASS } from "@/lib/battlepass/config";
+import { annualFreeMonths } from "@/lib/battlepass/plano";
+import { formatarNumero } from "@/lib/progresso/extrato";
 import { CtaWarp, Panel, Price, plate } from "@/components/v2";
 import { SECTION_TITLE, WRAP } from "./layout";
 
@@ -51,12 +53,17 @@ export function BattlepassFree({ seatCents, doctrineOn }: { seatCents: number | 
 const QUESTIONS = [
   ["faqCancelQ", "faqCancelA"],
   ["faqPixQ", "faqPixA"],
+  ["faqBonusQ", "faqBonusA"],
   ["faqGuaranteeQ", "faqGuaranteeA"],
 ] as const;
 
 export function BattlepassFaq() {
   const t = useTranslations("battlepass");
-  const price = formatPrice(BATTLEPASS.priceCents);
+  const values = {
+    price: formatPrice(BATTLEPASS.priceCents),
+    annualPrice: formatPrice(BATTLEPASS.annualCents),
+    shards: formatarNumero(BATTLEPASS.bonusShards),
+  };
   return (
     <section aria-labelledby="bp-perguntas" className={cn(WRAP, "mt-16 md:mt-24")}>
       <h2 id="bp-perguntas" className={SECTION_TITLE}>
@@ -69,7 +76,7 @@ export function BattlepassFaq() {
               {t(question)}
               <Plus size={18} className="shrink-0 text-gold transition-transform group-open:rotate-45 motion-reduce:transition-none" aria-hidden="true" />
             </summary>
-            <p className="max-w-3xl pb-5 text-sm leading-relaxed text-text-body md:text-base">{t(answer, { price })}</p>
+            <p className="max-w-3xl pb-5 text-sm leading-relaxed text-text-body md:text-base">{t(answer, values)}</p>
           </details>
         ))}
       </div>
@@ -89,7 +96,7 @@ export function BattlepassClosing() {
           </p>
           <p className="flex flex-wrap items-baseline gap-x-3 gap-y-1 text-sm text-text-muted">
             <Price cents={BATTLEPASS.priceCents} unit={t("perMonth")} className="text-[2.2rem]" />
-            {t("closingText")}
+            {t("closingText", { annualPrice: formatPrice(BATTLEPASS.annualCents), count: annualFreeMonths() })}
           </p>
         </div>
         <a href="#assinar" className={plate({ kind: "cta", large: true })}>

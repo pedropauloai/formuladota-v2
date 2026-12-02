@@ -1,4 +1,6 @@
-# Minhas partidas e o Relatório do PPA (análise do Battlepass)
+# Minhas partidas e o Relatório FORMULADOTA (análise do Battlepass)
+
+**Nome do relatório (decisão do PPA em 02/12/2026):** "Relatório FORMULADOTA" ("FORMULADOTA Report" e "Informe FORMULADOTA"), no lugar de "Relatório do PPA". Embaixo do título da página do relatório, a linha "As regras do método do PPA aplicadas à sua partida." O PPA continua onde ele está de verdade: na análise ao vivo e na partida com ele. As seções abaixo que falam em "Relatório do PPA" descrevem o mesmo relatório, com o nome antigo.
 
 Frente aberta em 02/12/2026. O coração do novo Battlepass: as partidas de cada assinante (as ranked dele e as partidas dos lobbies do site), a tendência delas e um relatório por partida na metodologia do PPA. A página e o preço do Battlepass na `/planos` são de outra frente e não mudam aqui.
 
@@ -14,7 +16,7 @@ Frente aberta em 02/12/2026. O coração do novo Battlepass: as partidas de cada
 1. **Importação das ranked do assinante.** Para quem tem o Battlepass ativo e a Steam vinculada (`steam_links`), a lista das ranked recentes vem da OpenDota (`/players/{conta}/matches?lobby_type=7`) e cada partida inteira (`/matches/{id}`) fica guardada em gzip no bucket privado `ranked-partidas`. A análise do replay é pedida como no placar da galera (até 3 pedidos, com a mesma espera). Duas portas: a página busca na hora quando a lista do assinante passou de 10 minutos, e o cron do site (tarefa `minhas-partidas`) renova a lista de cada assinante a cada 3 horas e completa as partidas pendentes.
 2. **O placar completo.** `/partida/historico/<id>` abre a ranked importada com as mesmas abas do placar da galera (o JSON da OpenDota montado pelo mesmo código), sem MMR e sem linha em `matches`. A ordem de resolução: partida do site, partida com a galera, ranked importada.
 3. **Minhas partidas** (`/minhas-partidas`): as ranked importadas e as partidas dos lobbies do site, com a tendência (vitória por herói e por função, ouro e experiência por minuto, a nota de desempenho do motor de MMR por herói) e o link do placar e do relatório de cada uma.
-4. **Relatório do PPA** (`/minhas-partidas/<id>`): 2 ou 3 acertos, os 3 erros que mais custaram (ordenados pelo custo, com o minuto) e uma tarefa para a próxima partida, escolhida pela regra que mais pesou. Guardado por partida.
+4. **Relatório FORMULADOTA** (`/minhas-partidas/<id>`, antes "Relatório do PPA"): 2 ou 3 acertos, os 3 erros que mais custaram (ordenados pelo custo, com o minuto) e uma tarefa para a próxima partida, escolhida pela regra que mais pesou. Guardado por partida.
 5. **Acesso.** Quem não assina vê o que é e como assinar, sem o conteúdo, e pode pedir o relatório grátis da última ranked. Tudo atrás da chave `minhas_partidas`.
 
 ## Decisões técnicas (agente, 02/12/2026)

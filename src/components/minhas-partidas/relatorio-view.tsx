@@ -1,4 +1,4 @@
-// O Relatório do PPA de uma partida: o cabeçalho com herói, resultado e números, os erros que mais custaram (com o
+// O Relatório FORMULADOTA de uma partida (nome decidido pelo PPA em 02/12/2026; antes, Relatório do PPA): o cabeçalho com herói, resultado e números, os erros que mais custaram (com o
 // minuto e o custo), os acertos, a tarefa para a próxima partida e todas as constatações. Só desenha: o relatório vem
 // pronto e validado do servidor.
 
@@ -108,7 +108,12 @@ export async function RelatorioView({ relatorio, mostrarAssinar, live }: { relat
         <Link href="/minhas-partidas" aria-label={t("voltar")} title={t("voltar")} className={cn(plate({ kind: "ghost", small: true }), "size-9 min-h-9 px-0")}>
           <ArrowLeft size={16} aria-hidden="true" />
         </Link>
-        <h1 className="font-display-condensed text-[2.4rem] uppercase leading-none text-text-display">{t("relatorioTitulo")}</h1>
+        <div className="min-w-0 space-y-1">
+          <h1 className="font-display-condensed text-[2.4rem] uppercase leading-none text-text-display">{t("relatorioTitulo")}</h1>
+          <p className="font-body text-sm text-text-muted" data-relatorio-subtitulo="">
+            {t("relatorioSubtitulo")}
+          </p>
+        </div>
       </header>
       <Cabeca r={relatorio} t={t} locale={locale} />
       {live}

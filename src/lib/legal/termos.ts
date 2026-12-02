@@ -1,9 +1,17 @@
 // Termos da compra do FORMULADOTA. Só em português: quem vende está no Brasil e a venda segue o Código de Defesa
 // do Consumidor e o decreto do comércio eletrônico (7.962/2013), que pede a identificação de quem vende.
 
+import { BATTLEPASS, formatBrl } from "@/lib/battlepass/config";
 import type { LegalDoc } from "./types";
 
 const DISCORD = { href: "https://discord.com/invite/USntaFRS6x", label: "Discord oficial do FORMULADOTA", external: true };
+
+// Preço e bônus do Battlepass saem da configuração (src/lib/battlepass/config.ts); termos.test.ts confere.
+const MENSAL = formatBrl(BATTLEPASS.priceCents);
+const ANUAL = formatBrl(BATTLEPASS.annualCents);
+const VEZES = BATTLEPASS.annualCents / BATTLEPASS.priceCents;
+const BONUS = BATTLEPASS.bonusShards.toLocaleString("pt-BR");
+const GARANTIA = BATTLEPASS.guaranteeDays;
 
 export const TERMOS: LegalDoc = {
   title: "Termos da compra",
@@ -20,7 +28,7 @@ export const TERMOS: LegalDoc = {
     {
       title: "O que você compra",
       paragraphs: [
-        "Partidas no time do PPA durante a live: você entra na fila da party e joga no time dele quando chega a sua vez. Pacotes de Shards, a moeda do site (seção Shards, abaixo). Os outros serviços da loja têm o que está incluído descrito na página de cada um.",
+        "Partidas no time do PPA durante a live: você entra na fila da party e joga no time dele quando chega a sua vez. Pacotes de Shards, a moeda do site (seção Shards, abaixo). O Battlepass, a assinatura do site (seção Battlepass, abaixo). Os outros serviços da loja têm o que está incluído descrito na página de cada um.",
       ],
     },
     {
@@ -61,6 +69,20 @@ export const TERMOS: LegalDoc = {
         "Shards não compram lugar na fila: a vez continua a de quem está há mais tempo sem jogar.",
         "Arrependimento: em até 7 dias depois do pagamento, você desiste de um pacote que não usou e recebe o valor inteiro de volta pelo Mercado Pago, no mesmo meio de pagamento, e os Shards dele saem do seu saldo na mesma hora. O pacote conta como usado se, depois da compra, o seu saldo ficou abaixo dos Shards dele em algum momento. Pacote usado, mesmo em parte, não volta pelo site: fale com o PPA no Discord.",
         "Se o pagamento de um pacote for estornado ou contestado no cartão, os Shards dele que ainda estiverem no seu saldo saem do saldo.",
+      ],
+    },
+    {
+      title: "Battlepass",
+      items: [
+        `O Battlepass é a assinatura do site, na página Planos: ${MENSAL} por mês ou ${ANUAL} por ano. O anual custa ${VEZES} vezes o mensal.`,
+        `O que vem: a análise das suas partidas (as ranked importadas da sua conta e as partidas da liga, com o Relatório FORMULADOTA de cada partida, montado automaticamente por regras); ${BONUS} Shards a cada 30 dias pagos; uma análise ao vivo na live do PPA por período de 30 dias, a pedido; e o selo Battlepass ao lado do seu nome.`,
+        `Shards do Battlepass: na primeira assinatura, o primeiro crédito cai no ${GARANTIA + 1}º dia depois do primeiro pagamento, quando acaba a garantia; os seguintes, no começo de cada período de 30 dias pago (no anual, 12 créditos no ano). Pagamento devolvido não dá mais créditos.`,
+        "Análise ao vivo: você escolhe uma partida sua em Minhas partidas, e o pedido fica na fila até uma live do PPA, que faz a análise ou recusa o pedido com o motivo. Com um pedido na fila, não dá para abrir outro. A recusa não gasta o direito do período.",
+        "No cartão, a assinatura renova sozinha: todo mês no plano mensal e a cada 12 meses no anual. Você cancela a renovação quando quiser, na página Planos, e o acesso continua até o fim do período já pago.",
+        "No Pix, cada pagamento libera 30 dias (mensal) ou 1 ano (anual), sem renovação automática, e soma ao período que ainda estiver valendo.",
+        `Garantia de ${GARANTIA} dias: em até ${GARANTIA} dias depois do primeiro pagamento do Battlepass, você pede o dinheiro de volta na página Planos e recebe o valor inteiro pago, pelo Mercado Pago. O acesso termina na hora do pedido, e a garantia vale uma vez por pessoa.`,
+        "A assinatura no cartão segue o preço da contratação. Qualquer mudança de preço é avisada antes.",
+        "Não há garantia de vitória nem de ganho de MMR.",
       ],
     },
     {

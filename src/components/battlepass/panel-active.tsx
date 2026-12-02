@@ -1,8 +1,8 @@
 "use client";
 
-// O Battlepass ativo: até quando vale, se renova e o que a pessoa pode fazer: cancelar a renovação
-// no cartão, somar 30 dias no Pix (só com as salas no ar) e, nos 7 dias da garantia, pedir o dinheiro
-// de volta com uma confirmação que diz o valor e que o acesso termina na hora.
+// O Battlepass ativo: o plano, até quando vale, se renova e o que a pessoa pode fazer: cancelar a renovação
+// no cartão, somar 30 dias ou 1 ano no Pix (só com o Battlepass à venda) e, nos 7 dias da garantia, pedir o
+// dinheiro de volta com uma confirmação que diz o valor e que o acesso termina na hora.
 
 import { useState } from "react";
 import { useTranslations } from "next-intl";
@@ -10,22 +10,30 @@ import { BadgeCheck, Link2 } from "lucide-react";
 import { Link } from "@/i18n/navigation";
 import { formatPrice } from "@/lib/loja/money";
 import type { BattlepassView, RefundWindow } from "@/lib/battlepass/state";
+import type { Plano } from "@/lib/battlepass/plano";
 import { CtaWarp, plate } from "@/components/v2";
 import type { BattlepassActions } from "./use-battlepass-actions";
 import { useBattlepassDates } from "./dates";
 import { ActionError, PixButton } from "./panel-offer";
+import { PlanSwitch } from "./plan-switch";
 
 type ActiveView = Extract<BattlepassView, { state: "ativo" }>;
+
+/** A data com o ano ("19 de dezembro de 2027"): no anual, ou no Pix somado a um ano, o fim está longe. */
+function useUntilText(view: ActiveView): string {
+  return useBattlepassDates().day(view.until);
+}
 
 function StatusLine({ view, confirmed }: { view: ActiveView; confirmed: boolean }) {
   const t = useTranslations("battlepass");
   const dates = useBattlepassDates();
+  const date = useUntilText(view);
   const note =
     view.via === "pix"
-      ? t("pixNoRenew", { date: dates.dayMonth(view.until) })
+      ? t("pixNoRenew", { date })
       : view.renews
-        ? t("renewsCard", { date: dates.dayMonth(view.until) })
-        : t("cancelledCard", { date: dates.dayMonth(view.until) });
+        ? t("renewsCard", { date })
+        : t("cancelledCard", { date });
   return (
     <div aria-live="polite" className="space-y-3">
       <p className="flex items-center gap-2.5 font-display-condensed text-[2.1rem] uppercase leading-[0.9] text-gold">
@@ -34,6 +42,7 @@ function StatusLine({ view, confirmed }: { view: ActiveView; confirmed: boolean 
       </p>
       {confirmed && <p className="text-sm font-medium text-play-primary">{t("activeConfirmed")}</p>}
       <p className="font-display-condensed text-[1.9rem] leading-none text-text-display">{t("activeUntil", { date: dates.day(view.until) })}</p>
+      {view.via === "cartao" && <p className="text-xs font-medium uppercase tracking-wide text-text-muted">{t(`planNames.${view.plano}`)}</p>}
       <p className="text-sm leading-relaxed text-text-body">{note}</p>
     </div>
   );
@@ -90,29 +99,42 @@ interface ActiveStatusProps {
   view: ActiveView;
   refund: RefundWindow | null;
   hasSteam: boolean;
-  /** Pix de mais 30 dias já gerado: o painel mostra o código, e o botão de somar some. */
+  /** Pix de mais tempo já gerado: o painel mostra o código, e o botão de somar some. */
   pixPending: boolean;
   confirmed: boolean;
-  /** Salas do site no ar: só então dá para somar mais 30 dias no Pix. */
+  /** Battlepass à venda: só então dá para somar mais tempo no Pix. */
   canBuy: boolean;
   actions: BattlepassActions;
+  /** O plano escolhido para somar no Pix. */
+  plano: Plano;
+  onPlano: (plano: Plano) => void;
 }
 
-function CancelRenewal({ until, actions }: { until: string; actions: BattlepassActions }) {
+function CancelRenewal({ view, actions }: { view: ActiveView; actions: BattlepassActions }) {
   const t = useTranslations("battlepass");
-  const dates = useBattlepassDates();
+  const date = useUntilText(view);
   return (
     <div className="space-y-1.5">
       <button type="button" data-bp-cancelar disabled={actions.busy !== null} onClick={actions.cancelRenewal} className={plate({ kind: "ghost", small: true })}>
         {t("cancelCta")}
       </button>
-      <p className="text-xs text-text-faded">{t("cancelNote", { date: dates.dayMonth(until) })}</p>
+      <p className="text-xs text-text-faded">{t("cancelNote", { date })}</p>
     </div>
   );
 }
 
-export function ActiveStatus({ view, refund, hasSteam, pixPending, confirmed, canBuy, actions }: ActiveStatusProps) {
+/** Somar mais tempo no Pix: o plano (30 dias ou 1 ano) e o botão dele. */
+function ExtendPix({ actions, plano, onPlano }: { actions: BattlepassActions; plano: Plano; onPlano: (plano: Plano) => void }) {
   const t = useTranslations("battlepass");
+  return (
+    <div className="space-y-3">
+      <PlanSwitch plano={plano} onChange={onPlano} />
+      <PixButton actions={actions} plano={plano} label={t(plano === "anual" ? "extendCtaAnnual" : "extendCta")} />
+    </div>
+  );
+}
+
+export function ActiveStatus({ view, refund, hasSteam, pixPending, confirmed, canBuy, actions, plano, onPlano }: ActiveStatusProps) {
   const canExtend = canBuy && view.via === "pix" && !pixPending;
   const canCancel = view.via === "cartao" && view.renews;
   return (
@@ -121,8 +143,8 @@ export function ActiveStatus({ view, refund, hasSteam, pixPending, confirmed, ca
       {!hasSteam && <SteamNudge />}
       {(canExtend || canCancel || refund) && (
         <div className="space-y-4 border-t border-border-subtle pt-4">
-          {canExtend && <PixButton actions={actions} label={t("extendCta")} />}
-          {canCancel && <CancelRenewal until={view.until} actions={actions} />}
+          {canExtend && <ExtendPix actions={actions} plano={plano} onPlano={onPlano} />}
+          {canCancel && <CancelRenewal view={view} actions={actions} />}
           {refund && <RefundBox refund={refund} actions={actions} />}
         </div>
       )}

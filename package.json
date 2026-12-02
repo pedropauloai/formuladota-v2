@@ -27,6 +27,7 @@
     "loja:shards": "node scripts/loja/e2e-shards.mjs",
     "admin:painel": "node scripts/admin/e2e-painel.mjs",
     "battlepass:e2e": "node scripts/battlepass/e2e.mjs",
+    "battlepass:anual": "node scripts/battlepass/e2e-anual.mjs",
     "analise:e2e": "node scripts/analise/e2e.mjs",
     "analise:live-e2e": "node scripts/analise/live-e2e.mjs",
     "sala:latencia": "node scripts/sala/latencia.mjs",

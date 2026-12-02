@@ -1,8 +1,14 @@
 // O que a /planos mostra da loja de Shards, lido de uma vez no servidor: os pacotes, o saldo, o pedido que espera
-// pagamento, as trocas e os pacotes que ainda se devolvem. Quem chama já conferiu a chave loja_shards.
+// pagamento, as trocas, os pacotes que ainda se devolvem e como ganhar Shards. Quem chama já conferiu a chave
+// loja_shards.
 
 import "server-only";
 import { isTestMode } from "@/lib/mercadopago";
+import { createServiceClient } from "@/lib/supabase/service";
+import { getFeatureFlags } from "@/lib/queries/feature-flags";
+import { BATTLEPASS } from "@/lib/battlepass/config";
+import { XP_POR_PERGUNTA_DO_QUIZ } from "@/lib/progresso/extrato";
+import { montarComoGanhar, type ComoGanhar } from "@/lib/progresso/regras";
 import { lerMeuProgresso } from "@/lib/progresso/server";
 import { getViewerSteam } from "@/lib/loja/fila/server";
 import type { Pacote } from "./pacotes";
@@ -29,6 +35,22 @@ export interface LojaDeShards {
   devolucoes: PacoteADevolver[];
   cosmeticos: VitrineDeCosmeticos;
   mpPublicKey: string | null;
+  /** Como ganhar Shards; null se o banco não responder (o bloco some, a loja segue). */
+  comoGanhar: ComoGanhar | null;
+}
+
+/** As regras de ganho, cada número de onde é creditado (src/lib/progresso/regras.ts). */
+async function lerComoGanhar(pacotes: Pacote[]): Promise<ComoGanhar | null> {
+  const [{ data, error }, flags] = await Promise.all([createServiceClient().rpc("progresso_regras"), getFeatureFlags()]);
+  if (error) {
+    console.error("[shards] ler as regras de ganho falhou:", error.message);
+    return null;
+  }
+  return montarComoGanhar(data, {
+    battlepassShards: BATTLEPASS.bonusShards,
+    quizXp: flags.doctrine_quiz ? XP_POR_PERGUNTA_DO_QUIZ : null,
+    pacotes: pacotes.map((p) => ({ precoCents: p.precoCents, shards: p.shards })),
+  });
 }
 
 async function devolucoesDe(userId: string, agora: Date): Promise<PacoteADevolver[]> {
@@ -46,12 +68,13 @@ async function devolucoesDe(userId: string, agora: Date): Promise<PacoteADevolve
 export async function lerLojaDeShards(userId: string | null): Promise<LojaDeShards | null> {
   const catalogo = await lerCatalogoDeShards();
   if (!catalogo) return null;
-  const [progresso, steam, pendente, devolucoes, cosmeticos] = await Promise.all([
+  const [progresso, steam, pendente, devolucoes, cosmeticos, comoGanhar] = await Promise.all([
     userId ? lerMeuProgresso() : Promise.resolve(null),
     userId ? getViewerSteam(userId).catch(() => null) : Promise.resolve(null),
     userId ? lerPedidoPendente(userId, isTestMode()) : Promise.resolve(null),
     userId ? devolucoesDe(userId, new Date()) : Promise.resolve([]),
     lerCosmeticosATroca(userId),
+    lerComoGanhar(catalogo.pacotes).catch(() => null),
   ]);
   return {
     pacotes: catalogo.pacotes,
@@ -62,5 +85,6 @@ export async function lerLojaDeShards(userId: string | null): Promise<LojaDeShar
     devolucoes,
     cosmeticos,
     mpPublicKey: process.env.MP_PUBLIC_KEY ?? null,
+    comoGanhar,
   };
 }

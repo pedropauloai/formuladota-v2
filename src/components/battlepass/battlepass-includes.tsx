@@ -1,17 +1,20 @@
 // "O que vem no Battlepass", ao lado do painel na primeira dobra: a análise das partidas (as ranked e as da liga, com
-// o relatório do PPA), as salas próprias e a liga de assinantes quando chegarem, o selo e a garantia. A party com o
-// PPA não entra: ela se vende por partida na /fila (decisão do PPA, 30/11/2026). Desenhado no servidor.
+// o Relatório FORMULADOTA), os Shards do mês, uma análise ao vivo por mês na live do PPA, as salas próprias e a liga de
+// assinantes quando chegarem, o selo e a garantia. A party com o PPA não entra: ela se vende por partida na /fila
+// (decisão do PPA, 30/11/2026). Desenhado no servidor.
 
 import type { ReactNode } from "react";
 import { useTranslations } from "next-intl";
-import { BadgeCheck, LineChart, ShieldCheck, Swords, User } from "lucide-react";
+import { BadgeCheck, Gem, LineChart, MonitorPlay, ShieldCheck, Swords, User } from "lucide-react";
+import { BATTLEPASS } from "@/lib/battlepass/config";
+import { formatarNumero } from "@/lib/progresso/extrato";
 import { cn } from "@/lib/utils";
 import { HexBadge, Panel, plate } from "@/components/v2";
 import { CARD_TITLE, SECTION_TITLE } from "./layout";
 
-function SmallBenefit({ icon, title, children }: { icon: ReactNode; title: string; children: ReactNode }) {
+function SmallBenefit({ icon, title, children, data }: { icon: ReactNode; title: string; children: ReactNode; data?: Record<`data-${string}`, string> }) {
   return (
-    <Panel as="article" className="flex h-full items-start gap-4 p-5">
+    <Panel as="article" className="flex h-full items-start gap-4 p-5" {...data}>
       <HexBadge size={46}>{icon}</HexBadge>
       <div className="min-w-0 flex-1 space-y-2">
         <h3 className={CARD_TITLE}>{title}</h3>
@@ -27,6 +30,30 @@ function AnalysisBenefit() {
   return (
     <SmallBenefit icon={<LineChart size={20} className="text-gold" aria-hidden="true" />} title={t("analysisTitle")}>
       <p className="text-sm leading-relaxed text-text-body">{t("analysisText")}</p>
+    </SmallBenefit>
+  );
+}
+
+/** O bônus de Shards de quem assina (decisão do PPA, 02/12/2026): o valor vem da configuração, a mesma do crédito. */
+function ShardsBenefit() {
+  const t = useTranslations("battlepass");
+  return (
+    <SmallBenefit
+      icon={<Gem size={20} className="text-info" aria-hidden="true" />}
+      title={t("bonusTitle", { shards: formatarNumero(BATTLEPASS.bonusShards) })}
+      data={{ "data-bp-bonus": String(BATTLEPASS.bonusShards) }}
+    >
+      <p className="text-sm leading-relaxed text-text-body">{t("bonusText")}</p>
+    </SmallBenefit>
+  );
+}
+
+/** Uma análise de partida por mês, ao vivo na live do PPA, a pedido de quem assina (decisão do PPA, 02/12/2026). */
+function LiveAnalysisBenefit() {
+  const t = useTranslations("battlepass");
+  return (
+    <SmallBenefit icon={<MonitorPlay size={20} className="text-gold" aria-hidden="true" />} title={t("liveTitle")} data={{ "data-bp-analise-ao-vivo": "" }}>
+      <p className="text-sm leading-relaxed text-text-body">{t("liveText")}</p>
     </SmallBenefit>
   );
 }
@@ -79,6 +106,8 @@ export function BattlepassIncludes({ roomsOn }: IncludesProps) {
       </h2>
       <div className="grid gap-4 2xl:gap-5">
         <AnalysisBenefit />
+        <ShardsBenefit />
+        <LiveAnalysisBenefit />
         <RoomsBenefit roomsOn={roomsOn} />
         <BadgeBenefit />
         <GuaranteeBenefit />

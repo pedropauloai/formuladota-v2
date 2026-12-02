@@ -1,10 +1,68 @@
 # Battlepass FORMULADOTA
 
-**Decisão do PPA em 02/12/2026:** o Battlepass passa a custar R$ 49,90 por mês e a vender a análise das partidas: as ranked do assinante e as partidas da liga, com o placar completo e o relatório do PPA. A primeira versão do relatório sai por regras com a metodologia dele, sem chamada de IA (recomendação do agente em 02/12, depois de o PPA perguntar se dava para fazer sem IA). Também vêm o selo, a garantia de 7 dias e, quando chegarem, as salas próprias e a liga só de assinantes. A liga em si é grátis, com a porta na conduta. Nas palavras dele: "Vamos fazer a liga grátis com a porta na conduta... E vamos fazer essa assinatura... Só que eu não quero que seja R$29,90. R$29,90 é muito barato. Pode ser R$49,90, tá? E aí vai ter essa análise das rankeds e tudo mais, e também dos próprios jogos dos lobbies, e futuramente uma modalidade para uma liga premium, só de assinantes." A venda tem chave própria, `battlepass_venda` (migration 226), que liga quando a análise estiver pronta; a `salas_manuais` cuida só das salas. As seções abaixo descrevem as ofertas de 19/11 e 30/11 e ficam como histórico.
+**Decisões do PPA em 02/12/2026, à tarde (a oferta de hoje):**
+
+- **Preço:** R$ 89,90 por mês ou R$ 899 por ano ("pode ser 89.90"). O anual custa 10 vezes o mensal, o formato "2 meses grátis". Os dois preços moram só em `src/lib/battlepass/config.ts` (`priceCents` e `annualCents`): a tela, a cobrança e os avisos leem de lá, e `plano.test.ts` falha se o anual deixar de ser 10 vezes o mensal (os "2 meses grátis" da tela deixariam de ser verdade).
+- **Plano anual:** Pix de 1 ano à vista, ou cartão que renova sozinho a cada 12 meses. Seção "Plano anual".
+- **Bônus de 1.500 Shards por mês** para quem assina, o valor de uma partida na party do PPA ou de um cosmético da coleção. Seção "Bônus de Shards".
+- **Uma análise de partida por mês, ao vivo na live do PPA, a pedido do assinante.** Não é sorteio: todo assinante tem direito a uma por mês. Seção "Análise ao vivo".
+- **Nome do relatório:** "Relatório FORMULADOTA" (antes "Relatório do PPA"), com a linha "As regras do método do PPA aplicadas à sua partida." embaixo do título. O PPA aparece onde ele está de verdade: na análise ao vivo e na partida com ele. Detalhe em `docs/battlepass/analise.md`.
+- A venda continua desligada pela chave `battlepass_venda` até a análise das partidas ficar pronta.
+
+**Decisão do PPA em 02/12/2026, de manhã:** o Battlepass passa a custar R$ 49,90 por mês e a vender a análise das partidas: as ranked do assinante e as partidas da liga, com o placar completo e o relatório do PPA. A primeira versão do relatório sai por regras com a metodologia dele, sem chamada de IA (recomendação do agente em 02/12, depois de o PPA perguntar se dava para fazer sem IA). Também vêm o selo, a garantia de 7 dias e, quando chegarem, as salas próprias e a liga só de assinantes. A liga em si é grátis, com a porta na conduta. Nas palavras dele: "Vamos fazer a liga grátis com a porta na conduta... E vamos fazer essa assinatura... Só que eu não quero que seja R$29,90. R$29,90 é muito barato. Pode ser R$49,90, tá? E aí vai ter essa análise das rankeds e tudo mais, e também dos próprios jogos dos lobbies, e futuramente uma modalidade para uma liga premium, só de assinantes." A venda tem chave própria, `battlepass_venda` (migration 226), que liga quando a análise estiver pronta; a `salas_manuais` cuida só das salas. As seções abaixo descrevem as ofertas de 19/11 e 30/11 e ficam como histórico.
 
 **Decisão do PPA em 30/11/2026:** o Battlepass fica só com as salas do site e só se vende com elas no ar; a party com o PPA passa a se vender por partida na `/party`, com saldo (R$ 15, ou 10 por R$ 120). Nas palavras dele: "O Battle Pass, né, eu acho que pode ser somente para os lobbies quando ele existir agora. Então, R$120 por mês de mensalidade é o mesmo que 10 partidas, né? Então não faz muito sentido realmente a mensalidade para poder jogar comigo na PT." As seções "Revezamento da fila da party", "A conta da meta" e "Teste de 30 dias" descrevem a oferta de 19/11 e ficam como histórico.
 
 Mensalidade de R$ 120 do site. Frente aberta em 19/11/2026. Manda sobre `src/lib/plans.ts`, `src/lib/subscriptions/tiers.ts` e `docs/foundations/COMPENDIUM.md` quando divergir.
+
+## Plano anual (02/12/2026)
+
+| Forma | Como funciona |
+|---|---|
+| Pix à vista | um Pix do preço do ano (API de Payments) libera 365 dias e soma ao fim do período que ainda vale, como o Pix mensal; não renova sozinho |
+| Cartão | assinatura do Mercado Pago (`preapproval`) com `auto_recurring.frequency = 12` e `frequency_type = "months"`: cobra o ano e renova sozinha a cada 12 meses |
+
+- **A API aceita a cobrança anual** (confirmado em 02/12/2026): a página oficial de Assinaturas lista a frequência "de semanal a anual" e "semestral ou anual", a documentação da API mostra `frequency` com `frequency_type` em meses, e o sandbox criou a assinatura de R$ 899 com `frequency: 12, frequency_type: "months"`, devolveu o link do checkout e leu de volta os mesmos valores (o `pnpm battlepass:anual` repete essa prova a cada execução). A primeira cobrança anual de verdade só se prova com a primeira assinatura real, como a mensal.
+- **Na tela:** quem compra escolhe entre "Mensal" e "Anual" no painel da `/planos`. O anual mostra o preço do ano, o valor por mês (arredondado para cima, nunca menos do que se paga) e os meses grátis, calculados da configuração; no cartão anual, a linha "Renova sozinho a cada 12 meses. Você cancela quando quiser." Visitante que escolhe o anual volta do login com `?plano=anual` e encontra o anual escolhido.
+- **Garantia de 7 dias igual:** nos 7 dias depois do primeiro pagamento, o pedido devolve o valor inteiro pago (R$ 899 no anual), encerra o acesso e para a renovação.
+- **Avisos no Discord:** a venda diz "Battlepass anual no cartão (R$ 899,00 por ano)" ou "1 ano de Battlepass no Pix", e o reembolso diz "(plano anual)" ou "(plano mensal)".
+- **Quem já assina no cartão mensal e quer o anual** cancela a renovação e assina o anual quando o mês pago acabar (não há troca de plano no meio do período).
+- **O que se adapta:** o estado do assinante (`plano` na view, data com o ano no anual), o Pix pendente (mostra o preço e o período do plano dele), a espera do cartão (o Pix de quem desiste é do mesmo plano), o histórico de pagamentos ("Pix · Anual"), o painel `/admin/battlepass` (plano de cada um, quantos no anual, próximo bônus) e a conciliação (o período de sobra do cartão é o do plano).
+
+## Bônus de Shards (02/12/2026)
+
+Quem tem o Battlepass recebe **1.500 Shards a cada período de 30 dias coberto por pagamento**: o mensal dá 1 crédito; o anual, 12, um a cada 30 dias (nunca os 18.000 de uma vez).
+
+- **O primeiro período da primeira assinatura só credita quando a garantia de 7 dias acaba, no 8º dia.** Assim ninguém assina, troca os Shards por partida e pede o dinheiro de volta. A regra exata: o pagamento coberto pela garantia (pago até 7 dias depois do primeiro pagamento da pessoa) não credita antes de ela acabar. Renovação e períodos seguintes creditam no começo do período.
+- **Pagamento que não está pago não credita:** devolução pedida na garantia, devolvido no Mercado Pago ou em revisão. Os créditos que ainda não caíram param; os que já caíram ficam (o 1º crédito só cai depois da garantia, então a devolução pela garantia nunca encontra Shards dados).
+- **Calendário:** o crédito k (1 a 12) vence em `começo do período + (k − 1) × 30 dias`, ou no fim da garantia, se for depois. Regra pura em `src/lib/battlepass/bonus.ts`, a mesma do banco (`battlepass_bonus_vencimento`).
+- **Quem credita é o cron do site** (tarefa `battlepass-bonus`, a cada minuto): `battlepass_bonus_rodada` acha os pagamentos pagos com crédito vencido e ainda fora do extrato, até 20 por rodada, e credita cada um pela `conceder_progresso`, origem `battlepass`, chave `<pagamento>:<parcela>`. Rodar de novo nunca dá o mesmo crédito duas vezes.
+- **O valor mora na configuração** (`BATTLEPASS.bonusShards`): o cron passa o número para o banco, e a tela mostra o mesmo número. `plano.test.ts` falha se o bônus ficar abaixo do preço de uma partida, que é o que a tela promete ("Troque por uma partida no time do PPA").
+- **No extrato** (`/progresso`), a linha aparece como "Bônus do Battlepass · Plano anual, 3 de 12".
+
+## Análise ao vivo (02/12/2026)
+
+Todo assinante tem direito a **uma análise de partida por mês, ao vivo na live do PPA, a pedido dele**. Não é sorteio. Na `/planos` entra como item da lista "O que vem no Battlepass". O pedido nasce em Minhas partidas e vai para a fila do PPA (PR 287, migration 280; regras em `docs/battlepass/analise.md`, seção "Análise na live"): uma por janela de 30 dias do período pago (12 no anual, a mesma conta do bônus de Shards), nenhum pedido novo com um na fila, e a recusa devolve o direito. Os termos da compra (`src/lib/legal/termos.ts`, seção "Battlepass") dizem o mesmo.
+
+## Decisões técnicas do plano anual e do bônus (02/12/2026)
+
+Cada uma com o porquê em uma linha.
+
+1. **`plano` na assinatura e no pagamento** (`mensal` ou `anual`, padrão `mensal`): a assinatura guarda a frequência do cartão (ou o plano do último Pix), e o pagamento guarda o período que cobre, que é o que o bônus e a garantia leem.
+2. **O Pix anual é o mesmo Pix de hoje com outro período**: a `battlepass_pix_confirmar` soma 365 dias quando o pagamento é anual; nenhum caminho novo de cobrança.
+3. **O cartão anual é a mesma assinatura com `frequency: 12`**: o webhook, a volta do checkout e o cron seguem iguais; sem a data do Mercado Pago, o período é o do plano, e com a data atrasada nunca fica abaixo de 28 dias (mensal) ou 365 (anual), para uma data ainda não atualizada não encurtar o acesso pago.
+4. **Pix pendente de outro plano não é cancelado**: se a pessoa pede o Pix anual com um mensal pendente, o novo vira o da página e o antigo continua valendo se for pago (o webhook e o cron aplicam); fora de venda, só o pendente do mesmo plano é devolvido.
+5. **O bônus credita um minuto depois do vencimento**: o pedido de reembolso que começou antes do fim da garantia nunca cruza com o crédito (os dois travam o mesmo pagamento).
+6. **O bônus vive no banco, não no código que chama**: a rodada inteira é uma função do banco, idempotente pela chave do extrato, então o cron, o e2e e qualquer nova tentativa dão o mesmo resultado.
+7. **O bônus não dá XP** (o mesmo motivo do pacote de Shards, decisão 4 de `docs/loja/shards.md`): XP mede o quanto a pessoa joga; pagar a assinatura não é jogar, e o XP do bônus abriria o laço "assina, sobe de nível, ganha a recompensa do nível em Shards".
+8. **A origem nova do extrato é acrescentada à lista que está no banco**: a migration lê a regra de origens de produção e só acrescenta `battlepass`, para não apagar origem que outra frente tenha criado. Quem refizer essa regra depois precisa manter `battlepass`.
+9. **Chave de teste para o e2e** (`BATTLEPASS_FLAG_KEY`, só no servidor local, só nomes `battlepass_venda_*`): o teste liga a venda numa linha própria, e a `battlepass_venda` de produção nunca é tocada; o mesmo precedente da loja de Shards.
+
+## Quando o PPA mudar o preço
+
+- Trocar `priceCents` e `annualCents` em `src/lib/battlepass/config.ts`. A tela, o Pix, a assinatura nova no cartão, os avisos e a descrição da página leem de lá; `pnpm test` confere que o anual continua 10 vezes o mensal.
+- Assinatura de cartão que já existe continua com o valor de quando foi criada: o Mercado Pago guarda o valor em cada assinatura. Para cobrar o preço novo de quem já assina, cada assinatura precisa de um `PUT /preapproval/{id}` com o valor novo (e o aviso ao assinante antes); isso não é feito sozinho.
+- O Pix sempre cobra o preço do momento em que é gerado.
 
 ## A oferta (decidida pelo Pedro em 19/11/2026)
 
@@ -100,6 +158,7 @@ Migrations a partir da 190 (fila: 174 a 179; senha da sala: 173; notas de patch:
 - `subscription_payments`: cada pagamento do Battlepass (cobrança do cartão e Pix), com valor, estado, período que o pagamento cobre e o ID do pagamento no Mercado Pago. Só o dono lê os seus; ninguém escreve pelo navegador.
 - `party_participacoes`: uma linha por pessoa por partida com o PPA (ID da partida, data e hora, se a OpenDota confirmou).
 - Funções de escrita só para o service role, com trava e idempotência: confirmar Pix, registrar cobrança do cartão, pedir reembolso, registrar partida.
+- Migration 250 (`battlepass_anual_e_bonus`, versão `20261202123913`): coluna `plano` em `subscriptions` e `subscription_payments`; `battlepass_pix_confirmar` com o período do plano; `battlepass_cartao_cobranca` com o plano e o período mínimo; `battlepass_bonus_vencimento`, `battlepass_bonus_creditar` e `battlepass_bonus_rodada`; a origem `battlepass` no extrato; e `progresso_regras`, as regras de ganho que a tela "Como ganhar Shards" mostra. Todas só para o service role. Teste: `scripts/seguranca/battlepass-anual.sql`.
 
 ## Telas
 
@@ -110,7 +169,12 @@ Migrations a partir da 190 (fila: 174 a 179; senha da sala: 173; notas de patch:
 
 ## Como se prova
 
-Critérios em `docs/definicao-de-pronto.md`, seção "Battlepass FORMULADOTA".
+Critérios em `docs/definicao-de-pronto.md`, seção "Battlepass FORMULADOTA" (B10 a B15 cobrem o plano anual, o bônus e "Como ganhar Shards").
+
+- Regras puras: `pnpm test` (`plano.test.ts`, `bonus.test.ts`, `state.test.ts`, `notify-text.test.ts`, `admin-view.test.ts`, `flag-chave.test.ts` e `src/lib/progresso/regras.test.ts`).
+- Banco: `node <scratchpad>/sql-com-tentativas.mjs nyvbfdsxjpiwgdroptdi scripts/seguranca/battlepass-anual.sql 4 10`, todos os itens `=ok` (sem a 250, o primeiro item diz `FALHOU`).
+- Ponta a ponta: `pnpm battlepass:anual` (ou o `rodar-com-branch.mjs` com `BATTLEPASS_FLAG_KEY=battlepass_venda_e2e SHARDS_FLAG_KEY=loja_shards_bp_e2e`), com as capturas da escolha do plano e de "Como ganhar Shards" em 1920x1080 e 3440x1440.
+- O `pnpm battlepass:e2e` antigo é anterior às decisões de 02/12 (lê a flag das salas e espera R$ 120) e fica desatualizado; o `battlepass:anual` cobre o Pix, o cartão, a garantia e o bônus no preço de hoje.
 
 ## Fora de agora
 

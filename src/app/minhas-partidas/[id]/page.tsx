@@ -1,4 +1,4 @@
-// /minhas-partidas/[id]: o Relatório do PPA de uma partida da pessoa (ranked importada ou lobby do site). O assinante
+// /minhas-partidas/[id]: o Relatório FORMULADOTA de uma partida da pessoa (ranked importada ou lobby do site). O assinante
 // abre o de qualquer partida dele (montado e guardado na primeira visita), com o pedido da análise na live daquela
 // partida; quem não assina, só o grátis. O resto vê o que é e como assinar. Atrás da chave minhas_partidas.
 
@@ -39,7 +39,7 @@ async function LiveDaPartida({ userId, relatorio }: { userId: string; relatorio:
 
 export async function generateMetadata(): Promise<Metadata> {
   const t = await getTranslations("minhasPartidas");
-  return { title: `${t("relatorioTitulo")} · FORMULADOTA`, description: t("metaDescription") };
+  return { title: t("relatorioTitulo"), description: t("metaDescription") };
 }
 
 export default async function RelatorioDaPartidaPage({ params }: { params: Promise<{ id: string }> }) {

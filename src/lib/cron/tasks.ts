@@ -51,6 +51,7 @@ const TASK_LABELS: Record<string, string> = {
   "meta-herois": "ficha do herói no /meta (STRATZ)",
   "novidades-discord": "espelho das novidades no Discord",
   battlepass: "conferência do Battlepass com o Mercado Pago",
+  "battlepass-bonus": "bônus de Shards do Battlepass",
   "sala-voz": "salas de voz (limpeza e teto de tráfego)",
   "placar-party": "placar das partidas com a galera (cache do OpenDota)",
   "reproducao-stratz": "reprodução das partidas com a galera (STRATZ)",

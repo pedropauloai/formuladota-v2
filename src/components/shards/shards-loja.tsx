@@ -1,6 +1,6 @@
-// A loja de Shards no alto da /planos (spec: docs/loja/shards.md): o nome e o saldo, os pacotes, as trocas e os
-// pacotes que ainda se devolvem. Os dados vêm lidos do servidor (lerLojaDeShards); cada seção que age é um
-// componente do navegador e recarrega a página depois de cada ação.
+// A loja de Shards no alto da /planos (spec: docs/loja/shards.md): o nome e o saldo, os pacotes, as trocas, os
+// pacotes que ainda se devolvem e como ganhar Shards. Os dados vêm lidos do servidor (lerLojaDeShards); cada seção que
+// age é um componente do navegador e recarrega a página depois de cada ação.
 
 import { useTranslations } from "next-intl";
 import { ArrowRight, Gem } from "lucide-react";
@@ -13,6 +13,7 @@ import { cn } from "@/lib/utils";
 import { Pacotes } from "./pacotes";
 import { Trocas } from "./trocas";
 import { Devolucoes } from "./devolucoes";
+import { ComoGanhar } from "./como-ganhar";
 
 function Saldo({ saldo }: { saldo: number }) {
   const t = useTranslations("shards");
@@ -32,7 +33,8 @@ function Saldo({ saldo }: { saldo: number }) {
   );
 }
 
-export function ShardsLoja({ loja }: { loja: LojaDeShards }) {
+/** battlepassAVenda: o bônus do Battlepass aparece como "quando o Battlepass voltar" enquanto ele está fora de venda. */
+export function ShardsLoja({ loja, battlepassAVenda }: { loja: LojaDeShards; battlepassAVenda: boolean }) {
   const t = useTranslations("shards");
   return (
     <div data-shards-loja className={cn(WRAP, "relative space-y-10 pt-6 md:pt-8")}>
@@ -48,6 +50,7 @@ export function ShardsLoja({ loja }: { loja: LojaDeShards }) {
       <Pacotes pacotes={loja.pacotes} logado={loja.logado} pendente={loja.pendente} mpPublicKey={loja.mpPublicKey} />
       <Trocas saldo={loja.saldo} temSteam={loja.temSteam} cosmeticos={loja.cosmeticos} />
       <Devolucoes pacotes={loja.devolucoes} />
+      {loja.comoGanhar && <ComoGanhar regras={loja.comoGanhar} battlepassAVenda={battlepassAVenda} />}
     </div>
   );
 }

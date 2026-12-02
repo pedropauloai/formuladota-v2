@@ -6,8 +6,8 @@
 import { useTranslations } from "next-intl";
 import { CheckCircle2, ChevronDown, Loader2 } from "lucide-react";
 import { PixPanel } from "@/components/loja/pix-panel";
-import { BATTLEPASS } from "@/lib/battlepass/config";
 import { formatPrice } from "@/lib/loja/money";
+import type { Plano } from "@/lib/battlepass/plano";
 import type { PaymentSummary, PendingPix } from "@/lib/battlepass/server";
 import type { BattlepassActions } from "./use-battlepass-actions";
 import { useBattlepassDates } from "./dates";
@@ -15,23 +15,27 @@ import { ActionError, CardButton, PixButton } from "./panel-offer";
 
 const TITLE = "font-display-condensed text-[2rem] uppercase leading-[0.9] text-text-display";
 
-/** O Pix gerado, com o QR e o copia e cola; a página confere sozinha até o pagamento cair. */
+/** O Pix gerado (o preço e o período do plano dele), com o QR e o copia e cola; a página confere até o pagamento cair. */
 export function PixPending({ pix, extendsFrom }: { pix: PendingPix; extendsFrom: string | null }) {
   const t = useTranslations("battlepass");
   const dates = useBattlepassDates();
+  const annual = pix.plano === "anual";
+  const text = extendsFrom
+    ? t(annual ? "pixExtendTextAnnual" : "pixExtendText", { date: dates.dayMonth(extendsFrom) })
+    : t(annual ? "pixTextAnnual" : "pixText");
   return (
-    <section data-bp-pix className="space-y-3">
+    <section data-bp-pix={pix.plano} className="space-y-3">
       <div className="space-y-1">
-        <p className={TITLE}>{t("pixTitle", { price: formatPrice(BATTLEPASS.priceCents) })}</p>
-        <p className="text-sm text-text-muted">{extendsFrom ? t("pixExtendText", { date: dates.dayMonth(extendsFrom) }) : t("pixText")}</p>
+        <p className={TITLE}>{t("pixTitle", { price: formatPrice(pix.amountCents) })}</p>
+        <p className="text-sm text-text-muted">{text}</p>
       </div>
       <PixPanel copiaECola={pix.copiaECola} qrDataUrl={pix.qrDataUrl} expiresAt={pix.expiresAt} qrDesktopOnly codeData={{ "data-bp-pix-copia": "" }} />
     </section>
   );
 }
 
-/** Cartão começado no Mercado Pago, sem a primeira cobrança aprovada ainda. O Pix fica à mão. */
-export function CardWaiting({ actions, slow }: { actions: BattlepassActions; slow: boolean }) {
+/** Cartão começado no Mercado Pago, sem a primeira cobrança aprovada ainda. O Pix do mesmo plano fica à mão. */
+export function CardWaiting({ actions, slow, plano }: { actions: BattlepassActions; slow: boolean; plano: Plano }) {
   const t = useTranslations("battlepass");
   return (
     <>
@@ -45,13 +49,13 @@ export function CardWaiting({ actions, slow }: { actions: BattlepassActions; slo
       {slow && (
         <div className="space-y-3">
           <p className="text-sm leading-relaxed text-text-muted">{t("waitingSlow")}</p>
-          <CardButton actions={actions} large={false} />
+          <CardButton actions={actions} plano={plano} large={false} />
         </div>
       )}
       <div className="space-y-2 border-t border-border-subtle pt-4">
         <p className="text-sm text-text-muted">{t("waitingPix")}</p>
-        <PixButton actions={actions} />
-        <p className="text-center text-xs text-text-muted">{t("pixNote")}</p>
+        <PixButton actions={actions} plano={plano} />
+        <p className="text-center text-xs text-text-muted">{t(plano === "anual" ? "pixNoteAnnual" : "pixNote")}</p>
       </div>
       <ActionError error={actions.error} />
     </>
@@ -99,7 +103,7 @@ export function PaymentHistory({ history }: { history: PaymentSummary[] }) {
           <li key={p.id} className="flex flex-wrap items-center justify-between gap-x-3 gap-y-0.5 py-2">
             <span>
               {p.paidAt ? `${dates.short(p.paidAt)} · ` : ""}
-              {t(`methods.${p.method}`)}
+              {t(`methods.${p.method}`)} · {t(`plans.${p.plano}`)}
             </span>
             <span className="text-text-body">
               {formatPrice(p.amountCents)} · {t(`statuses.${KNOWN_STATUSES.has(p.status) ? p.status : "outro"}`)}

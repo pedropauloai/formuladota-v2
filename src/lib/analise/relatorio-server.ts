@@ -1,4 +1,4 @@
-// O Relatório do PPA no servidor: o guardado (validado na leitura) ou um novo, montado da partida da pessoa com a build
+// O Relatório FORMULADOTA no servidor: o guardado (validado na leitura) ou um novo, montado da partida da pessoa com a build
 // da faixa (/meta) e a mediana do herói, e guardado por partida. Guardado com a versão das regras de antes, ou sem a
 // análise do replay que agora chegou, ele se refaz. Quem pode ver decide a página (acesso.ts); aqui só se confere dono.
 

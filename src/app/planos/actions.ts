@@ -1,18 +1,19 @@
 "use server";
 
-// Ações do Battlepass na /planos: assinar no cartão, pagar 30 dias no Pix, conferir o pagamento,
-// cancelar a renovação e pedir o dinheiro de volta na garantia. Preço e estado nunca vêm do
-// navegador: o servidor lê a sessão, grava com service role e confere no Mercado Pago. Cobrança
+// Ações do Battlepass na /planos: assinar no cartão, pagar no Pix (mensal ou anual), conferir o pagamento,
+// cancelar a renovação e pedir o dinheiro de volta na garantia. Preço e estado nunca vêm do navegador: ele
+// escolhe só o plano, e o servidor lê a sessão, grava com service role e confere no Mercado Pago. Cobrança
 // nova só com o Battlepass à venda (flag battlepass_venda, que liga com a análise das partidas pronta): sem
-// elas, cartão e Pix novos voltam "fora_de_venda", e o que já está em andamento segue igual.
+// ela, cartão e Pix novos voltam "fora_de_venda", e o que já está em andamento segue igual.
 
 import { headers } from "next/headers";
 import { z } from "zod";
 import { createClient } from "@/lib/supabase/server";
 import { createServiceClient } from "@/lib/supabase/service";
 import { allowRequest, clientIp } from "@/lib/loja/rate-limit";
-import { getFeatureFlags } from "@/lib/queries/feature-flags";
 import { getIdentityMap } from "@/lib/queries/identities";
+import { battlepassVendaOn } from "@/lib/battlepass/flag";
+import { PLANOS, type Plano } from "@/lib/battlepass/plano";
 import { cancelRenewal, startCardSubscription, syncCardSubscription } from "@/lib/battlepass/card";
 import { reconcilePix, startPix } from "@/lib/battlepass/pix";
 import { requestRefund } from "@/lib/battlepass/refund";
@@ -33,19 +34,24 @@ async function viewer() {
 
 /** Battlepass à venda: só então abre cobrança nova. Flag ilegível conta como desligada. */
 async function onSale(): Promise<boolean> {
-  return (await getFeatureFlags()).battlepass_venda;
+  return battlepassVendaOn();
 }
 
-/** Pix fora de venda: só o que já está pendente (pagar ele não abre cobrança nova). */
-async function pixAllowed(userId: string): Promise<boolean> {
+const planoInput = z.enum(PLANOS);
+
+/** Pix fora de venda: só o que já está pendente no mesmo plano (pagar ele não abre cobrança nova). */
+async function pixAllowed(userId: string, plano: Plano): Promise<boolean> {
   if (await onSale()) return true;
-  return chargeAllowed({ onSale: false, pendingPix: pendingPixOf(await paymentsOf(userId)) !== null });
+  const pending = pendingPixOf(await paymentsOf(userId));
+  return chargeAllowed({ onSale: false, pendingPix: pending !== null && pending.plano === plano });
 }
 
 export type AssinarResult = { ok: true; url: string } | Fail;
 
-/** Abre a assinatura no cartão e devolve o checkout do Mercado Pago para o navegador ir. */
-export async function assinarNoCartao(): Promise<AssinarResult> {
+/** Abre a assinatura no cartão (mensal ou anual) e devolve o checkout do Mercado Pago para o navegador ir. */
+export async function assinarNoCartao(plano: unknown): Promise<AssinarResult> {
+  const parsed = planoInput.safeParse(plano);
+  if (!parsed.success) return { ok: false, error: "falhou" };
   if (!allowRequest("battlepass-ip", clientIp(await headers()), 60, 10 * 60_000)) return { ok: false, error: "muitas" };
   const user = await viewer();
   if (!user?.email) return { ok: false, error: "login" };
@@ -53,7 +59,7 @@ export async function assinarNoCartao(): Promise<AssinarResult> {
   try {
     // Cartão é sempre cobrança nova: o Mercado Pago abre uma assinatura a cada toque.
     if (!chargeAllowed({ onSale: await onSale(), pendingPix: false })) return OFF_SALE;
-    const started = await startCardSubscription({ id: user.id, email: user.email });
+    const started = await startCardSubscription({ id: user.id, email: user.email }, parsed.data);
     return started.ok ? started : { ok: false, error: "falhou", message: started.error };
   } catch (err) {
     console.error("[battlepass] assinar no cartão falhou:", err instanceof Error ? err.message : err);
@@ -63,17 +69,19 @@ export async function assinarNoCartao(): Promise<AssinarResult> {
 
 export type PixResult = { ok: true; pix: PendingPix } | Fail;
 
-/** Gera o Pix de 30 dias (ou devolve o que já está pendente). */
-export async function pagarNoPix(): Promise<PixResult> {
+/** Gera o Pix do plano, 30 dias ou 1 ano (ou devolve o que já está pendente no mesmo plano). */
+export async function pagarNoPix(plano: unknown): Promise<PixResult> {
+  const parsed = planoInput.safeParse(plano);
+  if (!parsed.success) return { ok: false, error: "falhou" };
   if (!allowRequest("battlepass-ip", clientIp(await headers()), 60, 10 * 60_000)) return { ok: false, error: "muitas" };
   const user = await viewer();
   if (!user?.email) return { ok: false, error: "login" };
   if (!allowRequest("battlepass-pix", user.id, 6, 10 * 60_000)) return { ok: false, error: "muitas" };
   try {
-    if (!(await pixAllowed(user.id))) return OFF_SALE;
+    if (!(await pixAllowed(user.id, parsed.data))) return OFF_SALE;
     const identities = await getIdentityMap(await createClient(), [user.id]);
     const name = identities.get(user.id)?.name || "Jogador FORMULADOTA";
-    const started = await startPix({ id: user.id, email: user.email, name });
+    const started = await startPix({ id: user.id, email: user.email, name }, parsed.data);
     return started.ok ? started : { ok: false, error: "falhou", message: started.error };
   } catch (err) {
     console.error("[battlepass] gerar Pix falhou:", err instanceof Error ? err.message : err);

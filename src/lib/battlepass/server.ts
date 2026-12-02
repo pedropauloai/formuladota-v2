@@ -4,10 +4,11 @@
 import "server-only";
 import { createServiceClient } from "@/lib/supabase/service";
 import { isTestMode } from "@/lib/mercadopago";
+import { isPlano, type Plano } from "./plano";
 import { refundWindow, resolveBattlepass, type BattlepassView, type RefundWindow, type SubscriptionLike } from "./state";
 
 export const SUBSCRIPTION_COLUMNS =
-  "id, user_id, status, provider, tier, next_payment_date, started_at, cancelled_at, mp_preapproval_id, is_test, created_at";
+  "id, user_id, status, provider, tier, plano, next_payment_date, started_at, cancelled_at, mp_preapproval_id, is_test, created_at";
 
 export interface SubscriptionRow {
   id: string;
@@ -15,6 +16,7 @@ export interface SubscriptionRow {
   status: string;
   provider: string;
   tier: string;
+  plano: string;
   next_payment_date: string | null;
   started_at: string | null;
   cancelled_at: string | null;
@@ -24,7 +26,7 @@ export interface SubscriptionRow {
 }
 
 export const PAYMENT_COLUMNS =
-  "id, subscription_id, user_id, method, status, amount_cents, paid_amount_cents, mp_payment_id, pix_copia_e_cola, " +
+  "id, subscription_id, user_id, method, status, plano, amount_cents, paid_amount_cents, mp_payment_id, pix_copia_e_cola, " +
   "pix_qr_base64, pix_expires_at, period_start, period_end, paid_at, created_at, is_test";
 
 export interface PaymentRow {
@@ -33,6 +35,7 @@ export interface PaymentRow {
   user_id: string;
   method: "cartao" | "pix";
   status: string;
+  plano: string;
   amount_cents: number;
   paid_amount_cents: number | null;
   mp_payment_id: string | null;
@@ -49,8 +52,19 @@ export interface PaymentRow {
 /** Linha que ocupa a vaga de "uma assinatura de pé por pessoa" (índice subscriptions_one_active_per_user). */
 export const OPEN_STATUSES = ["pending", "authorized", "paused"] as const;
 
+/** O plano gravado no banco; valor fora do esperado conta como mensal (o padrão da coluna). */
+export const planoOf = (value: string | null | undefined): Plano => (isPlano(value) ? value : "mensal");
+
 export function toSubscriptionLike(row: SubscriptionRow): SubscriptionLike {
-  return { id: row.id, status: row.status, provider: row.provider, tier: row.tier, nextPaymentDate: row.next_payment_date, cancelledAt: row.cancelled_at };
+  return {
+    id: row.id,
+    status: row.status,
+    provider: row.provider,
+    tier: row.tier,
+    plano: planoOf(row.plano),
+    nextPaymentDate: row.next_payment_date,
+    cancelledAt: row.cancelled_at,
+  };
 }
 
 /** A assinatura do Battlepass que vale para a pessoa: a de pé, ou a mais recente. */
@@ -97,12 +111,14 @@ export async function paymentsOf(userId: string, isTest = isTestMode()): Promise
 
 export interface PendingPix {
   paymentId: string;
+  plano: Plano;
+  amountCents: number;
   copiaECola: string;
   qrDataUrl: string | null;
   expiresAt: string | null;
 }
 
-/** O Pix que ainda dá para pagar (um por pessoa: tocar de novo devolve o mesmo). */
+/** O Pix que ainda dá para pagar, o mais novo (tocar de novo no mesmo plano devolve o mesmo). */
 export function pendingPixOf(payments: readonly PaymentRow[], now = new Date()): PendingPix | null {
   const pix = payments.find(
     (p) =>
@@ -114,6 +130,8 @@ export function pendingPixOf(payments: readonly PaymentRow[], now = new Date()):
   if (!pix?.pix_copia_e_cola) return null;
   return {
     paymentId: pix.id,
+    plano: planoOf(pix.plano),
+    amountCents: pix.amount_cents,
     copiaECola: pix.pix_copia_e_cola,
     qrDataUrl: pix.pix_qr_base64 ? `data:image/png;base64,${pix.pix_qr_base64}` : null,
     expiresAt: pix.pix_expires_at,
@@ -123,6 +141,7 @@ export function pendingPixOf(payments: readonly PaymentRow[], now = new Date()):
 export interface PaymentSummary {
   id: string;
   method: "cartao" | "pix";
+  plano: Plano;
   status: string;
   amountCents: number;
   paidAt: string | null;
@@ -143,6 +162,7 @@ export function summarize(payments: readonly PaymentRow[]): PaymentSummary[] {
     .map((p) => ({
       id: p.id,
       method: p.method,
+      plano: planoOf(p.plano),
       status: p.status,
       amountCents: p.paid_amount_cents ?? p.amount_cents,
       paidAt: p.paid_at,

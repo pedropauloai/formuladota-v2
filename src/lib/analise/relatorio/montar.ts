@@ -1,4 +1,4 @@
-// Monta o Relatório do PPA de uma partida: roda as regras na ficha da pessoa e escolhe o resumo (até 3 acertos, os 3
+// Monta o Relatório FORMULADOTA de uma partida: roda as regras na ficha da pessoa e escolhe o resumo (até 3 acertos, os 3
 // erros que mais custaram, no máximo um de cada grupo, e a tarefa da regra que mais pesou). Determinístico: a mesma
 // partida dá o mesmo relatório. Regra pura.
 

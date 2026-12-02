@@ -1,5 +1,5 @@
-// Mercado Pago do Battlepass: assinatura no cartão (API de assinaturas, /preapproval) e as cobranças
-// mensais dela (/authorized_payments). O Pix de 30 dias usa createPixPayment da lib comum, o mesmo da loja.
+// Mercado Pago do Battlepass: assinatura no cartão (API de assinaturas, /preapproval), mensal ou a cada 12 meses, e as
+// cobranças dela (/authorized_payments). O Pix usa createPixPayment da lib comum, o mesmo da loja.
 // Os IDs chegam como número ou texto conforme o endpoint: o esquema aceita os dois.
 
 import "server-only";
@@ -7,6 +7,7 @@ import { z } from "zod";
 import { requireServerEnv } from "@/lib/env";
 import type { MpResult } from "@/lib/mercadopago";
 import { BATTLEPASS } from "./config";
+import { planoPriceCents, type Plano } from "./plano";
 import { subscriptionReference } from "./refs";
 
 const MP_BASE_URL = "https://api.mercadopago.com";
@@ -23,7 +24,12 @@ const preapprovalSchema = z.object({
   sandbox_init_point: z.string().nullish(),
   reason: z.string().nullish(),
   auto_recurring: z
-    .object({ transaction_amount: z.number().nullish(), currency_id: z.string().nullish() })
+    .object({
+      frequency: z.number().nullish(),
+      frequency_type: z.string().nullish(),
+      transaction_amount: z.number().nullish(),
+      currency_id: z.string().nullish(),
+    })
     .partial()
     .nullish(),
 });
@@ -78,23 +84,28 @@ export interface CreatePreapprovalArgs {
   subscriptionId: string;
   payerEmail: string;
   backUrl: string;
+  plano: Plano;
 }
+
+/** Nome que o comprador vê no checkout: o anual diz que é anual. */
+export const preapprovalReason = (plano: Plano): string => (plano === "anual" ? `${BATTLEPASS.name} anual` : BATTLEPASS.name);
 
 /**
  * Assinatura pendente: o comprador autoriza o cartão no checkout do Mercado Pago (init_point), e a
- * primeira cobrança sai na hora. A referência externa é a linha de subscriptions.
+ * primeira cobrança sai na hora. A referência externa é a linha de subscriptions. O anual cobra a cada
+ * 12 meses (frequency 12, months), que a API aceita (conferido no sandbox em 02/12/2026).
  */
 export async function createBattlepassPreapproval(args: CreatePreapprovalArgs): Promise<MpResult<MpPreapproval>> {
   const body = {
-    reason: BATTLEPASS.name,
+    reason: preapprovalReason(args.plano),
     external_reference: subscriptionReference(args.subscriptionId),
     payer_email: args.payerEmail,
     back_url: args.backUrl,
     status: "pending",
     auto_recurring: {
-      frequency: 1,
+      frequency: args.plano === "anual" ? 12 : 1,
       frequency_type: "months",
-      transaction_amount: BATTLEPASS.priceCents / 100,
+      transaction_amount: planoPriceCents(args.plano) / 100,
       currency_id: "BRL",
     },
   };
