@@ -103,11 +103,10 @@ const config: NextConfig = {
   async redirects() {
     return [
       // Caminhos do site antigo que seguem nas descrições do YouTube. Temporários (307):
-      // se uma página de verdade nascer num deles, basta tirar a linha daqui.
+      // se uma página de verdade nascer num deles, basta tirar a linha daqui (a /liga nasceu em 02/12/2026).
       { source: "/tinker", destination: "/", permanent: false },
       { source: "/tinker-no-ti", destination: "/", permanent: false },
       { source: "/rankedpt", destination: "/ranked-com-pro", permanent: false },
-      { source: "/liga", destination: "/torneios", permanent: false },
       // O Compendium (passe antigo, sem motor de XP) leva para o Battlepass até a trilha nova existir.
       { source: "/compendium", destination: "/planos", permanent: false },
       // Atalhos da loja para bio e chat ("formuladota.com.br/ig"): levam à loja com a origem

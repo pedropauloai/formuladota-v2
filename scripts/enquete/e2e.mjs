@@ -3,6 +3,8 @@
 // aparelho passa para a conta), vê como admin e confere cada passo no banco. Apaga os votos e o
 // usuário de teste no fim, mesmo se falhar. Sai com código 1 na primeira checagem que falhar.
 // Rodar: ENQUETE_BASE=http://localhost:3105 node scripts/enquete/e2e.mjs [pasta das capturas]
+// Com o servidor local apontado para a enquete de teste (ENQUETE_CHAVE=liga_gratis_24h_e2e, migration 260), passe a
+// mesma ENQUETE_CHAVE aqui: o teste confere essa enquete e não mexe no número de verdade.
 
 import { readFileSync, mkdirSync } from "node:fs";
 import { randomBytes } from "node:crypto";
@@ -18,7 +20,7 @@ const env = Object.fromEntries(
 );
 const BASE = process.env.ENQUETE_BASE ?? "http://localhost:3105";
 const SHOTS = process.argv[2] ?? null;
-const POLL = "liga_gratis_24h";
+const POLL = process.env.ENQUETE_CHAVE ?? "liga_gratis_24h";
 const COOKIE = "fd_aparelho";
 const USER_AGENT = "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/141.0.0.0 Safari/537.36";
 const db = createClient(env.NEXT_PUBLIC_SUPABASE_URL, env.SUPABASE_SERVICE_ROLE_KEY, { auth: { persistSession: false } });

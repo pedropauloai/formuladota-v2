@@ -1,5 +1,17 @@
 # Enquete da Liga do FORMULADOTA
 
+## Desde 02/12/2026: liga grátis e 24 horas, com a lista de quem quer jogar
+
+- **Chave nova:** `liga_gratis_24h` (a pergunta diz a liga que vai voltar: grátis, 24 horas, com punição). A antiga, `liga_formuladota`, fica guardada com os votos dela. Volta com 50 "Sim".
+- **Lista pública (migration 260):** o Sim de quem está logado, dado com a linha "Votando Sim, seu nick e sua foto entram na lista de quem quer jogar. Dá para tirar depois." na tela, grava o aceite na linha do voto (`lista_publica_em` e `lista_publica_aviso`, a versão do aviso em `AVISO_LISTA`). O voto de antes dessa linha não aparece: a pessoa entra com "Pôr meu nome na lista". Trocar a resposta ou "Tirar meu nome" apaga o aceite e mantém o voto. O banco recusa aceite em voto que não é Sim de conta.
+- **Leitura pública:** a função `quem_quer_jogar(enquete, limite)` devolve só nick e foto (a regra de `src/lib/identity.ts`), do aceite mais recente ao mais antigo, sem banido e sem conta apagada. O visitante conta no número e não entra na lista.
+- **Onde aparece:** no card da coluna direita (depois do voto, com o link "Como vai funcionar") e na `/liga`, a página que explica a liga (`src/app/liga/page.tsx`, componentes em `src/components/liga/`).
+- **Registro do admin:** `/admin/enquetes`, quem votou em cada enquete com nick, resposta, data, se está na lista, e quantos votaram sem conta.
+- **Teste sem mexer no número de verdade:** o servidor local com `ENQUETE_CHAVE=liga_gratis_24h_e2e` lê e grava outra enquete (`src/lib/enquete/chave.ts`; em produção a variável não vale).
+- **Provas:** `scripts/seguranca/enquete-lista.sql` (banco, termina no `RESULTADO`), `scripts/liga/e2e.mjs` (página, lista, card e admin, com capturas em 1920, 3440 e celular), `scripts/enquete/e2e.mjs` (o card, com a mesma `ENQUETE_CHAVE`) e `scripts/liga/capturas.mjs` (refaz as capturas reais de `public/liga`).
+
+As seções abaixo são da pergunta antiga (19/11/2026); a consulta que mede vale para a nova trocando a chave.
+
 Enquete temporária na coluna direita do site, no lugar do card "Top do ranking": "Você jogaria a Liga do FORMULADOTA?", com três botões (Sim, Talvez, Não). Pedido do Pedro em 19/11/2026: a liga, como era antigamente, volta quando houver pelo menos 50 interessados.
 
 Quem vota vê quantas pessoas disseram Sim, a barra até 50 e o aviso de que a liga volta com 50 interessados. O admin vê também os totais de Talvez e Não. Não precisa de login: um clique vota e dá para trocar a resposta.

@@ -33,6 +33,7 @@ const PUBLIC_PATHS = [
   "/metodologia",
   "/ranking",
   "/mmr", // leitura pública: guia didático de como funciona o MMR — vitrine de valor
+  "/liga", // como vai funcionar a liga e o voto da enquete (02/12/2026): visitante vota sem login
   "/meta", // leitura pública: meta de heróis (OpenDota) — vitrine de valor
   "/times", // leitura pública: browse de times + perfis (ações pedem login)
   "/torneios", // leitura pública: browse de torneios + brackets (ações pedem login)
