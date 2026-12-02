@@ -3,13 +3,15 @@
 // Server Action FORMULADOTA — criar lobby in-house.
 // Phase 5 H3.1-H3.6: cria row em lobbies + chama bot Railway API.
 //
-// RLS gate: insert lobbies exige has_active_subscription() (Phase 4) +
-// is_user_active() + has_accepted_doctrine() (Phase 1.5).
+// RLS gate: insert lobbies exige assinatura ativa + is_user_active(). Desde a migration 219 o usuário só
+// grava as colunas do formulário (nome, senha, modo, dono); estado, senha depois de criada e o que o bot
+// grava mudam pelo servidor (service role), depois de conferir quem pede.
 
 import crypto from "node:crypto";
 import { z } from "zod";
 import { redirect } from "next/navigation";
 import { createClient } from "@/lib/supabase/server";
+import { createServiceClient } from "@/lib/supabase/service";
 import { botCreateLobby } from "@/lib/bot";
 import { getFeatureFlags } from "@/lib/queries/feature-flags";
 
@@ -50,14 +52,13 @@ export async function createLobby(formData: FormData): Promise<CreateLobbyResult
   const custom = parsed.data.password?.trim();
   const password = custom && custom.length >= 4 ? custom : crypto.randomBytes(4).toString("hex");
 
-  // INSERT lobby — RLS gate verifica subscription/doutrina
+  // INSERT lobby — RLS gate verifica a assinatura; o status nasce "pending" (padrão da coluna).
   const { data: lobby, error: insertErr } = await supabase
     .from("lobbies")
     .insert({
       name: parsed.data.name,
       password,
       game_mode: parsed.data.gameMode,
-      status: "pending",
       created_by: user.id,
     })
     .select("id")
@@ -87,7 +88,8 @@ export async function createLobby(formData: FormData): Promise<CreateLobbyResult
   // pra Pedro testar UI sem precisar do bot real. Em produção setar BOT_API_URL ativa
   // o fluxo real automaticamente.
   if (!botResult.success && botResult.error === "BOT_NOT_CONFIGURED") {
-    await supabase
+    // O estado da sala é do servidor: a linha acabou de ser criada por este usuário.
+    await createServiceClient()
       .from("lobbies")
       .update({
         status: "open",
@@ -150,7 +152,8 @@ export async function updateLobbySettings(
   const custom = parsed.data.password?.trim();
   if (custom && custom.length >= 4) update.password = custom;
 
-  const { error } = await supabase
+  // A senha só muda pelo servidor (migration 219); o filtro por created_by garante que é o líder.
+  const { error } = await createServiceClient()
     .from("lobbies")
     .update(update)
     .eq("id", parsed.data.lobbyId)
