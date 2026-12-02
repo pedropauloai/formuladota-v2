@@ -3,7 +3,7 @@
 // O minimapa em tela cheia, com os comandos do tempo (tocar, os passos e a barra do tempo) e os heróis para pôr em
 // foco: o mesmo instante e o mesmo foco da aba. Pede a tela cheia do navegador; Esc ou o X voltam para a aba.
 
-import { useEffect, useEffectEvent, useRef } from "react";
+import { useEffect, useEffectEvent } from "react";
 import Image from "next/image";
 import { useTranslations } from "next-intl";
 import { Dialog as BaseDialog } from "@base-ui/react/dialog";
@@ -27,23 +27,23 @@ async function quietly(action: () => Promise<void> | undefined): Promise<void> {
   }
 }
 
-/** A tela cheia do navegador enquanto o mapa está aberto; sair dela (Esc, F11) fecha o mapa. */
-function useBrowserFullscreen(ref: React.RefObject<HTMLDivElement | null>, onClose: () => void) {
+/** A tela cheia do navegador enquanto o mapa está aberto; sair dela (Esc, F11) fecha o mapa. Pede a da página
+ *  inteira: o mapa nasce num portal depois deste efeito, e com a página em tela cheia a dica do mouse continua por cima. */
+function useBrowserFullscreen(onClose: () => void) {
   const close = useEffectEvent(onClose);
   useEffect(() => {
-    const el = ref.current;
     let entered = false;
     const onChange = () => {
       if (document.fullscreenElement) entered = true;
       else if (entered) close();
     };
     document.addEventListener("fullscreenchange", onChange);
-    void quietly(() => el?.requestFullscreen());
+    if (!document.fullscreenElement) void quietly(() => document.documentElement.requestFullscreen());
     return () => {
       document.removeEventListener("fullscreenchange", onChange);
       if (document.fullscreenElement) void quietly(() => document.exitFullscreen());
     };
-  }, [ref]);
+  }, []);
 }
 
 function HeroToggles({ data, api }: { data: TimelineData; api: TimelineApi }) {
@@ -100,12 +100,11 @@ function TimeBar({ api }: { api: TimelineApi }) {
 
 export function MinimapFullscreen({ data, api, onClose }: { data: TimelineData; api: TimelineApi; onClose: () => void }) {
   const t = useTranslations("linhaTempo");
-  const ref = useRef<HTMLDivElement>(null);
-  useBrowserFullscreen(ref, onClose);
+  useBrowserFullscreen(onClose);
   return (
     <BaseDialog.Root open onOpenChange={(open) => !open && onClose()}>
       <BaseDialog.Portal>
-        <BaseDialog.Popup ref={ref} className="fixed inset-0 z-[var(--z-takeover)] flex flex-col gap-3 bg-bg-base p-4 outline-none">
+        <BaseDialog.Popup className="fixed inset-0 z-[var(--z-takeover)] flex flex-col gap-3 bg-bg-base p-4 outline-none">
           <BaseDialog.Title className="sr-only">{t("fullscreenAria")}</BaseDialog.Title>
           {/* Os comandos crescem 1,33x na tela de 1440 de altura, como o resto da página (o mapa já ocupa a altura). */}
           <header className={cn(v2Page, "flex items-center justify-between gap-4")}>

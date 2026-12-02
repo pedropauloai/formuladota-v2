@@ -4981,7 +4981,7 @@
       "deathsOf": "{team} deaths",
       "noDeaths": "None",
       "range": "{from} to {to}",
-      "portalText": "Twin Gates are portals located in the top-left and bottom-right corners of the Map. These portals can be used to traverse the Map quickly and will teleport you to the other Twin Gate after a brief channeling period.",
+      "portalText": "The two Twin Gates link one side of the Map to the other: after a brief channeling period at one, the hero comes out at the other.",
       "rune": {
         "doubleDamage": "Amplify Damage Rune",
         "haste": "Haste Rune",
