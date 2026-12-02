@@ -3865,6 +3865,7 @@ export type Database = {
           pix_copia_e_cola: string | null
           pix_expires_at: string | null
           pix_qr_base64: string | null
+          plano: string
           refund_requested_at: string | null
           status: string
           subscription_id: string
@@ -3888,6 +3889,7 @@ export type Database = {
           pix_copia_e_cola?: string | null
           pix_expires_at?: string | null
           pix_qr_base64?: string | null
+          plano?: string
           refund_requested_at?: string | null
           status?: string
           subscription_id: string
@@ -3911,6 +3913,7 @@ export type Database = {
           pix_copia_e_cola?: string | null
           pix_expires_at?: string | null
           pix_qr_base64?: string | null
+          plano?: string
           refund_requested_at?: string | null
           status?: string
           subscription_id?: string
@@ -3952,6 +3955,7 @@ export type Database = {
           mp_preapproval_id: string | null
           next_payment_date: string | null
           payment_method_id: string | null
+          plano: string
           provider: string
           started_at: string | null
           status: string
@@ -3971,6 +3975,7 @@ export type Database = {
           mp_preapproval_id?: string | null
           next_payment_date?: string | null
           payment_method_id?: string | null
+          plano?: string
           provider?: string
           started_at?: string | null
           status?: string
@@ -3990,6 +3995,7 @@ export type Database = {
           mp_preapproval_id?: string | null
           next_payment_date?: string | null
           payment_method_id?: string | null
+          plano?: string
           provider?: string
           started_at?: string | null
           status?: string
@@ -5437,6 +5443,18 @@ export type Database = {
         Args: { p_is_test: boolean; p_user_id: string }
         Returns: boolean
       }
+      battlepass_bonus_creditar: {
+        Args: { p_payment_id: string; p_shards: number }
+        Returns: number
+      }
+      battlepass_bonus_rodada: {
+        Args: { p_is_test: boolean; p_limite?: number; p_shards: number }
+        Returns: Json
+      }
+      battlepass_bonus_vencimento: {
+        Args: { p_parcela: number; p_payment_id: string }
+        Returns: string
+      }
       battlepass_cartao_cobranca: {
         Args: {
           p_authorized_payment_id: string
@@ -5776,6 +5794,7 @@ export type Database = {
           user_id: string
         }[]
       }
+      progresso_regras: { Args: never; Returns: Json }
       queue_liveness_tick: { Args: never; Returns: undefined }
       queue_mmr_for: { Args: { p_user: string }; Returns: number }
       quiz_enabled: { Args: never; Returns: boolean }

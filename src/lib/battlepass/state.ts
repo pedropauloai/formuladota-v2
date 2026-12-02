@@ -2,6 +2,7 @@
 // battlepass_pedir_reembolso, migration 190). A página e os testes leem daqui.
 
 import { BATTLEPASS, DAY_MS } from "./config";
+import { planoPeriodDays, type Plano } from "./plano";
 
 export interface SubscriptionLike {
   id: string;
@@ -10,6 +11,8 @@ export interface SubscriptionLike {
   /** mp (cartão) | pix | stripe */
   provider: string;
   tier: string;
+  /** mensal | anual: a frequência do cartão, ou o plano do último Pix confirmado. */
+  plano: Plano;
   nextPaymentDate: string | null;
   /** Hora do cancelamento: no reembolso o acesso termina nela (o fim do período fica igual a ela). */
   cancelledAt?: string | null;
@@ -26,8 +29,8 @@ export interface PaymentLike {
 export type BattlepassView =
   | { state: "nenhum" }
   /** Cartão começado no Mercado Pago e ainda sem a primeira cobrança aprovada. */
-  | { state: "aguardando_cartao"; subscriptionId: string }
-  | { state: "ativo"; via: "cartao" | "pix"; until: string; renews: boolean }
+  | { state: "aguardando_cartao"; subscriptionId: string; plano: Plano }
+  | { state: "ativo"; via: "cartao" | "pix"; until: string; renews: boolean; plano: Plano }
   | { state: "encerrado"; until: string };
 
 const time = (iso: string | null): number => (iso ? Date.parse(iso) : Number.NaN);
@@ -53,12 +56,12 @@ export function resolveBattlepass(sub: SubscriptionLike | null, now: Date): Batt
   if (!sub || sub.tier !== "battlepass") return { state: "nenhum" };
   if (isBattlepassActive(sub, now) && sub.nextPaymentDate) {
     const via = sub.provider === "pix" ? "pix" : "cartao";
-    return { state: "ativo", via, until: sub.nextPaymentDate, renews: via === "cartao" && sub.status === "authorized" };
+    return { state: "ativo", via, until: sub.nextPaymentDate, renews: via === "cartao" && sub.status === "authorized", plano: sub.plano };
   }
-  if (sub.status === "pending" && sub.provider === "mp") return { state: "aguardando_cartao", subscriptionId: sub.id };
+  if (sub.status === "pending" && sub.provider === "mp") return { state: "aguardando_cartao", subscriptionId: sub.id, plano: sub.plano };
   // Cartão autorizado que ainda não teve a primeira cobrança aprovada.
   if (sub.status === "authorized" && sub.provider === "mp" && !sub.nextPaymentDate) {
-    return { state: "aguardando_cartao", subscriptionId: sub.id };
+    return { state: "aguardando_cartao", subscriptionId: sub.id, plano: sub.plano };
   }
   if (sub.nextPaymentDate) return { state: "encerrado", until: sub.nextPaymentDate };
   return { state: "nenhum" };
@@ -89,7 +92,7 @@ export function refundWindow(payments: readonly PaymentLike[], now: Date): Refun
 }
 
 /**
- * Pode seguir com a compra? Cobrança nova (assinatura ou mais 30 dias) só com o Battlepass à venda (chave
+ * Pode seguir com a compra? Cobrança nova (assinatura ou mais um período no Pix) só com o Battlepass à venda (chave
  * battlepass_venda, que liga com a análise das partidas pronta). O Pix já pendente é pagamento em andamento e
  * continua: pagar ele não abre cobrança nova. O webhook e a conferência não passam por aqui.
  */
@@ -97,9 +100,9 @@ export function chargeAllowed({ onSale, pendingPix }: { onSale: boolean; pending
   return onSale || pendingPix;
 }
 
-/** De onde o próximo Pix soma 30 dias: do fim do período que ainda vale, ou de agora. */
-export function nextPixPeriod(currentEnd: string | null, now: Date): { start: string; end: string } {
+/** De onde o próximo Pix soma o período do plano (30 dias ou 1 ano): do fim do período que ainda vale, ou de agora. */
+export function nextPixPeriod(currentEnd: string | null, now: Date, plano: Plano = "mensal"): { start: string; end: string } {
   const end = time(currentEnd);
   const start = Number.isFinite(end) && end > now.getTime() ? end : now.getTime();
-  return { start: new Date(start).toISOString(), end: new Date(start + BATTLEPASS.periodDays * DAY_MS).toISOString() };
+  return { start: new Date(start).toISOString(), end: new Date(start + planoPeriodDays(plano) * DAY_MS).toISOString() };
 }

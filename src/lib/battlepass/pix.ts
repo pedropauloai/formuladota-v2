@@ -1,5 +1,5 @@
-// Battlepass no Pix: um Pix do preço do mês libera 30 dias, sem renovação automática. O pagamento
-// confirmado (webhook, conferência da página ou cron) soma 30 dias no banco, numa função só.
+// Battlepass no Pix: um Pix do plano mensal libera 30 dias, e o do anual, 1 ano, sem renovação automática. O
+// pagamento confirmado (webhook, conferência da página ou cron) soma o período do plano no banco, numa função só.
 
 import "server-only";
 import { createServiceClient } from "@/lib/supabase/service";
@@ -9,6 +9,7 @@ import { getPaymentSnapshot, searchPaymentsByReference } from "@/lib/loja/mercad
 import { orderPaymentsForDecision, type PaymentSnapshot } from "@/lib/loja/payment-state";
 import { BATTLEPASS } from "./config";
 import { CARD_CONFIRMING, closeRow } from "./card";
+import { planoPriceCents, type Plano } from "./plano";
 import { notifyBattlepass } from "./notify";
 import { pixReference } from "./refs";
 import {
@@ -16,6 +17,7 @@ import {
   openSubscriptionOfAnyTier,
   paymentsOf,
   pendingPixOf,
+  planoOf,
   toSubscriptionLike,
   type PaymentRow,
   type PendingPix,
@@ -32,7 +34,7 @@ function notificationUrl(): string | undefined {
   return url.startsWith("https://") ? `${url}/api/webhooks/mercadopago` : undefined;
 }
 
-/** A linha de assinatura do Pix: a de pé (para somar 30 dias) ou uma nova. */
+/** A linha de assinatura do Pix: a de pé (para somar o período) ou uma nova. */
 async function pixSubscriptionFor(userId: string): Promise<{ row: Pick<SubscriptionRow, "id"> } | { error: string }> {
   const supabase = createServiceClient();
   const open = await openSubscriptionOfAnyTier(userId);
@@ -60,33 +62,41 @@ function splitName(name: string): { first: string; last?: string } {
   return { first, last: rest.join(" ") || undefined };
 }
 
-/** Gera o Pix de 30 dias (ou devolve o que ainda está pendente: um por pessoa). */
-export async function startPix(user: { id: string; email: string; name: string }): Promise<PixStartResult> {
+const ITEM: Record<Plano, { id: string; title: string }> = {
+  mensal: { id: "battlepass-30-dias", title: `${BATTLEPASS.name}: 30 dias` },
+  anual: { id: "battlepass-1-ano", title: `${BATTLEPASS.name}: 1 ano` },
+};
+
+/**
+ * Gera o Pix do plano (ou devolve o que ainda está pendente no mesmo plano). Pix pendente de outro plano continua
+ * valendo se for pago (o webhook e o cron aplicam), e o novo passa a ser o da página.
+ */
+export async function startPix(user: { id: string; email: string; name: string }, plano: Plano): Promise<PixStartResult> {
   const existing = pendingPixOf(await paymentsOf(user.id));
-  if (existing) return { ok: true, pix: existing };
+  if (existing && existing.plano === plano) return { ok: true, pix: existing };
   const target = await pixSubscriptionFor(user.id);
   if ("error" in target) return { ok: false, error: target.error };
 
   const supabase = createServiceClient();
   const { data: payment, error } = await supabase
     .from("subscription_payments")
-    .insert({ subscription_id: target.row.id, user_id: user.id, method: "pix", amount_cents: BATTLEPASS.priceCents, is_test: isTestMode() })
+    .insert({ subscription_id: target.row.id, user_id: user.id, method: "pix", plano, amount_cents: planoPriceCents(plano), is_test: isTestMode() })
     .select("id")
     .single();
   if (error || !payment) throw new Error(`gravar o Pix falhou: ${error?.message}`);
 
   const { first, last } = splitName(user.name);
   const pix = await createPixPayment({
-    amount: BATTLEPASS.priceCents / 100,
-    description: `${BATTLEPASS.name}: 30 dias`,
+    amount: planoPriceCents(plano) / 100,
+    description: ITEM[plano].title,
     payerEmail: user.email,
     payerFirstName: first,
     payerLastName: last,
     externalReference: pixReference(payment.id),
     notificationUrl: notificationUrl(),
     statementDescriptor: "FORMULADOTA",
-    itemId: "battlepass-30-dias",
-    itemTitle: `${BATTLEPASS.name}: 30 dias`,
+    itemId: ITEM[plano].id,
+    itemTitle: ITEM[plano].title,
     itemCategoryId: "services",
     idempotencyKey: `battlepass-pix-${payment.id}`,
     expiresInMinutes: BATTLEPASS.pixMinutes,
@@ -110,6 +120,8 @@ export async function startPix(user: { id: string; email: string; name: string }
     ok: true,
     pix: {
       paymentId: payment.id,
+      plano,
+      amountCents: planoPriceCents(plano),
       copiaECola: pix.data.qrCode,
       qrDataUrl: pix.data.qrCodeBase64 ? `data:image/png;base64,${pix.data.qrCodeBase64}` : null,
       expiresAt: pix.data.expiresAt ?? null,
@@ -158,7 +170,14 @@ export async function applyPixPayment(paymentId: string, snapshot: PaymentSnapsh
     if (error) throw new Error(`confirmar o Pix falhou: ${error.message}`);
     if (outcome === "pago") {
       const fresh = await loadPayment(row.id);
-      void notifyBattlepass({ kind: "pagou_pix", userId: row.user_id, isTest: row.is_test, amountCents: snapshot.amountCents ?? row.amount_cents, until: fresh?.period_end ?? new Date().toISOString() });
+      void notifyBattlepass({
+        kind: "pagou_pix",
+        userId: row.user_id,
+        isTest: row.is_test,
+        plano: planoOf(row.plano),
+        amountCents: snapshot.amountCents ?? row.amount_cents,
+        until: fresh?.period_end ?? new Date().toISOString(),
+      });
       return "pago";
     }
     if (outcome === "revisar") {

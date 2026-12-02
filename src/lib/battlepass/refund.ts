@@ -6,7 +6,7 @@ import { createServiceClient } from "@/lib/supabase/service";
 import { isTestMode } from "@/lib/mercadopago";
 import { cancelBattlepassPreapproval } from "./mp";
 import { notifyBattlepass } from "./notify";
-import { currentSubscription, paymentsOf } from "./server";
+import { currentSubscription, paymentsOf, planoOf } from "./server";
 import { refundWindow } from "./state";
 
 export type RefundResult = { ok: true; totalCents: number } | { ok: false; error: string };
@@ -29,10 +29,10 @@ export async function requestRefund(userId: string, now = new Date()): Promise<R
   if (typeof total !== "number") return { ok: false, error: "A garantia vale nos 7 dias depois do primeiro pagamento, uma vez por pessoa." };
 
   const deadline = Date.parse(window.deadline);
-  const mpPaymentIds = payments
-    .filter((p) => p.status === "pago" && p.paid_at && Date.parse(p.paid_at) <= deadline && p.mp_payment_id)
-    .map((p) => p.mp_payment_id as string);
-  void notifyBattlepass({ kind: "reembolso", userId, isTest: isTestMode(), totalCents: total, mpPaymentIds });
+  const refunded = payments.filter((p) => p.status === "pago" && p.paid_at && Date.parse(p.paid_at) <= deadline);
+  const mpPaymentIds = refunded.flatMap((p) => (p.mp_payment_id ? [p.mp_payment_id] : []));
+  const planos = refunded.map((p) => planoOf(p.plano));
+  void notifyBattlepass({ kind: "reembolso", userId, isTest: isTestMode(), totalCents: total, mpPaymentIds, planos });
   return { ok: true, totalCents: total };
 }
 

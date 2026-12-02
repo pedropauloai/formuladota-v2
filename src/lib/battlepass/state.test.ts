@@ -10,6 +10,7 @@ const sub = (over: Partial<SubscriptionLike>): SubscriptionLike => ({
   status: "authorized",
   provider: "pix",
   tier: "battlepass",
+  plano: "mensal",
   nextPaymentDate: days(10),
   ...over,
 });
@@ -50,17 +51,22 @@ describe("Battlepass ativo", () => {
 
 describe("estado na página", () => {
   it("cartão autorizado renova; cancelado vale até o fim sem renovar", () => {
-    expect(resolveBattlepass(sub({ provider: "mp" }), now)).toEqual({ state: "ativo", via: "cartao", until: days(10), renews: true });
-    expect(resolveBattlepass(sub({ provider: "mp", status: "cancelled" }), now)).toEqual({ state: "ativo", via: "cartao", until: days(10), renews: false });
+    expect(resolveBattlepass(sub({ provider: "mp" }), now)).toEqual({ state: "ativo", via: "cartao", until: days(10), renews: true, plano: "mensal" });
+    expect(resolveBattlepass(sub({ provider: "mp", status: "cancelled" }), now)).toEqual({ state: "ativo", via: "cartao", until: days(10), renews: false, plano: "mensal" });
   });
 
   it("Pix nunca renova sozinho", () => {
-    expect(resolveBattlepass(sub({}), now)).toEqual({ state: "ativo", via: "pix", until: days(10), renews: false });
+    expect(resolveBattlepass(sub({}), now)).toEqual({ state: "ativo", via: "pix", until: days(10), renews: false, plano: "mensal" });
   });
 
   it("cartão começado e sem cobrança aprovada espera", () => {
     expect(resolveBattlepass(sub({ provider: "mp", status: "pending", nextPaymentDate: null }), now).state).toBe("aguardando_cartao");
     expect(resolveBattlepass(sub({ provider: "mp", status: "authorized", nextPaymentDate: null }), now).state).toBe("aguardando_cartao");
+  });
+
+  it("o plano anual aparece no estado, ativo e na espera do cartão", () => {
+    expect(resolveBattlepass(sub({ provider: "mp", plano: "anual", nextPaymentDate: days(300) }), now)).toEqual({ state: "ativo", via: "cartao", until: days(300), renews: true, plano: "anual" });
+    expect(resolveBattlepass(sub({ provider: "mp", plano: "anual", status: "pending", nextPaymentDate: null }), now)).toEqual({ state: "aguardando_cartao", subscriptionId: "s1", plano: "anual" });
   });
 
   it("período vencido aparece como encerrado; sem assinatura, nenhum", () => {
@@ -99,6 +105,14 @@ describe("Pix seguinte", () => {
   it("com o período vencido, conta de agora", () => {
     expect(nextPixPeriod(days(-5), now)).toEqual({ start: now.toISOString(), end: days(30) });
     expect(nextPixPeriod(null, now)).toEqual({ start: now.toISOString(), end: days(30) });
+  });
+
+  it("o Pix anual libera 365 dias", () => {
+    expect(nextPixPeriod(null, now, "anual")).toEqual({ start: now.toISOString(), end: days(365) });
+  });
+
+  it("o Pix anual soma ao fim do período que ainda vale", () => {
+    expect(nextPixPeriod(days(10), now, "anual")).toEqual({ start: days(10), end: days(375) });
   });
 });
 

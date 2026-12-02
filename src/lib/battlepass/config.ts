@@ -1,12 +1,20 @@
-// Battlepass FORMULADOTA: a mensalidade do site (spec: docs/battlepass/spec.md).
-// Prazos decididos pelo PPA em 19/11/2026; preço de R$ 49,90 decidido por ele em 02/12/2026 (antes R$ 120). Mudança de
-// preço é decisão dele.
+// Battlepass FORMULADOTA: a assinatura do site (spec: docs/battlepass/spec.md). Preço e bônus moram só aqui: a tela,
+// a cobrança e o cron leem desta configuração.
+// Decisão do PPA em 02/12/2026: R$ 89,90 por mês ou R$ 899 por ano (o anual é 10 vezes o mensal, 2 meses grátis), com
+// 1.500 Shards por mês de bônus. Antes: R$ 49,90 (02/12) e R$ 120 (19/11). Mudança de preço é decisão dele.
 
 export const BATTLEPASS = {
   name: "Battlepass FORMULADOTA",
-  priceCents: 4990,
-  /** Cada Pix libera 30 dias; o cartão renova todo mês. */
+  /** Plano mensal: cartão que renova todo mês ou Pix de 30 dias. */
+  priceCents: 8990,
+  /** Plano anual: cartão que renova a cada 12 meses ou Pix de 1 ano. O teste trava em 10 vezes o mensal. */
+  annualCents: 89900,
+  /** Cada Pix mensal libera 30 dias; o cartão mensal renova todo mês. */
   periodDays: 30,
+  /** Cada Pix anual libera 365 dias; o cartão anual renova a cada 12 meses. */
+  annualDays: 365,
+  /** Shards de bônus a cada período de 30 dias pago (o anual são 12 créditos). */
+  bonusShards: 1500,
   /** Garantia: desistiu em até 7 dias do primeiro pagamento, o dinheiro volta. */
   guaranteeDays: 7,
   /** Folga do cartão autorizado: o Mercado Pago tenta de novo a cobrança recusada antes de pausar. */
@@ -19,7 +27,7 @@ export const BATTLEPASS = {
 
 export const DAY_MS = 24 * 60 * 60 * 1000;
 
-/** "R$ 49,90": o preço como aparece na página e no aviso de venda. */
+/** "R$ 89,90": o preço como aparece no aviso de venda (Intl separa com espaço inseparável; o aviso usa o comum). */
 export function formatBrl(cents: number): string {
-  return (cents / 100).toLocaleString("pt-BR", { style: "currency", currency: "BRL" });
+  return (cents / 100).toLocaleString("pt-BR", { style: "currency", currency: "BRL" }).replace(/\s/g, " ");
 }

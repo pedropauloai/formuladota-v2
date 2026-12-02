@@ -1,4 +1,4 @@
-// Ações do painel do Battlepass: começar no cartão ou no Pix, cancelar a renovação e pedir o dinheiro
+// Ações do painel do Battlepass: começar no cartão ou no Pix (no plano escolhido), cancelar a renovação e pedir o dinheiro
 // de volta na garantia. Depois de cada uma, o estado novo vem do servidor (conferirBattlepass); só se
 // a conferência falhar a tela aplica o efeito que a ação já confirmou.
 
@@ -6,6 +6,7 @@ import { useState, type Dispatch, type SetStateAction } from "react";
 import { useTranslations } from "next-intl";
 import { assinarNoCartao, cancelarRenovacao, conferirBattlepass, pagarNoPix, pedirReembolso, type AssinarResult } from "@/app/planos/actions";
 import type { MyBattlepass } from "@/lib/battlepass/server";
+import type { Plano } from "@/lib/battlepass/plano";
 import { useSound } from "@/lib/sound/hooks";
 
 export type BusyAction = "cartao" | "pix" | "cancelar" | "reembolso";
@@ -18,8 +19,8 @@ export interface BattlepassActions {
   error: string | null;
   /** Valor do pedido de reembolso que acabou de ser feito (para o aviso na tela). */
   refundedCents: number | null;
-  startCard: () => void;
-  startPix: () => void;
+  startCard: (plano: Plano) => void;
+  startPix: (plano: Plano) => void;
   cancelRenewal: () => void;
   requestRefund: () => void;
 }
@@ -41,17 +42,17 @@ async function refresh(setMe: SetMe, fallback: (prev: MyBattlepass) => MyBattlep
   else setMe((prev) => (prev ? fallback(prev) : prev));
 }
 
-async function startCard(ctx: ActionContext) {
+async function startCard(ctx: ActionContext, plano: Plano) {
   ctx.begin("cartao");
-  const result = await assinarNoCartao().catch(failed);
+  const result = await assinarNoCartao(plano).catch(failed);
   if (!result.ok) return ctx.fail(result);
   // Fica "abrindo" até o navegador sair para o checkout do Mercado Pago.
   window.location.assign(result.url);
 }
 
-async function startPix(ctx: ActionContext) {
+async function startPix(ctx: ActionContext, plano: Plano) {
   ctx.begin("pix");
-  const result = await pagarNoPix().catch(failed);
+  const result = await pagarNoPix(plano).catch(failed);
   if (!result.ok) return ctx.fail(result);
   ctx.setMe((prev) => (prev ? { ...prev, pendingPix: result.pix } : prev));
   ctx.done();
@@ -101,8 +102,8 @@ export function useBattlepassActions(setMe: SetMe): BattlepassActions {
     busy,
     error,
     refundedCents,
-    startCard: () => void startCard(ctx),
-    startPix: () => void startPix(ctx),
+    startCard: (plano) => void startCard(ctx, plano),
+    startPix: (plano) => void startPix(ctx, plano),
     cancelRenewal: () => void cancelRenewal(ctx),
     requestRefund: () => void requestRefund(ctx),
   };

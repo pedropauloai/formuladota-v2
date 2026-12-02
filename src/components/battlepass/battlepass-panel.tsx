@@ -1,15 +1,17 @@
 "use client";
 
-// O painel do Battlepass na primeira dobra da /planos: a compra para quem ainda não tem, o Pix
-// pendente, a espera do cartão e o estado de quem assina. Os atributos data-bp-* são o contrato do
-// teste de ponta a ponta (scripts/battlepass/e2e.mjs): o estado, até quando vale e se renova.
+// O painel do Battlepass na primeira dobra da /planos: a compra para quem ainda não tem (mensal ou anual), o Pix
+// pendente, a espera do cartão e o estado de quem assina. Os atributos data-bp-* são o contrato do teste de ponta a
+// ponta (scripts/battlepass/): o estado, o plano, até quando vale e se renova.
 
+import { useState } from "react";
 import { useTranslations } from "next-intl";
 import type { MyBattlepass } from "@/lib/battlepass/server";
+import type { Plano } from "@/lib/battlepass/plano";
 import { Panel } from "@/components/v2";
 import { useBattlepassSync } from "./use-battlepass-sync";
 import { useBattlepassActions, type BattlepassActions } from "./use-battlepass-actions";
-import { ActionError, BuyButtons, Offer, PriceBlock } from "./panel-offer";
+import { ActionError, Offer, PlanPurchase } from "./panel-offer";
 import { ActiveStatus } from "./panel-active";
 import { CardWaiting, EndedHeader, PaymentHistory, PixPending, RefundDone } from "./panel-states";
 
@@ -21,8 +23,10 @@ export interface BattlepassPanelProps {
   returningSubscription: string | null;
   /** A leitura do servidor falhou: sem estado, sem compra (evita pagar duas vezes). */
   readFailed: boolean;
-  /** Venda ligada (flag battlepass_venda): só então o Battlepass se vende, inclusive mais 30 dias no Pix. */
+  /** Venda ligada (flag battlepass_venda): só então o Battlepass se vende, inclusive mais tempo no Pix. */
   onSale: boolean;
+  /** O plano que a página abre escolhido (?plano=anual na volta do login). */
+  initialPlan: Plano;
 }
 
 interface BodyProps {
@@ -32,15 +36,27 @@ interface BodyProps {
   cardSlow: boolean;
   actions: BattlepassActions;
   onSale: boolean;
+  plano: Plano;
+  onPlano: (plano: Plano) => void;
 }
 
-function MemberBody({ me, hasSteam, confirmed, cardSlow, actions, onSale }: BodyProps) {
+function MemberBody({ me, hasSteam, confirmed, cardSlow, actions, onSale, plano, onPlano }: BodyProps) {
   const { view, pendingPix } = me;
   const refunded = actions.refundedCents !== null && <RefundDone cents={actions.refundedCents} />;
   if (view.state === "ativo") {
     return (
       <>
-        <ActiveStatus view={view} refund={me.refund} hasSteam={hasSteam} pixPending={!!pendingPix} confirmed={confirmed} canBuy={onSale} actions={actions} />
+        <ActiveStatus
+          view={view}
+          refund={me.refund}
+          hasSteam={hasSteam}
+          pixPending={!!pendingPix}
+          confirmed={confirmed}
+          canBuy={onSale}
+          actions={actions}
+          plano={plano}
+          onPlano={onPlano}
+        />
         {pendingPix && <PixPending pix={pendingPix} extendsFrom={view.via === "pix" ? view.until : null} />}
       </>
     );
@@ -53,32 +69,32 @@ function MemberBody({ me, hasSteam, confirmed, cardSlow, actions, onSale }: Body
       </>
     );
   }
-  if (view.state === "aguardando_cartao") return <CardWaiting actions={actions} slow={cardSlow} />;
+  if (view.state === "aguardando_cartao") return <CardWaiting actions={actions} slow={cardSlow} plano={view.plano} />;
   if (view.state === "encerrado") {
     return (
       <>
         <EndedHeader until={view.until} rebuy={onSale} />
         {refunded}
-        {onSale && <PriceBlock />}
-        {onSale && <BuyButtons actions={actions} />}
+        {onSale && <PlanPurchase actions={actions} plano={plano} onPlano={onPlano} />}
       </>
     );
   }
-  // Salas pausadas: quem acabou de encerrar pela garantia vê só a devolução, sem a compra.
+  // Fora de venda: quem acabou de encerrar pela garantia vê só a devolução, sem a compra.
   if (!onSale) return refunded || null;
   // A garantia vale uma vez, no primeiro pagamento: quem já pagou antes não vê a promessa de novo.
   return (
     <>
       {refunded}
-      <Offer actions={actions} guarantee={me.history.length === 0} />
+      <Offer actions={actions} guarantee={me.history.length === 0} plano={plano} onPlano={onPlano} />
     </>
   );
 }
 
-export function BattlepassPanel({ initial, hasSteam, returningSubscription, readFailed, onSale }: BattlepassPanelProps) {
+export function BattlepassPanel({ initial, hasSteam, returningSubscription, readFailed, onSale, initialPlan }: BattlepassPanelProps) {
   const t = useTranslations("battlepass");
   const { me, setMe, confirmed, cardSlow } = useBattlepassSync(initial, returningSubscription);
   const actions = useBattlepassActions(setMe);
+  const [plano, setPlano] = useState<Plano>(initialPlan);
   const view = me?.view ?? null;
   return (
     <Panel
@@ -92,6 +108,7 @@ export function BattlepassPanel({ initial, hasSteam, returningSubscription, read
       data-bp-estado={readFailed ? undefined : (view?.state ?? "nenhum")}
       data-bp-ate={view?.state === "ativo" ? view.until : undefined}
       data-bp-renova={view?.state === "ativo" ? String(view.renews) : undefined}
+      data-bp-plano-ativo={view?.state === "ativo" ? view.plano : undefined}
     >
       {readFailed ? (
         <p role="alert" className="text-sm leading-relaxed text-text-body">
@@ -99,7 +116,7 @@ export function BattlepassPanel({ initial, hasSteam, returningSubscription, read
         </p>
       ) : me ? (
         <>
-          <MemberBody me={me} hasSteam={hasSteam} confirmed={confirmed} cardSlow={cardSlow} actions={actions} onSale={onSale} />
+          <MemberBody me={me} hasSteam={hasSteam} confirmed={confirmed} cardSlow={cardSlow} actions={actions} onSale={onSale} plano={plano} onPlano={setPlano} />
           {me.history.length > 0 && (
             <div className="mt-auto">
               <PaymentHistory history={me.history} />
@@ -107,7 +124,7 @@ export function BattlepassPanel({ initial, hasSteam, returningSubscription, read
           )}
         </>
       ) : (
-        <Offer actions={null} guarantee />
+        <Offer actions={null} guarantee plano={plano} onPlano={setPlano} />
       )}
     </Panel>
   );

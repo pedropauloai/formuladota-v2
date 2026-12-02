@@ -1,12 +1,13 @@
-// Battlepass no cartão: assinatura do Mercado Pago (preapproval) que renova todo mês. A primeira
-// cobrança aprovada libera o acesso; o webhook, a volta do checkout e o cron conferem no Mercado Pago.
+// Battlepass no cartão: assinatura do Mercado Pago (preapproval) que renova todo mês ou a cada 12 meses. A
+// primeira cobrança aprovada libera o acesso; o webhook, a volta do checkout e o cron conferem no Mercado Pago.
 
 import "server-only";
 import { createServiceClient } from "@/lib/supabase/service";
 import { getPaymentDetail, isTestMode } from "@/lib/mercadopago";
 import { publicEnv } from "@/lib/env";
-import { BATTLEPASS, DAY_MS } from "./config";
+import { DAY_MS } from "./config";
 import { chargeFrom } from "./charge";
+import { planoPeriodDays, planoPriceCents, type Plano } from "./plano";
 import {
   cancelBattlepassPreapproval,
   checkoutUrlOf,
@@ -17,7 +18,7 @@ import {
   type MpPreapproval,
 } from "./mp";
 import { notifyBattlepass } from "./notify";
-import { SUBSCRIPTION_COLUMNS, openSubscriptionOfAnyTier, toSubscriptionLike, type SubscriptionRow } from "./server";
+import { SUBSCRIPTION_COLUMNS, openSubscriptionOfAnyTier, planoOf, toSubscriptionLike, type SubscriptionRow } from "./server";
 import { isBattlepassActive } from "./state";
 
 export type StartResult = { ok: true; url: string } | { ok: false; error: string };
@@ -56,8 +57,8 @@ export async function closeRow(row: SubscriptionRow): Promise<boolean> {
   return true;
 }
 
-/** Abre a assinatura no cartão e devolve o checkout do Mercado Pago. */
-export async function startCardSubscription(user: { id: string; email: string }): Promise<StartResult> {
+/** Abre a assinatura no cartão (mensal ou anual) e devolve o checkout do Mercado Pago. */
+export async function startCardSubscription(user: { id: string; email: string }, plano: Plano): Promise<StartResult> {
   const open = await openSubscriptionOfAnyTier(user.id);
   if (open && isBattlepassActive(toSubscriptionLike(open), new Date())) {
     return { ok: false, error: "Seu Battlepass já está ativo." };
@@ -67,7 +68,7 @@ export async function startCardSubscription(user: { id: string; email: string })
   const supabase = createServiceClient();
   const { data: row, error } = await supabase
     .from("subscriptions")
-    .insert({ user_id: user.id, status: "pending", tier: "battlepass", provider: "mp", is_test: isTestMode() })
+    .insert({ user_id: user.id, status: "pending", tier: "battlepass", provider: "mp", plano, is_test: isTestMode() })
     .select("id")
     .single();
   if (error || !row) {
@@ -78,6 +79,7 @@ export async function startCardSubscription(user: { id: string; email: string })
     subscriptionId: row.id,
     payerEmail: user.email,
     backUrl: `${backBaseUrl()}/planos?assinatura=${row.id}`,
+    plano,
   });
   const url = preapproval.success ? checkoutUrlOf(preapproval.data, isTestMode()) : null;
   if (!preapproval.success || !url) {
@@ -103,6 +105,7 @@ async function approvedCharge(item: MpAuthorizedPayment) {
 
 /** Grava as cobranças aprovadas que ainda não estão no livro. Devolve quantas entraram. */
 async function recordCharges(row: SubscriptionRow, preapproval: MpPreapproval): Promise<number> {
+  const periodMs = planoPeriodDays(planoOf(row.plano)) * DAY_MS;
   if (!row.mp_preapproval_id) return 0;
   const charges = await listAuthorizedPayments(row.mp_preapproval_id);
   if (!charges.success) throw new Error(`listar cobranças falhou: ${charges.error}`);
@@ -124,8 +127,8 @@ async function recordCharges(row: SubscriptionRow, preapproval: MpPreapproval): 
       p_mp_payment_id: charge.paymentId,
       p_paid_cents: charge.amountCents,
       p_paid_at: charge.paidAt,
-      // Sem a data do Mercado Pago, o período é de 30 dias a partir da cobrança (a função faz igual).
-      p_next_payment_date: preapproval.next_payment_date ?? new Date(Date.parse(charge.paidAt) + BATTLEPASS.periodDays * DAY_MS).toISOString(),
+      // Sem a data do Mercado Pago, o período do plano a partir da cobrança (a função faz igual).
+      p_next_payment_date: preapproval.next_payment_date ?? new Date(Date.parse(charge.paidAt) + periodMs).toISOString(),
       p_gateway: { authorized_payment: item.id, status: item.status ?? null, payment_status: item.payment?.status ?? null },
     });
     if (error) throw new Error(`gravar cobrança falhou: ${error.message}`);
@@ -167,11 +170,12 @@ export async function syncCardSubscription(row: SubscriptionRow): Promise<SyncRe
   }
   const added = await recordCharges(row, preapproval);
   if (added === 0) return "nada";
+  const plano = planoOf(row.plano);
   if (wasActive) {
-    void notifyBattlepass({ kind: "renovou_cartao", userId: row.user_id, isTest: row.is_test, amountCents: BATTLEPASS.priceCents });
+    void notifyBattlepass({ kind: "renovou_cartao", userId: row.user_id, isTest: row.is_test, plano, amountCents: planoPriceCents(plano) });
     return "renovou";
   }
-  void notifyBattlepass({ kind: "assinou_cartao", userId: row.user_id, isTest: row.is_test });
+  void notifyBattlepass({ kind: "assinou_cartao", userId: row.user_id, isTest: row.is_test, plano });
   return "ativou";
 }
 

@@ -1,5 +1,6 @@
-// /admin/battlepass: quem assina, como paga, até quando vale, o que falta devolver na garantia e
-// o placar do teste de 30 dias. Leitura pela RLS de admin; o layout /admin barra quem não é admin.
+// /admin/battlepass: quem assina, como paga e em que plano, até quando vale, quando cai o próximo bônus de Shards, o
+// que falta devolver na garantia e o placar do teste de 30 dias. Leitura pela RLS de admin; o layout /admin barra
+// quem não é admin.
 
 import { createClient } from "@/lib/supabase/server";
 import { getIdentityMap } from "@/lib/queries/identities";
@@ -35,7 +36,7 @@ export default async function AdminBattlepassPage({ searchParams }: { searchPara
   const [subs, payments] = await Promise.all([
     supabase
       .from("subscriptions")
-      .select("id, user_id, status, provider, tier, next_payment_date, started_at, cancelled_at, is_test, created_at")
+      .select("id, user_id, status, provider, tier, plano, next_payment_date, started_at, cancelled_at, is_test, created_at")
       .eq("tier", "battlepass")
       .eq("is_test", showTests)
       .order("created_at", { ascending: false })
@@ -43,7 +44,7 @@ export default async function AdminBattlepassPage({ searchParams }: { searchPara
       .returns<AdminSubscriptionRow[]>(),
     supabase
       .from("subscription_payments")
-      .select("id, subscription_id, user_id, method, status, amount_cents, paid_amount_cents, mp_payment_id, paid_at, refund_requested_at, period_end, is_test")
+      .select("id, subscription_id, user_id, method, status, plano, amount_cents, paid_amount_cents, mp_payment_id, paid_at, refund_requested_at, period_start, period_end, is_test")
       .eq("is_test", showTests)
       .order("created_at", { ascending: false })
       .limit(2000)
@@ -73,7 +74,11 @@ export default async function AdminBattlepassPage({ searchParams }: { searchPara
       </header>
 
       <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
-        <Card title="Assinantes com acesso agora" value={String(view.activeCount)} hint={`${view.activeCard} no cartão, ${view.activePix} no Pix`} />
+        <Card
+          title="Assinantes com acesso agora"
+          value={String(view.activeCount)}
+          hint={`${view.activeCard} no cartão, ${view.activePix} no Pix; ${view.activeAnnual} no anual`}
+        />
         <Card title="Recebido neste mês" value={formatBrl(view.monthCents)} hint="antes da taxa" />
         <Card title="Teste de 30 dias" value={`${view.test.payers} pagante${view.test.payers === 1 ? "" : "s"}`} hint={view.test.label} />
         <Card title="Reembolsos a fazer" value={String(view.refunds.length)} hint={view.refunds.length ? formatBrl(view.refunds.reduce((s, r) => s + r.amountCents, 0)) : "nenhum"} />
@@ -88,7 +93,9 @@ export default async function AdminBattlepassPage({ searchParams }: { searchPara
               <li key={r.paymentId} className="flex flex-wrap items-center justify-between gap-2 py-2">
                 {who(r.userId)}
                 <span className="tabular-nums text-text-body">{formatBrl(r.amountCents)}</span>
-                <span className="text-text-muted">{r.method === "pix" ? "Pix" : "cartão"} · pagamento {r.mpPaymentId ?? "sem ID"}</span>
+                <span className="text-text-muted">
+                  {r.method === "pix" ? "Pix" : "cartão"} {r.plano} · pagamento {r.mpPaymentId ?? "sem ID"}
+                </span>
                 <span className="text-text-muted">pedido em {fmt(r.requestedAt, DATETIME)}</span>
               </li>
             ))}
@@ -103,10 +110,13 @@ export default async function AdminBattlepassPage({ searchParams }: { searchPara
         ) : (
           <ul className="divide-y divide-border-subtle text-sm">
             {view.members.map((m) => (
-              <li key={m.subscriptionId} className="grid gap-1 py-2 sm:grid-cols-[1fr_auto_auto_auto] sm:items-center sm:gap-4">
+              <li key={m.subscriptionId} className="grid gap-1 py-2 sm:grid-cols-[1fr_auto_auto_auto_auto] sm:items-center sm:gap-4">
                 {who(m.userId)}
-                <span className="text-text-body">{m.via === "pix" ? "Pix" : "cartão"}</span>
+                <span className="text-text-body">
+                  {m.via === "pix" ? "Pix" : "cartão"} {m.plano}
+                </span>
                 <span className={m.active ? "text-play-primary" : "text-text-muted"}>{m.statusLabel}</span>
+                <span className="text-text-muted">{m.nextBonusAt ? `bônus em ${fmt(m.nextBonusAt)}` : "sem bônus por vir"}</span>
                 <span className="tabular-nums text-text-muted">{formatBrl(m.paidCents)} em {m.paidCount} pagamento{m.paidCount === 1 ? "" : "s"}</span>
               </li>
             ))}

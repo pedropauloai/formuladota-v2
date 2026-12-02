@@ -173,4 +173,5 @@ export const XP_SOURCE_LABELS: Record<string, string> = {
   troca: "Troca de Shards",
   pacote_devolvido: "Pacote devolvido",
   pacote_restituido: "Devolução não concluída",
+  battlepass: "Bônus do Battlepass",
 };
