@@ -25,6 +25,7 @@ import {
 import { signInWithDiscord } from "@/app/login/actions";
 import { togglePreviewMode } from "@/lib/auth/preview-mode";
 import { Tooltip } from "@/components/ui/tooltip";
+import { ShardsCounter } from "@/components/progresso/shards-counter";
 import { cn } from "@/lib/utils";
 import { QueueStatusPill } from "@/components/queue/queue-status-pill";
 import { MatchQueuePill } from "@/components/queue/match-queue-pill";
@@ -86,6 +87,8 @@ interface Props {
   lojaLive: boolean;
   /** Novidades publicadas depois da última visita do user (badge do sino). */
   changelogUnread: number;
+  /** Saldo de Shards de quem está logado; null para visitante (ou quando a leitura falha). */
+  shards?: number | null;
 }
 
 export function DashboardTopBar({
@@ -105,6 +108,7 @@ export function DashboardTopBar({
   showSala,
   lojaLive,
   changelogUnread,
+  shards = null,
 }: Props) {
   const t = useTranslations();
   const inQueue = myQueues.length > 0;
@@ -216,6 +220,12 @@ export function DashboardTopBar({
       <div className="flex h-full shrink-0 items-center gap-1.5 xl:gap-2">
         {/* Online + banidos empilhados num só bloco sutil, clicável para /mural. */}
         <CommunityCountersBar initial={communityCounters} isLoggedIn={!isVisitor} showMural={showLiga} />
+        {/* Saldo de Shards ao lado dos jogadores online, como no cliente do Dota; o clique leva ao Progresso. */}
+        {!isVisitor && shards !== null && (
+          <Tooltip content={t("shell.shardsTip")} side="bottom" focusable={false} className="hidden h-full items-center sm:flex">
+            <ShardsCounter shards={shards} />
+          </Tooltip>
+        )}
         {realIsAdmin && <PreviewModeToggle previewActive={previewActive} />}
         <div className={cn(topBarEndcap, "flex h-full items-stretch gap-1")}>
           {/* Atalhos do jogador: só ícone, com o nome no hover. */}

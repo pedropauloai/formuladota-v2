@@ -280,7 +280,8 @@
       }
     },
     "playWithPpa": "Play with PPA",
-    "shardsAria": "Your Shards: {valor}"
+    "shardsAria": "Your Shards: {valor}",
+    "shardsTip": "Your Shards: see what they are and your history"
   },
   "hoverCard": {
     "level": "Level {level}",
@@ -845,6 +846,7 @@
     "proximoNivel": "Level {nivel}",
     "nivelMaximo": "Max level",
     "shardsLabel": "Shards",
+    "shardsExplica": "The FORMULADOTA currency: you earn it by playing with PPA, buying in the store and leveling up.",
     "extratoTitulo": "Statement",
     "extratoVazio": "No activity yet.",
     "extratoLimite": "The {count} most recent entries.",

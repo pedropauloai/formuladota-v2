@@ -39,7 +39,6 @@ import { mmrToTier, IMMORTAL_FLOOR, IMMORTAL_ELITE_TOP, IMMORTAL_LEADERBOARD_TOP
 import { lerEnqueteDeQuemVe } from "@/lib/enquete/server";
 import { partyMatchHref } from "@/lib/dota/match-href";
 import { CardHeader } from "./sidebar-card-header";
-import { ShardsCounter } from "@/components/progresso/shards-counter";
 import { EnqueteLigaCard } from "./enquete-liga-card";
 
 const HEROES_FULL_BG =
@@ -60,8 +59,6 @@ interface Props {
   showLiga?: boolean;
   /** Fora da página /partidas, que já mostra a lista inteira. */
   showPartyMatches?: boolean;
-  /** Saldo de Shards de quem está logado (no alto da coluna); null para visitante. */
-  shards?: number | null;
 }
 
 export async function DashboardRightSidebar({
@@ -71,7 +68,6 @@ export async function DashboardRightSidebar({
   isAdmin = false,
   showLiga = false,
   showPartyMatches = true,
-  shards = null,
 }: Props) {
   const [t, tm, locale] = await Promise.all([getTranslations("shell"), getTranslations("matchesFeed"), getLocale()]);
   // Com a enquete no lugar, o ranking nem é buscado; sem a liga, nem o ranking nem o Mural.
@@ -97,7 +93,6 @@ export async function DashboardRightSidebar({
 
   return (
     <aside className={wrapperCls}>
-      {shards !== null && <ShardsCounter shards={shards} className="self-end" />}
 
       {/* Card "Boost de MMR / Ranked com PRO" — some quando a feature flag está off. */}
       {showRankedComPro && (

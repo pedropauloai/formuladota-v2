@@ -270,6 +270,7 @@ export async function ClientShell({
             showSala={showSala}
             lojaLive={lojaLive}
             changelogUnread={changelogUnread}
+            shards={userShards}
           />
         </div>
 
@@ -296,7 +297,6 @@ export async function ClientShell({
               showLiga={showLiga}
               showPartyMatches={currentRoute !== "/partidas"}
               isAdmin={adminFlag}
-              shards={userShards}
             />
           </div>
         )}
@@ -406,6 +406,7 @@ export async function ClientShell({
         showSala={showSala}
         lojaLive={lojaLive}
         changelogUnread={changelogUnread}
+        shards={userShards}
       />
 
       {/* Grid columns — sidebar lateral REMOVIDA 2026-05-26 (refator pra fidelidade Dota 2).
@@ -447,7 +448,6 @@ export async function ClientShell({
             showLiga={showLiga}
             showPartyMatches={currentRoute !== "/partidas"}
             isAdmin={adminFlag}
-            shards={userShards}
           />
         )}
       </div>

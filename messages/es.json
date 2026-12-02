@@ -280,7 +280,8 @@
       }
     },
     "playWithPpa": "Jugar con PPA",
-    "shardsAria": "Tus Shards: {valor}"
+    "shardsAria": "Tus Shards: {valor}",
+    "shardsTip": "Tus Shards: mira qué son y tu historial"
   },
   "hoverCard": {
     "level": "Nivel {level}",
@@ -845,6 +846,7 @@
     "proximoNivel": "Nivel {nivel}",
     "nivelMaximo": "Nivel máximo",
     "shardsLabel": "Shards",
+    "shardsExplica": "La moneda de FORMULADOTA: la ganas jugando con PPA, comprando en la tienda y subiendo de nivel.",
     "extratoTitulo": "Historial",
     "extratoVazio": "Todavía no hay movimientos.",
     "extratoLimite": "Los {count} movimientos más recientes.",

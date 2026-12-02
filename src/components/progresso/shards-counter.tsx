@@ -1,11 +1,10 @@
-// O saldo de Shards de quem está logado, compacto (ícone e número), com link para o /progresso. Fica no alto da
-// coluna da direita, onde o cliente do Dota mostra os Shards (decisão do PPA de 01/12/2026). Isolado de
-// propósito: a posição ainda pode mudar com os prints do cliente, e mudar é trocar onde ele é chamado.
+// O saldo de Shards de quem está logado, compacto (ícone e número), na barra do topo ao lado dos jogadores online,
+// como no cliente do Dota (decisão do PPA de 01/12/2026). O clique leva ao Progresso, que diz o que são e mostra o
+// extrato.
 
 import { useTranslations } from "next-intl";
 import { Gem } from "lucide-react";
 import { Link } from "@/i18n/navigation";
-import { panel } from "@/components/v2";
 import { formatarNumero } from "@/lib/progresso/extrato";
 import { cn } from "@/lib/utils";
 
@@ -18,13 +17,12 @@ export function ShardsCounter({ shards, className }: { shards: number; className
       aria-label={t("shardsAria", { valor })}
       data-shards={shards}
       className={cn(
-        panel("neutral"),
-        "inline-flex items-center gap-2 px-3 py-1.5 transition-colors hover:border-gold/50 focus-visible:outline-2 focus-visible:outline-gold",
+        "inline-flex h-8 items-center gap-1.5 rounded-md border border-gold/25 bg-gold/5 px-2.5 transition-colors hover:border-gold/60 hover:bg-gold/10 focus-visible:outline-2 focus-visible:outline-gold",
         className
       )}
     >
-      <Gem size={16} className="shrink-0 text-info" aria-hidden="true" />
-      <span className="font-display-condensed text-[1.6rem] leading-none tabular-nums text-gold">{valor}</span>
+      <Gem size={14} className="shrink-0 text-info" aria-hidden="true" />
+      <span className="font-display-condensed text-[1.3rem] leading-none tabular-nums text-gold">{valor}</span>
     </Link>
   );
 }
