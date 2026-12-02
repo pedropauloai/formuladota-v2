@@ -4,7 +4,7 @@
 // 10 segundos e o relógio do instante.
 
 import { useTranslations } from "next-intl";
-import { ChevronLeft, ChevronRight, Pause, Play } from "lucide-react";
+import { ChevronLeft, ChevronRight, Pause, Play, X } from "lucide-react";
 import { plate } from "@/components/v2";
 import { clock } from "@/lib/dota/timeline/instant";
 import type { MetricId } from "@/lib/dota/timeline/types";
@@ -56,6 +56,18 @@ export function PlayControls({ api, className }: { api: TimelineApi; className?:
         {clock(api.t)}
         <span className="text-text-faded"> / {clock(api.end)}</span>
       </span>
+      {api.locked && !api.playing && (
+        <button
+          type="button"
+          onClick={api.release}
+          aria-label={t("releaseAria")}
+          title={t("releaseAria")}
+          className={cn(plate({ kind: "ghost", small: true }), "ml-1 min-h-7 gap-1 px-2 font-display text-[0.7rem] font-semibold uppercase tracking-[0.12em] text-text-muted")}
+        >
+          {t("paused")}
+          <X size={12} aria-hidden="true" />
+        </button>
+      )}
     </div>
   );
 }

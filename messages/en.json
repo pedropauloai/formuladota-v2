@@ -4908,6 +4908,37 @@
     "legendGold": "Gold advantage",
     "legendXp": "XP advantage",
     "cardGold": "Gold",
-    "cardXp": "XP"
+    "cardXp": "XP",
+    "paused": "Paused",
+    "releaseAria": "Release the moment and follow the mouse again",
+    "legend": {
+      "button": "Legend",
+      "title": "Legend",
+      "close": "Close the legend",
+      "map": "On the map",
+      "lanes": "On the lanes",
+      "tower": "Standing tower, in the team color",
+      "barracks": "Barracks",
+      "fort": "Ancient",
+      "fallen": "Destroyed building",
+      "obs": "Observer Ward",
+      "sentry": "Sentry Ward",
+      "death": "Death at this moment",
+      "fight": "Fight",
+      "roshan": "Roshan (faded: dead)",
+      "portal": "Portal",
+      "trail": "Trail of the highlighted hero",
+      "firstblood": "First blood",
+      "towerDown": "Tower destroyed",
+      "barracksDown": "Barracks destroyed",
+      "fortDown": "Ancient destroyed",
+      "roshanKill": "Roshan killed",
+      "tormentor": "Tormentor killed",
+      "fightBar": "Fight: deaths on each side, in the color of who got the gold",
+      "kill": "Kill",
+      "deathPrice": "Death, with its price",
+      "buyback": "Buyback",
+      "rune": "Rune"
+    }
   }
 }
