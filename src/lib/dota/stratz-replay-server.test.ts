@@ -101,7 +101,7 @@ describe("rodada do cron da reprodução do STRATZ", () => {
   it("guarda a partida que o STRATZ apaga primeiro: gzip no bucket privado e o resumo na linha", async () => {
     h.fetch.mockResolvedValue(stratz(ANTIGA));
     const round = await refreshStratzReplays(NOW);
-    expect(round).toEqual({ partida: ANTIGA, idas: 1, guardadas: 1, vazias: 0, falhas: 0, desistencias: 0, semChave: false, motivo: null });
+    expect(round).toEqual({ partida: ANTIGA, idas: 1, guardadas: 1, vazias: 0, falhas: 0, recusas: 0, desistencias: 0, semChave: false, motivo: null });
     // O limite de 20 s da chamada deixa a rodada caber nos 30 s do cron.
     expect(h.fetch.mock.calls).toEqual([["chave-de-teste", ANTIGA, 20_000]]);
     const upload = h.state.uploads[0];
@@ -136,6 +136,13 @@ describe("rodada do cron da reprodução do STRATZ", () => {
     const round = await refreshStratzReplays(NOW);
     expect(round).toMatchObject({ idas: 1, falhas: 1, motivo: "STRATZ respondeu 503" });
     expect(h.state.upserts[0]).toMatchObject({ dota_match_id: ANTIGA, attempts: 1, last_error: "STRATZ respondeu 503" });
+  });
+
+  it("403 de passagem: o motivo fica na linha e a rodada não vira falha da tarefa", async () => {
+    h.fetch.mockRejectedValue(new StratzError("STRATZ respondeu 403 (cf-mitigated: challenge)", 403));
+    const round = await refreshStratzReplays(NOW);
+    expect(round).toMatchObject({ idas: 1, falhas: 0, recusas: 1 });
+    expect(h.state.upserts[0]).toMatchObject({ dota_match_id: ANTIGA, attempts: 1, last_error: "STRATZ respondeu 403 (cf-mitigated: challenge)" });
   });
 
   it("arquivo que não subiu: a partida não fica marcada como guardada", async () => {

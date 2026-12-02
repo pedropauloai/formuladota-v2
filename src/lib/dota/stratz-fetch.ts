@@ -6,6 +6,12 @@ import { STRATZ_REPLAY_QUERY } from "./stratz-replay";
 export const STRATZ_GRAPHQL_URL = "https://api.stratz.com/graphql";
 /** A consulta leva de 7 a 17 s; o que sobra dos 30 s da rodada fica para o gzip, o arquivo e o banco. */
 export const STRATZ_TIMEOUT_MS = 20_000;
+/** Espera antes da segunda tentativa quando o STRATZ recusa (403): a recusa vem às vezes da rede da Cloudflare. */
+export const STRATZ_RETRY_MS = 1_500;
+/** Só tenta de novo na hora se a recusa veio rápido: a rodada do cron tem uns 30 s. */
+const RETRY_ATE_MS = 5_000;
+/** O começo do corpo da resposta recusada, para o motivo gravado dizer quem recusou. */
+const CORPO_MAX = 100;
 
 export class StratzError extends Error {
   readonly status: number | undefined;
@@ -24,11 +30,9 @@ function unreachable(err: unknown, timeoutMs: number): StratzError {
   return new StratzError(`STRATZ fora do alcance: ${err instanceof Error ? err.message : String(err)}`);
 }
 
-/** O JSON do GraphQL com a reprodução da partida. Resposta fora de 2xx, rede ou tempo esgotado lançam StratzError. */
-export async function fetchStratzReplay(apiKey: string, matchId: number, timeoutMs = STRATZ_TIMEOUT_MS): Promise<unknown> {
-  let res: Response;
+async function post(apiKey: string, matchId: number, timeoutMs: number): Promise<Response> {
   try {
-    res = await fetch(STRATZ_GRAPHQL_URL, {
+    return await fetch(STRATZ_GRAPHQL_URL, {
       method: "POST",
       headers: {
         Authorization: `Bearer ${apiKey}`,
@@ -43,7 +47,30 @@ export async function fetchStratzReplay(apiKey: string, matchId: number, timeout
   } catch (err) {
     throw unreachable(err, timeoutMs);
   }
-  if (!res.ok) throw new StratzError(`STRATZ respondeu ${res.status}`, res.status);
+}
+
+/** "STRATZ respondeu 403 (cf-mitigated: challenge): <começo do corpo>": diz se foi o STRATZ ou a rede dele. */
+async function refusal(res: Response): Promise<StratzError> {
+  const mitigated = res.headers.get("cf-mitigated");
+  const body = (await res.text().catch(() => "")).replace(/\s+/g, " ").trim().slice(0, CORPO_MAX);
+  return new StratzError(`STRATZ respondeu ${res.status}${mitigated ? ` (cf-mitigated: ${mitigated})` : ""}${body ? `: ${body}` : ""}`, res.status);
+}
+
+/** O JSON do GraphQL com a reprodução da partida. Resposta fora de 2xx, rede ou tempo esgotado lançam StratzError. */
+export async function fetchStratzReplay(
+  apiKey: string,
+  matchId: number,
+  timeoutMs = STRATZ_TIMEOUT_MS,
+  retryMs = STRATZ_RETRY_MS
+): Promise<unknown> {
+  const start = Date.now();
+  let res = await post(apiKey, matchId, timeoutMs);
+  if (res.status === 403 && Date.now() - start < RETRY_ATE_MS) {
+    await res.body?.cancel().catch(() => undefined);
+    await new Promise((resolve) => setTimeout(resolve, retryMs));
+    res = await post(apiKey, matchId, timeoutMs);
+  }
+  if (!res.ok) throw await refusal(res);
   try {
     return await res.json();
   } catch (err) {

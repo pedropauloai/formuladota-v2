@@ -7,7 +7,7 @@
 import "server-only";
 import { serverEnv } from "@/lib/env";
 import { createServiceClient } from "@/lib/supabase/service";
-import { STRATZ_TIMEOUT_MS, fetchStratzReplay } from "./stratz-fetch";
+import { STRATZ_TIMEOUT_MS, StratzError, fetchStratzReplay } from "./stratz-fetch";
 import { checkReplay, type ReplayCheck } from "./stratz-replay";
 import { REPLAY_BUCKET, REPLAY_CONTENT_TYPE, gzip, replayFileBytes, replayPath } from "./stratz-replay-file";
 import {
@@ -56,7 +56,7 @@ async function registeredMatches(supabase: Supabase, sinceIso: string): Promise<
 async function readStates(supabase: Supabase, sinceIso: string): Promise<Map<number, ReplayState>> {
   const { data, error } = await supabase
     .from("party_match_stratz")
-    .select("dota_match_id, attempts, checked_at, fetched_at, gave_up_at")
+    .select("dota_match_id, attempts, checked_at, fetched_at, gave_up_at, last_error")
     .gte("created_at", sinceIso);
   if (error) throw new Error(`ler o estado da reprodução falhou: ${error.message}`);
   return new Map((data ?? []).map((row) => [Number(row.dota_match_id), stateFromRow(row)]));
@@ -83,7 +83,7 @@ async function goToStratz(supabase: Supabase, apiKey: string, matchId: number, n
   try {
     body = await fetchStratzReplay(apiKey, matchId, timeoutMs);
   } catch (err) {
-    return { kind: "falhou", error: err instanceof Error ? err.message : String(err) };
+    return { kind: "falhou", error: err instanceof Error ? err.message : String(err), status: err instanceof StratzError ? err.status : undefined };
   }
   const replay = checkReplay(body, matchId);
   return replay.kind === "vazia" ? replay : storeReplay(supabase, matchId, replay, nowIso);
@@ -113,5 +113,5 @@ export async function refreshStratzReplays(now = new Date(), timeoutMs = STRATZ_
   if (plan.fetch && outcome) patches.push(rowPatch(plan.fetch.matchId, states.get(plan.fetch.matchId), outcome, nowIso));
   await writePatches(supabase, patches);
   if (outcome?.kind === "falhou") console.error("[reproducao-stratz]", plan.fetch?.matchId, outcome.error);
-  return roundSummary(plan, outcome, patches, Boolean(apiKey));
+  return roundSummary(plan, outcome, patches, Boolean(apiKey), plan.fetch ? states.get(plan.fetch.matchId) : undefined);
 }
