@@ -1,5 +1,5 @@
-// Auditoria de compras: uma linha por pessoa (migration 208) e os pedidos dela, buscados e filtrados na
-// tela do admin. Regra pura.
+// Auditoria de compras: uma linha por pessoa (migrations 208 e 230) e os pedidos dela, buscados e filtrados
+// na tela do admin. Doação convertida em partidas fica à parte do que a pessoa pagou. Regra pura.
 
 import { z } from "zod";
 import { sourceLabel } from "@/lib/loja/attribution";
@@ -32,6 +32,7 @@ const PedidoSchema = z.object({
   entregue_em: z.string().nullable(),
   utm_source: z.string().nullable(),
   referrer_host: z.string().nullable(),
+  doacao: z.boolean(),
 });
 
 const CompradorSchema = z.object({
@@ -42,12 +43,15 @@ const CompradorSchema = z.object({
   email: z.string().nullable(),
   whatsapp: z.string().nullable(),
   pago_cents: z.number(),
+  doado_cents: z.number(),
   reembolsado_cents: z.number(),
   pedidos_pagos: z.number(),
+  doacoes: z.number(),
   pedidos: z.number(),
   primeira_compra: z.string().nullable(),
   ultima_compra: z.string().nullable(),
   partidas_compradas: z.number(),
+  partidas_doacao: z.number(),
   partidas_jogadas: z.number(),
   ultima_partida: z.string().nullable(),
   saldo: z.number(),
@@ -88,10 +92,10 @@ function casa(busca: string, textos: Array<string | null>, whatsapp: string | nu
   return digitos.length >= 4 && !!whatsapp?.includes(digitos);
 }
 
-/** Quem pagou (ou teve reembolso) por padrão; "todos" inclui quem só gerou Pix ou só ganhou cortesia. */
+/** Quem pagou, teve reembolso ou doou, por padrão; "todos" inclui quem só gerou Pix ou só ganhou cortesia. */
 export function filtrarPessoas(pessoas: PessoaVista[], { busca, todos }: { busca: string; todos: boolean }): PessoaVista[] {
   return pessoas.filter((p) => {
-    if (!todos && p.pedidos_pagos === 0 && p.reembolsado_cents === 0) return false;
+    if (!todos && p.pedidos_pagos === 0 && p.reembolsado_cents === 0 && p.doacoes === 0) return false;
     const textos = [p.nomeVisto, p.nome, p.email, ...p.lista.flatMap((o) => [o.id, o.mp_id])];
     return casa(busca, textos, p.whatsapp);
   });
@@ -114,6 +118,7 @@ export function filtrarPedidos(pedidos: LinhaPedido[], { busca, status }: { busc
 export interface Totais {
   pessoas: number;
   pagoCents: number;
+  doadoCents: number;
   reembolsadoCents: number;
   pedidosPagos: number;
   saldo: number;
@@ -124,11 +129,12 @@ export function totaisDe(pessoas: PessoaVista[]): Totais {
     (t, p) => ({
       pessoas: t.pessoas + 1,
       pagoCents: t.pagoCents + p.pago_cents,
+      doadoCents: t.doadoCents + p.doado_cents,
       reembolsadoCents: t.reembolsadoCents + p.reembolsado_cents,
       pedidosPagos: t.pedidosPagos + p.pedidos_pagos,
       saldo: t.saldo + p.saldo,
     }),
-    { pessoas: 0, pagoCents: 0, reembolsadoCents: 0, pedidosPagos: 0, saldo: 0 },
+    { pessoas: 0, pagoCents: 0, doadoCents: 0, reembolsadoCents: 0, pedidosPagos: 0, saldo: 0 },
   );
 }
 

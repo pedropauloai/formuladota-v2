@@ -1,4 +1,4 @@
-// Formato dos números do painel do admin, como as funções da migration 208 devolvem. Conferido com Zod na
+// Formato dos números do painel do admin, como as funções das migrations 208 e 230 devolvem. Conferido com Zod na
 // leitura: número que muda de formato no banco quebra alto, não vira zero na tela.
 
 import { z } from "zod";
@@ -12,6 +12,9 @@ export const VendasSchema = z.object({
   compradores_novos: n,
   reembolsados: n,
   reembolsado_cents: n,
+  // Doação convertida em partidas (migration 230): fora da receita, numa linha à parte.
+  doacoes: n,
+  doacoes_cents: n,
   anterior: z.object({ receita_cents: n, pedidos_pagos: n, compradores: n, visitas: n }),
   funil: z.object({ visitas: n, pedidos: n, pagos: n, expirados: n, expirado_cents: n, pendentes: n, cancelados: n }),
   por_dia: z.array(z.object({ dia: z.string(), receita_cents: n, pedidos: n, visitas: n })),

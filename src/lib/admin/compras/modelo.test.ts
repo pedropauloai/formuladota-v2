@@ -17,6 +17,7 @@ function pedido(over: Partial<PedidoAuditoria>): PedidoAuditoria {
     entregue_em: null,
     utm_source: null,
     referrer_host: null,
+    doacao: false,
     pixFora: null,
     ...over,
   };
@@ -31,12 +32,15 @@ function pessoa(over: Partial<PessoaVista>): PessoaVista {
     email: "um@teste.com",
     whatsapp: "5531999998888",
     pago_cents: 0,
+    doado_cents: 0,
     reembolsado_cents: 0,
     pedidos_pagos: 0,
+    doacoes: 0,
     pedidos: 0,
     primeira_compra: null,
     ultima_compra: null,
     partidas_compradas: 0,
+    partidas_doacao: 0,
     partidas_jogadas: 0,
     ultima_partida: null,
     saldo: 0,
@@ -53,10 +57,26 @@ const REEMBOLSO = pessoa({ chave: "u2", user_id: "u2", nomeVisto: "Ação Dois",
 const SO_PIX = pessoa({ chave: "u3", user_id: "u3", nomeVisto: "Três", whatsapp: null, lista: [pedido({ id: "a3", status: "expirado", criado_em: "2026-11-20T10:00:00+00:00" })] });
 const CORTESIA = pessoa({ chave: "u4", user_id: "u4", nomeVisto: "Quatro", nome: null, email: null, whatsapp: null, saldo: 1 });
 const TODAS = [PAGOU, REEMBOLSO, SO_PIX, CORTESIA];
+// Doação da live convertida em partidas (Pix de fora com origem doacao): não é venda, mas a pessoa aparece.
+const DOADOR = pessoa({
+  chave: "u5",
+  user_id: "u5",
+  nomeVisto: "Cinco",
+  doado_cents: 100000,
+  doacoes: 2,
+  pedidos: 2,
+  partidas_doacao: 82,
+  saldo: 82,
+  lista: [pedido({ id: "a5", metodo: "pix_fora", valor_cents: 50000, doacao: true })],
+});
 
 describe("filtrarPessoas", () => {
   it("por padrão mostra quem pagou ou teve reembolso", () => {
     expect(filtrarPessoas(TODAS, { busca: "", todos: false }).map((p) => p.chave)).toEqual(["u1", "u2"]);
+  });
+
+  it("por padrão mostra também quem doou", () => {
+    expect(filtrarPessoas([...TODAS, DOADOR], { busca: "", todos: false }).map((p) => p.chave)).toEqual(["u1", "u2", "u5"]);
   });
 
   it("todos inclui quem só gerou Pix e quem só ganhou cortesia", () => {
@@ -100,6 +120,10 @@ describe("pedidos", () => {
 
 describe("totaisDe", () => {
   it("soma o pago, o reembolsado e o saldo da lista mostrada", () => {
-    expect(totaisDe([PAGOU, REEMBOLSO, CORTESIA])).toEqual({ pessoas: 3, pagoCents: 2500, reembolsadoCents: 1500, pedidosPagos: 1, saldo: 3 });
+    expect(totaisDe([PAGOU, REEMBOLSO, CORTESIA])).toEqual({ pessoas: 3, pagoCents: 2500, doadoCents: 0, reembolsadoCents: 1500, pedidosPagos: 1, saldo: 3 });
+  });
+
+  it("soma a doação à parte do que foi pago", () => {
+    expect(totaisDe([PAGOU, DOADOR])).toEqual({ pessoas: 2, pagoCents: 2500, doadoCents: 100000, reembolsadoCents: 0, pedidosPagos: 1, saldo: 84 });
   });
 });
