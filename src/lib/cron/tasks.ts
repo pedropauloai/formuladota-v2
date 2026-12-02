@@ -48,6 +48,7 @@ const TASK_LABELS: Record<string, string> = {
   "loja-conciliacao": "conciliação da loja com o Mercado Pago",
   "loja-credencial": "credencial da vitrine da loja",
   meta: "meta de heróis (/meta)",
+  "meta-herois": "ficha do herói no /meta (STRATZ)",
   "novidades-discord": "espelho das novidades no Discord",
   battlepass: "conferência do Battlepass com o Mercado Pago",
   "sala-voz": "salas de voz (limpeza e teto de tráfego)",

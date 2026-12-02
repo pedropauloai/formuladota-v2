@@ -11,10 +11,12 @@ import { plate } from "@/components/v2";
 import { POSITION_ICON } from "@/lib/dota/hero-assets";
 import { describePatches, formatMetaDay, formatUpdatedAt, patchesInWindow } from "@/lib/dota/meta-period";
 import type { MetaPageData } from "@/lib/dota/meta/page-data";
-import { MIN_OPTIONS, metaHref } from "@/lib/dota/meta/url-state";
+import { MIN_OPTIONS, metaHref, type MetaPageState } from "@/lib/dota/meta/url-state";
+import { FAIXAS, type Faixa } from "@/lib/dota/hero-meta/faixas";
 import { META_ROLES, type MetaRole } from "@/lib/dota/meta/view";
 import type { PeriodKind } from "@/lib/dota/meta/windows";
 import { fmtNum } from "./meta-parts";
+import { faixaLabels } from "./faixa-label";
 
 export async function pageLocale(): Promise<Locale> {
   const current = await getLocale();
@@ -48,16 +50,17 @@ async function periodSentence(data: MetaPageData, locale: Locale): Promise<strin
 
 /** Linha de estado: período, faixa, partidas, atualização e o atalho para "Como ler". */
 export async function StateLine({ data, className }: { data: MetaPageData; className?: string }) {
-  const [t, locale] = await Promise.all([getTranslations("meta"), pageLocale()]);
+  const [t, locale, labels] = await Promise.all([getTranslations("meta"), pageLocale(), faixaLabels()]);
   const updated = formatUpdatedAt(data.summaryAt, locale);
   const chip = "inline-flex items-center gap-1.5 rounded-sm border border-border-strong bg-bg-deep/60 px-2 py-1";
+  const immortal = data.faixa === "imm";
   return (
     <div className={cn("flex flex-wrap items-center gap-x-2 gap-y-1.5 font-body text-[0.8rem] text-text-muted", className)}>
       <span className="text-text-body">{await periodSentence(data, locale)}</span>
       <span className={chip}>{t("days", { count: data.view.period.days })}</span>
-      <span className={chip} title={t("bracketHelp")}>
+      <span className={chip} title={immortal ? t("bracketHelp") : t("bracketFaixaHelp")}>
         <Info size={12} className="text-gold" aria-hidden="true" />
-        {t("bracket")}
+        {immortal ? t("bracket") : t("bracketFaixa", { faixa: labels[data.faixa] })}
       </span>
       <span className={cn(chip, "font-semibold tabular-nums text-gold")}>{t("matches", { count: Math.round(data.view.matches) })}</span>
       <span className={chip} title={t("updatedHelp")}>
@@ -118,6 +121,40 @@ export async function PeriodTabs({ data }: { data: MetaPageData }) {
   );
 }
 
+/** Seletor de faixa: a escolha vai na URL (inclusive o Imortal), para o link levar a faixa junto. */
+export async function FaixaTabs({ state, current }: { state: MetaPageState; current: Faixa }) {
+  const [t, labels] = await Promise.all([getTranslations("meta"), faixaLabels()]);
+  return (
+    <nav aria-label={t("filterFaixa")} className="flex flex-wrap items-center gap-1.5">
+      <span className="mr-1 font-body text-xs font-semibold text-text-faded">{t("filterFaixa")}</span>
+      {FAIXAS.map((faixa) => (
+        <Link
+          key={faixa}
+          href={metaHref(state, { faixa })}
+          aria-current={current === faixa ? "page" : undefined}
+          className={cn(plate({ kind: "tab", small: true }), "min-h-9 px-3 text-base")}
+        >
+          {labels[faixa]}
+        </Link>
+      ))}
+    </nav>
+  );
+}
+
+/** Faixa que o cron ainda não montou: o aviso e o seletor para trocar de faixa. */
+export async function FaixaArriving({ state, faixa }: { state: MetaPageState; faixa: Faixa }) {
+  const [t, labels] = await Promise.all([getTranslations("meta"), faixaLabels()]);
+  return (
+    <div className="flex flex-col gap-4 px-8 py-10">
+      <FaixaTabs state={state} current={faixa} />
+      <p className="flex items-start gap-2 font-body text-sm text-text-muted">
+        <Info size={16} className="mt-0.5 shrink-0 text-gold" aria-hidden="true" />
+        {t("faixaArriving", { faixa: labels[faixa] })}
+      </p>
+    </div>
+  );
+}
+
 export async function MinTabs({ data }: { data: MetaPageData }) {
   const [t, locale] = await Promise.all([getTranslations("meta"), pageLocale()]);
   return (
@@ -172,7 +209,11 @@ export async function SourceFooter({ className }: { className?: string }) {
   const t = await getTranslations("meta");
   return (
     <p className={cn("font-body text-xs text-text-faded", className)}>
-      {t.rich("source", { stratz: sourceLink("https://stratz.com"), opendota: sourceLink("https://www.opendota.com") })}
+      {t.rich("sourceValve", {
+        stratz: sourceLink("https://stratz.com"),
+        valve: sourceLink("https://www.dota2.com/patches"),
+        opendota: sourceLink("https://www.opendota.com"),
+      })}
     </p>
   );
 }

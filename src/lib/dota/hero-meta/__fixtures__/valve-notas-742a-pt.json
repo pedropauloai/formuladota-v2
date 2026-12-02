@@ -1,0 +1,877 @@
+{
+ "patch_number": "7.42a",
+ "patch_name": "7.42a",
+ "patch_timestamp": 1795507200,
+ "general_notes": [
+  {
+   "title": "Mecânicas globais",
+   "generic": [
+    {
+     "indent_level": 1,
+     "note": "Agora, habilidades de alvo vetorizado são refletidas na direção oposta ao uso inicial (Chute Morsal, Pesadelo e Rebote — Rebatiro já funcionava assim)"
+    },
+    {
+     "indent_level": 1,
+     "note": "Agora, causar dano a criaturas neutras enquanto sob o efeito da Fumaça da Enganação as fará tentar fugir"
+    }
+   ]
+  }
+ ],
+ "items": [
+  {
+   "ability_id": 1942,
+   "postfix_lines": 1,
+   "ability_notes": [
+    {
+     "indent_level": 1,
+     "note": "Habilidade ativa (Lançar Granada) | Aumento do custo de vida (75 → 100)"
+    }
+   ]
+  },
+  {
+   "ability_id": 160,
+   "postfix_lines": 1,
+   "ability_notes": [
+    {
+     "indent_level": 1,
+     "note": "Redução do adicional a todos os atributos (+35 → +32)"
+    }
+   ]
+  },
+  {
+   "ability_id": 1951,
+   "ability_notes": [
+    {
+     "indent_level": 1,
+     "note": "Now correctly states that it summons Super Creeps when used, and Mega Creeps when all enemy barracks are destroyed"
+    }
+   ]
+  }
+ ],
+ "neutral_items": [
+  {
+   "ability_id": 1157,
+   "ability_notes": [
+    {
+     "indent_level": 1,
+     "note": "Habilidade ativa (Bolha Pessoal) | Agora, a vida da barreira em ilusões é amplificada pela porcentagem de dano sofrido da ilusão"
+    }
+   ]
+  }
+ ],
+ "heroes": [
+  {
+   "hero_id": 8,
+   "abilities": [
+    {
+     "ability_id": 1210,
+     "ability_notes": [
+      {
+       "indent_level": 1,
+       "note": "Aumento do máximo de acúmulos (10 → 12)"
+      }
+     ]
+    },
+    {
+     "ability_id": 5029,
+     "ability_notes": [
+      {
+       "indent_level": 1,
+       "note": "Redução do custo de mana (120 → 110)"
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "hero_id": 10,
+   "hero_notes": [
+    {
+     "indent_level": 1,
+     "note": "Aghanim's Scepter no longer triggers additional casts on certain abilities",
+     "aghanims": "scepter"
+    },
+    {
+     "indent_level": 2,
+     "note": "Chen's Holy Persuasion"
+    },
+    {
+     "indent_level": 2,
+     "note": "Enchantress' Enchant"
+    },
+    {
+     "indent_level": 2,
+     "note": "Phantom Assassin's Phantom Strike"
+    },
+    {
+     "indent_level": 2,
+     "note": "Snapfire's Gobble Up"
+    },
+    {
+     "indent_level": 2,
+     "note": "Spirit Breaker's Charge of Darkness"
+    },
+    {
+     "indent_level": 2,
+     "note": "Spirit Breaker's Planar Pocket"
+    },
+    {
+     "indent_level": 2,
+     "note": "Underlord’s Fiend’s Gate Portal"
+    }
+   ],
+   "abilities": [
+    {
+     "ability_id": 5057,
+     "ability_notes": [
+      {
+       "indent_level": 1,
+       "note": "No longer allows Morphling to Multicast when morphed into Ogre Magi"
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "hero_id": 12,
+   "abilities": [
+    {
+     "ability_id": 1449,
+     "ability_notes": [
+      {
+       "indent_level": 1,
+       "note": "Damage decreased from 17% + 2% per 3 levels to 15% + 2% per 3 levels"
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "hero_id": 16,
+   "abilities": [
+    {
+     "ability_id": 5102,
+     "ability_notes": [
+      {
+       "indent_level": 1,
+       "note": "Cetro de Aghanim | Redução do dano por Ferroada (75% → 70%)",
+       "aghanims": "scepter"
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "hero_id": 18,
+   "abilities": [
+    {
+     "ability_id": 1234,
+     "ability_notes": [
+      {
+       "indent_level": 1,
+       "note": "Damage per Strength rescaled from 0.08 + 0.02 per level to 0.15 + 0.01 per level",
+       "info": "From 0.1-0.68 to 0.16-0.45"
+      }
+     ]
+    },
+    {
+     "ability_id": 5097,
+     "ability_notes": [
+      {
+       "indent_level": 1,
+       "note": "Redução da resistência a retardos (40% → 30%)"
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "hero_id": 25,
+   "hero_notes": [
+    {
+     "indent_level": 1,
+     "note": "Aumento da Força base (20 → 21)",
+     "icon": "strength"
+    },
+    {
+     "indent_level": 1,
+     "note": "Aumento do ganho de Agilidade (2,4 → 2,6)",
+     "icon": "agility"
+    }
+   ],
+   "abilities": [
+    {
+     "ability_id": 944,
+     "ability_notes": [
+      {
+       "indent_level": 1,
+       "note": "Aumento da resistência mágica (35% → 40%)"
+      },
+      {
+       "indent_level": 1,
+       "note": "Aumento da duração (7s → 8s)"
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "hero_id": 27,
+   "abilities": [
+    {
+     "ability_id": 5080,
+     "ability_notes": [
+      {
+       "indent_level": 1,
+       "note": "Aumento do intervalo entre usos (14/13/12/11s → 15/14/13/12s)"
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "hero_id": 32,
+   "hero_notes": [
+    {
+     "indent_level": 1,
+     "note": "Redução da Agilidade base (30 → 26)",
+     "icon": "agility"
+    },
+    {
+     "indent_level": 2,
+     "note": "Redução do dano no primeiro nível (52–56 → 48–52)",
+     "icon": "damage"
+    }
+   ],
+   "abilities": [
+    {
+     "ability_id": 5142,
+     "ability_notes": [
+      {
+       "indent_level": 1,
+       "note": "Aumento do intervalo entre usos (15/14/13/12s → 16/15/14/13s)"
+      }
+     ]
+    },
+    {
+     "ability_id": 5144,
+     "ability_notes": [
+      {
+       "indent_level": 1,
+       "note": "Bonus XP Hero Kill decreased from 130/260/390 to 100/200/300"
+      },
+      {
+       "indent_level": 1,
+       "note": "Bonus XP Assist decreased from 100 to 50"
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "hero_id": 33,
+   "talent_notes": [
+    {
+     "indent_level": 1,
+     "note": "Redução do Talento Nível 20: +30 → \"+25 de dano de ataque para Aparições\""
+    }
+   ]
+  },
+  {
+   "hero_id": 36,
+   "abilities": [
+    {
+     "ability_id": 5161,
+     "ability_notes": [
+      {
+       "indent_level": 1,
+       "note": "Redução do intervalo entre usos (100s → 95s)"
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "hero_id": 38,
+   "abilities": [
+    {
+     "ability_id": 1894,
+     "ability_notes": [
+      {
+       "indent_level": 1,
+       "note": "Redução da vida base do Couro-de-Trovão (2.200 → 2.100)"
+      },
+      {
+       "indent_level": 1,
+       "note": "Redução da resistência mágica base do Couro-de-Trovão (35% → 30%)"
+      },
+      {
+       "indent_level": 1,
+       "note": "Batida: redução da duração do retardo (4s (3s para heróis) → 2s)"
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "hero_id": 41,
+   "abilities": [
+    {
+     "ability_id": 5691,
+     "ability_notes": [
+      {
+       "indent_level": 1,
+       "note": "Bonus DPS per Stack increased from 6/8/10/12 to 9/10/11/12"
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "hero_id": 42,
+   "hero_notes": [
+    {
+     "indent_level": 1,
+     "note": "Redução do ganho de Agilidade (1,7 → 1,5)",
+     "icon": "agility"
+    }
+   ],
+   "abilities": [
+    {
+     "ability_id": 5087,
+     "ability_notes": [
+      {
+       "indent_level": 1,
+       "note": "Aumento do custo de mana (70/80/90/100 → 70/85/100/115)"
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "hero_id": 44,
+   "abilities": [
+    {
+     "ability_id": 5190,
+     "ability_notes": [
+      {
+       "indent_level": 1,
+       "note": "Redução do dano de ataque (30/45/60/75% → 25/40/55/70%)"
+      }
+     ]
+    },
+    {
+     "ability_id": 5191,
+     "ability_notes": [
+      {
+       "indent_level": 1,
+       "note": "Redução da velocidade de ataque adicional (80/120/160/200 → 75/100/125/150)"
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "hero_id": 50,
+   "hero_notes": [
+    {
+     "indent_level": 1,
+     "note": "Base Intelligence reduced from 25 to 23",
+     "icon": "intelligence"
+    },
+    {
+     "indent_level": 2,
+     "note": "Redução do dano no primeiro nível (47–53 → 46–52)",
+     "icon": "damage"
+    }
+   ],
+   "talent_notes": [
+    {
+     "indent_level": 1,
+     "note": "Redução do Talento Nível 10: +125 → \"+100 de alcance de uso para Onda Sombria\""
+    }
+   ],
+   "abilities": [
+    {
+     "ability_id": 1550,
+     "ability_notes": [
+      {
+       "indent_level": 1,
+       "note": "Aghanim's Shard bonus cast range and leash range decreased from 250/500 to 200/450",
+       "info": "Total Cast Range: from 700 to 650; Total Leash Range: from 2100 to 2050",
+       "aghanims": "shard"
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "hero_id": 53,
+   "talent_notes": [
+    {
+     "indent_level": 1,
+     "note": "Aumento do Talento Nível 10: +25 → \"+30 de dano base para Fúria da Natureza\""
+    }
+   ]
+  },
+  {
+   "hero_id": 57,
+   "hero_notes": [
+    {
+     "indent_level": 1,
+     "note": "Redução do ganho de Agilidade (1,7 → 1,5)",
+     "icon": "agility"
+    }
+   ]
+  },
+  {
+   "hero_id": 59,
+   "abilities": [
+    {
+     "ability_id": 5272,
+     "ability_notes": [
+      {
+       "indent_level": 1,
+       "note": "Aumento da queima de vida máxima (0,5% → 0,6%)"
+      }
+     ]
+    },
+    {
+     "ability_id": 5274,
+     "ability_notes": [
+      {
+       "indent_level": 1,
+       "note": "Redução do intervalo entre usos (16/14/12s → 15/13/11s)"
+      },
+      {
+       "indent_level": 1,
+       "note": "Magic Resistance while leaping increased from 60% to 80%"
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "hero_id": 61,
+   "abilities": [
+    {
+     "ability_id": 5279,
+     "ability_notes": [
+      {
+       "indent_level": 1,
+       "note": "Aumento do custo de mana (100 → 100/125/150)"
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "hero_id": 72,
+   "abilities": [
+    {
+     "ability_id": 5363,
+     "ability_notes": [
+      {
+       "indent_level": 1,
+       "note": "Redução do intervalo entre usos (25s → 24s)"
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "hero_id": 77,
+   "abilities": [
+    {
+     "ability_id": 1921,
+     "ability_notes": [
+      {
+       "indent_level": 1,
+       "note": "Now marks can only be applied by Lycan's units within 1200 units of him"
+      },
+      {
+       "indent_level": 2,
+       "note": "Still benefit from attacking marked units even outside of this radius"
+      },
+      {
+       "indent_level": 1,
+       "note": "Agora, pode ser dissipada"
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "hero_id": 78,
+   "abilities": [
+    {
+     "ability_id": 5400,
+     "ability_notes": [
+      {
+       "indent_level": 1,
+       "note": "Alteração da escala do retardo de movimento (15/30/45/60% → 20/30/40/50%)"
+      },
+      {
+       "indent_level": 1,
+       "note": "Alteração da escala do retardo de ataque (15/30/45/60 → 20/30/40/50)"
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "hero_id": 79,
+   "abilities": [
+    {
+     "ability_id": 5421,
+     "ability_notes": [
+      {
+       "indent_level": 1,
+       "note": "Redução do dano base adicional (20/35/50/65 → 15/30/45/60)"
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "hero_id": 80,
+   "hero_notes": [
+    {
+     "indent_level": 1,
+     "note": "Moving Aghanim's Scepter from Lone Druid to Spirit Bear and vice versa puts the item on a 6s cooldown, preventing it from being used",
+     "aghanims": "scepter"
+    }
+   ]
+  },
+  {
+   "hero_id": 81,
+   "abilities": [
+    {
+     "ability_id": 1910,
+     "ability_notes": [
+      {
+       "indent_level": 1,
+       "note": "Agora, é restaurada junto ao uso de Fantasma"
+      },
+      {
+       "indent_level": 1,
+       "note": "Agora, só pode ser usada uma vez por uso de Fantasma"
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "hero_id": 82,
+   "hero_notes": [
+    {
+     "indent_level": 1,
+     "note": "Redução da velocidade de movimento base (310 → 305)",
+     "icon": "movement"
+    },
+    {
+     "indent_level": 1,
+     "note": "Redução do ganho de Agilidade (2,1 → 2)",
+     "icon": "agility"
+    }
+   ],
+   "abilities": [
+    {
+     "ability_id": 5433,
+     "ability_notes": [
+      {
+       "indent_level": 1,
+       "note": "Experience penalty time increased from 5s to 10s"
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "hero_id": 89,
+   "abilities": [
+    {
+     "ability_id": 1370,
+     "ability_notes": [
+      {
+       "indent_level": 1,
+       "note": "Evasion per Naga increased from 4% + 0.1% per level to 5% + 0.1% per level"
+      },
+      {
+       "indent_level": 1,
+       "note": "Aumento do raio (900 → 1.200 unidades)"
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "hero_id": 92,
+   "hero_notes": [
+    {
+     "indent_level": 1,
+     "note": "Redução do ganho de Inteligência (2,9 → 2,6)",
+     "icon": "intelligence"
+    },
+    {
+     "indent_level": 2,
+     "note": "Redução do ganho de dano por nível (3,1 → 3)",
+     "icon": "damage"
+    }
+   ],
+   "abilities": [
+    {
+     "ability_id": 683,
+     "ability_notes": [
+      {
+       "indent_level": 1,
+       "note": "Cooldown increased from 45.75s - 0.75s per level to 45.5s - 0.5s per level",
+       "info": "From 45-23.25s to 45-30.5s"
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "hero_id": 94,
+   "abilities": [
+    {
+     "ability_id": 5507,
+     "ability_notes": [
+      {
+       "indent_level": 1,
+       "note": "Redução da duração (5/5,5/6s → 4,5/5/5,5s)"
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "hero_id": 95,
+   "abilities": [
+    {
+     "ability_id": 5508,
+     "ability_notes": [
+      {
+       "indent_level": 1,
+       "note": "Redução da velocidade de movimento adicional (15/25/35/45 → 15/20/25/30)"
+      }
+     ]
+    },
+    {
+     "ability_id": 5512,
+     "ability_notes": [
+      {
+       "indent_level": 1,
+       "note": "Redução da velocidade de movimento adicional (35% → 30%)"
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "hero_id": 96,
+   "talent_notes": [
+    {
+     "indent_level": 1,
+     "note": "Aumento do Talento Nível 10: +4 → \"+4,5 de regeneração de vida\""
+    },
+    {
+     "indent_level": 1,
+     "note": "Aumento do Talento Nível 20: -25s → \"-30s de intervalo entre usos para Debandada\""
+    }
+   ]
+  },
+  {
+   "hero_id": 98,
+   "hero_notes": [
+    {
+     "indent_level": 1,
+     "note": "Attacks that miss Timbersaw (due to evasion, blindness, or uphill disadvantage) now provide Reactive Armor stacks",
+     "icon": "armor"
+    }
+   ]
+  },
+  {
+   "hero_id": 99,
+   "hero_notes": [
+    {
+     "indent_level": 1,
+     "note": "Aumento da Inteligência base (14 → 15)",
+     "icon": "intelligence"
+    }
+   ],
+   "talent_notes": [
+    {
+     "indent_level": 1,
+     "note": "Aumento do Talento Nível 25: -30 → \"-35 de limiar de dano para Proteção de Cerdas\""
+    }
+   ]
+  },
+  {
+   "hero_id": 102,
+   "talent_notes": [
+    {
+     "indent_level": 1,
+     "note": "Redução do Talento Nível 10: +25 → \"+20 de DPS para Maldição de Averno\""
+    }
+   ],
+   "abilities": [
+    {
+     "ability_id": 1481,
+     "ability_notes": [
+      {
+       "indent_level": 1,
+       "note": "Redução da redução máxima de restaurações de vida (40% + 1% → 35% + 1% por nível)"
+      }
+     ]
+    },
+    {
+     "ability_id": 5586,
+     "ability_notes": [
+      {
+       "indent_level": 1,
+       "note": "Aumento do intervalo entre usos (12/10/8/6s → 13/11/9/7s)"
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "hero_id": 121,
+   "abilities": [
+    {
+     "ability_id": 8000,
+     "ability_notes": [
+      {
+       "indent_level": 1,
+       "note": "Base Damage rescaled from 100/160/220/280 to 110/160/210/260"
+      }
+     ]
+    },
+    {
+     "ability_id": 6491,
+     "ability_notes": [
+      {
+       "indent_level": 1,
+       "note": "Alteração da escala do alcance de uso (700/800/900 → 800 unidades)"
+      }
+     ]
+    },
+    {
+     "ability_id": 7852,
+     "ability_notes": [
+      {
+       "indent_level": 1,
+       "note": "Illusion Bonus Movespeed decreased from 30% to 25%"
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "hero_id": 128,
+   "abilities": [
+    {
+     "ability_id": 6483,
+     "ability_notes": [
+      {
+       "indent_level": 1,
+       "note": "Redução do intervalo entre usos (18/17/16/15s → 17/16/15/14s)"
+      }
+     ]
+    },
+    {
+     "ability_id": 6488,
+     "ability_notes": [
+      {
+       "indent_level": 1,
+       "note": "Redução do custo de mana (70/80/90/100 → 60/65/70/75)"
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "hero_id": 137,
+   "abilities": [
+    {
+     "ability_id": 1432,
+     "ability_notes": [
+      {
+       "indent_level": 1,
+       "note": "Redução da resistência a retardos por 100 de vida máxima (1% → 0,75%)"
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "hero_id": 145,
+   "hero_notes": [
+    {
+     "indent_level": 1,
+     "note": "Redução da Inteligência base (20 → 18)",
+     "icon": "intelligence"
+    },
+    {
+     "indent_level": 1,
+     "note": "Aumento do ganho de Inteligência (1,7 → 1,9)",
+     "icon": "intelligence"
+    }
+   ],
+   "abilities": [
+    {
+     "ability_id": 1503,
+     "ability_notes": [
+      {
+       "indent_level": 1,
+       "note": "Aumento do dano causado (60/120/180/240 → 80/140/200/260)"
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "hero_id": 155,
+   "abilities": [
+    {
+     "ability_id": 1662,
+     "ability_notes": [
+      {
+       "indent_level": 1,
+       "note": "Alteração da escala do máximo de acúmulos (5 → 4/5/6)"
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "hero_id": 1961,
+   "abilities": [
+    {
+     "ability_id": 1888,
+     "ability_notes": [
+      {
+       "indent_level": 1,
+       "note": "Now Lone Druid drops Everlasting items (Divine Rapier, Gem of True Sight) before his spirit is stored with the Spirit Bear"
+      }
+     ]
+    }
+   ]
+  }
+ ],
+ "neutral_creeps": [
+  {
+   "name": "npc_dota_neutral_radigull",
+   "localized_name": "Gailumivota",
+   "neutral_creep_notes": [
+    {
+     "indent_level": 1,
+     "note": "Extremismovo: aumento do tempo para epxlosão (2s → 2,5s)"
+    }
+   ]
+  }
+ ],
+ "success": true
+}

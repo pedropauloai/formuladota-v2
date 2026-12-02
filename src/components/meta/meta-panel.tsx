@@ -3,15 +3,17 @@
 
 import Image from "next/image";
 import { getTranslations } from "next-intl/server";
+import { Link } from "@/i18n/navigation";
 import { cn } from "@/lib/utils";
 import { panel } from "@/components/v2";
 import { POSITION_ICON } from "@/lib/dota/hero-assets";
 import type { MetaPageData } from "@/lib/dota/meta/page-data";
 import { SINGLE_ROLES, type MetaHeroRow, type MetaView } from "@/lib/dota/meta/view";
-import { MetaTitle, MinTabs, Notes, PeriodTabs, RoleTabs, SourceFooter, StateLine, pageLocale, roleKey } from "./meta-header";
+import { FaixaTabs, MetaTitle, MinTabs, Notes, PeriodTabs, RoleTabs, SourceFooter, StateLine, pageLocale, roleKey } from "./meta-header";
 import { SearchBox } from "./meta-search";
 import { HowToRead } from "./meta-side";
 import { MetaTable } from "./meta-table";
+import { heroPageHref } from "@/lib/dota/hero-meta/slug";
 import { Delta, HeroFace, LetterBadge, fmtNum, fmtPct, toneClass } from "./meta-parts";
 
 function top(view: MetaView, count = 5): MetaHeroRow[] {
@@ -21,7 +23,11 @@ function top(view: MetaView, count = 5): MetaHeroRow[] {
 // Em tela larga (3440) cada função mostra os 10 primeiros em duas colunas, em vez de sobrar margem.
 const WIDE_TOP = 10;
 
-async function RoleColumn({ view, role }: { view: MetaView; role: (typeof SINGLE_ROLES)[number] }) {
+// O herói do cartão é um link para a ficha dele: a linha inteira clareia no mouse e mostra o foco do teclado.
+const HERO_LINK =
+  "flex h-12 w-full min-w-0 items-center gap-2.5 px-3 outline-none transition-colors hover:bg-bg-elevated/80 focus-visible:bg-bg-elevated/80 focus-visible:outline-1 focus-visible:-outline-offset-1 focus-visible:outline-gold min-[2600px]:gap-2 min-[2600px]:px-2.5";
+
+async function RoleColumn({ view, role, faixa }: { view: MetaView; role: (typeof SINGLE_ROLES)[number]; faixa: MetaPageData["faixa"] }) {
   const [t, locale] = await Promise.all([getTranslations("meta"), pageLocale()]);
   return (
     <section className={cn(panel("neutral"), "flex min-w-0 flex-col")}>
@@ -31,7 +37,8 @@ async function RoleColumn({ view, role }: { view: MetaView; role: (typeof SINGLE
       </header>
       <ol className="grid grid-flow-col grid-rows-5 py-1 min-[2600px]:grid-cols-2">
         {top(view, WIDE_TOP).map((r, i) => (
-          <li key={r.id} className={cn("h-12 items-center gap-2.5 px-3 min-[2600px]:gap-2 min-[2600px]:px-2.5", i < 5 ? "flex" : "hidden min-[2600px]:flex")}>
+          <li key={r.id} className={cn(i < 5 ? "flex" : "hidden min-[2600px]:flex")}>
+            <Link href={heroPageHref(r.name, faixa, role)} aria-label={t("openHero", { hero: r.name })} className={HERO_LINK}>
             <span className="w-3 shrink-0 font-body text-xs tabular-nums text-text-faded min-[2600px]:w-4">{i + 1}</span>
             <HeroFace src={r.face} name="" size={30} heroId={r.id} />
             <span className="flex min-w-0 flex-1 flex-col">
@@ -49,6 +56,7 @@ async function RoleColumn({ view, role }: { view: MetaView; role: (typeof SINGLE
               </span>
             </span>
             <LetterBadge letter={r.letter} size="md" className="min-[2600px]:h-6 min-[2600px]:w-6 min-[2600px]:text-lg" />
+            </Link>
           </li>
         ))}
       </ol>
@@ -95,7 +103,7 @@ async function BestBlock({ data }: { data: MetaPageData }) {
         </h2>
         <div className="grid grid-cols-5 gap-3 max-lg:grid-cols-2">
           {SINGLE_ROLES.map((role) => (
-            <RoleColumn key={role} role={role} view={data.roles[role]} />
+            <RoleColumn key={role} role={role} view={data.roles[role]} faixa={data.faixa} />
           ))}
         </div>
       </section>
@@ -109,7 +117,14 @@ async function BestBlock({ data }: { data: MetaPageData }) {
       </h2>
       <div className="grid grid-cols-5 gap-3 max-lg:grid-cols-1">
         {rows.map((r, i) => (
-          <TopCard key={r.id} row={r} rank={i + 1} view={data.view} />
+          <Link
+            key={r.id}
+            href={heroPageHref(r.name, data.faixa, data.state.role)}
+            aria-label={t("openHero", { hero: r.name })}
+            className="block rounded-sm outline-none transition-[filter] hover:brightness-125 focus-visible:outline-1 focus-visible:outline-gold"
+          >
+            <TopCard row={r} rank={i + 1} view={data.view} />
+          </Link>
         ))}
       </div>
     </section>
@@ -130,6 +145,7 @@ export async function MetaPanel({ data }: { data: MetaPageData }) {
         <div className="flex flex-wrap items-center gap-x-6 gap-y-2">
           <RoleTabs data={data} />
           <PeriodTabs data={data} />
+          <FaixaTabs state={data.state} current={data.faixa} />
           <MinTabs data={data} />
           <SearchBox className="w-56" />
         </div>
@@ -138,6 +154,8 @@ export async function MetaPanel({ data }: { data: MetaPageData }) {
       <BestBlock data={data} />
       <MetaTable
         rows={data.view.rows}
+        faixa={data.faixa}
+        role={data.state.role}
         locale={locale}
         mean={data.view.mean}
         min={data.state.min}

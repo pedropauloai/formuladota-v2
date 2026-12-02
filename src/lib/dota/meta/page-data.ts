@@ -1,10 +1,11 @@
-// O que o /meta mostra: lê o resumo guardado (ou busca na hora, na primeira vez) e monta a função
-// escolhida e as cinco funções no mesmo período e amostra, mais quem subiu e caiu e o profissional.
+// O que o /meta mostra: lê o resumo guardado da faixa e monta a função escolhida e as cinco funções no mesmo
+// período e amostra, mais quem subiu e caiu e o profissional. Faixa sem resumo ainda (o cron monta) volta null.
 
 import "server-only";
 import heroesCatalog from "@/data/dota-heroes.json";
 import type { DotaPatch } from "../meta-period";
-import { getMetaData } from "./store";
+import type { Faixa } from "../hero-meta/faixas";
+import { getMetaData, type MetaData } from "./store";
 import type { MetaPageState } from "./url-state";
 import { buildMetaView, heroesFromCatalog, movers, SINGLE_ROLES, type HeroInfo, type MetaHeroRow, type MetaView } from "./view";
 import { YOUNG_PATCH_DAYS, currentPatchIndex, sortPatches, type PeriodKind } from "./windows";
@@ -27,6 +28,8 @@ export interface ProBlock {
 
 export interface MetaPageData {
   state: MetaPageState;
+  /** A faixa mostrada: a da URL ou a padrão de quem vê. */
+  faixa: Faixa;
   /** Período mostrado: pediu o patch e ele ainda não tem dia inteiro, cai nos últimos 7 dias. */
   period: PeriodKind;
   fallback: boolean;
@@ -44,7 +47,7 @@ export interface MetaPageData {
   young: number | null;
 }
 
-function proBlock(raw: Awaited<ReturnType<typeof getMetaData>>["pro"], heroes: Map<number, HeroInfo>): ProBlock | null {
+function proBlock(raw: MetaData["pro"], heroes: Map<number, HeroInfo>): ProBlock | null {
   if (!raw) return null;
   const rows = raw.heroes.flatMap((h): ProRow[] => {
     const info = heroes.get(h.heroId);
@@ -53,8 +56,9 @@ function proBlock(raw: Awaited<ReturnType<typeof getMetaData>>["pro"], heroes: M
   return { patch: raw.patch, startedAt: raw.startedAt, matches: raw.matches, leagues: raw.leagues, rows };
 }
 
-export async function loadMetaPage(state: MetaPageState): Promise<MetaPageData> {
-  const data = await getMetaData();
+export async function loadMetaPage(state: MetaPageState, faixa: Faixa): Promise<MetaPageData | null> {
+  const data = await getMetaData(faixa);
+  if (!data) return null;
   const { summary } = data;
   const heroes = heroesFromCatalog(heroesCatalog);
   const periods = summary.periods.map((p) => ({ kind: p.kind, patch: p.patch }));
@@ -71,6 +75,7 @@ export async function loadMetaPage(state: MetaPageState): Promise<MetaPageData> 
   const current = sorted[currentPatchIndex(sorted, summary.lastDay)];
   return {
     state,
+    faixa,
     period,
     fallback: !available && state.period === "patch",
     periods,

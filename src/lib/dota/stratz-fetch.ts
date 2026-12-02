@@ -1,5 +1,6 @@
-// Um caminho só até a reprodução no STRATZ (GraphQL). A chave vai só no cabeçalho e nunca numa mensagem
-// de erro; a chamada tem limite de tempo para caber na rodada do cron, que tem uns 30 s no total.
+// Um caminho só até o STRATZ (GraphQL): a reprodução das partidas e as consultas da ficha do herói no /meta.
+// A chave vai só no cabeçalho e nunca numa mensagem de erro; a chamada tem limite de tempo para caber na
+// rodada do cron, que tem uns 30 s no total.
 
 import { STRATZ_REPLAY_QUERY } from "./stratz-replay";
 
@@ -30,7 +31,7 @@ function unreachable(err: unknown, timeoutMs: number): StratzError {
   return new StratzError(`STRATZ fora do alcance: ${err instanceof Error ? err.message : String(err)}`);
 }
 
-async function post(apiKey: string, matchId: number, timeoutMs: number): Promise<Response> {
+async function post(apiKey: string, payload: Record<string, unknown>, timeoutMs: number): Promise<Response> {
   try {
     return await fetch(STRATZ_GRAPHQL_URL, {
       method: "POST",
@@ -40,7 +41,7 @@ async function post(apiKey: string, matchId: number, timeoutMs: number): Promise
         // Sem este User-Agent o STRATZ responde 403.
         "User-Agent": "STRATZ_API",
       },
-      body: JSON.stringify({ query: STRATZ_REPLAY_QUERY, variables: { id: matchId } }),
+      body: JSON.stringify(payload),
       cache: "no-store",
       signal: AbortSignal.timeout(timeoutMs),
     });
@@ -56,6 +57,27 @@ async function refusal(res: Response): Promise<StratzError> {
   return new StratzError(`STRATZ respondeu ${res.status}${mitigated ? ` (cf-mitigated: ${mitigated})` : ""}${body ? `: ${body}` : ""}`, res.status);
 }
 
+/** Resposta 2xx do STRATZ (com uma nova tentativa na hora quando o 403 vem rápido); senão, StratzError. */
+async function okResponse(apiKey: string, payload: Record<string, unknown>, timeoutMs: number, retryMs: number): Promise<Response> {
+  const start = Date.now();
+  let res = await post(apiKey, payload, timeoutMs);
+  if (res.status === 403 && Date.now() - start < RETRY_ATE_MS) {
+    await res.body?.cancel().catch(() => undefined);
+    await new Promise((resolve) => setTimeout(resolve, retryMs));
+    res = await post(apiKey, payload, timeoutMs);
+  }
+  if (!res.ok) throw await refusal(res);
+  return res;
+}
+
+async function jsonOf(res: Response, timeoutMs: number): Promise<unknown> {
+  try {
+    return await res.json();
+  } catch (err) {
+    throw err instanceof SyntaxError ? new StratzError("STRATZ respondeu algo que não é JSON") : unreachable(err, timeoutMs);
+  }
+}
+
 /** O JSON do GraphQL com a reprodução da partida. Resposta fora de 2xx, rede ou tempo esgotado lançam StratzError. */
 export async function fetchStratzReplay(
   apiKey: string,
@@ -63,17 +85,27 @@ export async function fetchStratzReplay(
   timeoutMs = STRATZ_TIMEOUT_MS,
   retryMs = STRATZ_RETRY_MS
 ): Promise<unknown> {
-  const start = Date.now();
-  let res = await post(apiKey, matchId, timeoutMs);
-  if (res.status === 403 && Date.now() - start < RETRY_ATE_MS) {
-    await res.body?.cancel().catch(() => undefined);
-    await new Promise((resolve) => setTimeout(resolve, retryMs));
-    res = await post(apiKey, matchId, timeoutMs);
-  }
-  if (!res.ok) throw await refusal(res);
-  try {
-    return await res.json();
-  } catch (err) {
-    throw err instanceof SyntaxError ? new StratzError("STRATZ respondeu algo que não é JSON") : unreachable(err, timeoutMs);
-  }
+  const res = await okResponse(apiKey, { query: STRATZ_REPLAY_QUERY, variables: { id: matchId } }, timeoutMs, retryMs);
+  return jsonOf(res, timeoutMs);
+}
+
+export interface StratzQueryResult {
+  body: unknown;
+  /** O que sobra da cota do dia (x-ratelimit-remaining-day), para o cron frear antes de acabar. */
+  remainingDay: number | null;
+}
+
+/** Uma consulta qualquer. Além das falhas da reprodução, erro do GraphQL sem nenhum dado lança StratzError. */
+export async function fetchStratzQuery(
+  apiKey: string,
+  query: string,
+  timeoutMs = STRATZ_TIMEOUT_MS,
+  retryMs = STRATZ_RETRY_MS
+): Promise<StratzQueryResult> {
+  const res = await okResponse(apiKey, { query }, timeoutMs, retryMs);
+  const remaining = Number(res.headers.get("x-ratelimit-remaining-day") ?? Number.NaN);
+  const body = await jsonOf(res, timeoutMs);
+  const { data, errors } = (body ?? {}) as { data?: unknown; errors?: Array<{ message?: string }> };
+  if (!data && errors?.length) throw new StratzError(`STRATZ GraphQL: ${errors[0]?.message ?? "erro"}`.slice(0, 200));
+  return { body, remainingDay: Number.isFinite(remaining) ? remaining : null };
 }
