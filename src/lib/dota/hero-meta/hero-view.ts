@@ -72,10 +72,7 @@ export function defaultPosition(stats: HeroPositionStat[]): number | null {
   return best && best.matches > 0 ? best.position : null;
 }
 
-/**
- * As funções de verdade (`main`, a mesma regra da ficha) de todos os heróis da faixa, da mais jogada para a menos: cinco
- * contas para a lista inteira, em vez de cinco por herói. Herói sem partida fica de fora. A troca de herói usa isto.
- */
+/** As funções `main` (a regra da ficha) de todos os heróis, da mais jogada à menos, para a troca de herói: 5 contas, não 5 por herói. */
 export function mainRolesByHero(summary: MetaSummary, heroes: Map<number, HeroInfo>): Record<number, number[]> {
   const periodo = summary.periods.find((p) => p.kind === periodOf(summary));
   if (!periodo) return {};

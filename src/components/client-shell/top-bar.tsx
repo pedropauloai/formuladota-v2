@@ -231,8 +231,7 @@ export function DashboardTopBar({
         </div>
       )}
 
-      {/* Busca do site inteiro (Ctrl+K), fora do grupo da direita: é a única peça da barra que encolhe quando falta
-          espaço (busca-barra.tsx); no celular, a margem automática a encosta no grupo da direita. */}
+      {/* Busca (Ctrl+K) fora do grupo da direita: é a única peça que encolhe quando falta espaço (busca-barra.tsx). */}
       <BuscaBarra paginas={paginasBusca} />
 
       {/* Direita: contadores da comunidade + preview do admin + placas de atalho e chamadas */}

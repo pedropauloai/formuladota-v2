@@ -71,9 +71,7 @@ export function BuscaBarra({ paginas }: { paginas: PaginaRotulada[] }) {
 
   return (
     <>
-      {/* Campo gravado como o "Buscar amigos" do cliente a partir de 1280 px; abaixo disso, só a lupa. Quando a barra
-          aperta (abas da liga, barra do admin), ele encolhe até a lupa em vez de empurrar as outras peças: é a única
-          peça da barra que encolhe, e o texto some pelo tamanho dele (container query), não pelo da tela. */}
+      {/* Única peça da barra que encolhe: com a barra cheia vira lupa em vez de empurrar as outras (container query). */}
       <button
         type="button"
         onClick={abrir}

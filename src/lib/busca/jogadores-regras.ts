@@ -38,11 +38,7 @@ function notaDoNick(consulta: Termo, nome: string): number {
   return 1;
 }
 
-/**
- * Nick igual primeiro, depois o começo do nick, o começo de uma palavra e o pedaço; no empate, o mais curto. Fica de
- * fora quem não tem o que se digitou no nick que o site mostra: o endereço do perfil acha "João" por "joao", mas o
- * endereço é fixo e pode ser de um nick antigo.
- */
+// Fica de fora quem não tem o que se digitou no nick que o site mostra: o endereço do perfil pode ser de um nick antigo.
 export function ordenarPorNick<T extends { nome: string }>(consulta: string, itens: readonly T[]): T[] {
   const q = termo(consulta);
   return itens
