@@ -71,10 +71,11 @@ export function Kbd({ children, className }: { children: ReactNode; className?: 
   );
 }
 
-export type Origin = "pedido" | "battlepass" | "cortesia";
+export type Origin = "pedido" | "battlepass" | "cortesia" | "shards";
 
 export function originOf(entry: AdminQueueEntry): Origin {
   if (entry.courtesy) return "cortesia";
+  if (entry.shardsTrade) return "shards";
   return entry.battlepass ? "battlepass" : "pedido";
 }
 
@@ -82,6 +83,7 @@ const ORIGIN: Record<Origin, { label: string; dot: string; text: string }> = {
   pedido: { label: "Pagou", dot: "bg-gold", text: "text-gold" },
   battlepass: { label: "Battlepass", dot: "bg-brand-primary", text: "text-brand-primary" },
   cortesia: { label: "Cortesia", dot: "bg-play-primary", text: "text-play-primary" },
+  shards: { label: "Shards", dot: "bg-info", text: "text-info" },
 };
 
 export function OriginPill({ entry }: { entry: AdminQueueEntry }) {

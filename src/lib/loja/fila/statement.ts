@@ -1,6 +1,6 @@
 // Extrato do saldo de partidas (decisão 30 de docs/loja/fila-da-party.md): o que mexeu no saldo de uma
 // pessoa, do mais novo para o mais antigo. Cada linha é um fato gravado no banco (compra, Pix fora da loja,
-// reembolso, cortesia, mudança do PPA, partida jogada). Não há coluna de soma: o histórico de antes do
+// reembolso, cortesia, troca de Shards, mudança do PPA, partida jogada). Não há coluna de soma: o histórico de antes do
 // extrato (cortesia antiga, vaga do dia que virou 2 partidas) não fecha a conta, e o saldo que vale é o da
 // fila. Sem banco aqui: quem lê é statement-server.ts, e a frase de cada linha sai de statement-text.ts.
 
@@ -11,6 +11,7 @@ export type StatementEvent =
   | { kind: "pix_fora"; at: string; quantity: number; cents: number; origem: PixForaOrigem | null }
   | { kind: "reembolso"; at: string; boughtAt: string | null }
   | { kind: "cortesia"; at: string; matches: number | null }
+  | { kind: "shards"; at: string }
   | { kind: "ajuste"; at: string; before: number; after: number }
   | { kind: "jogou"; at: string; matchId: string | null };
 
@@ -93,6 +94,11 @@ function courtesies(rows: StatementRows): StatementEvent[] {
   ];
 }
 
+/** Partidas trocadas por Shards na /planos (migration 224): cada troca é uma reserva de 1 partida. */
+function shardsTrades(rows: StatementRows): StatementEvent[] {
+  return rows.bookings.filter((b) => b.source === "shards").map((b): StatementEvent => ({ kind: "shards", at: b.created_at }));
+}
+
 /** Partidas que gastaram saldo: as da compra por partida (a vaga do dia e o Battlepass antigos não gastavam). */
 function plays(rows: StatementRows): StatementEvent[] {
   const perMatch = new Set(rows.bookings.filter((b) => b.modo === "partidas").map((b) => b.id));
@@ -105,7 +111,7 @@ export function buildStatement(rows: StatementRows): StatementEvent[] {
   const changes = rows.changes
     .filter((c) => c.motivo === "ajuste")
     .map((c): StatementEvent => ({ kind: "ajuste", at: c.created_at, before: c.saldo_antes, after: c.saldo_depois }));
-  const all = [...purchases(rows.orders), ...refunds(rows), ...courtesies(rows), ...changes, ...plays(rows)];
+  const all = [...purchases(rows.orders), ...refunds(rows), ...courtesies(rows), ...shardsTrades(rows), ...changes, ...plays(rows)];
   return all
     .map((event, i) => ({ event, i }))
     .sort((a, b) => Date.parse(b.event.at) - Date.parse(a.event.at) || a.i - b.i)

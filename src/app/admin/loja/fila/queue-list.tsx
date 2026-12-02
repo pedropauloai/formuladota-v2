@@ -23,6 +23,7 @@ const FILTERS: { key: Filter; label: string }[] = [
   { key: "pedido", label: "Pagou" },
   { key: "battlepass", label: "Battlepass" },
   { key: "cortesia", label: "Cortesia" },
+  { key: "shards", label: "Shards" },
 ];
 
 /** Títulos dos grupos pela vez (turnGroup): agora, na próxima partida, depois. */
