@@ -1,12 +1,12 @@
 "use client";
 
-// Movido pelo dono para outro canal (R20): quem está na página do canal de origem vai junto para a do
-// destino, que entra sozinha (como o clique na árvore); em qualquer outra página, só a voz troca de canal
-// e a pessoa continua onde estava, como no Discord.
+// Movido pelo dono para outro canal (R20), ou pela ida ao Ausente depois de 30 minutos sem voz (R25): quem está na
+// página do canal de origem vai junto para a do destino, que entra sozinha (como o clique na árvore); em qualquer
+// outra página, só a voz troca de canal e a pessoa continua onde estava, como no Discord.
 
 import { useEffect } from "react";
 import { usePathname, useRouter } from "@/i18n/navigation";
-import { naPaginaDaSala, type Ativa } from "./registro";
+import { naPaginaDaSala, type Ativa, type SalaMeta } from "./registro";
 import { salaAtiva } from "./sala-ativa";
 import type { SessaoSala, SessaoSnapshot } from "./sessao-sala";
 
@@ -25,11 +25,16 @@ async function canalDestino(id: string): Promise<{ titulo: string; endereco: str
   }
 }
 
+/** Troca a voz para o canal: na página do canal de origem, abre a do destino (que entra sozinha); fora dela, só a voz troca. */
+export async function trocarDeCanal(destino: SalaMeta, naOrigem: boolean, abrir: (href: string) => void): Promise<void> {
+  if (naOrigem) return abrir(`/sala/${destino.endereco ?? destino.roomId}?entrar=1`);
+  await salaAtiva.entrar(salaAtiva.daPagina(destino.roomId), destino);
+}
+
 async function seguir(destino: string, naOrigem: boolean, abrir: (href: string) => void): Promise<void> {
   const canal = await canalDestino(destino);
-  const href = `/sala/${canal?.endereco ?? destino}?entrar=1`;
-  if (naOrigem || !canal) return abrir(href);
-  await salaAtiva.entrar(salaAtiva.daPagina(destino), { roomId: destino, titulo: canal.titulo, tipo: "palco", endereco: canal.endereco });
+  if (!canal) return abrir(`/sala/${destino}?entrar=1`);
+  await trocarDeCanal({ roomId: destino, titulo: canal.titulo, tipo: "palco", endereco: canal.endereco }, naOrigem, abrir);
 }
 
 export function useSeguirMovido(ativa: Ativa<SessaoSala> | null, snap: SessaoSnapshot): void {

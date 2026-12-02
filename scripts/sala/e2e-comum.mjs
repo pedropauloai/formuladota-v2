@@ -98,6 +98,24 @@ export async function createCanal(owner, { tipo, titulo, posicao, modo = "palco"
   return { id: room.id };
 }
 
+/** O Ausente de teste (R25, migration 270): um só por ambiente, fixo no fim da árvore. O de uma rodada que caiu no
+ *  meio sai antes; o desta sai na limpeza, com o dono de teste. */
+export async function createAusente(owner) {
+  await db.from("voice_rooms").delete().eq("is_test", true).eq("is_afk", true);
+  const { data: room, error } = await db
+    .from("voice_rooms")
+    .insert({
+      kind: "palco", title: "Ausente", owner_id: owner.id, max_members: 200, voice_mode: "palco", audience: "todos", chat_open: false,
+      channel_position: 100000, closes_at: "2100-01-01T00:00:00.000Z", is_test: true, is_afk: true,
+    })
+    .select("id, slug")
+    .single();
+  if (error) throw new Error(`Ausente de teste: ${error.message}`);
+  const { error: mErr } = await db.from("voice_room_members").insert({ room_id: room.id, user_id: owner.id, role: "dono", joined_via: "dono" });
+  if (mErr) throw new Error(`dono do Ausente de teste: ${mErr.message}`);
+  return { id: room.id, slug: room.slug };
+}
+
 /** Linha da flag que o servidor local lê (SALA_FLAG_KEY, src/lib/sala/flag-chave.ts): ligar a sala_voz
  *  de produção poria a aba da sala na barra de todo mundo durante o teste. */
 export const E2E_FLAG = "sala_voz_e2e";

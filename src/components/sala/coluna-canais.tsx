@@ -2,13 +2,13 @@
 
 // Árvore de canais do servidor FORMULADOTA, no molde do Discord e do TeamSpeak: canais de texto, canais
 // de voz (com quem está em cada um antes de entrar, microfone, tela e o limite "3/5") e as salas privadas
-// da pessoa; no pé, a conexão de voz. Um clique no canal de voz entra nele. A lista se renova a cada 10 s;
+// da pessoa, e no fim o canal Ausente (R25); no pé, a conexão de voz. Um clique no canal de voz entra nele. A lista se renova a cada 10 s;
 // a sala em que a pessoa está mostra as pessoas ao vivo, com as ações de cada uma. O botão direito no
 // canal entra e copia o link e, para o dono, edita, muda o modo e o público, reordena e apaga (menu-canal.tsx).
 
 import { useState, type MouseEvent, type ReactNode } from "react";
 import { useTranslations } from "next-intl";
-import { ChevronDown, Hash, Lock, MicOff, MonitorUp, Radio, Settings, Volume2 } from "lucide-react";
+import { ChevronDown, Hash, Lock, MicOff, MonitorUp, Moon, Radio, Settings, Volume2 } from "lucide-react";
 import { useConfirm } from "@/components/ui/confirm";
 import { LiveDot, panel } from "@/components/v2";
 import { Link, useRouter } from "@/i18n/navigation";
@@ -37,6 +37,7 @@ export interface ColunaProps {
 
 function Icone({ c }: { c: CanalItem }) {
   const cls = "size-4 shrink-0";
+  if (c.ausente) return <Moon className={cls} aria-hidden="true" />;
   if (c.tipo === "texto") return <Hash className={cls} aria-hidden="true" />;
   if (c.tipo === "mentoria" || c.tipo === "party") return <Lock className={cls} aria-hidden="true" />;
   return c.modo === "livre" ? <Volume2 className={cls} aria-hidden="true" /> : <Radio className={cls} aria-hidden="true" />;
@@ -108,6 +109,7 @@ function Canal({ c, ativo, p, listado, primeiro, ultimo }: { c: CanalItem; ativo
         data-canal={c.id}
         data-canal-tipo={c.tipo}
         data-canal-modo={c.modo}
+        data-canal-ausente={c.ausente ? "" : undefined}
         className={cn(
           "group flex h-8 items-center gap-2 rounded-sm px-2 text-sm transition-colors",
           ativo ? "bg-bg-elevated text-text-display" : "text-text-muted hover:bg-bg-elevated/60 hover:text-text-body",
@@ -155,9 +157,22 @@ function Categoria({ titulo, itens, data, p }: { titulo: string; itens: CanalIte
   );
 }
 
+/** O Ausente no fim da árvore, como o canal AFK no pé da lista do Discord: fixo, sem categoria. */
+function Ausente({ c, p }: { c: CanalItem; p: ColunaProps }) {
+  return (
+    <section className="border-t border-border-subtle pt-3" data-canais-categoria="ausente">
+      <ul>
+        <Canal c={c} ativo={c.id === p.atual} p={p} listado primeiro ultimo />
+      </ul>
+    </section>
+  );
+}
+
 export function ColunaCanais(p: ColunaProps) {
   const t = useTranslations("sala");
   const { lista } = p;
+  const vozes = lista.voz.filter((c) => !c.ausente);
+  const ausente = lista.voz.find((c) => c.ausente) ?? null;
   const vazia = lista.texto.length + lista.voz.length + lista.privadas.length === 0 && !p.salaAtual;
   return (
     <nav aria-label={t("canaisRotulo")} data-canais="" className={cn(panel("neutral"), "flex h-full w-[352px] shrink-0 flex-col")}>
@@ -172,9 +187,10 @@ export function ColunaCanais(p: ColunaProps) {
       <div className="min-h-0 flex-1 space-y-4 overflow-y-auto px-2 py-3">
         {vazia && <p className="px-2 text-xs text-text-muted">{t("semCanais")}</p>}
         {lista.texto.length > 0 && <Categoria titulo={t("canaisDeTexto")} itens={lista.texto} data="texto" p={p} />}
-        {lista.voz.length > 0 && <Categoria titulo={t("canaisDeVoz")} itens={lista.voz} data="voz" p={p} />}
+        {vozes.length > 0 && <Categoria titulo={t("canaisDeVoz")} itens={vozes} data="voz" p={p} />}
         {lista.privadas.length > 0 && <Categoria titulo={t("salasPrivadas")} itens={lista.privadas} data="privadas" p={p} />}
         {p.salaAtual && <Categoria titulo={t("salaAtual")} itens={[p.salaAtual]} data="atual" p={p} />}
+        {ausente && <Ausente c={ausente} p={p} />}
       </div>
       {p.conexao && <div className="shrink-0 border-t border-border-subtle p-2">{p.conexao}</div>}
     </nav>

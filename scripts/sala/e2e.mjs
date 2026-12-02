@@ -3,12 +3,13 @@
 // pessoas com mídia falsa do Chrome se ouvem e a tela chega; na sala pública, a plateia, o palco, o
 // chat e a moderação (e2e-palco.mjs); os canais do servidor, de texto e de voz livre (e2e-canais.mjs); o
 // microfone negado, pedindo a permissão ou aberto pelo menu do site (e2e-microfone.mjs); o anel de quem
-// fala e as configurações de voz (e2e-fala.mjs); os menus de botão direito (e2e-menus.mjs); e as travas
+// fala e as configurações de voz (e2e-fala.mjs); os menus de botão direito (e2e-menus.mjs); o canal Ausente, com o
+// tempo curto de SALA_AUSENTE_MS (e2e-ausente.mjs); e as travas
 // (expulsar, bloquear, denunciar, fora da sala, convite, teto e flag) seguram, e quem chega pela primeira vez
 // entra sem marcação de idade. Sai com 1 na
 // primeira falha.
 // Rodar: pnpm sala:e2e   (SALA_E2E_PORT reaproveita um servidor local de pé; padrão 3200)
-// SALA_E2E_SO=microfone, tempo, fala, filtro, permissao ou menus roda só aquela parte, para mexer nela sem esperar o resto;
+// SALA_E2E_SO=microfone, tempo, fala, filtro, permissao, menus ou ausente roda só aquela parte, para mexer nela sem esperar o resto;
 // tempo é o tempo real da árvore (e2e-tempo-real.mjs).
 
 import { chromium } from "playwright-core";
@@ -16,6 +17,8 @@ import { chromium } from "playwright-core";
 process.env.LOJA_E2E_PORT = process.env.SALA_E2E_PORT ?? "3200";
 const s = await import("./e2e-comum.mjs");
 process.env.SALA_FLAG_KEY = s.E2E_FLAG;
+// O Ausente leva 45 s no servidor local que o e2e sobe (produção ignora a variável e fica nos 30 minutos).
+process.env.SALA_AUSENTE_MS ??= "45000";
 const { palco } = await import("./e2e-palco.mjs");
 const { canais } = await import("./e2e-canais.mjs");
 const { microfone } = await import("./e2e-microfone.mjs");
@@ -24,6 +27,7 @@ const { fala } = await import("./e2e-fala.mjs");
 const { filtro } = await import("./e2e-filtro.mjs");
 const { permissao } = await import("./e2e-permissao.mjs");
 const { menus } = await import("./e2e-menus.mjs");
+const { ausente } = await import("./e2e-ausente.mjs");
 const { BASE, db, checker, waitFor, sleep } = s;
 const so = process.env.SALA_E2E_SO ?? "";
 const { results, check } = checker();
@@ -34,11 +38,11 @@ let server = null;
 async function setup() {
   server = await s.startServer();
   await s.setFlag(true);
-  const nomes = ["dono", "aluno", "fora", "novato", "convidado", "ouvinte", "ouvinte2", "barra", "negado", "pedindo", "trocou", "olha", "falante", "escuta", "menu"];
-  const [dono, aluno, fora, novato, convidado, ouvinte, ouvinte2, barra, negado, pedindo, trocou, olha, falante, escuta, menu] = await Promise.all(
+  const nomes = ["dono", "aluno", "fora", "novato", "convidado", "ouvinte", "ouvinte2", "barra", "negado", "pedindo", "trocou", "olha", "falante", "escuta", "menu", "calado", "calado2", "conversa", "telao"];
+  const [dono, aluno, fora, novato, convidado, ouvinte, ouvinte2, barra, negado, pedindo, trocou, olha, falante, escuta, menu, calado, calado2, conversa, telao] = await Promise.all(
     nomes.map((n) => s.createUser(n, { admin: n === "dono" }))
   );
-  made.users.push(dono, aluno, fora, novato, convidado, ouvinte, ouvinte2, barra, negado, pedindo, trocou, olha, falante, escuta, menu);
+  made.users.push(dono, aluno, fora, novato, convidado, ouvinte, ouvinte2, barra, negado, pedindo, trocou, olha, falante, escuta, menu, calado, calado2, conversa, telao);
   // O palco cheio do e2e do palco: 10 pessoas falando além do dono antes de ele chamar mais uma.
   const lotacao = await Promise.all(Array.from({ length: 10 }, (_, i) => s.createUser(`lotado${i + 1}`)));
   made.users.push(...lotacao);
@@ -50,7 +54,7 @@ async function setup() {
   made.orders.push(sala.orderId, sala3.orderId);
   browser = await chromium.launch({ channel: "chrome", headless: true, args: s.CHROME_ARGS });
   const ctx = async (u) => s.buyerContext(browser, u, { desktop: true });
-  return { dono, aluno, fora, novato, convidado, ouvinte, ouvinte2, barra, negado, pedindo, trocou, olha, falante, escuta, menu, lotacao, sala, sala3, palco, palco2, ctx };
+  return { dono, aluno, fora, novato, convidado, ouvinte, ouvinte2, barra, negado, pedindo, trocou, olha, falante, escuta, menu, calado, calado2, conversa, telao, lotacao, sala, sala3, palco, palco2, ctx };
 }
 
 async function voiceAndScreen(t) {
@@ -217,6 +221,7 @@ try {
   if (!so || so === "filtro") await filtro(t, check, made);
   if (!so || so === "permissao") await permissao(t, check, made);
   if (!so || so === "menus") await menus(t, check, made);
+  if (!so || so === "ausente") await ausente(t, check, made);
   // Elemento dentro de outro que o HTML não aceita (um <div> num <p>) faz o React refazer a página ao hidratar,
   // e o que a pessoa digitou some; nenhum navegador do teste pode ter visto esse aviso.
   const hidratacao = s.diagnostico.filter((l) => /hydrat|cannot be a descendant|cannot contain a nested/i.test(l));

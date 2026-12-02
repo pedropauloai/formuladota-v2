@@ -3,20 +3,22 @@
 // Painel de voz em todas as páginas do site enquanto a pessoa está numa sala (como no Discord): o nome
 // da sala, quem está nela (com o anel verde em quem fala), mutar, ensurdecer, as configurações de voz,
 // parar a tela, sair e voltar para a sala. Fora da /sala fica no canto de baixo, em cima da party
-// (escolha do PPA em 24/11/2026); na /sala, no pé da coluna de canais.
+// (escolha do PPA em 24/11/2026); na /sala, no pé da coluna de canais. No último minuto sem voz, o aviso do
+// Ausente numa linha; no Ausente, "Voltar para" o canal de antes, quando a regra da entrada deixa (R25).
 
 import { useState, useSyncExternalStore } from "react";
 import { useTranslations } from "next-intl";
-import { HeadphoneOff, Headphones, Loader2, LogOut, Mic, MicOff, MonitorOff, Settings, Volume2, X } from "lucide-react";
+import { CornerUpLeft, HeadphoneOff, Headphones, Loader2, LogOut, Mic, MicOff, MonitorOff, Moon, Settings, Volume2, X } from "lucide-react";
 import { LiveDot, panel } from "@/components/v2";
 import { Link, usePathname } from "@/i18n/navigation";
 import { AVISO_MICROFONE, falhou } from "@/lib/sala/cliente/microfone";
-import { enderecoDaSala } from "@/lib/sala/cliente/registro";
+import { enderecoDaSala, type Ativa } from "@/lib/sala/cliente/registro";
 import { salaAtiva } from "@/lib/sala/cliente/sala-ativa";
 import type { SessaoSala, SessaoSnapshot } from "@/lib/sala/cliente/sessao-sala";
 import { medidorVoz } from "@/lib/sala/cliente/medidor-voz";
 import { useSeguirMovido } from "@/lib/sala/cliente/seguir-movido";
 import { useSalaAtiva } from "@/lib/sala/cliente/use-sala-ativa";
+import { useVoltarDoAusente } from "@/lib/sala/cliente/voltar-do-ausente";
 import { cn } from "@/lib/utils";
 import { anelFala } from "./anel-fala";
 import { ConfigVoz } from "./config-voz";
@@ -87,9 +89,11 @@ function Controles({ snap, sessao, onConfig }: { snap: SessaoSnapshot; sessao: S
           {semSinal ? <MicOff className="size-4 text-gold" /> : snap.mutado ? <MicOff className="size-4 text-error" /> : <Mic className="size-4" />}
         </Botao>
       )}
-      <Botao titulo={snap.surdo ? t("religarSom") : t("ensurdecer")} onClick={() => sessao.alternarSurdo()} data="data-painel-voz-surdo">
-        {snap.surdo ? <HeadphoneOff className="size-4 text-error" /> : <Headphones className="size-4" />}
-      </Botao>
+      {!snap.estado?.sala?.ausente && (
+        <Botao titulo={snap.surdo ? t("religarSom") : t("ensurdecer")} onClick={() => sessao.alternarSurdo()} data="data-painel-voz-surdo">
+          {snap.surdo ? <HeadphoneOff className="size-4 text-error" /> : <Headphones className="size-4" />}
+        </Botao>
+      )}
       <Botao titulo={t("configVozTitulo")} onClick={onConfig} data="data-painel-voz-config">
         <Settings className="size-4" />
       </Botao>
@@ -102,6 +106,30 @@ function Controles({ snap, sessao, onConfig }: { snap: SessaoSnapshot; sessao: S
         <LogOut className="size-4" />
       </Botao>
     </span>
+  );
+}
+
+/** No último minuto sem voz: quanto falta para o Ausente, numa linha (falar zera a contagem). */
+function AvisoDoAusente({ segundos }: { segundos: number }) {
+  const t = useTranslations("sala");
+  return (
+    <p role="status" className="flex min-w-0 items-center gap-1.5 text-xs text-gold" data-painel-voz-ausente-aviso={segundos}>
+      <Moon className="size-3.5 shrink-0" aria-hidden="true" />
+      <span className="truncate">{t("ausenteAviso", { s: segundos })}</span>
+    </p>
+  );
+}
+
+/** No Ausente: volta para o canal de antes, se a regra da entrada deixar. Só no painel que aparece (confere a cada 15 s). */
+function VoltarDoAusente({ ativa, snap }: { ativa: Ativa<SessaoSala>; snap: SessaoSnapshot }) {
+  const t = useTranslations("sala");
+  const volta = useVoltarDoAusente(ativa, snap);
+  if (!volta) return null;
+  return (
+    <button type="button" onClick={volta.voltar} data-painel-voz-voltar-canal="" className="flex min-w-0 items-center gap-1.5 rounded-sm bg-play-primary/15 px-2 py-1.5 text-xs font-semibold text-play-primary hover:bg-play-primary/25">
+      <CornerUpLeft className="size-3.5 shrink-0" aria-hidden="true" />
+      <span className="truncate">{t("voltarPara", { canal: volta.titulo })}</span>
+    </button>
   );
 }
 
@@ -129,15 +157,18 @@ export function PainelVoz({ embutido = false }: { embutido?: boolean }) {
       data-sala-filtro={filtro ?? ""}
       data-audio-bytes={snap.medidas.audioBytes}
       data-painel-voz-lugar={embutido ? "coluna" : "canto"}
+      data-painel-voz-ausente={snap.estado?.sala?.ausente ? "sim" : "nao"}
       className={embutido ? "flex w-full flex-col gap-2 rounded-sm bg-bg-deep/60 p-3" : cn(panel("neutral"), "pointer-events-auto fixed z-[var(--z-overlay)] flex max-w-[calc(100vw-2rem)] shadow-lg shadow-black/60", CANTO)}
     >
       <span className="flex min-w-0 items-center gap-2">
-        {snap.fase === "na_sala" ? <LiveDot /> : saiu ? null : <Loader2 className="size-3.5 shrink-0 animate-spin text-text-muted" aria-hidden="true" />}
+        {snap.fase === "na_sala" ? (snap.estado?.sala?.ausente ? <Moon className="size-3.5 shrink-0 text-text-muted" aria-label={t("canalAusente")} /> : <LiveDot />) : saiu ? null : <Loader2 className="size-3.5 shrink-0 animate-spin text-text-muted" aria-hidden="true" />}
         {titulo}
       </span>
       {snap.fase === "na_sala" ? (
         <>
           <Presentes snap={snap} />
+          {snap.ausenteEm !== null && <AvisoDoAusente segundos={snap.ausenteEm} />}
+          {snap.estado?.sala?.ausente && <VoltarDoAusente ativa={ativa} snap={snap} />}
           <span className="flex min-w-0 items-center justify-between gap-2">
             {snap.reconectando ? <span className="truncate text-xs text-gold">{t("reconectando")}</span> : <QuemFala snap={snap} />}
             <Controles snap={snap} sessao={ativa.sessao} onConfig={() => setConfig(true)} />

@@ -3,12 +3,13 @@
 // Canal de voz do servidor (spec, seção 14), no molde do Discord e da Twitch: o cabeçalho do canal, o
 // palco com a tela ocupando o espaço, a barra de controles compacta embaixo e, à direita, o chat do canal
 // de voz público numa coluna que se esconde. Quem está na sala fica na árvore de canais. Um clique no
-// canal (?entrar=1) já entra. Os atributos data-* expõem o que o e2e confere.
+// canal (?entrar=1) já entra. No Ausente (R25), só quem está lá e sair (ausente.tsx). Os atributos data-*
+// expõem o que o e2e confere.
 
 import { useEffect, useRef, useState, useSyncExternalStore, type ComponentProps } from "react";
 import { useSearchParams } from "next/navigation";
 import { useTranslations } from "next-intl";
-import { Loader2, Lock, Radio, Volume2 } from "lucide-react";
+import { Loader2, Lock, Moon, Radio, Volume2 } from "lucide-react";
 import { Panel, plate } from "@/components/v2";
 import { useRouter } from "@/i18n/navigation";
 import { captureSupport } from "@/lib/sala/cliente/midia";
@@ -17,6 +18,7 @@ import { useSala } from "@/lib/sala/cliente/use-sala";
 import { qualityLevel } from "@/lib/sala/metricas";
 import type { RoomKind, VoiceMode } from "@/lib/sala/tipos";
 import { cn } from "@/lib/utils";
+import { NoAusente } from "./ausente";
 import { Chat } from "./chat";
 import { ChecagemDoMicrofone, useChecagemDoMicrofone } from "./checagem-microfone";
 import { ConfigVoz } from "./config-voz";
@@ -36,6 +38,8 @@ interface Props {
   modo: VoiceMode;
   /** Pela regra da sala, esta pessoa pode compartilhar a tela (o servidor confere de novo). */
   mostrarTela: boolean;
+  /** O canal Ausente (R25): ninguém transmite nem recebe nele. */
+  ausente?: boolean;
 }
 
 const QUALIDADE = { boa: "qualidadeBoa", instavel: "qualidadeInstavel", ruim: "qualidadeRuim" } as const;
@@ -61,12 +65,12 @@ function Avisos({ mostrarTela }: { mostrarTela: boolean }) {
   );
 }
 
-function Cabecalho({ titulo, tipo, modo, snap }: { titulo: string; tipo: RoomKind; modo: VoiceMode; snap: SessaoSnapshot }) {
+function Cabecalho({ titulo, tipo, modo, ausente, snap }: { titulo: string; tipo: RoomKind; modo: VoiceMode; ausente: boolean; snap: SessaoSnapshot }) {
   const t = useTranslations("sala");
   const q = snap.qualidade;
   const nivel = q ? qualityLevel(q) : null;
   const privada = tipo === "mentoria" || tipo === "party";
-  const Icone = privada ? Lock : modo === "livre" ? Volume2 : Radio;
+  const Icone = ausente ? Moon : privada ? Lock : modo === "livre" ? Volume2 : Radio;
   return (
     <header className="flex min-h-12 flex-wrap items-center gap-x-3 gap-y-1 border-b border-border-subtle py-2">
       <Icone className="size-5 shrink-0 text-text-muted" aria-hidden="true" />
@@ -264,8 +268,8 @@ export function SalaView(props: Props) {
       data-video-bytes={snap.medidas.videoBytes}
       data-video-altura={snap.medidas.videoAltura ?? 0}
     >
-      <Cabecalho titulo={props.titulo} tipo={props.tipo} modo={props.modo} snap={snap} />
-      {snap.fase === "na_sala" ? <NaSala {...props} snap={snap} sessao={sessao} /> : <Entrada snap={snap} entrar={entrar} retomando={retomando} mostrarTela={props.mostrarTela} pedeMicrofone={props.modo === "livre" || props.tipo !== "palco"} />}
+      <Cabecalho titulo={props.titulo} tipo={props.tipo} modo={props.modo} ausente={!!props.ausente} snap={snap} />
+      {snap.fase === "na_sala" && props.ausente ? <NoAusente roomId={props.roomId} snap={snap} sessao={sessao} /> : snap.fase === "na_sala" ? <NaSala {...props} snap={snap} sessao={sessao} /> : <Entrada snap={snap} entrar={entrar} retomando={retomando} mostrarTela={props.mostrarTela} pedeMicrofone={props.modo === "livre" || props.tipo !== "palco"} />}
     </div>
   );
 }

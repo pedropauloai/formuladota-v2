@@ -42,7 +42,7 @@ function contexto(isTest: boolean): CallContext {
     userId: "quem",
     room: {
       id: "sala", kind: "palco", title: "Live do PPA", status: "aberta", ownerId: "dono", isTest, maxMembers: 30,
-      screenPolicy: "dono", audience: "todos", chatOpen: true, closesAt: "2100-01-01T00:00:00.000Z", voiceMode: "palco", channelPosition: 10,
+      screenPolicy: "dono", audience: "todos", chatOpen: true, closesAt: "2100-01-01T00:00:00.000Z", voiceMode: "palco", channelPosition: 10, isAfk: false,
     },
     settings: { capGb30d: 800, videoMaxKbps: 6000, partyScreenEnabled: true, usageBytes30d: 0 },
     member: null,
