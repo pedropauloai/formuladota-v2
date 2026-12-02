@@ -21,10 +21,11 @@ export interface MinimapImage extends MinimapFrame {
 // O desenho do mapa muda quando a Valve mexe nele: o 7.42 (patch 61 do OpenDota) mudou os portais. A do 7.42 sai
 // dos arquivos do jogo (scripts/dota/extrair-minimapa.py) com o mapa inteiro, das células 56 a 200; a anterior é a
 // detailed_740 do OpenDota, das células 64 a 191 (o gameCoordToUV deles). Cada uma com a sua conta.
+// Imagem refeita ganha nome novo: o cache das imagens em /dota/ (public/_headers) guarda a antiga por até 8 dias.
 const MINIMAPS: (MinimapImage & { fromPatch: number })[] = [
   {
     fromPatch: 61,
-    src: "/dota/minimap/minimap-742.jpg",
+    src: "/dota/minimap/minimap-742-inteiro.jpg",
     min: 56,
     span: 144,
     portals: [{ x: 66.8, y: 179.7 }, { x: 189.4, y: 80.2 }],

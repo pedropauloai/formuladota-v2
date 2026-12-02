@@ -1,4 +1,4 @@
-# Tira o minimapa do patch atual dos arquivos do próprio Dota 2 e grava em public/dota/minimap/minimap-<patch>.jpg,
+# Tira o minimapa do patch atual dos arquivos do próprio Dota 2 e grava em public/dota/minimap/minimap-<patch>-inteiro.jpg,
 # como o minimapa do jogo: o mapa jogável inteiro (os dois portais e as duas bases) com uma margem no tom escuro do
 # site. O enquadramento (células 56 a 200 nos dois eixos) é o mesmo que o site usa para pôr wards, mapa de calor,
 # prédios e lutas em cima dela (MINIMAPS em src/lib/dota/match-vision.ts): mudou aqui, muda lá.
@@ -115,7 +115,7 @@ def main() -> None:
     vpk = Path(sys.argv[2] if len(sys.argv) > 2 else DEFAULT_VPK)
     entries = vpk_entries(vpk.read_bytes())
     pos_x, pos_y, scale = overview(read_entry(vpk, entries[OVERVIEW]).decode())
-    out = OUT_DIR / f"minimap-{patch}.jpg"
+    out = OUT_DIR / f"minimap-{patch}-inteiro.jpg"
     frame(texture(read_entry(vpk, entries[TEXTURE])), pos_x, pos_y, scale).save(out, quality=88, optimize=True, progressive=True)
     print(f"gravado {out} (visão geral: pos {pos_x:.0f},{pos_y:.0f} escala {scale})")
 

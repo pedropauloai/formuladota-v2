@@ -44,7 +44,7 @@ describe("placar de uma partida com a galera, a partir do JSON do OpenDota", () 
     expect(v.tabs).toEqual(["overview", "builds", "draft", "benchmarks"]);
     // Sem série por minuto não há linha do tempo; o minimapa é o do patch da partida (7.42).
     expect(v.timeline).toBeNull();
-    expect(v.minimap).toBe("/dota/minimap/minimap-742.jpg");
+    expect(v.minimap).toBe("/dota/minimap/minimap-742-inteiro.jpg");
   });
 
   it("depois da análise: abre todas as abas, menos a de MMR", () => {
@@ -71,7 +71,7 @@ describe("placar de uma partida com a galera, a partir do JSON do OpenDota", () 
     // A linha do tempo da aba Gráficos sai do mesmo JSON, com o nome do site de cada um.
     expect(v.timeline?.players).toHaveLength(10);
     expect(v.timeline?.players[5]?.name).toBe("PPA");
-    expect(v.timeline?.minimap.src).toBe("/dota/minimap/minimap-742.jpg");
+    expect(v.timeline?.minimap.src).toBe("/dota/minimap/minimap-742-inteiro.jpg");
     // O PPA jogou pelos Temidos e ganhou.
     const ppa = v.players[5]!;
     expect([ppa.name, ppa.team, ppa.isWinner]).toEqual(["PPA", "dire", true]);

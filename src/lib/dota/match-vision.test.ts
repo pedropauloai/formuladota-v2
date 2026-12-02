@@ -12,7 +12,7 @@ const px = (x: number, y: number, frame = NEW): [number, number] => {
 
 describe("minimapa por patch, cada imagem com o seu enquadramento", () => {
   it("o 7.42 (patch 61) e os seguintes usam o mapa inteiro, das células 56 a 200; os anteriores, o do OpenDota, de 64 a 191", () => {
-    expect(NEW).toMatchObject({ src: "/dota/minimap/minimap-742.jpg", min: 56, span: 144 });
+    expect(NEW).toMatchObject({ src: "/dota/minimap/minimap-742-inteiro.jpg", min: 56, span: 144 });
     expect(minimapFor(62).src).toBe(NEW.src);
     expect(OLD).toMatchObject({ src: "/dota/minimap/minimap-740.jpg", min: 64, span: 127, portals: [] });
     expect(minimapFor(null).src).toBe(NEW.src);
@@ -28,7 +28,7 @@ describe("minimapa por patch, cada imagem com o seu enquadramento", () => {
   });
 
   // Pedir ao OpenDota um arquivo que não existe devolve a página do site com 200: o teste lê os bytes.
-  it.each(["/dota/minimap/minimap-742.jpg", "/dota/minimap/minimap-740.jpg"])("%s é um JPEG de 900x900 de verdade", (src) => {
+  it.each(["/dota/minimap/minimap-742-inteiro.jpg", "/dota/minimap/minimap-740.jpg"])("%s é um JPEG de 900x900 de verdade", (src) => {
     const bytes = readFileSync(new URL(`.${src}`, `${PUBLIC.href}/`));
     expect([...bytes.subarray(0, 3)]).toEqual([0xff, 0xd8, 0xff]);
     // A largura e a altura ficam no primeiro marcador SOF (C0 ou C2) do arquivo.
@@ -37,7 +37,7 @@ describe("minimapa por patch, cada imagem com o seu enquadramento", () => {
   });
 
   it("no 7.42, as tocas do Roshan medidas no STRATZ caem nas crateras medidas na imagem", () => {
-    // Crateras medidas na minimap-742.jpg (900x900): a de cima em (298, 331), a de baixo em (592, 583).
+    // Crateras medidas na minimap-742-inteiro.jpg (900x900): a de cima em (298, 331), a de baixo em (592, 583).
     const [tx, ty] = px(102, 146);
     const [bx, by] = px(150, 106);
     expect([Math.abs(tx - 298), Math.abs(ty - 331)].every((d) => d < 12)).toBe(true);
