@@ -6,7 +6,7 @@
 // configurações do próprio Dota 2): renderizado num portal com backdrop, então
 // nada da página cobre. Agrupa idioma, efeitos sonoros, atalho pro perfil e sair.
 
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { Settings, User, LogOut } from "lucide-react";
 import { useTranslations } from "next-intl";
 import { Link } from "@/i18n/navigation";
@@ -15,10 +15,18 @@ import { signOut } from "@/app/login/actions";
 import { cn } from "@/lib/utils";
 import { Dialog } from "@/components/ui/dialog";
 import { SoundSettings } from "./sound-settings";
+import { EVENTO_CONFIGURACOES } from "./configuracoes-evento";
 
 export function SettingsPopup() {
   const t = useTranslations();
   const [open, setOpen] = useState(false);
+
+  // A busca do site (Ctrl+K) abre este modal pelo item "Configurações".
+  useEffect(() => {
+    const abrir = () => setOpen(true);
+    window.addEventListener(EVENTO_CONFIGURACOES, abrir);
+    return () => window.removeEventListener(EVENTO_CONFIGURACOES, abrir);
+  }, []);
 
   return (
     <Dialog.Root open={open} onOpenChange={setOpen}>

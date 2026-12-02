@@ -49,6 +49,8 @@ import { getCommunityCounters } from "@/actions/community";
 import { getFeatureFlags } from "@/lib/queries/feature-flags";
 import { minhasPartidasOn } from "@/lib/analise/flag";
 import { battlepassVendaOn } from "@/lib/battlepass/flag";
+import { condutaLigaOn } from "@/lib/conduta/flag";
+import { paginasRotuladas } from "@/lib/busca/paginas-server";
 import { avisoFilaAtivo } from "@/lib/conduta/aviso-fila-server";
 import { getUnreadChangelogCount } from "@/lib/queries/changelog";
 import { isLiveOnAir } from "@/lib/loja/fila/server";
@@ -228,6 +230,17 @@ export async function ClientShell({
   const showBattlepass = await battlepassVendaOn();
   // Chave minhas_partidas: o atalho de Minhas partidas entra nos atalhos do jogador (o servidor local do e2e lê a linha de teste).
   const showMinhasPartidas = !isVisitor && (await minhasPartidasOn());
+  // As páginas da busca do site (Ctrl+K), com as mesmas chaves das abas; a conduta do admin pela chave dela, só para o admin.
+  const paginasBusca = await paginasRotuladas({
+    logado: !isVisitor,
+    admin: adminFlag,
+    loja: showLoja,
+    sala: showSala,
+    liga: showLiga,
+    rankedComPro: showRankedComPro,
+    minhasPartidas: showMinhasPartidas,
+    condutaLiga: adminFlag && (await condutaLigaOn()),
+  });
   // Flag enquete_liga: a enquete da Liga no lugar do Top do ranking da coluna direita.
   const showEnqueteLiga = featureFlags.enquete_liga;
   // Live no ar só conta com a loja aberta: a fila da party mora nela.
@@ -287,6 +300,7 @@ export async function ClientShell({
             changelogUnread={changelogUnread}
             shards={userShards}
             avisoFila={avisoFila}
+            paginasBusca={paginasBusca}
           />
         </div>
 
@@ -427,6 +441,7 @@ export async function ClientShell({
         changelogUnread={changelogUnread}
         shards={userShards}
         avisoFila={avisoFila}
+        paginasBusca={paginasBusca}
       />
 
       {/* Grid columns — sidebar lateral REMOVIDA 2026-05-26 (refator pra fidelidade Dota 2).

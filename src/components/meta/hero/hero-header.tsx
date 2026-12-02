@@ -19,6 +19,7 @@ import { LetterBadge, fmtNum, fmtPct } from "../meta-parts";
 import { pageLocale, roleKey } from "../meta-header";
 import { faixaLabels } from "../faixa-label";
 import { FaixaMedals } from "../faixa-medals";
+import { FichaNaBusca, FotoDaTroca, NomeDaTroca } from "./hero-troca";
 
 const TAB_KEY: Record<HeroTab, "tabBuild" | "tabMatchups" | "tabMatches" | "tabPatch" | "tabTrend"> = {
   build: "tabBuild",
@@ -134,12 +135,16 @@ export async function HeroHeader({ hero, data, state, slug }: { hero: CatalogHer
       </Link>
       {/* A faixa, com as medalhas, ocupa a largura toda embaixo: na coluna do meio ela quebrava em três linhas. */}
       <div className={cn(panel("neutral"), "flex flex-col gap-4 p-4")}>
+        <FichaNaBusca heroId={hero.id} troca={{ faixa: data.faixa, position: data.position, tab: state.tab, funcoes: data.rolesByHero ?? {} }} />
         <div className="flex flex-wrap items-center gap-5">
-          <Image src={hero.image_full} alt="" width={224} height={126} unoptimized priority className="h-[126px] w-[224px] shrink-0 rounded-sm object-cover ring-1 ring-white/10" />
+          {/* Nome e foto abrem a busca filtrada em heróis: a troca mantém faixa, aba e função (hero-troca.tsx). */}
+          <FotoDaTroca>
+            <Image src={hero.image_full} alt="" width={224} height={126} unoptimized priority className="h-[126px] w-[224px] shrink-0 rounded-sm object-cover ring-1 ring-white/10" />
+          </FotoDaTroca>
           <div className="flex min-w-0 flex-1 flex-col gap-3">
             <div className="flex flex-wrap items-center gap-3">
               <h1 {...dicaHeroi(hero.id)} className="font-display-condensed text-5xl uppercase leading-none tracking-[0.02em] text-text-display">
-                {hero.name_en}
+                <NomeDaTroca nome={hero.name_en} />
               </h1>
               <Image src={ATTR_ICON_URL[attrOf(hero.primary_attr)]} alt="" width={22} height={22} unoptimized className="size-[22px]" />
               <Complexity level={hero.complexity} label={t("complexity")} />
