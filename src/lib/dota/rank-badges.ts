@@ -6,16 +6,15 @@
 // tirava do MMR da temporada (player_season_mmr) → medalhas dessincronizadas. E havia
 // várias cópias de mmrToDotaRank, uma delas (admin) com faixas erradas.
 //
-// Regra canônica das 3 medalhas:
+// Regra canônica das medalhas:
 //   SKILL  = medalha Valve real (career.rankTier). Fallback: MMR da temporada.
 //   SEASON = rank FormulaDota da temporada (player_season_mmr) — a nossa pele.
-//   HONRA  = nível (gate pela skill Valve).
-// Toda tela deve chamar computeRankBadges com ESTAS fontes.
+// A faixa de nível (Novato a Místico, a "honra" antiga) saiu da tela na progressão nova (01/12/2026).
+// Toda tela deve chamar computeRankBadges com ESTAS fontes; as de identidade (perfil, mini-perfil,
+// cartão do mouse) mostram só a medalha real da Valve (valveMedal), sem o fallback.
 
 import type { DotaRank } from "@/components/ui/dota-rank-medal";
-import type { HonorRank } from "@/components/ui/honor-rank-medal";
 import { mmrToTier } from "@/lib/mmr";
-import { getGatedTierForLevel, mmrFromRankTier } from "@/lib/levels";
 
 const TIER_TO_RANK: Record<number, DotaRank> = {
   1: "herald",
@@ -70,22 +69,37 @@ export interface RankBadges {
   seasonRank?: DotaRank;
   /** Estrelas (1-5) da medalha SEASON. */
   seasonStars?: number;
-  /** Medalha de HONRA (nível, com gate pela skill Valve). */
-  honorRank: HonorRank;
+}
+
+export interface ValveMedal {
+  rank: DotaRank;
+  /** Estrelas (1-5); Imortal não tem. */
+  stars?: number;
 }
 
 /**
- * Resolve as 3 medalhas de um jogador a partir das fontes canônicas. Use em TODA
- * tela que mostra o cartão do jogador (perfil, mini-perfil, hover, ready-check,
- * admin) pra elas nunca mais divergirem.
+ * A medalha real da Valve (rank_tier público do perfil do Dota), sem o fallback do MMR da temporada:
+ * null quando o perfil não mostra a medalha. É a medalha das telas de identidade.
+ */
+export function valveMedal(
+  rankTier: number | null | undefined,
+  leaderboardRank?: number | null
+): ValveMedal | null {
+  const rank = rankTierToDotaRank(rankTier, leaderboardRank ?? null);
+  if (!rank || rankTier == null) return null;
+  return { rank, stars: rankTier % 10 || undefined };
+}
+
+/**
+ * Resolve as medalhas de habilidade de um jogador a partir das fontes canônicas (aceite da partida,
+ * telas da fila e da sala) pra elas nunca mais divergirem.
  */
 export function computeRankBadges(input: {
   careerRankTier: number | null | undefined;
   careerLeaderboardRank?: number | null;
   seasonMmr?: number | null;
-  level: number;
 }): RankBadges {
-  const { careerRankTier, careerLeaderboardRank, seasonMmr, level } = input;
+  const { careerRankTier, careerLeaderboardRank, seasonMmr } = input;
 
   const skillRank =
     rankTierToDotaRank(careerRankTier, careerLeaderboardRank ?? null) ??
@@ -100,7 +114,5 @@ export function computeRankBadges(input: {
   const seasonRank = seasonMmr != null ? mmrToDotaRank(seasonMmr) : undefined;
   const seasonStars = seasonMmr != null ? mmrToTier(seasonMmr).stars : undefined;
 
-  const honorRank = getGatedTierForLevel(level, mmrFromRankTier(careerRankTier ?? null));
-
-  return { skillRank, skillStars, seasonRank, seasonStars, honorRank };
+  return { skillRank, skillStars, seasonRank, seasonStars };
 }

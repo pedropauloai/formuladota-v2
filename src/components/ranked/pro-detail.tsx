@@ -24,7 +24,7 @@ import {
   type SignatureHero,
 } from "@/components/dota/hero-video-backdrop";
 import { ExpandedWaitingList } from "@/components/queue/expanded-waiting-list";
-import { mmrToDotaRank, coachHonorRank } from "@/components/queue/queue-helpers";
+import { mmrToDotaRank } from "@/components/queue/queue-helpers";
 import type { BoardEntry } from "@/components/queue/queue-board";
 import type { ProWithQueue, ProRecentStats } from "@/lib/queries/pros";
 
@@ -81,7 +81,6 @@ export function ProDetail({
   const activeSlots = entries.slice(0, maxSlots);
   const waitingList = entries.slice(maxSlots);
   const rank = mmrToDotaRank(coach.mmrAtual);
-  const honor = coachHonorRank(coach);
 
   // Snapshot do relógio ao montar — useState lazy init evita Date.now() impuro em render
   const [now] = useState(() => Date.now());
@@ -120,8 +119,8 @@ export function ProDetail({
               {name}
             </h1>
             <div className="flex flex-wrap items-center gap-x-4 gap-y-2">
-              {/* Par canônico SKILL + HONOR (mandamento M12) */}
-              <MedalPair dotaRank={rank} honorRank={honor} size="md" />
+              {/* Medalha da Valve (a faixa de nível saiu da tela em 01/12/2026). */}
+              <MedalPair dotaRank={rank} size="md" />
               <p className="font-display-condensed text-4xl leading-none tabular-nums text-gold">
                 {(coach.mmrAtual ?? 0).toLocaleString("pt-BR")}
                 <span className="ml-1.5 text-xl text-gold-muted">MMR</span>

@@ -1,11 +1,6 @@
-// ValveCredential — a medalha da CONTA Dota (Valve) apresentada como CREDENCIAL
-// discreta, não como um dos selos de identidade FormulaDota (Pedro 2026-07-02).
-//
-// Contexto: nosso ranking sazonal é o protagonista; a medalha Valve serve só de
-// pré-calibração e perde valor com o tempo. Então ela sai do trio de selos (entre
-// foto e nome) e vira um chip pequeno + dimmed, agrupado com o link do STRATZ —
-// mantém a informação da conta sem disputar destaque. A explicação completa do
-// rank Valve segue no showcase do <MedalPair> (SkillShowcase no hover).
+// ValveCredential: o link da conta no STRATZ (ícone da Steam), com a medalha da Valve opcional num chip
+// pequeno. Desde 01/12/2026 a medalha da Valve é a medalha do perfil (entre a foto e o nome), então o
+// cabeçalho usa só o link, sem a medalha repetida.
 //
 // Server Component (Tooltip/DotaRankMedal são consumíveis daqui).
 
@@ -22,7 +17,8 @@ export function ValveCredential({
   size = "sm",
   className,
 }: {
-  rank: DotaRank
+  /** Medalha no chip; omitida, fica só o link. */
+  rank?: DotaRank
   /** Estrelas (1–5) da medalha Valve. */
   stars?: number
   /** Link pro perfil no STRATZ (quando há Steam vinculada). */
@@ -41,7 +37,7 @@ export function ValveCredential({
         className
       )}
     >
-      <DotaRankMedal rank={rank} stars={stars} variant="valve" size={size} tooltip={false} />
+      {rank && <DotaRankMedal rank={rank} stars={stars} variant="valve" size={size} tooltip={false} />}
       <SteamIcon size={14} className="text-text-muted" />
     </span>
   )

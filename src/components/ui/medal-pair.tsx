@@ -1,7 +1,7 @@
-// MedalPair — trio canônico dos eixos de rank com UM ÚNICO hover combinado
-// (Pedro 2026-06-12; 3º selo 2026-07-01): SKILL (Valve crua) + RANK (pele
-// FormulaDota, sazonal) + HONOR/NÍVEL. O showcase mostra as réguas num painel só.
-// O rank sazonal (seasonRank) é OPCIONAL — sem ele, o par volta a ser SKILL+HONOR.
+// MedalPair: as medalhas de habilidade de um jogador com UM hover combinado. SKILL é a medalha real da
+// Valve; o rank sazonal do FORMULADOTA (seasonRank) é opcional e só aparece onde a liga ainda vale (fila,
+// sala). A faixa de nível (Novato a Místico) saiu da tela na progressão nova (01/12/2026): o nível fica no
+// anel do avatar e no /progresso.
 
 import {
   DotaRankMedal,
@@ -9,18 +9,12 @@ import {
   RankShowcase,
   type DotaRank,
 } from "@/components/ui/dota-rank-medal"
-import {
-  HonorRankMedal,
-  HonorShowcase,
-  type HonorRank,
-} from "@/components/ui/honor-rank-medal"
 import { Tooltip } from "@/components/ui/tooltip"
 import { cn } from "@/lib/utils"
 
 interface MedalPairProps {
   dotaRank: DotaRank
-  honorRank: HonorRank
-  /** Rank sazonal FormulaDota (Eixo 2). Omitido = sem calibração/sem season → não exibe. */
+  /** Rank sazonal FormulaDota. Omitido = só a medalha da Valve. */
   seasonRank?: DotaRank
   /** Estrelas (1–5) da medalha SKILL Valve. Omitido = sem pips. */
   dotaStars?: number
@@ -28,25 +22,11 @@ interface MedalPairProps {
   seasonStars?: number
   /** Nº do leaderboard (#N) dentro do anel — só top 10 Imortais. */
   seasonLeaderboardNumber?: number
-  /**
-   * Exibe a medalha SKILL Valve INLINE no par. @default true.
-   * `false` (telas de identidade — perfil/mini/hover): a Valve sai do par (fica
-   * só RANK sazonal + HONRA), pra NÃO disputar destaque com a nossa medalha —
-   * a info da conta Valve vira credencial discreta (<ValveCredential>) e segue
-   * no showcase do hover. Pedro 2026-07-02.
-   */
+  /** Exibe a medalha SKILL Valve INLINE. @default true. `false`: ela fica só no hover. */
   skillInline?: boolean
-  /**
-   * Exibe a medalha de HONRA (nível) INLINE no par. @default true.
-   * `false` (mini-perfil): a honra sai do par porque JÁ está representada pelo
-   * nível (anel do avatar + card de progresso) — a medalha de honra é literalmente
-   * `getGatedTierForLevel(nível)`, então mostrar as duas é redundante. Fica só o
-   * rank sazonal (MMR). A honra segue no showcase do hover. Pedro 2026-07-05.
-   */
-  honorInline?: boolean
   /** Tamanho repassado às medalhas. @default "md" */
   size?: "sm" | "md" | "lg" | "xl"
-  /** Glow nas medalhas de topo (Imortal/Místico). @default true */
+  /** Glow nas medalhas de topo (Imortal). @default true */
   glow?: boolean
   /** Lado onde o showcase abre. @default "top" */
   side?: "top" | "bottom" | "left" | "right"
@@ -57,13 +37,11 @@ interface MedalPairProps {
 
 export function MedalPair({
   dotaRank,
-  honorRank,
   seasonRank,
   dotaStars,
   seasonStars,
   seasonLeaderboardNumber,
   skillInline = true,
-  honorInline = true,
   size = "md",
   glow = true,
   side = "top",
@@ -73,19 +51,13 @@ export function MedalPair({
   return (
     <Tooltip
       content={
-        // Ordem = PRIORIDADE (Pedro 2026-07-02): a NOSSA medalha (rank sazonal
-        // FormulaDota) vem PRIMEIRO, depois honra; a Valve (SKILL, pré-calibração)
-        // fica por ÚLTIMO — ela não é o protagonista.
         <span className="block divide-y divide-border-subtle">
           {seasonRank && (
             <span className="block pb-3">
               <RankShowcase current={seasonRank} />
             </span>
           )}
-          <span className={seasonRank ? "block py-3" : "block pb-3"}>
-            <HonorShowcase current={honorRank} />
-          </span>
-          <span className="block pt-3">
+          <span className={seasonRank ? "block pt-3" : "block"}>
             <SkillShowcase current={dotaRank} />
           </span>
         </span>
@@ -118,14 +90,6 @@ export function MedalPair({
               seasonRank === "immortal-top-100" ||
               seasonRank === "immortal-leaderboard")
           }
-        />
-      )}
-      {honorInline && (
-        <HonorRankMedal
-          rank={honorRank}
-          size={size}
-          tooltip={false}
-          glow={glow && honorRank === "mistico"}
         />
       )}
     </Tooltip>

@@ -4,10 +4,10 @@
 // A CORRETUDE e validada NO SERVIDOR (contra QUIZ_QUESTIONS) — o cliente nunca
 // decide o que conta. Progresso persistido em profiles.doctrine_quiz_progress (jsonb).
 //
-// Cada acerto NOVO credita XP real por questao (rpc grant_doctrine_question_xp — sobe o
-// nivel 0->30) e avanca o saldo de PERMISSOES de partida (5 acertos = 1 permissao, ver
-// memory/project_match_permissions). Ao cobrir o banco inteiro, marca doctrine_accepted
-// (= nivel 6 = doutrinado = acesso livre).
+// Cada acerto NOVO credita XP real por questao (conceder_progresso pelo servidor, uma vez por
+// pergunta: sobe o nivel 0->30) e avanca o saldo de PERMISSOES de partida (5 acertos = 1
+// permissao, ver memory/project_match_permissions). Ao cobrir o banco inteiro, marca
+// doctrine_accepted (= nivel 6 = doutrinado = acesso livre).
 
 import { z } from "zod";
 import { createClient } from "@/lib/supabase/server";
@@ -15,6 +15,8 @@ import { createServiceClient } from "@/lib/supabase/service";
 import { DOCTRINE_VERSION } from "@/lib/doctrine";
 import { QUIZ_QUESTIONS } from "@/lib/quiz/questions";
 import { QUESTIONS_PER_PERMISSION } from "@/lib/quiz/permissions";
+import { concederProgresso } from "@/lib/progresso/server";
+import { XP_POR_PERGUNTA_DO_QUIZ, chaveDoQuiz } from "@/lib/progresso/extrato";
 
 const TOTAL = QUIZ_QUESTIONS.length;
 const QUESTION_MAP = new Map(QUIZ_QUESTIONS.map((q) => [q.id, q]));
@@ -179,20 +181,24 @@ export async function recordDoctrineAnswer(
       console.error("[recordDoctrineAnswer] update falhou:", error.message);
     }
 
-    // Credita XP real por questao (sobe o nivel). Best-effort: se falhar, o progresso
-    // e a permissao ja estao salvos (derivam de doctrine_quiz_progress) — so o XP atrasa.
+    // Credita o XP da pergunta pelo servidor, uma vez por pergunta (a chave é a pergunta). Best-effort: se
+    // falhar, o progresso e a permissao ja estao salvos (derivam de doctrine_quiz_progress) e so o XP atrasa.
     let level = 1;
     let leveledUp = false;
-    const { data: xpResult, error: xpError } = await supabase.rpc(
-      "grant_doctrine_question_xp"
-    );
-    if (xpError) {
-      console.error("[recordDoctrineAnswer] grant XP falhou:", xpError.message);
+    try {
+      const r = await concederProgresso({
+        userId: user.id,
+        xp: XP_POR_PERGUNTA_DO_QUIZ,
+        shards: 0,
+        origem: "quiz",
+        chave: chaveDoQuiz(user.id, question.id),
+        descricao: "Pergunta do quiz",
+      });
+      level = r.nivel;
+      leveledUp = r.subiu;
+    } catch (err) {
+      console.error("[recordDoctrineAnswer] XP da pergunta falhou:", err instanceof Error ? err.message : err);
       level = await readLevel(supabase, user.id);
-    } else if (xpResult && typeof xpResult === "object") {
-      const r = xpResult as { level?: number; leveled_up?: boolean };
-      level = r.level ?? (await readLevel(supabase, user.id));
-      leveledUp = r.leveled_up ?? false;
     }
 
     return {

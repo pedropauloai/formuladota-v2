@@ -9,7 +9,7 @@
 //   - Skeleton no lugar do spinner (zero layout shift)
 //   - Mensagem AGORA funciona (abre o ChatDock via openChatWith — DM, migration 074)
 //   - Convidar pro grupo (party) inline pra amigos
-//   - Conteúdo rico: medalhas SKILL+HONOR (rank Valve real), winrate de carreira,
+//   - Conteúdo rico: o nível, a medalha real da Valve (desde 01/12/2026, a única medalha do cartão),
 //     recado, presença ("Online"/"Visto há Xh")
 //   - Botão direito: o menu de pessoa (person-menu.tsx), e o cartão fecha enquanto ele está aberto
 
@@ -24,12 +24,11 @@ import {
   HoverCardContent,
 } from "@/components/ui/hover-card";
 import type { PublicMiniProfile } from "@/actions/public-profile";
-import { SeasonRankMedal } from "@/components/ui/season-rank-medal";
-import { HonorRankMedal } from "@/components/ui/honor-rank-medal";
+import { DotaRankMedal } from "@/components/ui/dota-rank-medal";
 import { SocialIconsRow } from "@/components/profile/social-icons-row";
 import { RoleIcon } from "@/components/match/match-scoreboard";
 import { XpAvatarRing } from "@/components/ui/xp-avatar-ring";
-import { computeRankBadges } from "@/lib/dota/rank-badges";
+import { valveMedal } from "@/lib/dota/rank-badges";
 import { formatLastSeen } from "@/lib/realtime/presence";
 import { openChatWith } from "@/lib/chat/open-chat";
 import { inviteToParty } from "@/actions/party";
@@ -115,15 +114,8 @@ function Skeleton() {
 function Body({ data, online }: { data: PublicMiniProfile; online?: boolean }) {
   const t = useTranslations("hoverCard");
 
-  // Medalhas via FONTE ÚNICA (computeRankBadges) — MESMAS fontes e conversões do
-  // /me, mini-perfil, ready-check e admin.
-  const badges = computeRankBadges({
-    careerRankTier: data.rankTier,
-    careerLeaderboardRank: data.leaderboardRank,
-    seasonMmr: data.mmr,
-    level: data.level,
-  });
-  const honorRank = badges.honorRank;
+  // Medalha real da Valve (rank_tier público), a mesma do /me e do mini-perfil. Sem medalha pública, nada.
+  const valve = valveMedal(data.rankTier, data.leaderboardRank);
 
   // Heróis já resolvidos no SERVIDOR (getPublicMiniProfile) — o catálogo
   // dota-heroes.json (75KB) não entra mais no bundle deste componente ubíquo.
@@ -159,12 +151,11 @@ function Body({ data, online }: { data: PublicMiniProfile; online?: boolean }) {
             />
           )}
         </div>
-        {/* Medalha FORMULADOTA GRANDE = destaque do hover — EXATAMENTE a do /ranking
-            (mesma SeasonRankMedal + mmr + posição na season). Honra menor ao lado. */}
-        <div className="flex shrink-0 items-center gap-1.5 self-center">
-          <SeasonRankMedal mmr={data.mmr} position={data.seasonPosition} size="lg" />
-          <HonorRankMedal rank={honorRank} size="sm" tooltip={false} />
-        </div>
+        {valve && (
+          <div className="flex shrink-0 items-center self-center">
+            <DotaRankMedal rank={valve.rank} stars={valve.stars} variant="valve" size="lg" />
+          </div>
+        )}
         <div className="min-w-0 flex-1">
           <p className="truncate font-display text-base font-semibold text-text-display">
             {data.name}

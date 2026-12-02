@@ -1,13 +1,16 @@
-// /progresso — Sistema de level FORMULADOTA (0-30, 6 tiers).
-// O conteúdo vive em TabProgresso (reusado também pela aba Progresso do perfil,
-// /me?tab=progresso). Aqui é a versão página-cheia com header próprio.
+// /progresso: o Nível com o XP até o próximo, o saldo de Shards e o extrato de XP e Shards de quem está logado
+// (progressão nova, 01/12/2026). O conteúdo vive em TabProgresso, que também é a aba Progresso do perfil. Sem a
+// coluna da direita, como a /fila: em 1152 px centralizados a coluna de amigos não cobre o começo, e o saldo,
+// que o contador da coluna mostra nas outras páginas, aqui está em destaque.
 
 import type { Metadata } from "next";
 import { redirect } from "next/navigation";
 import { getTranslations } from "next-intl/server";
-import { createClient } from "@/lib/supabase/server";
+import { getCurrentUser } from "@/lib/supabase/server";
 import { ClientShell } from "@/components/client-shell/shell";
 import { TabProgresso } from "@/components/profile/tab-progresso";
+import { v2Page } from "@/components/v2";
+import { cn } from "@/lib/utils";
 
 export async function generateMetadata(): Promise<Metadata> {
   const t = await getTranslations("account");
@@ -18,23 +21,15 @@ export async function generateMetadata(): Promise<Metadata> {
 }
 
 export default async function ProgressoPage() {
-  const supabase = await createClient();
-  const {
-    data: { user },
-  } = await supabase.auth.getUser();
+  const user = await getCurrentUser();
   if (!user) redirect("/");
 
   const t = await getTranslations("account");
 
   return (
-    <ClientShell currentRoute="/progresso">
-      <div className="px-6 py-8 xl:px-12 xl:py-10 2xl:px-16 2xl:py-12 space-y-10">
-        <header>
-          <h1 className="font-display text-3xl 2xl:text-5xl uppercase tracking-tight text-text-display">
-            {t("progressTitle")}
-          </h1>
-          <div className="mt-4 brand-divider" />
-        </header>
+    <ClientShell currentRoute="/progresso" hideRightSidebar>
+      <div className={cn(v2Page, "mx-auto w-full max-w-6xl space-y-5 overflow-x-clip px-4 py-6 md:px-8 md:py-8 min-[2600px]:max-w-[1500px]")}>
+        <h1 className="font-display-condensed text-[2.6rem] uppercase leading-none text-text-display">{t("progressTitle")}</h1>
         <TabProgresso userId={user.id} isOwn />
       </div>
     </ClientShell>

@@ -28,18 +28,15 @@
 import { useEffect, useRef, useState, useTransition } from "react";
 import { useTranslations } from "next-intl";
 import { Link } from "@/i18n/navigation";
-import { Crown, LogIn, Users, ShieldCheck, TrendingUp } from "lucide-react";
-import { type DotaRank } from "@/components/ui/dota-rank-medal";
-import { type HonorRank } from "@/components/ui/honor-rank-medal";
+import { Crown, LogIn, Users, TrendingUp } from "lucide-react";
 import { MedalPair } from "@/components/ui/medal-pair";
+import type { ValveMedal } from "@/lib/dota/rank-badges";
 import { signInWithDiscord } from "@/app/login/actions";
 import { plate } from "@/components/v2";
 import { toggleSidebar } from "@/lib/auth/sidebar-preference";
 import { FriendsList } from "@/components/profile/friends-list";
 import { PartyFrame } from "@/components/party/party-frame";
-import { Tooltip } from "@/components/ui/tooltip";
 import { XpAvatarRing } from "@/components/ui/xp-avatar-ring";
-import { QUESTIONS_PER_PERMISSION } from "@/lib/quiz/permissions";
 import type { FriendListEntry } from "@/lib/queries/friends";
 import type { PartyView } from "@/lib/queries/party";
 import type { RingAsset, FrameAsset } from "@/lib/cosmetics";
@@ -54,21 +51,8 @@ interface Props {
   level: number;
   /** Progresso de XP dentro do nível (0-1) — barra na borda do avatar. */
   xpPct: number;
-  /** Saldo de permissões de partida (5 acertos = 1). */
-  /** Saldo de permissões de partida; null com o quiz desligado (o selo some). */
-  permissions: number | null;
-  /** Medalha SKILL (Valve) — calculada no shell (rank Valve real > MMR), igual ao /me. */
-  dotaRank: DotaRank;
-  /** Estrelas (1-5) da medalha SKILL — sem isso a medalha vinha sem estrela. */
-  skillStars?: number;
-  /** Medalha HONOR (nível) — calculada no shell (getGatedTierForLevel), igual ao /me. */
-  honorRank: HonorRank;
-  /** Rank FormulaDota sazonal (Eixo 2) — 3º selo opcional, igual ao /me. */
-  seasonRank?: DotaRank;
-  /** Estrelas (1-5) da medalha SEASON — igual ao /me. */
-  seasonStars?: number;
-  /** Número (#N) na placa da medalha SEASON — só top-30 Imortal, igual ao /ranking. */
-  seasonLeaderboardNumber?: number;
+  /** Medalha real da Valve (rank_tier público); null quando o perfil do Dota não mostra. Igual ao /me. */
+  valveMedal: ValveMedal | null;
   /** Estado inicial do cookie sidebar_expanded — passado do shell SSR. */
   initialExpanded: boolean;
   /**
@@ -102,13 +86,7 @@ export function MiniProfilePanel({
   isAdmin,
   level,
   xpPct,
-  permissions,
-  dotaRank,
-  skillStars,
-  honorRank,
-  seasonRank,
-  seasonStars,
-  seasonLeaderboardNumber,
+  valveMedal,
   initialExpanded,
   lockedExpanded = false,
   currentUserId,
@@ -120,8 +98,6 @@ export function MiniProfilePanel({
   ringVariant = null,
   frame = null,
 }: Props) {
-  // Par canônico de medalhas (mandamento M12): SKILL (Valve) + HONOR (nível).
-  // dotaRank/honorRank vêm prontos do shell — MESMA fonte do /me e do hover-card.
   // Pedidos RECEBIDOS pedem ação — badge visível mesmo com o painel fechado.
   const pendingIncomingCount = initialPending.filter(
     (p) => p.direction === "incoming"
@@ -195,12 +171,7 @@ export function MiniProfilePanel({
           isAdmin={isAdmin}
           level={level}
           xpPct={xpPct}
-          dotaRank={dotaRank}
-          skillStars={skillStars}
-          honorRank={honorRank}
-          seasonRank={seasonRank}
-          seasonStars={seasonStars}
-          seasonLeaderboardNumber={seasonLeaderboardNumber}
+          valveMedal={valveMedal}
           currentUserId={currentUserId}
           initialFriends={initialFriends}
           initialPending={initialPending}
@@ -219,7 +190,6 @@ export function MiniProfilePanel({
           avatar={avatar}
           level={level}
           xpPct={xpPct}
-          permissions={permissions}
           currentUserId={currentUserId}
           party={party}
           friends={friends}
@@ -252,7 +222,6 @@ function CollapsedCard({
   avatar,
   level,
   xpPct,
-  permissions,
   currentUserId,
   party,
   friends,
@@ -266,7 +235,6 @@ function CollapsedCard({
   avatar: string | null;
   level: number;
   xpPct: number;
-  permissions: number | null;
   currentUserId: string | null;
   party: PartyView | null;
   friends: FriendListEntry[];
@@ -323,27 +291,7 @@ function CollapsedCard({
       {currentUserId && (
         <PartyFrame currentUserId={currentUserId} initialParty={party} friends={friends} />
       )}
-      <div className="flex-1" />
-      {permissions !== null && <PermissionsBadge permissions={permissions} />}
     </div>
-  );
-}
-
-// Indicador de permissões de partida (5 acertos = 1). Hover educacional explica.
-function PermissionsBadge({ permissions }: { permissions: number }) {
-  const t = useTranslations("shell");
-  return (
-    <Tooltip
-      content={t("permissionsTooltip", { count: QUESTIONS_PER_PERMISSION })}
-      side="top"
-      align="end"
-      className="shrink-0"
-    >
-      <span className="flex items-center gap-1 rounded-sm border border-brand-primary/30 bg-brand-primary/10 px-1.5 py-1 font-display text-sm font-bold text-brand-primary">
-        <ShieldCheck size={13} aria-hidden="true" />
-        <span className="tabular-nums">{permissions}</span>
-      </span>
-    </Tooltip>
   );
 }
 
@@ -404,12 +352,7 @@ function ExpandedPanel({
   isAdmin,
   level,
   xpPct,
-  dotaRank,
-  skillStars,
-  honorRank,
-  seasonRank,
-  seasonStars,
-  seasonLeaderboardNumber,
+  valveMedal,
   currentUserId,
   initialFriends,
   initialPending,
@@ -423,12 +366,7 @@ function ExpandedPanel({
   isAdmin: boolean;
   level: number;
   xpPct: number;
-  dotaRank: DotaRank;
-  skillStars?: number;
-  honorRank: HonorRank;
-  seasonRank?: DotaRank;
-  seasonStars?: number;
-  seasonLeaderboardNumber?: number;
+  valveMedal: ValveMedal | null;
   currentUserId: string | null;
   initialFriends: FriendListEntry[];
   initialPending: FriendListEntry[];
@@ -472,28 +410,17 @@ function ExpandedPanel({
               )}
             </p>
           </div>
-          {/* Par canônico SKILL + HONOR — hover combinado abre SUTILMENTE pra
-              DIREITA do mini-perfil (Pedro 2026-06-12), não pra cima. */}
-          {/* Só rank sazonal + honra inline; a Valve fica no showcase do hover
-              (skillInline=false), pra não competir com a nossa medalha. */}
-          <MedalPair
-            dotaRank={dotaRank}
-            dotaStars={skillStars}
-            honorRank={honorRank}
-            seasonRank={seasonRank}
-            seasonStars={seasonStars}
-            seasonLeaderboardNumber={seasonLeaderboardNumber}
-            skillInline={false}
-            // Só o rank sazonal (MMR) inline. A honra sai do par: já está no nível
-            // (anel do avatar + card de progresso) — mostrar as duas é redundante.
-            // Com 1 medalha só, cabe voltar pro lg (72px) e o nick ainda tem ~15+
-            // chars. A honra segue no showcase do hover. Pedro 2026-07-05.
-            honorInline={false}
-            size="lg"
-            side="right"
-            align="start"
-            className="shrink-0 self-center"
-          />
+          {/* Medalha real da Valve; o hover abre para a direita do mini-perfil. Sem medalha pública, nada. */}
+          {valveMedal && (
+            <MedalPair
+              dotaRank={valveMedal.rank}
+              dotaStars={valveMedal.stars}
+              size="lg"
+              side="right"
+              align="start"
+              className="shrink-0 self-center"
+            />
+          )}
         </Link>
       </header>
 

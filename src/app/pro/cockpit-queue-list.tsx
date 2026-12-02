@@ -16,7 +16,6 @@ import { useTranslations } from "next-intl";
 import { Loader2, Share2, Timer, X } from "lucide-react";
 import { removeFromQueue } from "@/app/admin/pros/actions";
 import { UserAvatar } from "@/components/ui/avatar";
-import { HonorRankMedal } from "@/components/ui/honor-rank-medal";
 import { EmptyState } from "@/components/ui/empty-state";
 import { usePrompt } from "@/components/ui/confirm";
 import { cn } from "@/lib/utils";
@@ -233,8 +232,6 @@ function QueueRow({
       <span className="min-w-0 flex-1 truncate font-display text-sm font-semibold text-text-body">
         {name}
       </span>
-
-      <HonorRankMedal rank={entry.honorRank} size="sm" />
 
       <span className="w-14 shrink-0 text-right font-display text-sm font-bold tabular-nums text-gold">
         {entry.mmr != null ? entry.mmr.toLocaleString("pt-BR") : "—"}

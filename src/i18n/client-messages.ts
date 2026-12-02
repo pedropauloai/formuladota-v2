@@ -3,7 +3,6 @@
 
 export const SERVER_ONLY_NAMESPACES = [
   "admin",
-  "compendium",
   "conduta",
   "manifesto",
   "metodologia",

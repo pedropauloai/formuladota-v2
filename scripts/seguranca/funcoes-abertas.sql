@@ -36,7 +36,12 @@ internas (assinatura, motivo) as (
     ('active_subscription_tier()',   'só has_subscription_tier chama'),
     ('can_join_elite(uuid)',         'sem chamador no código'),
     ('consume_match_permission()',   'o consumo de permissão passou para confirm_match_proposal'),
-    ('is_coach()',                   'sem chamador no código')
+    ('is_coach()',                   'sem chamador no código'),
+    ('conceder_progresso(uuid, integer, integer, text, text, text, timestamp with time zone)', 'porta única do XP e dos Shards (218): só o servidor e os gatilhos'),
+    ('award_xp(uuid, integer, text, jsonb)', 'só os gatilhos antigos de XP chamam, e passam pela conceder_progresso'),
+    ('grant_doctrine_question_xp()', 'o XP do quiz passa pelo servidor, uma vez por pergunta (219)'),
+    ('progresso_marcos_da_party(uuid)', 'só o gatilho da partida e o retroativo chamam (220)'),
+    ('progresso_retroativo()',       'roda na migration 220')
 ),
 definer as (
   select p.oid,

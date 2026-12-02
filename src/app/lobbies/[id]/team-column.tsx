@@ -9,7 +9,6 @@ import { useRouter } from "next/navigation";
 import { useTranslations } from "next-intl";
 import { Crown, Loader2, X } from "lucide-react";
 import { useToast } from "@/components/ui/toast";
-import { HonorRankMedal } from "@/components/ui/honor-rank-medal";
 import { Tooltip } from "@/components/ui/tooltip";
 import { joinTeam } from "./actions";
 import {
@@ -247,7 +246,6 @@ function PlayerSlotRow({
           <Crown size={11} className="shrink-0 text-gold" aria-label={t("leader")} />
         )}
       </p>
-      <HonorRankMedal rank={slot.honorRank} size="sm" className="shrink-0" />
       <span
         className="w-10 shrink-0 text-right font-display text-sm 2xl:text-base font-semibold tabular-nums text-gold"
         title="MMR"

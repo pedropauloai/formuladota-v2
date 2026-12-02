@@ -2280,6 +2280,42 @@ export type Database = {
         }
         Relationships: []
       }
+      progresso_extrato: {
+        Row: {
+          chave: string
+          criado_em: string
+          descricao: string
+          id: number
+          nivel: number | null
+          origem: string
+          shards: number
+          user_id: string
+          xp: number
+        }
+        Insert: {
+          chave: string
+          criado_em?: string
+          descricao: string
+          id?: never
+          nivel?: number | null
+          origem: string
+          shards?: number
+          user_id: string
+          xp?: number
+        }
+        Update: {
+          chave?: string
+          criado_em?: string
+          descricao?: string
+          id?: never
+          nivel?: number | null
+          origem?: string
+          shards?: number
+          user_id?: string
+          xp?: number
+        }
+        Relationships: []
+      }
       pro_audit_log: {
         Row: {
           action: string
@@ -5153,6 +5189,18 @@ export type Database = {
       }
       community_counters: { Args: never; Returns: Json }
       confirm_adult: { Args: { p_terms_version: string }; Returns: undefined }
+      conceder_progresso: {
+        Args: {
+          p_chave: string
+          p_descricao: string
+          p_origem: string
+          p_quando?: string
+          p_shards: number
+          p_user_id: string
+          p_xp: number
+        }
+        Returns: Json
+      }
       confirm_match_proposal: { Args: { p_id: string }; Returns: string }
       consume_match_permission: { Args: never; Returns: undefined }
       consume_pt_fichas: { Args: { p_match_id: string }; Returns: undefined }
@@ -5317,6 +5365,14 @@ export type Database = {
           stars: number
           tier: number
           tier_name: string
+        }[]
+      }
+      meu_progresso: {
+        Args: never
+        Returns: {
+          nivel: number
+          shards: number
+          xp_total: number
         }[]
       }
       my_friends_presence: {

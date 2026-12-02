@@ -23,11 +23,9 @@ import {
   type QueueSearcher,
   type QueueRole,
 } from "@/app/queue/actions";
-import { HonorRankMedal } from "@/components/ui/honor-rank-medal";
 import { SeasonRankMedal } from "@/components/ui/season-rank-medal";
 import { UserHoverCard } from "@/components/profile/user-hover-card";
 import { XpAvatarRing } from "@/components/ui/xp-avatar-ring";
-import { getTierForLevel } from "@/lib/levels";
 import { ROLES, MODE_LABEL, MODE_ORDER } from "@/lib/queue/constants";
 
 const ROLE_TARGET = 2; // jogadores por função pra fechar partida cheia
@@ -486,7 +484,6 @@ function SearcherRow({ s }: { s: QueueSearcher }) {
           </span>
         ))}
       </span>
-      <HonorRankMedal rank={getTierForLevel(s.level)} size="sm" tooltip={false} />
     </li>
   );
 }

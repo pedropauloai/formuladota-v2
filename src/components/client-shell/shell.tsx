@@ -41,8 +41,8 @@ import { getMyParty, getPartyInvitesDetailed } from "@/lib/queries/party";
 import { getEquippedForUser } from "@/lib/queries/cosmetics";
 import { xpProgress } from "@/lib/levels";
 import { getPlayMenuState } from "@/lib/play-menu-preference";
-import { computeRankBadges } from "@/lib/dota/rank-badges";
-import { rankMedalFor, leaderboardNumberFor } from "@/components/ui/season-rank-medal";
+import { valveMedal } from "@/lib/dota/rank-badges";
+import { lerMeuProgresso } from "@/lib/progresso/server";
 import { DashboardTopBar } from "./top-bar";
 import { getCommunityCounters } from "@/actions/community";
 import { getFeatureFlags } from "@/lib/queries/feature-flags";
@@ -172,44 +172,17 @@ export async function ClientShell({
   const proPromotion = privateData?.proPromotion ?? null;
   const fichaBalance = privateData?.fichaBalance ?? 0;
   const myQueues = privateData?.myQueues ?? [];
-  // Nível + barra de XP + saldo de permissões (pro mini-profile / avatar-ring).
+  // Nível + barra de XP (mini-perfil e anel do avatar) e o saldo de Shards (alto da coluna da direita).
   const userLevel = privateData?.level ?? 1;
   const userXpPct = privateData?.xpPct ?? 0;
-  // Selo de permissões só com o quiz ligado: desligado, a fila e as salas não pedem permissão
-  // e o selo explicaria um mecanismo que não está valendo.
-  const matchPermissions = featureFlags.doctrine_quiz ? (privateData?.permissions ?? 0) : null;
+  const userShards = privateData?.shards ?? null;
   // Cosméticos equipados — ring/frame no avatar, smoke no card de busca (fallback null).
   const ringVariant = equipped?.ring ?? null;
   const frameCosmetic = equipped?.frame ?? null;
   const smokeTheme = equipped?.smoke ?? null;
 
-  // Medalhas do mini-perfil via FONTE ÚNICA (computeRankBadges) — as MESMAS fontes
-  // e conversões do /me, hover, ready-check e admin. SEASON vem do player_season_mmr
-  // (temporada), não mais do mmr_atual (Valve legado), que dessincronizava do perfil.
-  const miniBadges = computeRankBadges({
-    careerRankTier: privateData?.careerRankTier ?? null,
-    careerLeaderboardRank: privateData?.careerLeaderboardRank ?? null,
-    seasonMmr: privateData?.seasonMmr ?? null,
-    level: userLevel,
-  });
-  const miniDotaRank = miniBadges.skillRank;
-  const miniSkillStars = miniBadges.skillStars;
-  // Medalha de SEASON = IDÊNTICA à do /ranking: resolve a variante de leaderboard
-  // (top10 escura / top30 vermelha com #N) pela COLOCAÇÃO real na season, não só pelo
-  // MMR. Sem posição conhecida → cai na base (Pedro 2026-07-06). Fonte única:
-  // rankMedalFor/leaderboardNumberFor (as mesmas do SeasonRankMedal).
-  const miniSeasonPosition = privateData?.seasonPosition ?? null;
-  const miniSeasonMmr = privateData?.seasonMmr ?? null;
-  const miniSeasonRank =
-    miniSeasonMmr != null
-      ? rankMedalFor(miniSeasonMmr, miniSeasonPosition ?? 9999)
-      : miniBadges.seasonRank;
-  const miniSeasonLeaderboardNumber =
-    miniSeasonMmr != null
-      ? leaderboardNumberFor(miniSeasonMmr, miniSeasonPosition ?? 9999)
-      : undefined;
-  const miniSeasonStars = miniBadges.seasonStars;
-  const miniHonorRank = miniBadges.honorRank;
+  // Medalha do mini-perfil: a real da Valve (rank_tier público), a mesma do /me e do cartão do mouse.
+  const miniValve = valveMedal(privateData?.careerRankTier ?? null, privateData?.careerLeaderboardRank ?? null);
 
   const prosOnline = prosWithQueues.map((p) => p.coach);
   // Pedro 2026-05-26: StickyQueueBanner antigo foi REMOVIDO. Status "Na fila"
@@ -300,7 +273,9 @@ export async function ClientShell({
           />
         </div>
 
-        {rightSidebar !== undefined ? (
+        {/* Sem a coluna da direita (perfil, decisão do PPA de 01/12/2026): o conteúdo usa a largura até a
+            margem do botão Jogar. */}
+        {hideRightSidebar ? null : rightSidebar !== undefined ? (
           <div
             className={`hidden lg:flex absolute right-0 top-[96px] xl:top-[104px] ${bottomReserveCls} z-[var(--z-overlay)] ${
               wideRightSidebar
@@ -321,6 +296,7 @@ export async function ClientShell({
               showLiga={showLiga}
               showPartyMatches={currentRoute !== "/partidas"}
               isAdmin={adminFlag}
+              shards={userShards}
             />
           </div>
         )}
@@ -334,7 +310,9 @@ export async function ClientShell({
               do mini-profile-panel (fixed left-4 bottom-4) — sem sobreposição
               porque o mini só ocupa o canto INFERIOR. */}
         <main
-          className={`absolute inset-0 top-[64px] xl:top-[72px] ${bottomReserveCls} z-[var(--z-elevated)] overflow-x-hidden overflow-y-auto lg:pl-[320px] lg:pr-[320px] xl:pl-[360px] xl:pr-[360px] 2xl:pl-[380px] 2xl:pr-[380px]`}
+          className={`absolute inset-0 top-[64px] xl:top-[72px] ${bottomReserveCls} z-[var(--z-elevated)] overflow-x-hidden overflow-y-auto lg:pl-[320px] xl:pl-[360px] 2xl:pl-[380px] ${
+            hideRightSidebar ? "lg:pr-10" : "lg:pr-[320px] xl:pr-[360px] 2xl:pr-[380px]"
+          }`}
         >
           {children}
         </main>
@@ -349,13 +327,7 @@ export async function ClientShell({
             isAdmin={adminFlag}
             level={userLevel}
             xpPct={userXpPct}
-            permissions={matchPermissions}
-            dotaRank={miniDotaRank}
-            skillStars={miniSkillStars}
-            honorRank={miniHonorRank}
-            seasonRank={miniSeasonRank}
-            seasonStars={miniSeasonStars}
-            seasonLeaderboardNumber={miniSeasonLeaderboardNumber}
+            valveMedal={miniValve}
             initialExpanded={friendsStartOpen}
             lockedExpanded={currentRoute === "/"}
             currentUserId={user?.id ?? null}
@@ -475,6 +447,7 @@ export async function ClientShell({
             showLiga={showLiga}
             showPartyMatches={currentRoute !== "/partidas"}
             isAdmin={adminFlag}
+            shards={userShards}
           />
         )}
       </div>
@@ -489,11 +462,7 @@ export async function ClientShell({
           isAdmin={adminFlag}
           level={userLevel}
           xpPct={userXpPct}
-          permissions={matchPermissions}
-          dotaRank={miniDotaRank}
-          honorRank={miniHonorRank}
-          seasonRank={miniSeasonRank}
-          seasonLeaderboardNumber={miniSeasonLeaderboardNumber}
+          valveMedal={miniValve}
           initialExpanded={friendsStartOpen}
           lockedExpanded={currentRoute === "/"}
           currentUserId={user?.id ?? null}
@@ -561,14 +530,11 @@ async function fetchPrivateData(
     myQueues,
     { data: levelRow },
     { data: careerRow },
-    { data: seasonMmrRow },
-    { data: posRows },
+    progresso,
   ] = await Promise.all([
     supabase
       .from("profiles")
-      .select(
-        "username, avatar_url, role, is_admin, doctrine_quiz_progress, match_permissions_consumed, mmr_atual"
-      )
+      .select("username, avatar_url, role, is_admin, mmr_atual")
       .eq("id", userId)
       .single(),
     supabase
@@ -597,30 +563,12 @@ async function fetchPrivateData(
       .select("career")
       .eq("user_id", userId)
       .maybeSingle(),
-    // MMR da TEMPORADA ativa (player_season_mmr) — fonte do rank sazonal, IGUAL ao
-    // /me e ao ranking. Antes o mini-perfil usava profiles.mmr_atual (Valve legado)
-    // e a medalha divergia do perfil (Pedro 2026-07-03).
-    supabase
-      .from("player_season_mmr")
-      .select("mmr, seasons!inner(active)")
-      .eq("user_id", userId)
-      .eq("seasons.active", true)
-      .maybeSingle(),
-    // Colocação 1-based na season ativa — pra numerar a medalha (#N) dos Imortais no
-    // mini-perfil, IGUAL ao /ranking e ao hover-card. Mesma regra (row_number por MMR).
-    supabase.rpc("season_positions" as never, { p_ids: [userId] } as never),
+    // Saldo de Shards: só o próprio, pela meu_progresso (a coluna não abre para leitura direta).
+    lerMeuProgresso(),
   ]);
 
   // Nível + barra de XP derivados do XP total (espelho da curva no client).
   const { level, pct: xpPct } = xpProgress(levelRow?.total_xp_earned ?? 0);
-  // Saldo de permissões = floor(acertos / 5) - consumidas.
-  const answered = Array.isArray(profile?.doctrine_quiz_progress)
-    ? profile.doctrine_quiz_progress.length
-    : 0;
-  const permissions = Math.max(
-    0,
-    Math.floor(answered / 5) - (profile?.match_permissions_consumed ?? 0)
-  );
 
   // Rank Valve real do cache de carreira (jsonb). Leitura defensiva — mesmo cache
   // que /me popula; se vazio/antigo, rankTier null → cai pro MMR (igual ao /me).
@@ -639,11 +587,8 @@ async function fetchPrivateData(
     myQueues,
     level,
     xpPct,
-    permissions,
+    shards: progresso?.shards ?? null,
     careerRankTier,
     careerLeaderboardRank,
-    seasonMmr: (seasonMmrRow as { mmr?: number } | null)?.mmr ?? null,
-    seasonPosition:
-      ((posRows ?? []) as { user_id: string; pos: number }[])[0]?.pos ?? null,
   };
 }
