@@ -24,7 +24,7 @@ process.env.LOJA_E2E_PORT ??= "3121";
 
 const comum = await import("../loja/e2e-comum.mjs");
 const { env, db, BASE, checker, waitFor, startServer, stopServer, createTestBuyer, buyerContext, deleteTestUsers, discordContentWith, webhook } = comum;
-const { bonusLines, contextoLogado, mp, paymentsOf, reais, sandboxApprove, subOf, vitrine } = await import("./e2e-pecas.mjs");
+const { bonusLines, contextoLogado, gerarPix, mp, paymentsOf, reais, sandboxApprove, subOf, vitrine } = await import("./e2e-pecas.mjs");
 const contexto = (browser, buyer) => contextoLogado(buyerContext, browser, buyer, { desktop: true });
 const { chromium } = await import("playwright-core");
 
@@ -95,8 +95,7 @@ async function includesList(page) {
 
 /** Pix anual na página: gera, paga e libera 365 dias, com o aviso de "1 ano". */
 async function annualPix(page, buyer, prices) {
-  await page.locator("[data-bp-pagar-pix='anual']").first().click();
-  await page.locator("[data-bp-pix='anual']").first().waitFor({ timeout: 60_000 });
+  await gerarPix(page, "anual");
   const [pending] = (await paymentsOf(buyer.id)).filter((p) => p.status === "pendente");
   check("Pix anual: pagamento pendente do preço do ano, plano anual, de teste", pending?.amount_cents === prices.annual && pending.plano === "anual" && pending.is_test === true);
   const { payment } = await payPendingPix(buyer, "Pix anual");
@@ -135,8 +134,7 @@ async function extendMonthly(page, buyer) {
   await openPlanos(page);
   const before = await panel(page).getAttribute("data-bp-ate");
   await choosePlan(page, "mensal");
-  await page.locator("[data-bp-pagar-pix='mensal']").first().click();
-  await page.locator("[data-bp-pix='mensal']").first().waitFor({ timeout: 60_000 });
+  await gerarPix(page, "mensal");
   await payPendingPix(buyer, "Pix mensal somado ao anual");
   const extended = await waitFor(async () => {
     const [row] = await subOf(buyer.id);
@@ -166,8 +164,7 @@ async function annualCard(browser, buyer, prices) {
   await page.locator("[data-bp-estado='aguardando_cartao']").first().waitFor({ timeout: 120_000 });
   check("cartão anual: na volta, espera a cobrança", true);
   check("cartão anual: o Pix de quem desiste é o do ano", (await page.locator("[data-bp-pagar-pix='anual']").count()) >= 1);
-  await page.locator("[data-bp-pagar-pix='anual']").first().click();
-  await page.locator("[data-bp-pix='anual']").first().waitFor({ timeout: 60_000 });
+  await gerarPix(page, "anual");
   const closed = await mp(`/preapproval/${sub.mp_preapproval_id}`);
   const rows = await subOf(buyer.id);
   check("cartão anual: a assinatura abandonada vira cancelada no Mercado Pago e no banco", closed.status === "cancelled" && rows.find((r) => r.id === sub.id)?.status === "cancelled");
@@ -180,8 +177,7 @@ async function annualRefund(browser, buyer, prices, shards) {
   const page = await context.newPage();
   await openPlanos(page);
   await choosePlan(page, "anual");
-  await page.locator("[data-bp-pagar-pix='anual']").first().click();
-  await page.locator("[data-bp-pix='anual']").first().waitFor({ timeout: 60_000 });
+  await gerarPix(page, "anual");
   const { payment } = await payPendingPix(buyer, "garantia: Pix anual");
   await waitFor(async () => ((await panel(page).getAttribute("data-bp-estado")) === "ativo" ? true : null), 60_000, 2000);
   await page.locator("[data-bp-reembolso]").first().click();

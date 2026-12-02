@@ -57,3 +57,17 @@ export async function contextoLogado(buyerContext, browser, buyer, options, tent
     }
   }
 }
+
+/** Toca no Pix do plano e espera o QR; quando o sandbox não gera o Pix, a página mostra o erro e o teste toca de novo. */
+export async function gerarPix(page, plano, tentativas = 3) {
+  for (let i = 1; i <= tentativas; i += 1) {
+    await page.locator(`[data-bp-pagar-pix='${plano}']`).first().click();
+    const qr = page.locator(`[data-bp-pix='${plano}']`).first();
+    const erro = page.locator("#assinar [role=alert]").first();
+    await Promise.race([qr.waitFor({ timeout: 60_000 }), erro.waitFor({ timeout: 60_000 })]).catch(() => undefined);
+    if (await qr.isVisible().catch(() => false)) return;
+    console.log(`o sandbox não gerou o Pix ${plano} (tentativa ${i}); de novo em 10 s`);
+    await page.waitForTimeout(10_000);
+  }
+  throw new Error(`o sandbox não gerou o Pix ${plano}`);
+}

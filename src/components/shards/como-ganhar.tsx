@@ -122,10 +122,10 @@ function ShardsPorNivel({ niveis }: { niveis: Regras["niveis"] }) {
           key={n.nivel}
           data-nivel={n.nivel}
           data-shards={n.shards}
-          className="flex items-center justify-between gap-2 rounded-sm border border-border-subtle bg-bg-deep/60 px-2.5 py-1.5"
+          className="flex flex-col gap-1 rounded-sm border border-border-subtle bg-bg-deep/60 px-2.5 py-1.5"
         >
-          <span className="text-xs font-medium text-text-muted">{t("earnLevel", { level: n.nivel })}</span>
-          <span className="font-display-condensed text-[1.15rem] leading-none tabular-nums text-gold">{formatarNumero(n.shards)}</span>
+          <span className="whitespace-nowrap text-[0.7rem] font-medium uppercase tracking-wide text-text-muted">{t("earnLevel", { level: n.nivel })}</span>
+          <span className="font-display-condensed text-[1.3rem] leading-none tabular-nums text-gold">{formatarNumero(n.shards)}</span>
         </li>
       ))}
     </ol>
