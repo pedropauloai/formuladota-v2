@@ -14,6 +14,8 @@ export type FriendStatus = "none" | "pending" | "friends" | "blocked" | "self";
  *  Evita importar o catálogo dota-heroes.json (75KB) no bundle client do
  *  UserHoverCard — que é montado em praticamente toda rota autenticada. */
 export interface PublicHeroRef {
+  /** Id do herói na Valve: a dica de mouse do retrato. */
+  id: number;
   slug: string;
   namePt: string;
   portraitUrl: string;
@@ -83,7 +85,7 @@ export async function getPublicMiniProfile(
       .map((slug) => getHeroBySlug(slug))
       .filter((h): h is NonNullable<typeof h> => h !== null)
       .slice(0, 3)
-      .map((h) => ({ slug: h.slug, namePt: h.name_pt, portraitUrl: h.portrait_url })),
+      .map((h) => ({ id: h.id, slug: h.slug, namePt: h.name_pt, portraitUrl: h.portrait_url })),
     friendStatus,
     // Campos novos (migration 129) — tipos gerados podem estar defasados → cast.
     seasonMvps: (r as { season_mvps?: number }).season_mvps ?? 0,

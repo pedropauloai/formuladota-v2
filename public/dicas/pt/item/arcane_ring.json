@@ -1,0 +1,1 @@
+{"nome":"Anel Arcano","custo":0,"bonus":[],"blocos":[{"titulo":"Ativa: Reabastecer Mana","ativo":true,"texto":["Recupera mana equivalente a ",["30","v"]," + ",["3%","v"]," do mana máximo do lançador para todos os aliados próximos.\n\nRaio: ",["1200","v"]],"recarga":"60"}],"ingles":"Arcane Ring","lore":"Outrora uma cobiçada herança da casa de um lorde menor."}

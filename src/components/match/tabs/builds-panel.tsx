@@ -4,6 +4,7 @@
 import Image from "next/image";
 import { useTranslations } from "next-intl";
 import { cn } from "@/lib/utils";
+import { dicaHabilidade, dicaItem, dicaTalento } from "@/lib/dota/dicas/alvo";
 import { Panel } from "@/components/v2";
 import type { PlayerFull, BuildPurchase, BuildSkill } from "@/lib/dota/match-stats";
 import { EMPTY, PlayerLabel, ROW, TH, TeamRow, mmss, splitTeams } from "@/components/match/shared";
@@ -11,17 +12,17 @@ import { TEAMS } from "@/components/match/team";
 
 const HEADERS = ["colPlayer", "colBuildSkills", "colBuildBoots", "colBuildKeyItems", "colBuildNeutral"] as const;
 
-function SkillIcons({ skills }: { skills: BuildSkill[] }) {
+function SkillIcons({ skills, heroId }: { skills: BuildSkill[]; heroId: number }) {
   const t = useTranslations("scoreboard");
   if (!skills.length) return <span className="text-text-faded">{EMPTY}</span>;
   return (
     <div className="flex flex-wrap gap-0.5">
       {skills.map((s, i) => (
-        <span key={i} title={t("buildSkillLevel", { level: i + 1, skill: s.dname })}>
+        <span key={i} {...(s.talent ? dicaTalento(heroId, s.chave) : dicaHabilidade(s.chave))} className="rounded-sm">
           {s.img ? (
-            <Image src={s.img} alt={s.dname} width={22} height={22} unoptimized className="size-[22px] rounded-sm object-cover" />
+            <Image src={s.img} alt={t("buildSkillLevel", { level: i + 1, skill: s.dname })} width={22} height={22} unoptimized className="size-[22px] rounded-sm object-cover" />
           ) : (
-            <span className="flex size-[22px] items-center justify-center rounded-sm bg-gold/20 font-display text-[0.6rem] font-bold text-gold">T</span>
+            <span role="img" aria-label={t("buildSkillLevel", { level: i + 1, skill: s.dname })} className="flex size-[22px] items-center justify-center rounded-sm bg-gold/20 font-display text-[0.6rem] font-bold text-gold">T</span>
           )}
         </span>
       ))}
@@ -31,7 +32,7 @@ function SkillIcons({ skills }: { skills: BuildSkill[] }) {
 
 function ItemWithTime({ buy }: { buy: BuildPurchase }) {
   return (
-    <div className="flex shrink-0 flex-col items-center gap-0.5" title={`${buy.dname} · ${mmss(buy.t)}`}>
+    <div {...dicaItem(buy.chave)} className="flex shrink-0 flex-col items-center gap-0.5 rounded-sm">
       {buy.img ? (
         <Image src={buy.img} alt={buy.dname} width={34} height={25} unoptimized className="h-[25px] w-[34px] rounded-sm object-cover ring-1 ring-border-subtle" />
       ) : (
@@ -49,7 +50,7 @@ function PlayerRow({ p }: { p: PlayerFull }) {
         <PlayerLabel p={p} />
       </td>
       <td className="px-2 py-2">
-        <SkillIcons skills={p.skills} />
+        <SkillIcons skills={p.skills} heroId={p.heroId} />
       </td>
       <td className="px-2 py-2">{p.boots ? <ItemWithTime buy={p.boots} /> : <span className="text-text-faded">{EMPTY}</span>}</td>
       <td className="px-2 py-2">
@@ -65,8 +66,8 @@ function PlayerRow({ p }: { p: PlayerFull }) {
       </td>
       <td className="px-3 py-2">
         {p.neutralItem?.img ? (
-          <span data-neutro className="block w-fit">
-            <Image src={p.neutralItem.img} alt={p.neutralItem.dname} title={p.neutralItem.dname} width={30} height={30} unoptimized className="size-[30px] rounded-full object-cover ring-1 ring-gold/60" />
+          <span data-neutro {...dicaItem(p.neutralItem.chave)} className="block w-fit rounded-full">
+            <Image src={p.neutralItem.img} alt={p.neutralItem.dname} width={30} height={30} unoptimized className="size-[30px] rounded-full object-cover ring-1 ring-gold/60" />
           </span>
         ) : (
           <span className="text-text-faded">{EMPTY}</span>

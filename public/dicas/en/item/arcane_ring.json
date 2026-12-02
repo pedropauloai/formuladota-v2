@@ -1,0 +1,1 @@
+{"nome":"Arcane Ring","custo":0,"bonus":[],"blocos":[{"titulo":"Active: Replenish Mana","ativo":true,"texto":["Restores mana equal to ",["30","v"]," + ",["3%","v"]," of the caster's maximum mana pool to all nearby allies.\n\nRadius: ",["1200","v"]],"recarga":"60"}],"lore":"Once a prized heirloom of a minor lord's house."}

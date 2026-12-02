@@ -1,0 +1,1 @@
+{"nome":"Magic Lamp","custo":0,"bonus":[],"blocos":[{"titulo":"Passive: Rejuvenate","texto":["When the wearer's health falls below ",["20%","v"],", they will receive a strong dispel and be healed for ",["1500","v"]," health.\n\nDispel Type: ",["Strong Dispel","s"]],"recarga":"75"}]}

@@ -1,0 +1,1 @@
+{"nome":"Havoc Hammer","custo":0,"bonus":[[["+16","v"]," Damage"],[["+14","v"]," Strength"]],"blocos":[{"titulo":"Active: Havoc","ativo":true,"texto":["Pulls enemies in a ",["400","v"]," range around you, slowing them by ",["50%","v"]," for ",["3","v"]," seconds and dealing ",["175","v"]," + ",["1.5","v"],"x your str as magical damage."],"recarga":"10"}]}

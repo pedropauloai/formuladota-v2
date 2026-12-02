@@ -1,0 +1,1 @@
+{"nome":"Dark Unity","cabecalho":[{"rotulo":"ABILITY:","valor":["Passive"]}],"texto":["Nearby Illusions created by Terrorblade have bonus attack damage."],"linhas":[{"rotulo":"RADIUS:","valor":"1200"},{"rotulo":"DAMAGE BONUS:","valor":"60%"}],"inata":true}

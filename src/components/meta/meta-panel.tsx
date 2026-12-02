@@ -33,7 +33,7 @@ async function RoleColumn({ view, role }: { view: MetaView; role: (typeof SINGLE
         {top(view, WIDE_TOP).map((r, i) => (
           <li key={r.id} className={cn("h-12 items-center gap-2.5 px-3 min-[2600px]:gap-2 min-[2600px]:px-2.5", i < 5 ? "flex" : "hidden min-[2600px]:flex")}>
             <span className="w-3 shrink-0 font-body text-xs tabular-nums text-text-faded min-[2600px]:w-4">{i + 1}</span>
-            <HeroFace src={r.face} name="" size={30} />
+            <HeroFace src={r.face} name="" size={30} heroId={r.id} />
             <span className="flex min-w-0 flex-1 flex-col">
               {/* Na coluna dupla da tela larga o nome quebra em duas linhas em vez de ser cortado. */}
               <span className="truncate font-body text-[0.85rem] font-medium leading-tight text-text-display min-[2600px]:whitespace-normal min-[2600px]:text-[0.8rem]">
@@ -61,7 +61,7 @@ async function TopCard({ row, rank, view }: { row: MetaHeroRow; rank: number; vi
   return (
     <article className={cn(panel(rank === 1 ? "gold" : "neutral"), "flex items-center gap-3 p-3")}>
       <span className="font-display-condensed text-3xl leading-none text-text-faded">{rank}</span>
-      <HeroFace src={row.face} name="" size={44} />
+      <HeroFace src={row.face} name="" size={44} heroId={row.id} />
       <div className="flex min-w-0 flex-1 flex-col gap-1">
         <p className="truncate font-body text-sm font-semibold text-text-display">{row.name}</p>
         <p className="flex items-center gap-2 font-body text-[0.78rem] tabular-nums">

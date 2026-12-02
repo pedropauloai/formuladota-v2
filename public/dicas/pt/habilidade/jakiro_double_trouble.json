@@ -1,0 +1,1 @@
+{"nome":"Problema em Dobro","cabecalho":[{"rotulo":"HABILIDADE:","valor":["Passiva"]},{"rotulo":"DISSIPÁVEL POR:","valor":[["Nada","s","#cc0000"]]}],"texto":["Ao atacar, Jakiro desfere um ataque com cada cabeça, mas cada um causa dano reduzido."],"linhas":[{"rotulo":"REDUÇÃO DO DANO DE ATAQUE:","valor":"50%"}],"inata":true}

@@ -1,0 +1,1 @@
+{"nome":"Bitter Chill","cabecalho":[{"rotulo":"ABILITY:","valor":["Passive"]}],"texto":["Passively slows the attack speed of all enemy heroes within a ",["350","v"]," unit radius."],"linhas":[{"rotulo":"ATTACK SLOW:","valor":"12"}],"inata":true}

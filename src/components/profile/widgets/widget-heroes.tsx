@@ -8,6 +8,7 @@ import { WidgetShell } from "./widget-shell";
 import { HeroesEditor } from "../inline-edit-controls";
 import { HeroVideo } from "@/components/dota/hero-video";
 import type { HeroData } from "@/lib/queries/heroes";
+import { dicaHeroi } from "@/lib/dota/dicas/alvo";
 
 interface Props {
   /** Fixados pelo user — o que o editor manipula. */
@@ -28,7 +29,7 @@ export function WidgetHeroes({ favoriteHeroes, featuredHeroes, editing }: Props)
         <div className="grid h-full grid-cols-3 grid-rows-1 gap-3">
           {featuredHeroes.slice(0, 3).map(({ hero, pinned }) => (
             <div key={hero.slug} className="flex min-h-0 flex-col gap-1.5">
-              <div className="relative min-h-0 flex-1">
+              <div {...dicaHeroi(hero.id)} className="relative min-h-0 flex-1 rounded-sm">
                 <HeroVideo
                   heroSlug={hero.slug}
                   heroName={hero.name_pt}

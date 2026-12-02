@@ -1,0 +1,2998 @@
+{
+ "bane_brain_sap": {
+  "id": 5011,
+  "name": "bane_brain_sap",
+  "name_loc": "Drenagem Cerebral",
+  "desc_loc": "Em inglês: <b><font color='#F2A93E'>Brain Sap</font></b>\n \nAlimenta-se da energia vital de uma unidade inimiga, curando Bane e causando dano.",
+  "lore_loc": "Atropos não tem prazer maior do que o de colher o medo que cria.",
+  "notes_loc": [],
+  "shard_loc": "Reduz o intervalo entre usos em %bonus_AbilityCooldown%s. Transforma a <b><font color='#F2A93E'>Drenagem Cerebral</font></b> em uma habilidade em área com raio de %shard_radius% unidades. Alvos secundários concedem somente %shard_secondary_target_heal_pct%%% de cura.",
+  "scepter_loc": "",
+  "facets_loc": [
+   "",
+   ""
+  ],
+  "type": 0,
+  "behavior": "8",
+  "target_team": 2,
+  "target_type": 19,
+  "flags": 0,
+  "damage": 4,
+  "immunity": 3,
+  "dispellable": 0,
+  "max_level": 4,
+  "cast_ranges": [
+   625
+  ],
+  "cast_points": [
+   0.2
+  ],
+  "channel_times": [
+   0
+  ],
+  "cooldowns": [
+   17,
+   15,
+   13,
+   11
+  ],
+  "durations": [
+   0
+  ],
+  "damages": [
+   0,
+   0,
+   0,
+   0
+  ],
+  "mana_costs": [
+   105,
+   120,
+   135,
+   150
+  ],
+  "gold_costs": [],
+  "health_costs": [],
+  "special_values": [
+   {
+    "name": "brain_sap_damage",
+    "values_float": [
+     90,
+     160,
+     230,
+     300
+    ],
+    "is_percentage": false,
+    "heading_loc": "CURA/DANO:",
+    "bonuses": [
+     {
+      "name": "special_bonus_unique_bane_2",
+      "value": 275,
+      "operation": 0
+     }
+    ],
+    "values_shard": [],
+    "values_scepter": [],
+    "facet_bonus": {
+     "name": "",
+     "values": [],
+     "operation": 0
+    },
+    "required_facet": ""
+   },
+   {
+    "name": "shard_radius",
+    "values_float": [
+     0
+    ],
+    "is_percentage": false,
+    "heading_loc": "",
+    "bonuses": [],
+    "values_shard": [
+     550
+    ],
+    "values_scepter": [],
+    "facet_bonus": {
+     "name": "",
+     "values": [],
+     "operation": 0
+    },
+    "required_facet": ""
+   },
+   {
+    "name": "shard_secondary_target_heal_pct",
+    "values_float": [
+     0
+    ],
+    "is_percentage": false,
+    "heading_loc": "",
+    "bonuses": [],
+    "values_shard": [
+     30
+    ],
+    "values_scepter": [],
+    "facet_bonus": {
+     "name": "",
+     "values": [],
+     "operation": 0
+    },
+    "required_facet": ""
+   },
+   {
+    "name": "AbilityCastRange",
+    "values_float": [
+     625
+    ],
+    "is_percentage": false,
+    "heading_loc": "",
+    "bonuses": [
+     {
+      "name": "special_bonus_unique_bane_8",
+      "value": 125,
+      "operation": 0
+     }
+    ],
+    "values_shard": [],
+    "values_scepter": [],
+    "facet_bonus": {
+     "name": "",
+     "values": [],
+     "operation": 0
+    },
+    "required_facet": ""
+   },
+   {
+    "name": "AbilityCastPoint",
+    "values_float": [
+     0.2
+    ],
+    "is_percentage": false,
+    "heading_loc": "",
+    "bonuses": [],
+    "values_shard": [],
+    "values_scepter": [],
+    "facet_bonus": {
+     "name": "",
+     "values": [],
+     "operation": 0
+    },
+    "required_facet": ""
+   },
+   {
+    "name": "AbilityManaCost",
+    "values_float": [
+     105,
+     120,
+     135,
+     150
+    ],
+    "is_percentage": false,
+    "heading_loc": "",
+    "bonuses": [],
+    "values_shard": [],
+    "values_scepter": [],
+    "facet_bonus": {
+     "name": "",
+     "values": [],
+     "operation": 0
+    },
+    "required_facet": ""
+   },
+   {
+    "name": "AbilityCooldown",
+    "values_float": [
+     17,
+     15,
+     13,
+     11
+    ],
+    "is_percentage": false,
+    "heading_loc": "",
+    "bonuses": [],
+    "values_shard": [
+     4
+    ],
+    "values_scepter": [],
+    "facet_bonus": {
+     "name": "",
+     "values": [],
+     "operation": 0
+    },
+    "required_facet": ""
+   }
+  ],
+  "is_item": false,
+  "ability_has_scepter": false,
+  "ability_has_shard": true,
+  "ability_is_granted_by_scepter": false,
+  "ability_is_granted_by_shard": false,
+  "ability_is_innate": false,
+  "item_cost": 0,
+  "item_initial_charges": 0,
+  "item_neutral_tier": 4294967295,
+  "item_stock_max": 0,
+  "item_stock_time": 0,
+  "item_quality": 0
+ },
+ "night_stalker_hunter_in_the_night": {
+  "id": 5277,
+  "name": "night_stalker_hunter_in_the_night",
+  "name_loc": "Predador Noturno",
+  "desc_loc": "Em inglês: <b><font color='#F2A93E'>Hunter in the Night</font></b>\n \nO Night Stalker está em sintonia com a noite, atacando e movendo-se rapidamente.",
+  "lore_loc": "O espírito caçador de Balanar ganha poder quando a noite chega.",
+  "notes_loc": [],
+  "shard_loc": "<b><font color='#F2A93E'>Predador Noturno</font></b> pode ser usado em criaturas, matando-a instantaneamente e restaurando parte da vida e mana máximos do Night Stalker. Não pode alvejar criaturas ancestrais durante o dia.",
+  "scepter_loc": "Aumenta a velocidade de movimento adicional em %bonus_bonus_movement_speed_pct_night%%% e a velocidade de ataque em %bonus_bonus_attack_speed_night%. Matar um herói inimigo zera os intervalos entre usos de todas as habilidades básicas.",
+  "facets_loc": [
+   "",
+   "Aumenta o nível máximo de Predador Noturno para %max_level_tooltip%. O Night Stalker já começa com um nível de Predador Noturno.",
+   ""
+  ],
+  "type": 0,
+  "behavior": "562949953421315",
+  "target_team": 0,
+  "target_type": 0,
+  "flags": 0,
+  "damage": 0,
+  "immunity": 0,
+  "dispellable": 0,
+  "max_level": 1,
+  "cast_ranges": [
+   0
+  ],
+  "cast_points": [
+   0
+  ],
+  "channel_times": [
+   0
+  ],
+  "cooldowns": [
+   0
+  ],
+  "durations": [
+   0
+  ],
+  "damages": [
+   0,
+   0,
+   0,
+   0
+  ],
+  "mana_costs": [
+   0
+  ],
+  "gold_costs": [],
+  "health_costs": [],
+  "special_values": [
+   {
+    "name": "bonus_movement_speed_pct_night",
+    "values_float": [
+     24
+    ],
+    "is_percentage": true,
+    "heading_loc": "VELOCIDADE DE MOVIMENTO:",
+    "bonuses": [],
+    "values_shard": [],
+    "values_scepter": [
+     15
+    ],
+    "facet_bonus": {
+     "name": "",
+     "values": [],
+     "operation": 0
+    },
+    "required_facet": ""
+   },
+   {
+    "name": "bonus_attack_speed_night",
+    "values_float": [
+     38
+    ],
+    "is_percentage": false,
+    "heading_loc": "VELOCIDADE DE ATAQUE:",
+    "bonuses": [],
+    "values_shard": [],
+    "values_scepter": [
+     70
+    ],
+    "facet_bonus": {
+     "name": "",
+     "values": [],
+     "operation": 0
+    },
+    "required_facet": ""
+   },
+   {
+    "name": "reset_cooldowns",
+    "values_float": [
+     0
+    ],
+    "is_percentage": false,
+    "heading_loc": "",
+    "bonuses": [],
+    "values_shard": [],
+    "values_scepter": [
+     1
+    ],
+    "facet_bonus": {
+     "name": "",
+     "values": [],
+     "operation": 0
+    },
+    "required_facet": ""
+   },
+   {
+    "name": "bonus_status_resist_night",
+    "values_float": [],
+    "is_percentage": false,
+    "heading_loc": "",
+    "bonuses": [
+     {
+      "name": "special_bonus_unique_night_stalker_hunter_status_resist",
+      "value": 20,
+      "operation": 0
+     }
+    ],
+    "values_shard": [],
+    "values_scepter": [],
+    "facet_bonus": {
+     "name": "",
+     "values": [],
+     "operation": 0
+    },
+    "required_facet": ""
+   }
+  ],
+  "is_item": false,
+  "ability_has_scepter": true,
+  "ability_has_shard": false,
+  "ability_is_granted_by_scepter": false,
+  "ability_is_granted_by_shard": false,
+  "ability_is_innate": true,
+  "item_cost": 0,
+  "item_initial_charges": 0,
+  "item_neutral_tier": 4294967295,
+  "item_stock_max": 0,
+  "item_stock_time": 0,
+  "item_quality": 0
+ },
+ "sandking_epicenter": {
+  "id": 5105,
+  "name": "sandking_epicenter",
+  "name_loc": "Epicentro",
+  "desc_loc": "Em inglês: <b><font color='#F2A93E'>Epicenter</font></b>\n \nApós um ponto de lançamento de %abilitycastpoint% segundos, o Sand King causa uma perturbação na terra, fazendo-a tremer violentamente. Todos os inimigos na área de efeito sofrerão dano e retardo. Cada tremor subsequente aumenta o raio em que o dano é causado.",
+  "lore_loc": "Muitos exploradores se perderam nas areias movediças dos Detritos Cintilantes.",
+  "notes_loc": [
+   "Os tremores são centralizados no Sand King, não onde ele lançou a habilidade."
+  ],
+  "shard_loc": "A cada %shard_interval%s, causa um pequeno pulso do <b><font color='#F2A93E'>Epicentro</font></b> em torno do Sand King.",
+  "scepter_loc": "Após o início dos pulsos, %scepter_explosions_per_pulse% áreas de ataque da <b><font color='#F2A93E'>Ferroada</font></b> são criadas a cada %spine_tick_rate%s em posições aleatórias, cada uma com %scepter_explosion_radius_pct%%% do raio atual do <b><font color='#F2A93E'>Epicentro</font></b>, aplicando %spine_damage_pct%%% do dano da <b><font color='#F2A93E'>Ferroada</font></b> aos heróis atingidos. Os pulsos do fragmento causam %shard_explosions_per_pulse% <b><font color='#F2A93E'>Ferroadas</font></b>.",
+  "facets_loc": [
+   "",
+   "",
+   "",
+   ""
+  ],
+  "type": 1,
+  "behavior": "134217732",
+  "target_team": 0,
+  "target_type": 0,
+  "flags": 0,
+  "damage": 2,
+  "immunity": 4,
+  "dispellable": 3,
+  "max_level": 3,
+  "cast_ranges": [
+   0
+  ],
+  "cast_points": [
+   2
+  ],
+  "channel_times": [
+   0
+  ],
+  "cooldowns": [
+   120,
+   110,
+   100
+  ],
+  "durations": [
+   6
+  ],
+  "damages": [
+   0,
+   0,
+   0,
+   0
+  ],
+  "mana_costs": [
+   150,
+   225,
+   300
+  ],
+  "gold_costs": [],
+  "health_costs": [],
+  "special_values": [
+   {
+    "name": "epicenter_pulses",
+    "values_float": [
+     12,
+     16,
+     20
+    ],
+    "is_percentage": false,
+    "heading_loc": "TREMORES:",
+    "bonuses": [
+     {
+      "name": "special_bonus_unique_sand_king",
+      "value": 6,
+      "operation": 0
+     }
+    ],
+    "values_shard": [],
+    "values_scepter": [],
+    "facet_bonus": {
+     "name": "",
+     "values": [],
+     "operation": 0
+    },
+    "required_facet": ""
+   },
+   {
+    "name": "epicenter_damage",
+    "values_float": [
+     60,
+     70,
+     80
+    ],
+    "is_percentage": false,
+    "heading_loc": "DANO POR TREMOR:",
+    "bonuses": [],
+    "values_shard": [],
+    "values_scepter": [],
+    "facet_bonus": {
+     "name": "",
+     "values": [],
+     "operation": 0
+    },
+    "required_facet": ""
+   },
+   {
+    "name": "epicenter_radius_base",
+    "values_float": [
+     450
+    ],
+    "is_percentage": false,
+    "heading_loc": "RAIO BASE:",
+    "bonuses": [],
+    "values_shard": [],
+    "values_scepter": [],
+    "facet_bonus": {
+     "name": "",
+     "values": [],
+     "operation": 0
+    },
+    "required_facet": ""
+   },
+   {
+    "name": "epicenter_radius_increment",
+    "values_float": [
+     13
+    ],
+    "is_percentage": false,
+    "heading_loc": "RAIO INCREMENTAL:",
+    "bonuses": [],
+    "values_shard": [],
+    "values_scepter": [],
+    "facet_bonus": {
+     "name": "",
+     "values": [],
+     "operation": 0
+    },
+    "required_facet": ""
+   },
+   {
+    "name": "epicenter_slow",
+    "values_float": [
+     -30,
+     -40,
+     -50
+    ],
+    "is_percentage": true,
+    "heading_loc": "RETARDO DE MOV.:",
+    "bonuses": [],
+    "values_shard": [],
+    "values_scepter": [],
+    "facet_bonus": {
+     "name": "",
+     "values": [],
+     "operation": 0
+    },
+    "required_facet": ""
+   },
+   {
+    "name": "epicenter_slow_as",
+    "values_float": [
+     -30,
+     -40,
+     -50
+    ],
+    "is_percentage": false,
+    "heading_loc": "RETARDO DE ATAQUE:",
+    "bonuses": [],
+    "values_shard": [],
+    "values_scepter": [],
+    "facet_bonus": {
+     "name": "",
+     "values": [],
+     "operation": 0
+    },
+    "required_facet": ""
+   },
+   {
+    "name": "proc_passively",
+    "values_float": [
+     0
+    ],
+    "is_percentage": false,
+    "heading_loc": "",
+    "bonuses": [],
+    "values_shard": [
+     1
+    ],
+    "values_scepter": [],
+    "facet_bonus": {
+     "name": "",
+     "values": [],
+     "operation": 0
+    },
+    "required_facet": ""
+   },
+   {
+    "name": "shard_radius",
+    "values_float": [
+     0
+    ],
+    "is_percentage": false,
+    "heading_loc": "RAIO:",
+    "bonuses": [],
+    "values_shard": [
+     425
+    ],
+    "values_scepter": [],
+    "facet_bonus": {
+     "name": "",
+     "values": [],
+     "operation": 0
+    },
+    "required_facet": ""
+   },
+   {
+    "name": "shard_interval",
+    "values_float": [
+     3
+    ],
+    "is_percentage": false,
+    "heading_loc": "",
+    "bonuses": [],
+    "values_shard": [],
+    "values_scepter": [],
+    "facet_bonus": {
+     "name": "",
+     "values": [],
+     "operation": 0
+    },
+    "required_facet": ""
+   },
+   {
+    "name": "linger_duration",
+    "values_float": [
+     3
+    ],
+    "is_percentage": false,
+    "heading_loc": "DURAÇÃO DO EFEITO:",
+    "bonuses": [],
+    "values_shard": [],
+    "values_scepter": [],
+    "facet_bonus": {
+     "name": "",
+     "values": [],
+     "operation": 0
+    },
+    "required_facet": ""
+   },
+   {
+    "name": "AbilityDuration",
+    "values_float": [
+     6
+    ],
+    "is_percentage": false,
+    "heading_loc": "DURAÇÃO DO EPICENTRO:",
+    "bonuses": [],
+    "values_shard": [],
+    "values_scepter": [],
+    "facet_bonus": {
+     "name": "",
+     "values": [],
+     "operation": 0
+    },
+    "required_facet": ""
+   },
+   {
+    "name": "AbilityCastPoint",
+    "values_float": [
+     2
+    ],
+    "is_percentage": false,
+    "heading_loc": "",
+    "bonuses": [],
+    "values_shard": [],
+    "values_scepter": [],
+    "facet_bonus": {
+     "name": "",
+     "values": [],
+     "operation": 0
+    },
+    "required_facet": ""
+   },
+   {
+    "name": "AbilityManaCost",
+    "values_float": [
+     150,
+     225,
+     300
+    ],
+    "is_percentage": false,
+    "heading_loc": "",
+    "bonuses": [],
+    "values_shard": [],
+    "values_scepter": [],
+    "facet_bonus": {
+     "name": "",
+     "values": [],
+     "operation": 0
+    },
+    "required_facet": ""
+   },
+   {
+    "name": "AbilityCooldown",
+    "values_float": [
+     120,
+     110,
+     100
+    ],
+    "is_percentage": false,
+    "heading_loc": "",
+    "bonuses": [
+     {
+      "name": "special_bonus_unique_sand_king_8",
+      "value": 15,
+      "operation": 2
+     }
+    ],
+    "values_shard": [],
+    "values_scepter": [],
+    "facet_bonus": {
+     "name": "",
+     "values": [],
+     "operation": 0
+    },
+    "required_facet": ""
+   }
+  ],
+  "is_item": false,
+  "ability_has_scepter": false,
+  "ability_has_shard": true,
+  "ability_is_granted_by_scepter": false,
+  "ability_is_granted_by_shard": false,
+  "ability_is_innate": false,
+  "item_cost": 0,
+  "item_initial_charges": 0,
+  "item_neutral_tier": 4294967295,
+  "item_stock_max": 0,
+  "item_stock_time": 0,
+  "item_quality": 0
+ },
+ "item_tome_of_knowledge": {
+  "id": 257,
+  "name": "item_tome_of_knowledge",
+  "name_loc": "Tomo do Conhecimento",
+  "desc_loc": "<h1>Usar: Esclarecimento</h1> Fornece %xp_bonus% de experiência + %xp_per_use% por tomo consumido pela sua equipe após os dois primeiros.<br><br>Tomos consumidos pela equipe: %customval_team_tomes_used%\nEm inglês: <b><font color='#F2A93E'>Tome of Knowledge</font></b>",
+  "lore_loc": "Aquilo que transforma a fera em um homem, e um homem em um deus.",
+  "notes_loc": [],
+  "shard_loc": "",
+  "scepter_loc": "",
+  "facets_loc": [],
+  "type": 0,
+  "behavior": "33556484",
+  "target_team": 0,
+  "target_type": 0,
+  "flags": 0,
+  "damage": 0,
+  "immunity": 0,
+  "dispellable": 0,
+  "max_level": 0,
+  "cast_ranges": [
+   0
+  ],
+  "cast_points": [
+   0
+  ],
+  "channel_times": [
+   0
+  ],
+  "cooldowns": [
+   0
+  ],
+  "durations": [
+   0
+  ],
+  "damages": [
+   0,
+   0,
+   0,
+   0
+  ],
+  "mana_costs": [
+   0
+  ],
+  "gold_costs": [],
+  "health_costs": [],
+  "special_values": [
+   {
+    "name": "xp_bonus",
+    "values_float": [
+     750
+    ],
+    "is_percentage": false,
+    "heading_loc": "",
+    "bonuses": [],
+    "values_shard": [],
+    "values_scepter": [],
+    "required_facet": ""
+   },
+   {
+    "name": "xp_per_use",
+    "values_float": [
+     150
+    ],
+    "is_percentage": false,
+    "heading_loc": "",
+    "bonuses": [],
+    "values_shard": [],
+    "values_scepter": [],
+    "required_facet": ""
+   }
+  ],
+  "is_item": true,
+  "ability_has_scepter": false,
+  "ability_has_shard": false,
+  "ability_is_granted_by_scepter": false,
+  "ability_is_granted_by_shard": false,
+  "ability_is_innate": false,
+  "item_cost": 75,
+  "item_initial_charges": 1,
+  "item_neutral_tier": 4294967295,
+  "item_stock_max": 3,
+  "item_stock_time": 600,
+  "item_quality": 0
+ },
+ "tinker": {
+  "id": 34,
+  "name": "npc_dota_hero_tinker",
+  "name_loc": "Tinker",
+  "primary_attr": 2,
+  "complexity": 2,
+  "attack_capability": 2,
+  "role_levels": [
+   1,
+   0,
+   3,
+   0,
+   0,
+   0,
+   0,
+   2,
+   0
+  ],
+  "npe_desc_loc": "Demole os seus inimigos com enxames de máquinas",
+  "abilities": [
+   {
+    "id": 5150,
+    "name": "tinker_laser",
+    "name_loc": "Laser",
+    "desc_loc": "Em inglês: <b><font color='#F2A93E'>Laser</font></b>\n \nDispara um intenso raio de energia, causando dano e cegando o alvo. Alvos cegados erram todos os ataques físicos.",
+    "lore_loc": "Boush aperfeiçoou seu laser de cortar pedras em seu laboratório subterrâneo, sem nunca considerar sua utilidade em combate.",
+    "notes_loc": [],
+    "shard_loc": "",
+    "scepter_loc": "Aprimora o <b><font color='#F2A93E'>Laser</font></b> do Tinker, transformando-o em um <b><font color='#F2A93E'>Raio Encolhedor</font></b> que reduz o tamanho, a vida atual e a vida máxima do alvo principal em %scepter_reduction_pct%%% (acumulável). Não ignora imunidades a efeitos.",
+    "facets_loc": [
+     "",
+     ""
+    ],
+    "type": 0,
+    "behavior": "8",
+    "target_team": 2,
+    "target_type": 19,
+    "flags": 0,
+    "damage": 4,
+    "immunity": 4,
+    "dispellable": 2,
+    "max_level": 4,
+    "cast_ranges": [
+     600
+    ],
+    "cast_points": [
+     0.4
+    ],
+    "channel_times": [
+     0
+    ],
+    "cooldowns": [
+     19,
+     18,
+     17,
+     16
+    ],
+    "durations": [
+     0
+    ],
+    "damages": [
+     0,
+     0,
+     0,
+     0
+    ],
+    "mana_costs": [
+     95,
+     105,
+     115,
+     125
+    ],
+    "gold_costs": [],
+    "health_costs": [],
+    "special_values": [
+     {
+      "name": "miss_rate",
+      "values_float": [
+       100
+      ],
+      "is_percentage": true,
+      "heading_loc": "TAXA DE ERRO DA CEGUEIRA:",
+      "bonuses": [],
+      "values_shard": [],
+      "values_scepter": [],
+      "facet_bonus": {
+       "name": "",
+       "values": [],
+       "operation": 0
+      },
+      "required_facet": ""
+     },
+     {
+      "name": "duration",
+      "values_float": [
+       3,
+       3.5,
+       4,
+       4.5
+      ],
+      "is_percentage": false,
+      "heading_loc": "DURAÇÃO DA CEGUEIRA:",
+      "bonuses": [],
+      "values_shard": [],
+      "values_scepter": [],
+      "facet_bonus": {
+       "name": "",
+       "values": [],
+       "operation": 0
+      },
+      "required_facet": ""
+     },
+     {
+      "name": "laser_damage",
+      "values_float": [
+       75,
+       150,
+       225,
+       300
+      ],
+      "is_percentage": false,
+      "heading_loc": "DANO DO LASER:",
+      "bonuses": [
+       {
+        "name": "special_bonus_unique_tinker",
+        "value": 50,
+        "operation": 0
+       }
+      ],
+      "values_shard": [],
+      "values_scepter": [],
+      "facet_bonus": {
+       "name": "",
+       "values": [],
+       "operation": 0
+      },
+      "required_facet": ""
+     },
+     {
+      "name": "radius_explosion",
+      "values_float": [],
+      "is_percentage": false,
+      "heading_loc": "RAIO:",
+      "bonuses": [
+       {
+        "name": "special_bonus_unique_tinker_4",
+        "value": 300,
+        "operation": 0
+       }
+      ],
+      "values_shard": [],
+      "values_scepter": [],
+      "facet_bonus": {
+       "name": "",
+       "values": [],
+       "operation": 0
+      },
+      "required_facet": ""
+     },
+     {
+      "name": "splash_pct",
+      "values_float": [
+       100
+      ],
+      "is_percentage": false,
+      "heading_loc": "",
+      "bonuses": [],
+      "values_shard": [],
+      "values_scepter": [],
+      "facet_bonus": {
+       "name": "",
+       "values": [],
+       "operation": 0
+      },
+      "required_facet": ""
+     },
+     {
+      "name": "scepter_bonus_cast_range",
+      "values_float": [
+       0
+      ],
+      "is_percentage": false,
+      "heading_loc": "",
+      "bonuses": [],
+      "values_shard": [],
+      "values_scepter": [
+       0
+      ],
+      "facet_bonus": {
+       "name": "",
+       "values": [],
+       "operation": 0
+      },
+      "required_facet": ""
+     },
+     {
+      "name": "scepter_reduction_pct",
+      "values_float": [
+       0
+      ],
+      "is_percentage": false,
+      "heading_loc": "",
+      "bonuses": [],
+      "values_shard": [],
+      "values_scepter": [
+       9
+      ],
+      "facet_bonus": {
+       "name": "",
+       "values": [],
+       "operation": 0
+      },
+      "required_facet": ""
+     },
+     {
+      "name": "AbilityCastRange",
+      "values_float": [
+       600
+      ],
+      "is_percentage": false,
+      "heading_loc": "",
+      "bonuses": [],
+      "values_shard": [],
+      "values_scepter": [],
+      "facet_bonus": {
+       "name": "",
+       "values": [],
+       "operation": 0
+      },
+      "required_facet": ""
+     },
+     {
+      "name": "AbilityCastPoint",
+      "values_float": [
+       0.4
+      ],
+      "is_percentage": false,
+      "heading_loc": "",
+      "bonuses": [],
+      "values_shard": [],
+      "values_scepter": [],
+      "facet_bonus": {
+       "name": "",
+       "values": [],
+       "operation": 0
+      },
+      "required_facet": ""
+     },
+     {
+      "name": "AbilityManaCost",
+      "values_float": [
+       95,
+       105,
+       115,
+       125
+      ],
+      "is_percentage": false,
+      "heading_loc": "",
+      "bonuses": [],
+      "values_shard": [],
+      "values_scepter": [],
+      "facet_bonus": {
+       "name": "",
+       "values": [],
+       "operation": 0
+      },
+      "required_facet": ""
+     },
+     {
+      "name": "AbilityCooldown",
+      "values_float": [
+       19,
+       18,
+       17,
+       16
+      ],
+      "is_percentage": false,
+      "heading_loc": "",
+      "bonuses": [],
+      "values_shard": [],
+      "values_scepter": [],
+      "facet_bonus": {
+       "name": "",
+       "values": [],
+       "operation": 0
+      },
+      "required_facet": ""
+     }
+    ],
+    "is_item": false,
+    "ability_has_scepter": true,
+    "ability_has_shard": false,
+    "ability_is_granted_by_scepter": false,
+    "ability_is_granted_by_shard": false,
+    "ability_is_innate": false,
+    "item_cost": 0,
+    "item_initial_charges": 0,
+    "item_neutral_tier": 4294967295,
+    "item_stock_max": 0,
+    "item_stock_time": 0,
+    "item_quality": 0
+   },
+   {
+    "id": 5152,
+    "name": "tinker_march_of_the_machines",
+    "name_loc": "Marcha das Máquinas",
+    "desc_loc": "Em inglês: <b><font color='#F2A93E'>March of the Machines</font></b>\n \nRecruta um exército de capangas robóticos para destruir unidades inimigas em uma área ao redor do Tinker.",
+    "lore_loc": "Mesmo que seu laboratório tenha sido lacrado, a habilidade de se comunicar por rádio com seus robôs ainda está funcionando.",
+    "notes_loc": [
+     "São gerados %machines_per_sec% robôs por segundo."
+    ],
+    "shard_loc": "",
+    "scepter_loc": "A <b><font color='#F2A93E'>Marcha das Máquinas</font></b> aplica uma cura ao longo do tempo não acumulável ao atravessar heróis aliados.",
+    "facets_loc": [
+     "Marcha das Máquinas aplica uma cura ao longo do tempo não acumulável ao atravessar heróis aliados.",
+     ""
+    ],
+    "type": 0,
+    "behavior": "48",
+    "target_team": 0,
+    "target_type": 0,
+    "flags": 0,
+    "damage": 2,
+    "immunity": 4,
+    "dispellable": 0,
+    "max_level": 4,
+    "cast_ranges": [
+     300
+    ],
+    "cast_points": [
+     0.53
+    ],
+    "channel_times": [
+     0
+    ],
+    "cooldowns": [
+     35,
+     33,
+     31,
+     29
+    ],
+    "durations": [
+     0
+    ],
+    "damages": [
+     0
+    ],
+    "mana_costs": [
+     100,
+     120,
+     140,
+     160
+    ],
+    "gold_costs": [],
+    "health_costs": [],
+    "special_values": [
+     {
+      "name": "radius",
+      "values_float": [
+       900
+      ],
+      "is_percentage": false,
+      "heading_loc": "RAIO:",
+      "bonuses": [],
+      "values_shard": [],
+      "values_scepter": [],
+      "facet_bonus": {
+       "name": "",
+       "values": [],
+       "operation": 0
+      },
+      "required_facet": ""
+     },
+     {
+      "name": "collision_radius",
+      "values_float": [
+       50
+      ],
+      "is_percentage": false,
+      "heading_loc": "",
+      "bonuses": [],
+      "values_shard": [],
+      "values_scepter": [],
+      "facet_bonus": {
+       "name": "",
+       "values": [],
+       "operation": 0
+      },
+      "required_facet": ""
+     },
+     {
+      "name": "splash_radius",
+      "values_float": [
+       150
+      ],
+      "is_percentage": false,
+      "heading_loc": "",
+      "bonuses": [],
+      "values_shard": [],
+      "values_scepter": [],
+      "facet_bonus": {
+       "name": "",
+       "values": [],
+       "operation": 0
+      },
+      "required_facet": ""
+     },
+     {
+      "name": "duration",
+      "values_float": [
+       6
+      ],
+      "is_percentage": false,
+      "heading_loc": "DURAÇÃO:",
+      "bonuses": [
+       {
+        "name": "special_bonus_unique_tinker_march_duration",
+        "value": 1,
+        "operation": 0
+       }
+      ],
+      "values_shard": [],
+      "values_scepter": [],
+      "facet_bonus": {
+       "name": "",
+       "values": [],
+       "operation": 0
+      },
+      "required_facet": ""
+     },
+     {
+      "name": "speed",
+      "values_float": [
+       400
+      ],
+      "is_percentage": false,
+      "heading_loc": "",
+      "bonuses": [],
+      "values_shard": [],
+      "values_scepter": [],
+      "facet_bonus": {
+       "name": "",
+       "values": [],
+       "operation": 0
+      },
+      "required_facet": ""
+     },
+     {
+      "name": "machines_per_sec",
+      "values_float": [
+       24
+      ],
+      "is_percentage": false,
+      "heading_loc": "",
+      "bonuses": [],
+      "values_shard": [],
+      "values_scepter": [],
+      "facet_bonus": {
+       "name": "",
+       "values": [],
+       "operation": 0
+      },
+      "required_facet": ""
+     },
+     {
+      "name": "distance",
+      "values_float": [
+       1800
+      ],
+      "is_percentage": false,
+      "heading_loc": "",
+      "bonuses": [],
+      "values_shard": [],
+      "values_scepter": [],
+      "facet_bonus": {
+       "name": "",
+       "values": [],
+       "operation": 0
+      },
+      "required_facet": ""
+     },
+     {
+      "name": "damage",
+      "values_float": [
+       13,
+       22,
+       31,
+       40
+      ],
+      "is_percentage": false,
+      "heading_loc": "DANO:",
+      "bonuses": [],
+      "values_shard": [],
+      "values_scepter": [],
+      "facet_bonus": {
+       "name": "",
+       "values": [],
+       "operation": 0
+      },
+      "required_facet": ""
+     },
+     {
+      "name": "heal_per_second",
+      "values_float": [
+       0
+      ],
+      "is_percentage": false,
+      "heading_loc": "CURA POR SEGUNDO:",
+      "bonuses": [],
+      "values_shard": [],
+      "values_scepter": [
+       45
+      ],
+      "facet_bonus": {
+       "name": "",
+       "values": [],
+       "operation": 0
+      },
+      "required_facet": ""
+     },
+     {
+      "name": "heal_duration",
+      "values_float": [
+       0
+      ],
+      "is_percentage": false,
+      "heading_loc": "DURAÇÃO DA CURA:",
+      "bonuses": [],
+      "values_shard": [],
+      "values_scepter": [
+       4
+      ],
+      "facet_bonus": {
+       "name": "",
+       "values": [],
+       "operation": 0
+      },
+      "required_facet": ""
+     },
+     {
+      "name": "AbilityCastRange",
+      "values_float": [
+       300
+      ],
+      "is_percentage": false,
+      "heading_loc": "",
+      "bonuses": [],
+      "values_shard": [],
+      "values_scepter": [],
+      "facet_bonus": {
+       "name": "",
+       "values": [],
+       "operation": 0
+      },
+      "required_facet": ""
+     },
+     {
+      "name": "AbilityCastPoint",
+      "values_float": [
+       0.53
+      ],
+      "is_percentage": false,
+      "heading_loc": "",
+      "bonuses": [],
+      "values_shard": [],
+      "values_scepter": [],
+      "facet_bonus": {
+       "name": "",
+       "values": [],
+       "operation": 0
+      },
+      "required_facet": ""
+     },
+     {
+      "name": "AbilityManaCost",
+      "values_float": [
+       100,
+       120,
+       140,
+       160
+      ],
+      "is_percentage": false,
+      "heading_loc": "",
+      "bonuses": [],
+      "values_shard": [],
+      "values_scepter": [],
+      "facet_bonus": {
+       "name": "",
+       "values": [],
+       "operation": 0
+      },
+      "required_facet": ""
+     },
+     {
+      "name": "AbilityCooldown",
+      "values_float": [
+       35,
+       33,
+       31,
+       29
+      ],
+      "is_percentage": false,
+      "heading_loc": "",
+      "bonuses": [],
+      "values_shard": [],
+      "values_scepter": [],
+      "facet_bonus": {
+       "name": "",
+       "values": [],
+       "operation": 0
+      },
+      "required_facet": ""
+     }
+    ],
+    "is_item": false,
+    "ability_has_scepter": true,
+    "ability_has_shard": false,
+    "ability_is_granted_by_scepter": false,
+    "ability_is_granted_by_shard": false,
+    "ability_is_innate": false,
+    "item_cost": 0,
+    "item_initial_charges": 0,
+    "item_neutral_tier": 4294967295,
+    "item_stock_max": 0,
+    "item_stock_time": 0,
+    "item_quality": 0
+   },
+   {
+    "id": 1744,
+    "name": "tinker_deploy_turrets",
+    "name_loc": "Implantar Torretas",
+    "desc_loc": "Em inglês: <b><font color='#F2A93E'>Deploy Turrets</font></b>\n \nImplanta <b>3</b> torretas incontroláveis no local-alvo. Inimigos atingidos pelo impacto sofrem dano e são empurrados para longe do ponto de aterrissagem. Caso o Tinker seja atingido, ele também é empurrado pelo impacto. Uma vez armada, a torreta dispara mísseis na direção do herói inimigo mais próximo.",
+    "lore_loc": "",
+    "notes_loc": [],
+    "shard_loc": "",
+    "scepter_loc": "Reduz em %bonus_missile_range%%% o intervalo entre ataques das torretas, e aumenta em %bonus_missile_range%%% o alcance e a velocidade dos mísseis.",
+    "facets_loc": [
+     "",
+     ""
+    ],
+    "type": 0,
+    "behavior": "48",
+    "target_team": 2,
+    "target_type": 19,
+    "flags": 0,
+    "damage": 2,
+    "immunity": 4,
+    "dispellable": 0,
+    "max_level": 4,
+    "cast_ranges": [
+     600
+    ],
+    "cast_points": [
+     0.1
+    ],
+    "channel_times": [
+     0
+    ],
+    "cooldowns": [
+     24,
+     22,
+     20,
+     18
+    ],
+    "durations": [
+     0
+    ],
+    "damages": [
+     0,
+     0,
+     0,
+     0
+    ],
+    "mana_costs": [
+     100,
+     120,
+     140,
+     160
+    ],
+    "gold_costs": [],
+    "health_costs": [],
+    "special_values": [
+     {
+      "name": "drop_aoe_radius",
+      "values_float": [
+       250
+      ],
+      "is_percentage": false,
+      "heading_loc": "",
+      "bonuses": [],
+      "values_shard": [],
+      "values_scepter": [],
+      "facet_bonus": {
+       "name": "",
+       "values": [],
+       "operation": 0
+      },
+      "required_facet": ""
+     },
+     {
+      "name": "turret_placement_radius",
+      "values_float": [
+       70
+      ],
+      "is_percentage": false,
+      "heading_loc": "",
+      "bonuses": [],
+      "values_shard": [],
+      "values_scepter": [],
+      "facet_bonus": {
+       "name": "",
+       "values": [],
+       "operation": 0
+      },
+      "required_facet": ""
+     },
+     {
+      "name": "drop_delay",
+      "values_float": [
+       0.5
+      ],
+      "is_percentage": false,
+      "heading_loc": "ATRASO DE LANÇAMENTO:",
+      "bonuses": [],
+      "values_shard": [],
+      "values_scepter": [],
+      "facet_bonus": {
+       "name": "",
+       "values": [],
+       "operation": 0
+      },
+      "required_facet": ""
+     },
+     {
+      "name": "drop_knockback_duration",
+      "values_float": [
+       0.1
+      ],
+      "is_percentage": false,
+      "heading_loc": "",
+      "bonuses": [],
+      "values_shard": [],
+      "values_scepter": [],
+      "facet_bonus": {
+       "name": "",
+       "values": [],
+       "operation": 0
+      },
+      "required_facet": ""
+     },
+     {
+      "name": "drop_knockback_duration_tinker",
+      "values_float": [
+       0.3
+      ],
+      "is_percentage": false,
+      "heading_loc": "",
+      "bonuses": [],
+      "values_shard": [],
+      "values_scepter": [],
+      "facet_bonus": {
+       "name": "",
+       "values": [],
+       "operation": 0
+      },
+      "required_facet": ""
+     },
+     {
+      "name": "drop_knockback_distance",
+      "values_float": [
+       100
+      ],
+      "is_percentage": false,
+      "heading_loc": "ARREMESSO EM INIMIGOS:",
+      "bonuses": [],
+      "values_shard": [],
+      "values_scepter": [],
+      "facet_bonus": {
+       "name": "",
+       "values": [],
+       "operation": 0
+      },
+      "required_facet": ""
+     },
+     {
+      "name": "drop_knockback_distance_tinker",
+      "values_float": [
+       400
+      ],
+      "is_percentage": false,
+      "heading_loc": "ARREMESSO NO TINKER:",
+      "bonuses": [
+       {
+        "name": "special_bonus_unique_tinker_deploy_turrets_knockback",
+        "value": 100,
+        "operation": 0
+       }
+      ],
+      "values_shard": [],
+      "values_scepter": [],
+      "facet_bonus": {
+       "name": "",
+       "values": [],
+       "operation": 0
+      },
+      "required_facet": ""
+     },
+     {
+      "name": "drop_count",
+      "values_float": [
+       1
+      ],
+      "is_percentage": false,
+      "heading_loc": "",
+      "bonuses": [],
+      "values_shard": [],
+      "values_scepter": [],
+      "facet_bonus": {
+       "name": "",
+       "values": [],
+       "operation": 0
+      },
+      "required_facet": ""
+     },
+     {
+      "name": "drop_interval",
+      "values_float": [
+       0.22
+      ],
+      "is_percentage": false,
+      "heading_loc": "",
+      "bonuses": [],
+      "values_shard": [],
+      "values_scepter": [],
+      "facet_bonus": {
+       "name": "",
+       "values": [],
+       "operation": 0
+      },
+      "required_facet": ""
+     },
+     {
+      "name": "drop_spread_pct",
+      "values_float": [
+       100
+      ],
+      "is_percentage": false,
+      "heading_loc": "",
+      "bonuses": [],
+      "values_shard": [],
+      "values_scepter": [],
+      "facet_bonus": {
+       "name": "",
+       "values": [],
+       "operation": 0
+      },
+      "required_facet": ""
+     },
+     {
+      "name": "turrets_per_drop",
+      "values_float": [
+       3
+      ],
+      "is_percentage": false,
+      "heading_loc": "",
+      "bonuses": [],
+      "values_shard": [],
+      "values_scepter": [],
+      "facet_bonus": {
+       "name": "",
+       "values": [],
+       "operation": 0
+      },
+      "required_facet": ""
+     },
+     {
+      "name": "drop_damage",
+      "values_float": [
+       40,
+       80,
+       120,
+       160
+      ],
+      "is_percentage": false,
+      "heading_loc": "DANO DE IMPACTO:",
+      "bonuses": [],
+      "values_shard": [],
+      "values_scepter": [],
+      "facet_bonus": {
+       "name": "",
+       "values": [],
+       "operation": 0
+      },
+      "required_facet": ""
+     },
+     {
+      "name": "missile_damage",
+      "values_float": [
+       20,
+       40,
+       60,
+       80
+      ],
+      "is_percentage": false,
+      "heading_loc": "DANO DO MÍSSIL:",
+      "bonuses": [
+       {
+        "name": "special_bonus_unique_tinker_deploy_turrets_missile_damage",
+        "value": 45,
+        "operation": 0
+       }
+      ],
+      "values_shard": [],
+      "values_scepter": [],
+      "facet_bonus": {
+       "name": "",
+       "values": [],
+       "operation": 0
+      },
+      "required_facet": ""
+     },
+     {
+      "name": "missile_speed",
+      "values_float": [
+       1350
+      ],
+      "is_percentage": false,
+      "heading_loc": "",
+      "bonuses": [],
+      "values_shard": [],
+      "values_scepter": [
+       20
+      ],
+      "facet_bonus": {
+       "name": "",
+       "values": [],
+       "operation": 0
+      },
+      "required_facet": ""
+     },
+     {
+      "name": "turret_hp",
+      "values_float": [
+       40,
+       80,
+       120,
+       160
+      ],
+      "is_percentage": false,
+      "heading_loc": "VIDA DAS TORRETAS:",
+      "bonuses": [],
+      "values_shard": [],
+      "values_scepter": [],
+      "facet_bonus": {
+       "name": "",
+       "values": [],
+       "operation": 0
+      },
+      "required_facet": ""
+     },
+     {
+      "name": "missile_target_range",
+      "values_float": [
+       650,
+       700,
+       750,
+       800
+      ],
+      "is_percentage": false,
+      "heading_loc": "ALCANCE DAS TORRETAS:",
+      "bonuses": [],
+      "values_shard": [],
+      "values_scepter": [
+       20
+      ],
+      "facet_bonus": {
+       "name": "",
+       "values": [],
+       "operation": 0
+      },
+      "required_facet": ""
+     },
+     {
+      "name": "missile_range",
+      "values_float": [
+       750,
+       800,
+       850,
+       900
+      ],
+      "is_percentage": false,
+      "heading_loc": "",
+      "bonuses": [],
+      "values_shard": [],
+      "values_scepter": [
+       20
+      ],
+      "facet_bonus": {
+       "name": "",
+       "values": [],
+       "operation": 0
+      },
+      "required_facet": ""
+     },
+     {
+      "name": "missile_width",
+      "values_float": [
+       70
+      ],
+      "is_percentage": false,
+      "heading_loc": "",
+      "bonuses": [],
+      "values_shard": [],
+      "values_scepter": [],
+      "facet_bonus": {
+       "name": "",
+       "values": [],
+       "operation": 0
+      },
+      "required_facet": ""
+     },
+     {
+      "name": "turret_duration",
+      "values_float": [
+       4.5
+      ],
+      "is_percentage": false,
+      "heading_loc": "DURAÇÃO DAS TORRETAS:",
+      "bonuses": [
+       {
+        "name": "special_bonus_unique_tinker_deploy_turrets_turret_duration",
+        "value": 1.5,
+        "operation": 0
+       }
+      ],
+      "values_shard": [],
+      "values_scepter": [],
+      "facet_bonus": {
+       "name": "",
+       "values": [],
+       "operation": 0
+      },
+      "required_facet": ""
+     },
+     {
+      "name": "missile_spawn_interval",
+      "values_float": [
+       1.5
+      ],
+      "is_percentage": false,
+      "heading_loc": "INTERVALO ENTRE ATAQUES:",
+      "bonuses": [],
+      "values_shard": [],
+      "values_scepter": [
+       0.3
+      ],
+      "facet_bonus": {
+       "name": "",
+       "values": [],
+       "operation": 0
+      },
+      "required_facet": ""
+     },
+     {
+      "name": "radius_explosion",
+      "values_float": [
+       200
+      ],
+      "is_percentage": false,
+      "heading_loc": "ÁREA DE EFEITO DO MÍSSIL:",
+      "bonuses": [],
+      "values_shard": [],
+      "values_scepter": [],
+      "facet_bonus": {
+       "name": "",
+       "values": [],
+       "operation": 0
+      },
+      "required_facet": ""
+     },
+     {
+      "name": "splash_pct",
+      "values_float": [
+       50
+      ],
+      "is_percentage": true,
+      "heading_loc": "DANO EM ÁREA DO MÍSSIL:",
+      "bonuses": [],
+      "values_shard": [],
+      "values_scepter": [],
+      "facet_bonus": {
+       "name": "",
+       "values": [],
+       "operation": 0
+      },
+      "required_facet": ""
+     },
+     {
+      "name": "AbilityCastRange",
+      "values_float": [
+       600
+      ],
+      "is_percentage": false,
+      "heading_loc": "",
+      "bonuses": [],
+      "values_shard": [],
+      "values_scepter": [],
+      "facet_bonus": {
+       "name": "",
+       "values": [],
+       "operation": 0
+      },
+      "required_facet": ""
+     },
+     {
+      "name": "AbilityCastPoint",
+      "values_float": [
+       0.1
+      ],
+      "is_percentage": false,
+      "heading_loc": "",
+      "bonuses": [],
+      "values_shard": [],
+      "values_scepter": [],
+      "facet_bonus": {
+       "name": "",
+       "values": [],
+       "operation": 0
+      },
+      "required_facet": ""
+     },
+     {
+      "name": "AbilityManaCost",
+      "values_float": [
+       100,
+       120,
+       140,
+       160
+      ],
+      "is_percentage": false,
+      "heading_loc": "",
+      "bonuses": [],
+      "values_shard": [],
+      "values_scepter": [],
+      "facet_bonus": {
+       "name": "",
+       "values": [],
+       "operation": 0
+      },
+      "required_facet": ""
+     },
+     {
+      "name": "AbilityCooldown",
+      "values_float": [
+       24,
+       22,
+       20,
+       18
+      ],
+      "is_percentage": false,
+      "heading_loc": "",
+      "bonuses": [],
+      "values_shard": [],
+      "values_scepter": [],
+      "facet_bonus": {
+       "name": "",
+       "values": [],
+       "operation": 0
+      },
+      "required_facet": ""
+     }
+    ],
+    "is_item": false,
+    "ability_has_scepter": true,
+    "ability_has_shard": false,
+    "ability_is_granted_by_scepter": false,
+    "ability_is_granted_by_shard": false,
+    "ability_is_innate": false,
+    "item_cost": 0,
+    "item_initial_charges": 0,
+    "item_neutral_tier": 4294967295,
+    "item_stock_max": 0,
+    "item_stock_time": 0,
+    "item_quality": 0
+   },
+   {
+    "id": 909,
+    "name": "tinker_warp_grenade",
+    "name_loc": "Clarão Errático",
+    "desc_loc": "Em inglês: <b><font color='#F2A93E'>Warp Flare</font></b>\n \nDispara um clarão contra um inimigo, causando dano, retardo, teletransportando-o para trás, e reduzindo os alcances de uso e ataque durante %debuff_duration%s.<br><br>A distância do teletransporte é proporcional à proximidade do alvo.",
+    "lore_loc": "A arma mais mortal do Tinker transforma instantaneamente um inimigo em poeira espacial. As pesquisas para resolver o efeito colateral de \"cópia perfeita\"... estão em andamento.",
+    "notes_loc": [
+     "A distância máxima do teletransporte é %warp_distance_pct_tooltip%%% do alcance de uso do Clarão Errático, reduzida a zero no alcance de uso máximo."
+    ],
+    "shard_loc": "",
+    "scepter_loc": "",
+    "facets_loc": [
+     "",
+     ""
+    ],
+    "type": 0,
+    "behavior": "8606711817",
+    "target_team": 2,
+    "target_type": 19,
+    "flags": 0,
+    "damage": 2,
+    "immunity": 4,
+    "dispellable": 2,
+    "max_level": 1,
+    "cast_ranges": [
+     700
+    ],
+    "cast_points": [
+     0.2
+    ],
+    "channel_times": [
+     0
+    ],
+    "cooldowns": [
+     15
+    ],
+    "durations": [
+     0
+    ],
+    "damages": [
+     0,
+     0,
+     0,
+     0
+    ],
+    "mana_costs": [
+     80
+    ],
+    "gold_costs": [],
+    "health_costs": [],
+    "special_values": [
+     {
+      "name": "damage",
+      "values_float": [
+       150
+      ],
+      "is_percentage": false,
+      "heading_loc": "DANO:",
+      "bonuses": [],
+      "values_shard": [],
+      "values_scepter": [],
+      "facet_bonus": {
+       "name": "",
+       "values": [],
+       "operation": 0
+      },
+      "required_facet": ""
+     },
+     {
+      "name": "max_distance",
+      "values_float": [
+       2000
+      ],
+      "is_percentage": false,
+      "heading_loc": "",
+      "bonuses": [],
+      "values_shard": [],
+      "values_scepter": [],
+      "facet_bonus": {
+       "name": "",
+       "values": [],
+       "operation": 0
+      },
+      "required_facet": ""
+     },
+     {
+      "name": "warp_distance_factor",
+      "values_float": [
+       0.6
+      ],
+      "is_percentage": false,
+      "heading_loc": "",
+      "bonuses": [],
+      "values_shard": [],
+      "values_scepter": [],
+      "facet_bonus": {
+       "name": "",
+       "values": [],
+       "operation": 0
+      },
+      "required_facet": ""
+     },
+     {
+      "name": "warp_distance_pct_tooltip",
+      "values_float": [
+       60
+      ],
+      "is_percentage": false,
+      "heading_loc": "",
+      "bonuses": [],
+      "values_shard": [],
+      "values_scepter": [],
+      "facet_bonus": {
+       "name": "",
+       "values": [],
+       "operation": 0
+      },
+      "required_facet": ""
+     },
+     {
+      "name": "range_reduction",
+      "values_float": [
+       40
+      ],
+      "is_percentage": true,
+      "heading_loc": "REDUÇÃO DE ALCANCE DE USO/ATAQUE:",
+      "bonuses": [],
+      "values_shard": [],
+      "values_scepter": [],
+      "facet_bonus": {
+       "name": "",
+       "values": [],
+       "operation": 0
+      },
+      "required_facet": ""
+     },
+     {
+      "name": "debuff_duration",
+      "values_float": [
+       3
+      ],
+      "is_percentage": false,
+      "heading_loc": "",
+      "bonuses": [],
+      "values_shard": [],
+      "values_scepter": [],
+      "facet_bonus": {
+       "name": "",
+       "values": [],
+       "operation": 0
+      },
+      "required_facet": ""
+     },
+     {
+      "name": "movement_slow_pct",
+      "values_float": [
+       100
+      ],
+      "is_percentage": true,
+      "heading_loc": "RETARDO DE MOV.:",
+      "bonuses": [],
+      "values_shard": [],
+      "values_scepter": [],
+      "facet_bonus": {
+       "name": "",
+       "values": [],
+       "operation": 0
+      },
+      "required_facet": ""
+     },
+     {
+      "name": "AbilityCastRange",
+      "values_float": [
+       700
+      ],
+      "is_percentage": false,
+      "heading_loc": "",
+      "bonuses": [],
+      "values_shard": [],
+      "values_scepter": [],
+      "facet_bonus": {
+       "name": "",
+       "values": [],
+       "operation": 0
+      },
+      "required_facet": ""
+     },
+     {
+      "name": "AbilityCastPoint",
+      "values_float": [
+       0.2
+      ],
+      "is_percentage": false,
+      "heading_loc": "",
+      "bonuses": [],
+      "values_shard": [],
+      "values_scepter": [],
+      "facet_bonus": {
+       "name": "",
+       "values": [],
+       "operation": 0
+      },
+      "required_facet": ""
+     },
+     {
+      "name": "AbilityManaCost",
+      "values_float": [
+       80
+      ],
+      "is_percentage": false,
+      "heading_loc": "",
+      "bonuses": [],
+      "values_shard": [],
+      "values_scepter": [],
+      "facet_bonus": {
+       "name": "",
+       "values": [],
+       "operation": 0
+      },
+      "required_facet": ""
+     },
+     {
+      "name": "AbilityCooldown",
+      "values_float": [
+       15
+      ],
+      "is_percentage": false,
+      "heading_loc": "",
+      "bonuses": [],
+      "values_shard": [],
+      "values_scepter": [],
+      "facet_bonus": {
+       "name": "",
+       "values": [],
+       "operation": 0
+      },
+      "required_facet": ""
+     }
+    ],
+    "is_item": false,
+    "ability_has_scepter": false,
+    "ability_has_shard": false,
+    "ability_is_granted_by_scepter": false,
+    "ability_is_granted_by_shard": true,
+    "ability_is_innate": false,
+    "item_cost": 0,
+    "item_initial_charges": 0,
+    "item_neutral_tier": 4294967295,
+    "item_stock_max": 0,
+    "item_stock_time": 0,
+    "item_quality": 0
+   },
+   {
+    "id": 5153,
+    "name": "tinker_rearm",
+    "name_loc": "Rearmar",
+    "desc_loc": "Em inglês: <b><font color='#F2A93E'>Rearm</font></b>\n \nCANALIZADA — Zera o intervalo entre usos das habilidades do Tinker.",
+    "lore_loc": "Uma nova bateria aqui, outro conjuntos de foguetes ali... Boush continua a aprimorar a tecnologia existente.",
+    "notes_loc": [],
+    "shard_loc": "",
+    "scepter_loc": "",
+    "facets_loc": [
+     "",
+     ""
+    ],
+    "type": 1,
+    "behavior": "132",
+    "target_team": 0,
+    "target_type": 0,
+    "flags": 0,
+    "damage": 0,
+    "immunity": 0,
+    "dispellable": 0,
+    "max_level": 3,
+    "cast_ranges": [
+     0
+    ],
+    "cast_points": [
+     0
+    ],
+    "channel_times": [
+     2.75,
+     2,
+     1.25
+    ],
+    "cooldowns": [
+     5.5,
+     5,
+     4.5
+    ],
+    "durations": [
+     0
+    ],
+    "damages": [
+     0,
+     0,
+     0,
+     0
+    ],
+    "mana_costs": [
+     100,
+     150,
+     200
+    ],
+    "gold_costs": [],
+    "health_costs": [],
+    "special_values": [
+     {
+      "name": "AbilityChannelTime",
+      "values_float": [
+       2.75,
+       2,
+       1.25
+      ],
+      "is_percentage": false,
+      "heading_loc": "DURAÇÃO DO REARME:",
+      "bonuses": [
+       {
+        "name": "special_bonus_unique_tinker_rearm_channel_time",
+        "value": 0.25,
+        "operation": 2
+       }
+      ],
+      "values_shard": [],
+      "values_scepter": [],
+      "facet_bonus": {
+       "name": "",
+       "values": [],
+       "operation": 0
+      },
+      "required_facet": ""
+     },
+     {
+      "name": "AbilityManaCost",
+      "values_float": [
+       100,
+       150,
+       200
+      ],
+      "is_percentage": false,
+      "heading_loc": "",
+      "bonuses": [],
+      "values_shard": [],
+      "values_scepter": [],
+      "facet_bonus": {
+       "name": "",
+       "values": [],
+       "operation": 0
+      },
+      "required_facet": ""
+     },
+     {
+      "name": "AbilityCooldown",
+      "values_float": [
+       5.5,
+       5,
+       4.5
+      ],
+      "is_percentage": false,
+      "heading_loc": "",
+      "bonuses": [],
+      "values_shard": [],
+      "values_scepter": [],
+      "facet_bonus": {
+       "name": "",
+       "values": [],
+       "operation": 0
+      },
+      "required_facet": ""
+     }
+    ],
+    "is_item": false,
+    "ability_has_scepter": false,
+    "ability_has_shard": false,
+    "ability_is_granted_by_scepter": false,
+    "ability_is_granted_by_shard": false,
+    "ability_is_innate": false,
+    "item_cost": 0,
+    "item_initial_charges": 0,
+    "item_neutral_tier": 4294967295,
+    "item_stock_max": 0,
+    "item_stock_time": 0,
+    "item_quality": 0
+   },
+   {
+    "id": 1262,
+    "name": "tinker_eureka",
+    "name_loc": "Eureka!",
+    "desc_loc": "O Tinker ganha %one_percent_tooltip%%% de redução de intervalo entre usos de itens para cada %int_per_one_cdr% de Inteligência, até um máximo de %max_cdr%%%.",
+    "lore_loc": "",
+    "notes_loc": [],
+    "shard_loc": "",
+    "scepter_loc": "",
+    "facets_loc": [
+     "",
+     ""
+    ],
+    "type": 0,
+    "behavior": "2",
+    "target_team": 0,
+    "target_type": 0,
+    "flags": 0,
+    "damage": 0,
+    "immunity": 0,
+    "dispellable": 0,
+    "max_level": 1,
+    "cast_ranges": [
+     0
+    ],
+    "cast_points": [
+     0
+    ],
+    "channel_times": [
+     0
+    ],
+    "cooldowns": [
+     0
+    ],
+    "durations": [
+     0
+    ],
+    "damages": [
+     0,
+     0,
+     0,
+     0
+    ],
+    "mana_costs": [
+     0
+    ],
+    "gold_costs": [],
+    "health_costs": [],
+    "special_values": [
+     {
+      "name": "int_per_one_cdr",
+      "values_float": [
+       3
+      ],
+      "is_percentage": false,
+      "heading_loc": "",
+      "bonuses": [],
+      "values_shard": [],
+      "values_scepter": [],
+      "facet_bonus": {
+       "name": "",
+       "values": [],
+       "operation": 0
+      },
+      "required_facet": ""
+     },
+     {
+      "name": "one_percent_tooltip",
+      "values_float": [
+       1
+      ],
+      "is_percentage": false,
+      "heading_loc": "",
+      "bonuses": [],
+      "values_shard": [],
+      "values_scepter": [],
+      "facet_bonus": {
+       "name": "",
+       "values": [],
+       "operation": 0
+      },
+      "required_facet": ""
+     },
+     {
+      "name": "max_cdr",
+      "values_float": [
+       60
+      ],
+      "is_percentage": false,
+      "heading_loc": "",
+      "bonuses": [],
+      "values_shard": [],
+      "values_scepter": [],
+      "facet_bonus": {
+       "name": "",
+       "values": [],
+       "operation": 0
+      },
+      "required_facet": ""
+     },
+     {
+      "name": "item_cooldown_tooltip",
+      "values_float": [
+       0
+      ],
+      "is_percentage": true,
+      "heading_loc": "REDUÇÃO DO INTERVALO DE ITENS:",
+      "bonuses": [],
+      "values_shard": [],
+      "values_scepter": [],
+      "facet_bonus": {
+       "name": "",
+       "values": [],
+       "operation": 0
+      },
+      "required_facet": ""
+     }
+    ],
+    "is_item": false,
+    "ability_has_scepter": false,
+    "ability_has_shard": false,
+    "ability_is_granted_by_scepter": false,
+    "ability_is_granted_by_shard": false,
+    "ability_is_innate": true,
+    "item_cost": 0,
+    "item_initial_charges": 0,
+    "item_neutral_tier": 4294967295,
+    "item_stock_max": 0,
+    "item_stock_time": 0,
+    "item_quality": 0
+   }
+  ],
+  "talents": [
+   {
+    "id": 1266,
+    "name": "special_bonus_unique_tinker_march_duration",
+    "name_loc": "+{s:bonus_duration}s de duração para Marcha das Máquinas",
+    "desc_loc": "",
+    "lore_loc": "",
+    "notes_loc": [],
+    "shard_loc": "",
+    "scepter_loc": "",
+    "facets_loc": [
+     "",
+     ""
+    ],
+    "type": 2,
+    "behavior": "2",
+    "target_team": 0,
+    "target_type": 0,
+    "flags": 0,
+    "damage": 0,
+    "immunity": 0,
+    "dispellable": 0,
+    "max_level": 4,
+    "cast_ranges": [
+     0
+    ],
+    "cast_points": [
+     0
+    ],
+    "channel_times": [
+     0
+    ],
+    "cooldowns": [
+     0
+    ],
+    "durations": [
+     0
+    ],
+    "damages": [
+     0,
+     0,
+     0,
+     0
+    ],
+    "mana_costs": [
+     0
+    ],
+    "gold_costs": [],
+    "health_costs": [],
+    "special_values": [],
+    "is_item": false,
+    "ability_has_scepter": false,
+    "ability_has_shard": false,
+    "ability_is_granted_by_scepter": false,
+    "ability_is_granted_by_shard": false,
+    "ability_is_innate": false,
+    "item_cost": 0,
+    "item_initial_charges": 0,
+    "item_neutral_tier": 4294967295,
+    "item_stock_max": 0,
+    "item_stock_time": 0,
+    "item_quality": 0
+   },
+   {
+    "id": 1675,
+    "name": "special_bonus_mana_reduction_10",
+    "name_loc": "+{s:value}% de redução de custo/perda de mana",
+    "desc_loc": "",
+    "lore_loc": "",
+    "notes_loc": [],
+    "shard_loc": "",
+    "scepter_loc": "",
+    "facets_loc": [
+     "",
+     ""
+    ],
+    "type": 2,
+    "behavior": "2",
+    "target_team": 0,
+    "target_type": 0,
+    "flags": 0,
+    "damage": 0,
+    "immunity": 0,
+    "dispellable": 0,
+    "max_level": 4,
+    "cast_ranges": [
+     0
+    ],
+    "cast_points": [
+     0
+    ],
+    "channel_times": [
+     0
+    ],
+    "cooldowns": [
+     0
+    ],
+    "durations": [
+     0
+    ],
+    "damages": [
+     0,
+     0,
+     0,
+     0
+    ],
+    "mana_costs": [
+     0
+    ],
+    "gold_costs": [],
+    "health_costs": [],
+    "special_values": [
+     {
+      "name": "value",
+      "values_float": [
+       10
+      ],
+      "is_percentage": false,
+      "heading_loc": "",
+      "bonuses": [],
+      "values_shard": [],
+      "values_scepter": [],
+      "facet_bonus": {
+       "name": "",
+       "values": [],
+       "operation": 0
+      },
+      "required_facet": ""
+     }
+    ],
+    "is_item": false,
+    "ability_has_scepter": false,
+    "ability_has_shard": false,
+    "ability_is_granted_by_scepter": false,
+    "ability_is_granted_by_shard": false,
+    "ability_is_innate": false,
+    "item_cost": 0,
+    "item_initial_charges": 0,
+    "item_neutral_tier": 4294967295,
+    "item_stock_max": 0,
+    "item_stock_time": 0,
+    "item_quality": 0
+   },
+   {
+    "id": 1795,
+    "name": "special_bonus_unique_tinker_deploy_turrets_knockback",
+    "name_loc": "+{s:bonus_drop_knockback_distance_tinker} de arremesso para Tinker ao Implantar Torretas",
+    "desc_loc": "",
+    "lore_loc": "",
+    "notes_loc": [],
+    "shard_loc": "",
+    "scepter_loc": "",
+    "facets_loc": [
+     "",
+     ""
+    ],
+    "type": 2,
+    "behavior": "2",
+    "target_team": 0,
+    "target_type": 0,
+    "flags": 0,
+    "damage": 0,
+    "immunity": 0,
+    "dispellable": 0,
+    "max_level": 4,
+    "cast_ranges": [
+     0
+    ],
+    "cast_points": [
+     0
+    ],
+    "channel_times": [
+     0
+    ],
+    "cooldowns": [
+     0
+    ],
+    "durations": [
+     0
+    ],
+    "damages": [
+     0,
+     0,
+     0,
+     0
+    ],
+    "mana_costs": [
+     0
+    ],
+    "gold_costs": [],
+    "health_costs": [],
+    "special_values": [],
+    "is_item": false,
+    "ability_has_scepter": false,
+    "ability_has_shard": false,
+    "ability_is_granted_by_scepter": false,
+    "ability_is_granted_by_shard": false,
+    "ability_is_innate": false,
+    "item_cost": 0,
+    "item_initial_charges": 0,
+    "item_neutral_tier": 4294967295,
+    "item_stock_max": 0,
+    "item_stock_time": 0,
+    "item_quality": 0
+   },
+   {
+    "id": 6152,
+    "name": "special_bonus_unique_tinker",
+    "name_loc": "+{s:bonus_laser_damage} de dano para Laser",
+    "desc_loc": "",
+    "lore_loc": "",
+    "notes_loc": [],
+    "shard_loc": "",
+    "scepter_loc": "",
+    "facets_loc": [
+     "",
+     ""
+    ],
+    "type": 2,
+    "behavior": "2",
+    "target_team": 0,
+    "target_type": 0,
+    "flags": 0,
+    "damage": 0,
+    "immunity": 0,
+    "dispellable": 0,
+    "max_level": 4,
+    "cast_ranges": [
+     0
+    ],
+    "cast_points": [
+     0
+    ],
+    "channel_times": [
+     0
+    ],
+    "cooldowns": [
+     0
+    ],
+    "durations": [
+     0
+    ],
+    "damages": [
+     0,
+     0,
+     0,
+     0
+    ],
+    "mana_costs": [
+     0
+    ],
+    "gold_costs": [],
+    "health_costs": [],
+    "special_values": [],
+    "is_item": false,
+    "ability_has_scepter": false,
+    "ability_has_shard": false,
+    "ability_is_granted_by_scepter": false,
+    "ability_is_granted_by_shard": false,
+    "ability_is_innate": false,
+    "item_cost": 0,
+    "item_initial_charges": 0,
+    "item_neutral_tier": 4294967295,
+    "item_stock_max": 0,
+    "item_stock_time": 0,
+    "item_quality": 0
+   },
+   {
+    "id": 1796,
+    "name": "special_bonus_unique_tinker_deploy_turrets_missile_damage",
+    "name_loc": "+{s:bonus_missile_damage} de dano para o míssil das Torretas",
+    "desc_loc": "",
+    "lore_loc": "",
+    "notes_loc": [],
+    "shard_loc": "",
+    "scepter_loc": "",
+    "facets_loc": [
+     "",
+     ""
+    ],
+    "type": 2,
+    "behavior": "2",
+    "target_team": 0,
+    "target_type": 0,
+    "flags": 0,
+    "damage": 0,
+    "immunity": 0,
+    "dispellable": 0,
+    "max_level": 4,
+    "cast_ranges": [
+     0
+    ],
+    "cast_points": [
+     0
+    ],
+    "channel_times": [
+     0
+    ],
+    "cooldowns": [
+     0
+    ],
+    "durations": [
+     0
+    ],
+    "damages": [
+     0,
+     0,
+     0,
+     0
+    ],
+    "mana_costs": [
+     0
+    ],
+    "gold_costs": [],
+    "health_costs": [],
+    "special_values": [],
+    "is_item": false,
+    "ability_has_scepter": false,
+    "ability_has_shard": false,
+    "ability_is_granted_by_scepter": false,
+    "ability_is_granted_by_shard": false,
+    "ability_is_innate": false,
+    "item_cost": 0,
+    "item_initial_charges": 0,
+    "item_neutral_tier": 4294967295,
+    "item_stock_max": 0,
+    "item_stock_time": 0,
+    "item_quality": 0
+   },
+   {
+    "id": 413,
+    "name": "special_bonus_unique_tinker_5",
+    "name_loc": "-{s:bonus_AbilityChannelTime}s de canalização para Transporte Keen",
+    "desc_loc": "",
+    "lore_loc": "",
+    "notes_loc": [],
+    "shard_loc": "",
+    "scepter_loc": "",
+    "facets_loc": [
+     "",
+     ""
+    ],
+    "type": 2,
+    "behavior": "2",
+    "target_team": 0,
+    "target_type": 0,
+    "flags": 0,
+    "damage": 0,
+    "immunity": 0,
+    "dispellable": 0,
+    "max_level": 4,
+    "cast_ranges": [
+     0
+    ],
+    "cast_points": [
+     0
+    ],
+    "channel_times": [
+     0
+    ],
+    "cooldowns": [
+     0
+    ],
+    "durations": [
+     0
+    ],
+    "damages": [
+     0,
+     0,
+     0,
+     0
+    ],
+    "mana_costs": [
+     0
+    ],
+    "gold_costs": [],
+    "health_costs": [],
+    "special_values": [],
+    "is_item": false,
+    "ability_has_scepter": false,
+    "ability_has_shard": false,
+    "ability_is_granted_by_scepter": false,
+    "ability_is_granted_by_shard": false,
+    "ability_is_innate": false,
+    "item_cost": 0,
+    "item_initial_charges": 0,
+    "item_neutral_tier": 4294967295,
+    "item_stock_max": 0,
+    "item_stock_time": 0,
+    "item_quality": 0
+   },
+   {
+    "id": 7898,
+    "name": "special_bonus_unique_tinker_4",
+    "name_loc": "Área de efeito de {s:bonus_radius_explosion} unidades para Laser",
+    "desc_loc": "",
+    "lore_loc": "",
+    "notes_loc": [],
+    "shard_loc": "",
+    "scepter_loc": "",
+    "facets_loc": [
+     "",
+     ""
+    ],
+    "type": 2,
+    "behavior": "2",
+    "target_team": 0,
+    "target_type": 0,
+    "flags": 0,
+    "damage": 0,
+    "immunity": 0,
+    "dispellable": 0,
+    "max_level": 4,
+    "cast_ranges": [
+     0
+    ],
+    "cast_points": [
+     0
+    ],
+    "channel_times": [
+     0
+    ],
+    "cooldowns": [
+     0
+    ],
+    "durations": [
+     0
+    ],
+    "damages": [
+     0,
+     0,
+     0,
+     0
+    ],
+    "mana_costs": [
+     0
+    ],
+    "gold_costs": [],
+    "health_costs": [],
+    "special_values": [],
+    "is_item": false,
+    "ability_has_scepter": false,
+    "ability_has_shard": false,
+    "ability_is_granted_by_scepter": false,
+    "ability_is_granted_by_shard": false,
+    "ability_is_innate": false,
+    "item_cost": 0,
+    "item_initial_charges": 0,
+    "item_neutral_tier": 4294967295,
+    "item_stock_max": 0,
+    "item_stock_time": 0,
+    "item_quality": 0
+   },
+   {
+    "id": 1797,
+    "name": "special_bonus_unique_tinker_rearm_channel_time",
+    "name_loc": "-{s:bonus_AbilityChannelTime}s de duração do Desarme",
+    "desc_loc": "",
+    "lore_loc": "",
+    "notes_loc": [],
+    "shard_loc": "",
+    "scepter_loc": "",
+    "facets_loc": [
+     "",
+     ""
+    ],
+    "type": 2,
+    "behavior": "2",
+    "target_team": 0,
+    "target_type": 0,
+    "flags": 0,
+    "damage": 0,
+    "immunity": 0,
+    "dispellable": 0,
+    "max_level": 4,
+    "cast_ranges": [
+     0
+    ],
+    "cast_points": [
+     0
+    ],
+    "channel_times": [
+     0
+    ],
+    "cooldowns": [
+     0
+    ],
+    "durations": [
+     0
+    ],
+    "damages": [
+     0,
+     0,
+     0,
+     0
+    ],
+    "mana_costs": [
+     0
+    ],
+    "gold_costs": [],
+    "health_costs": [],
+    "special_values": [],
+    "is_item": false,
+    "ability_has_scepter": false,
+    "ability_has_shard": false,
+    "ability_is_granted_by_scepter": false,
+    "ability_is_granted_by_shard": false,
+    "ability_is_innate": false,
+    "item_cost": 0,
+    "item_initial_charges": 0,
+    "item_neutral_tier": 4294967295,
+    "item_stock_max": 0,
+    "item_stock_time": 0,
+    "item_quality": 0
+   }
+  ]
+ }
+}

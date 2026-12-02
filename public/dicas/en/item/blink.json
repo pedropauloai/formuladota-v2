@@ -1,0 +1,1 @@
+{"nome":"Blink Dagger","custo":2250,"bonus":[],"blocos":[{"titulo":"Active: Blink","ativo":true,"texto":["Teleport to a target point up to ",["1200","v"]," units away.\n\nBlink Dagger cannot be used for ",["3","v"]," seconds after taking damage from an enemy hero or Roshan."],"recarga":"15"}],"lore":"The fabled dagger used by the fastest assassin ever to walk the lands."}

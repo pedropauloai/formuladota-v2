@@ -1,0 +1,1 @@
+{"nome":"Tijolo","custo":0,"bonus":[],"blocos":[{"titulo":"Ativa: Tijolada","ativo":true,"texto":["Arremessa um tijolo no inimigo-alvo, removendo ",["200","v"]," de qualquer barreira ativa e causando ",["150","v"]," de dano físico."],"recarga":"30"}],"ingles":"Brick","neutro":["Item neutro — Classe ",["2","v"]],"lore":"Uma resposta simples para a loucura."}

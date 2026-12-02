@@ -8,6 +8,8 @@ import { useTranslations } from "next-intl";
 import { Trophy } from "lucide-react";
 import { Link } from "@/i18n/navigation";
 import { cn } from "@/lib/utils";
+import { dicaEstatistica, dicaHeroi } from "@/lib/dota/dicas/alvo";
+import type { IdEstatistica } from "@/lib/dota/dicas/estatisticas";
 import { Panel, plate } from "@/components/v2";
 import type { PlayerFull } from "@/lib/dota/match-stats";
 import { RoleIcon } from "@/components/match/role-icon";
@@ -34,6 +36,9 @@ export function mmss(totalSeconds: number): string {
   return `${neg ? "-" : ""}${Math.floor(s / 60)}:${String(s % 60).padStart(2, "0")}`;
 }
 
+/** Rótulo com dica de mouse: o sublinhado pontilhado avisa que há mais a ler. */
+export const DICA_TEXTO = "cursor-help rounded-sm underline decoration-dotted decoration-text-faded/60 underline-offset-[3px]";
+
 /** Cabeçalho de coluna: caixa-alta pequena e apagada, como a lista do /partidas. */
 export const TH = "whitespace-nowrap px-2 py-2 font-display text-[0.7rem] font-semibold uppercase tracking-[0.12em] text-text-faded";
 
@@ -53,25 +58,32 @@ export function splitTeams(players: PlayerFull[]): Record<Team, PlayerFull[]> {
   };
 }
 
-/** Rótulo compacto do jogador: o ícone do herói, a posição, a foto e o nome (abre o perfil). */
+/** Rótulo compacto do jogador: o ícone do herói (com a dica dele), a posição, a foto e o nome (abre o perfil). */
 export function PlayerLabel({ p }: { p: PlayerFull }) {
   const t = useTranslations("scoreboard");
+  const heroi = p.heroIcon ? (
+    <span {...dicaHeroi(p.heroId)} className="shrink-0 rounded-sm">
+      <Image src={p.heroIcon} alt={p.heroName} width={24} height={24} unoptimized className="size-6 rounded-sm object-cover" />
+    </span>
+  ) : (
+    <span className="size-6 shrink-0 rounded-sm bg-bg-elevated" aria-hidden="true" />
+  );
   const inner = (
     <span className="flex min-w-0 items-center gap-2">
-      {p.heroIcon ? (
-        <Image src={p.heroIcon} alt={p.heroName} title={p.heroName} width={24} height={24} unoptimized className="size-6 shrink-0 rounded-sm object-cover" />
-      ) : (
-        <span className="size-6 shrink-0 rounded-sm bg-bg-elevated" aria-hidden="true" />
-      )}
       <RoleIcon slot={p.positionSlot} size={15} label={t(`pos${Math.min(5, Math.max(1, p.positionSlot))}`)} />
       <UserAvatar src={p.avatar ?? undefined} alt="" fallback={p.name.slice(0, 2).toUpperCase()} size="xs" />
       <span className="min-w-0 truncate font-body text-sm font-medium text-text-display">{p.name}</span>
     </span>
   );
   const link = "flex min-w-0 rounded-sm transition-opacity duration-(--motion-duration-micro) hover:opacity-80";
-  if (p.userId) return <UserHoverCard userId={p.userId} className={link}>{inner}</UserHoverCard>;
-  if (p.profileHref) return <Link href={p.profileHref} className={link}>{inner}</Link>;
-  return inner;
+  // O herói fica fora do link do perfil: o mouse nele mostra o herói, não o cartão do jogador.
+  const jogador = p.userId ? <UserHoverCard userId={p.userId} className={link}>{inner}</UserHoverCard> : p.profileHref ? <Link href={p.profileHref} className={link}>{inner}</Link> : inner;
+  return (
+    <span className="flex min-w-0 items-center gap-2">
+      {heroi}
+      {jogador}
+    </span>
+  );
 }
 
 /** Vitória em ouro com o troféu, derrota em metal: as etiquetas inclinadas do kit. */
@@ -125,6 +137,8 @@ export function TeamHeading({ team, children }: { team: Team; children?: ReactNo
 export interface StatColumn {
   /** Chave do texto no grupo "scoreboard" (ex.: "colPerfTeamfight"). */
   labelKey: string;
+  /** A dica de mouse do cabeçalho: o nome do jogo e o que a estatística mede. */
+  dica?: IdEstatistica;
   render: (p: PlayerFull) => ReactNode;
   accent?: string;
   /** Coluna de texto (a rota): à esquerda e com a largura própria, em vez do número à direita. */
@@ -149,7 +163,7 @@ export function StatTable({ players, columns, numCol = "w-24", className }: { pl
               {/* Coluna estreita quebra o rótulo em duas linhas em vez de invadir a vizinha. */}
               {columns.map((c) => (
                 <th key={c.labelKey} scope="col" className={cn(TH, "whitespace-normal align-bottom leading-tight", c.text ? "pl-4 text-left" : "text-right")}>
-                  {t(c.labelKey)}
+                  {c.dica ? <span {...dicaEstatistica(c.dica)} className={DICA_TEXTO}>{t(c.labelKey)}</span> : t(c.labelKey)}
                 </th>
               ))}
             </tr>

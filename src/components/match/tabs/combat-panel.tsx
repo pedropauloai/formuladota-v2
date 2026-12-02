@@ -4,18 +4,19 @@
 import Image from "next/image";
 import { useTranslations } from "next-intl";
 import { Panel } from "@/components/v2";
+import { dicaHeroi } from "@/lib/dota/dicas/alvo";
 import type { PlayerFull } from "@/lib/dota/match-stats";
 import { EMPTY, PANEL_TITLE, StatTable, fmtK, splitTeams, type StatColumn } from "@/components/match/shared";
 import type { Team } from "@/components/match/team";
 
 const COLUMNS: StatColumn[] = [
-  { labelKey: "colCombatHeroDmg", render: (p) => fmtK(p.combat.heroDamage), accent: "text-brand-text" },
-  { labelKey: "colCombatDmgTaken", render: (p) => fmtK(p.combat.damageTaken) },
-  { labelKey: "colCombatHealing", render: (p) => fmtK(p.combat.heroHealing), accent: "text-play-primary" },
-  { labelKey: "colCombatMaxHit", render: (p) => fmtK(p.combat.maxHeroHit) },
-  { labelKey: "colCombatHeroHits", render: (p) => p.combat.heroHits },
-  { labelKey: "colCombatMultiKill", render: (p) => (p.combat.bestMultiKill > 1 ? `${p.combat.bestMultiKill}x` : EMPTY) },
-  { labelKey: "colCombatStreak", render: (p) => (p.combat.bestKillStreak > 2 ? p.combat.bestKillStreak : EMPTY) },
+  { labelKey: "colCombatHeroDmg", dica: "heroDamage", render: (p) => fmtK(p.combat.heroDamage), accent: "text-brand-text" },
+  { labelKey: "colCombatDmgTaken", dica: "damageTaken", render: (p) => fmtK(p.combat.damageTaken) },
+  { labelKey: "colCombatHealing", dica: "heroHealing", render: (p) => fmtK(p.combat.heroHealing), accent: "text-play-primary" },
+  { labelKey: "colCombatMaxHit", dica: "maxHit", render: (p) => fmtK(p.combat.maxHeroHit) },
+  { labelKey: "colCombatHeroHits", dica: "heroHits", render: (p) => p.combat.heroHits },
+  { labelKey: "colCombatMultiKill", dica: "multiKill", render: (p) => (p.combat.bestMultiKill > 1 ? `${p.combat.bestMultiKill}x` : EMPTY) },
+  { labelKey: "colCombatStreak", dica: "killStreak", render: (p) => (p.combat.bestKillStreak > 2 ? p.combat.bestKillStreak : EMPTY) },
 ];
 
 // A casa acende na cor do time de quem matou.
@@ -23,7 +24,9 @@ const KILL_TINT: Record<Team, string> = { radiant: "var(--color-play-primary)", 
 
 function HeroIcon({ p }: { p: PlayerFull }) {
   return p.heroIcon ? (
-    <Image src={p.heroIcon} alt={p.heroName} title={p.heroName} width={26} height={26} unoptimized className="size-[26px] rounded-sm object-cover" />
+    <span {...dicaHeroi(p.heroId)} className="block rounded-sm">
+      <Image src={p.heroIcon} alt={p.heroName} width={26} height={26} unoptimized className="size-[26px] rounded-sm object-cover" />
+    </span>
   ) : (
     <span className="block size-[26px] rounded-sm bg-bg-elevated" aria-hidden="true" />
   );

@@ -1,0 +1,1 @@
+{"nome":"Capucha del Berserker","custo":0,"bonus":[],"blocos":[{"titulo":"Activa: Furia","ativo":true,"texto":["Restringe la visión a un cono de ",["30","v"]," grados hacia delante por ",["7","v"]," s. En este estado, obtienes un ",["30 %","v"]," de resistencia a efectos negativos y ",["25","v"]," de velocidad de ataque."],"recarga":"30"}]}

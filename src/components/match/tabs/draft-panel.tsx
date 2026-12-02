@@ -6,16 +6,19 @@ import { useTranslations } from "next-intl";
 import { cn } from "@/lib/utils";
 import { Panel, plate } from "@/components/v2";
 import type { DraftPick } from "@/lib/dota/match-objectives";
+import { dicaHeroi } from "@/lib/dota/dicas/alvo";
 import { TeamHeading } from "@/components/match/shared";
 import type { Team } from "@/components/match/team";
 
 function PickRow({ p }: { p: DraftPick }) {
   const t = useTranslations("scoreboard");
   return (
-    <li className="flex items-center gap-3 px-3 py-1.5" title={p.isPick ? t("draftPick") : t("draftBanFull")}>
+    <li className="flex items-center gap-3 px-3 py-1.5">
       <span className="w-6 shrink-0 text-right font-display-condensed text-lg leading-none tabular-nums text-gold">{p.order + 1}</span>
       {p.heroIcon ? (
-        <Image src={p.heroIcon} alt={p.heroName} width={32} height={32} unoptimized className={cn("size-8 rounded-sm object-cover", !p.isPick && "opacity-50 grayscale")} />
+        <span {...dicaHeroi(p.heroId)} className="shrink-0 rounded-sm">
+          <Image src={p.heroIcon} alt={p.isPick ? p.heroName : `${p.heroName}, ${t("draftBanFull")}`} width={32} height={32} unoptimized className={cn("size-8 rounded-sm object-cover", !p.isPick && "opacity-50 grayscale")} />
+        </span>
       ) : (
         <span className="size-8 rounded-sm bg-bg-elevated" aria-hidden="true" />
       )}

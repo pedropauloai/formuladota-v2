@@ -1,0 +1,141 @@
+"lang"
+{
+	"Language" "brazilian"
+	"Tokens"
+	{
+		"dota_ability_variable_health"				"de vida"					// $health
+		"dota_ability_variable_mana"				"de mana"						// $mana
+		"dota_ability_variable_armor"				"de armadura"						// $armor
+		"dota_ability_variable_damage"				"de dano"					// $damage
+		"dota_ability_variable_str"					"de Força"					// $str
+		"dota_ability_variable_int"					"de Inteligência"				// $int
+		"dota_ability_variable_agi"					"de Agilidade"					// $agi
+		"dota_ability_variable_all"					"a todos os atributos"			// $all
+		"dota_ability_variable_primary_attribute"	"de atributo primário"			// $primary_attribute
+		"dota_ability_variable_attack"				"de velocidade de ataque"				// $attack
+		"dota_ability_variable_hp_regen"			"de regeneração de vida"		// $hp_regen
+		"dota_ability_variable_lifesteal"			"de roubo de vida"					// $lifesteal
+		"dota_ability_variable_mana_regen"			"de regeneração de mana"			// $mana_regen
+		"dota_ability_variable_mana_regen_aura"		"de regeneração de mana (aura)"	// $mana_regen_aura
+		"dota_ability_variable_spell_amp"			"de dano arcano"				// $spell_amp
+		"dota_ability_variable_debuff_amp"			"de duração de efeitos negativos"			// $debuff_amp
+		"dota_ability_variable_move_speed"			"de velocidade de movimento"			// $move_speed
+		"dota_ability_variable_evasion"				"de chance de esquiva"					// $evasion
+		"dota_ability_variable_spell_resist"		"de resistência mágica"			// $spell_resist
+		"dota_ability_variable_spell_lifesteal"		"de roubo de vida arcano"			// $spell_lifesteal
+		"dota_ability_variable_spell_lifesteal_hero_attacks" "em ataques contra heróis"
+		"dota_ability_variable_spell_lifesteal_hero_spells" "em habilidades contra heróis"
+		"dota_ability_variable_spell_lifesteal_creep_attacks" "em ataques contra criaturas"
+		"dota_ability_variable_spell_lifesteal_creep_spells" "em habilidades contra criaturas"
+		"dota_ability_variable_lifesteal_hero_attacks" "em ataques contra heróis"
+		"dota_ability_variable_lifesteal_hero_spells" "em habilidades contra heróis"
+		"dota_ability_variable_lifesteal_creep_attacks" "em ataques contra criaturas"
+		"dota_ability_variable_lifesteal_creep_spells" "em habilidades contra criaturas"
+		"dota_ability_variable_selected_attrib"		"ao atributo selecionado"		// $selected_attribute
+		"dota_ability_variable_attack_range"		"de alcance de ataque <font color='#7d7d7d'>(longa distância)</font>"	// $attack_range
+		"dota_ability_variable_attack_range_melee"	"de alcance de ataque <font color='#7d7d7d'>(corpo a corpo)</font>"	// $attack_range_melee
+		"dota_ability_variable_attack_range_all"	"de alcance de ataque <font color='#7d7d7d'>(corpo a corpo e longo alcance)</font>" // $attack_range_all
+		"dota_ability_variable_cast_range"			"de alcance de uso"				// $cast_range
+		"dota_ability_variable_status_resist"		"de resistência estática"			// $status_resist
+		"dota_ability_variable_projectile_speed"	"de velocidade do projétil"			// $projectile_speed
+		"dota_ability_variable_manacost_reduction"	"de redução de custos de mana"		// $manacost_reduction
+		"dota_ability_variable_cooldown_reduction"	"de redução de intervalo entre usos"		// $cooldown_reduction 
+		"dota_ability_variable_max_mana_percentage"	"de mana máximo"			// $max_mana_percentage
+		"dota_ability_variable_slow_resistance"		"de resistência a retardos"			// $slow_resistance
+		"dota_ability_variable_aoe_bonus"			"de área de efeito"					// $aoe_bonus
+		"dota_ability_variable_exclusive_movespeed"	"de velocidade de movimento como botas"		// $exclusive_movespeed
+		"dota_ability_variable_healing_amp"			"de amplificação de cura" // $healing_amp
+		"dota_ability_variable_restoration_amp"		"de restauração de vida" // $restoration_amp
+		"dota_ability_variable_damage_int_hero"	"de dano (heróis de Inteligência)"
+		"dota_ability_variable_damage_agi_hero"	"de dano (heróis de Agilidade)"
+		"dota_ability_variable_damage_str_hero"	"de dano (heróis de Força)"
+		"dota_ability_variable_damage_universal_hero"	"de dano (heróis Universais)"
+		"DOTA_Tooltip_ability_storm_spirit_overload_shard_manacost"						"CUSTO DE MANA:"
+		"DOTA_Tooltip_Ability_item_blink"				"Adaga de Translocação"
+		"DOTA_Tooltip_ability_item_blink_Description"							"<h1>Ativa: Translocar</h1> Teletransporte-se a um ponto alvo que está a até %blink_range% unidades de distância. <br><br>A Adaga de Translocação não poderá ser usada por %blink_damage_cooldown% segundos após sofrer dano de um herói inimigo ou Roshan.\nEm inglês: <b><font color='#F2A93E'>Blink Dagger</font></b>"
+		"DOTA_Tooltip_ability_item_blink_Lore"									"A famosa adaga usada pelo assassino mais rápido a andar pela terra."
+		"DOTA_Tooltip_ability_item_blink_Note0"									"Duplo toque faz com que o usuário transloque-se em direção à fonte aliada."
+		"DOTA_GOLD"				"Ouro"
+		"DOTA_ToolTip_Ability"		"HABILIDADE:"
+		"DOTA_ToolTip_Ability_NoTarget" "Sem alvo"
+		"DOTA_ToolTip_Ability_Passive" "Passiva"
+		"DOTA_ToolTip_Ability_Channeled" "Canalizada"
+		"DOTA_ToolTip_Ability_AutoCast" "Uso automático"
+		"DOTA_ToolTip_Ability_Aura" "Aura"
+		"DOTA_ToolTip_Ability_Toggle" "Alternada"
+		"DOTA_ToolTip_Ability_Target" "Unidade-alvo"
+		"DOTA_ToolTip_Ability_Point" "Ponto-alvo"
+		"DOTA_ToolTip_Ability_UnitOrPoint_Target" "Unidade ou ponto-alvo"
+		"DOTA_ToolTip_Ability_Vector_Unit" "Unidade-alvo vetorizada"
+		"DOTA_ToolTip_Ability_Vector_UnitOrTree" "Unidade ou árvore-alvo vetorizada"
+		"DOTA_ToolTip_Ability_Vector_Point" "Ponto-alvo vetorizado"
+		"DOTA_ToolTip_Targeting"	"AFETA:"
+		"DOTA_ToolTip_Targeting_Enemy" "Inimigos"
+		"DOTA_ToolTip_Targeting_EnemyCreeps" "Criaturas inimigas"
+		"DOTA_ToolTip_Targeting_EnemyHero" "Heróis inimigos"
+		"DOTA_ToolTip_Targeting_EnemyUnits" "Unidades inimigas"
+		"DOTA_ToolTip_Targeting_EnemyHeroesAndBuildings" "Heróis e estruturas inimigos"
+		"DOTA_ToolTip_Targeting_EnemyUnitsAndBuildings" "Unidades e estruturas inimigas"
+		"DOTA_ToolTip_Targeting_TreesAndEnemyUnits" "Árvores e unidades inimigas"
+		"DOTA_ToolTip_Targeting_Self" "A si mesmo"
+		"DOTA_ToolTip_Targeting_Allies" "Aliados"
+		"DOTA_ToolTip_Targeting_AlliedCreeps" "Criaturas aliadas"
+		"DOTA_ToolTip_Targeting_AlliedHeroes" "Heróis aliados"
+		"DOTA_ToolTip_Targeting_AlliedUnits" "Unidades aliadas"
+		"DOTA_ToolTip_Targeting_AlliedHeroesAndBuildings" "Heróis e estruturas aliados"
+		"DOTA_ToolTip_Targeting_AlliedUnitsAndBuildings" "Unidades e estruturas aliadas"
+		"DOTA_ToolTip_Targeting_Trees" "Árvores"
+		"DOTA_Tooltip_Targeting_All_Heroes" "Heróis"
+		"DOTA_ToolTip_Targeting_Units"	"Unidades"
+		"DOTA_ToolTip_Damage"				"TIPO DE DANO:"
+		"DOTA_ToolTip_Damage_Physical"		"<font color=\"#ae2f28\">Físico</font>"
+		"DOTA_ToolTip_Damage_Magical"		"<font color=\"#5b93d1\">Mágico</font>"
+		"DOTA_ToolTip_Damage_Composite"		"Composto"
+		"DOTA_ToolTip_Damage_Pure"			"<font color=\"#d8ae53\">Puro</font>"
+		"DOTA_ToolTip_Damage_HP_Removal"	"Remoção de vida"
+		"DOTA_ToolTip_PiercesSpellImmunity"					"IGNORA IMUNIDADE A EFEITOS:"
+		"DOTA_ToolTip_PiercesSpellImmunity_Yes"				"<font color=\"#70EA72\">Sim</font>"
+		"DOTA_ToolTip_PiercesSpellImmunity_No"				"Não"
+		"DOTA_ToolTip_PiercesSpellImmunity_AlliesYesEnemiesNo"		"Aliados: Sim — Inimigos: Não"
+		"DOTA_ToolTip_PiercesSpellImmunity_2"						"Ignora imunidade a efeitos:"
+		"DOTA_ToolTip_PiercesSpellImmunity_Yes_2"					"Sim"
+		"DOTA_ToolTip_PiercesSpellImmunity_No_2"					"Não"
+		"DOTA_ToolTip_PiercesSpellImmunity_AlliesYesEnemiesNo_2"	"Somente de aliados"
+		"DOTA_ToolTip_Dispellable"	"DISSIPÁVEL POR:"
+		"DOTA_ToolTip_Dispellable_Yes_Strong"		"<font color=\"#cc0000\">Poderosas</font>"
+		"DOTA_ToolTip_Dispellable_Yes_Soft"		"Básicas e poderosas"
+		"DOTA_ToolTip_Dispellable_No"		"<font color=\"#cc0000\">Nada</font>"
+		"DOTA_ToolTip_Dispellable_Item_Yes_Strong"	"Dissipável apenas por dissipações poderosas."
+		"DOTA_ToolTip_Dispellable_Item_Yes_Soft"	"Dissipável."
+		"DOTA_ToolTip_Dispellable_2"				"Dissipável:"
+		"DOTA_ToolTip_Dispellable_Yes_Strong_2"		"Somente dissipações poderosas"
+		"DOTA_ToolTip_Dispellable_Yes_Soft_2"		"Sim"
+		"DOTA_ToolTip_Dispellable_No_2"				"Não"
+		"DOTA_Shop_Recipe"					"Receita"
+	"DOTA_AbilityTooltip_Aghs_New_Ability" "Nova habilidade"
+	"DOTA_AbilityTooltip_Aghs_Scepter" "Cetro de Aghanim"
+	"DOTA_AbilityTooltip_Aghs_Shard" "Fragmento de Aghanim"
+	"DOTA_HeroSelectorCategory_PrimaryAttribute_Strength"		"Força"
+	"DOTA_HeroSelectorCategory_PrimaryAttribute_Agility"		"Agilidade"
+	"DOTA_HeroSelectorCategory_PrimaryAttribute_Intelligence"	"Inteligência"
+	"DOTA_HeroSelectorCategory_PrimaryAttribute_All"			"Universais"
+	"DOTA_AttackCapability_Melee"	"Corpo a corpo"
+	"DOTA_AttackCapability_Ranged"	"Longo alcance"
+	"DOTA_HeroRole_Carry"		"Carregador"
+	"DOTA_HeroRole_Support"		"Suporte"
+	"DOTA_HeroRole_Nuker"		"Bombardeador"
+	"DOTA_HeroRole_Disabler"	"Desativador"
+	"DOTA_HeroRole_Jungler"		"Caçador"
+	"DOTA_HeroRole_Durable"		"Resistente"
+	"DOTA_HeroRole_Escape"		"Escapista"
+	"DOTA_HeroRole_LaneSupport"	"Suporte na trilha"
+	"DOTA_HeroRole_Pusher"		"Empurrador"
+	"DOTA_HeroRole_Initiator"	"Iniciador"
+	"DOTA_HeroComplexity"		"Complexidade"
+	"dota_page_match_details_legend_tt_tooltip"				"Árvore de talentos"
+	"DOTA_NeutralItemTier"									"Item neutro — <span class=\"TierLabel\">Classe {d:neutral_item_tier_number}</span>"
+		"DOTA_Glossary_Cooldown"		"Intervalo entre usos"
+		"DOTA_InnateAbilityTag"					"Habilidade nativa"
+		"DOTA_Crownfall_Token_Universal"				"Universal"
+	}
+}

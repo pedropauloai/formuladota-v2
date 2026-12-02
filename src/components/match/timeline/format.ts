@@ -15,20 +15,23 @@ export interface NumberFormats {
   signedCompact: (n: number) => string;
 }
 
+/** Os formatos de um idioma, fora do React (a dica de acontecimento e os testes usam direto). */
+export function numberFormats(locale: string): NumberFormats {
+  const full = new Intl.NumberFormat(locale, { maximumFractionDigits: 0 });
+  const decimal = new Intl.NumberFormat(locale, { maximumFractionDigits: 1 });
+  const compact = new Intl.NumberFormat(locale, { notation: "compact", maximumFractionDigits: 1 });
+  const signed = new Intl.NumberFormat(locale, { maximumFractionDigits: 0, signDisplay: "exceptZero" });
+  const signedCompact = new Intl.NumberFormat(locale, { notation: "compact", maximumFractionDigits: 1, signDisplay: "exceptZero" });
+  return {
+    full: (n) => full.format(n),
+    decimal: (n) => decimal.format(n),
+    compact: (n) => compact.format(n),
+    signed: (n) => signed.format(n),
+    signedCompact: (n) => signedCompact.format(n),
+  };
+}
+
 export function useNumberFormats(): NumberFormats {
   const locale = useLocale();
-  return useMemo(() => {
-    const full = new Intl.NumberFormat(locale, { maximumFractionDigits: 0 });
-    const decimal = new Intl.NumberFormat(locale, { maximumFractionDigits: 1 });
-    const compact = new Intl.NumberFormat(locale, { notation: "compact", maximumFractionDigits: 1 });
-    const signed = new Intl.NumberFormat(locale, { maximumFractionDigits: 0, signDisplay: "exceptZero" });
-    const signedCompact = new Intl.NumberFormat(locale, { notation: "compact", maximumFractionDigits: 1, signDisplay: "exceptZero" });
-    return {
-      full: (n) => full.format(n),
-      decimal: (n) => decimal.format(n),
-      compact: (n) => compact.format(n),
-      signed: (n) => signed.format(n),
-      signedCompact: (n) => signedCompact.format(n),
-    };
-  }, [locale]);
+  return useMemo(() => numberFormats(locale), [locale]);
 }

@@ -1,0 +1,1 @@
+{"nome":"Ink Trail","cabecalho":[{"rotulo":"ABILITY:","valor":["Passive"]},{"rotulo":"PIERCES DEBUFF IMMUNITY:","valor":["No"]}],"texto":["Grimstroke's attacks and spells cause affected enemy heroes to leave a trail of Ink behind them and deal less damage to Grimstroke for ",["4","v"],"s."],"linhas":[{"rotulo":"DAMAGE REDUCTION:","valor":"5%"}],"inata":true}

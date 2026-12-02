@@ -30,6 +30,7 @@ import {
 } from "@/components/ui/dialog";
 import { Button } from "@/components/ui/button";
 import { getAllHeroes, type HeroData } from "@/lib/queries/heroes";
+import { dicaHeroi } from "@/lib/dota/dicas/alvo";
 
 type Mode = "multi" | "single";
 type PrimaryAttr = "str" | "agi" | "int" | "uni";
@@ -251,7 +252,7 @@ function AttrColumn({
               onClick={() => onToggle(hero.slug)}
               disabled={disabled}
               aria-pressed={sel}
-              title={hero.name_pt}
+              {...dicaHeroi(hero.id, { focavel: false })}
               className={`relative aspect-[1.778] rounded overflow-hidden border-2 transition-all ${
                 sel
                   ? "border-brand-primary ring-2 ring-brand-primary/40 shadow-[0_0_12px_var(--color-brand-primary-glow)]"

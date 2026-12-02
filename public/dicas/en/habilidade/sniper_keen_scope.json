@@ -1,0 +1,1 @@
+{"nome":"Keen Scope","cabecalho":[{"rotulo":"ABILITY:","valor":["Passive"]}],"texto":["Sniper’s attacks deal bonus damage for every ",["100","v"]," units of distance Sniper is from the target."],"linhas":[{"rotulo":"BONUS DAMAGE:","valor":"1.5%"}],"inata":true}

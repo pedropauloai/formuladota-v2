@@ -45,6 +45,8 @@ export interface MmrPlayerBreakdown {
   /** Colocação 1-based na season → medalha de leaderboard (#N) igual ao /ranking. */
   seasonPosition: number | null;
   socialLinks?: SocialLinks;
+  /** Id do herói na Valve: a dica de mouse do ícone. */
+  heroId: number;
   heroName: string | null;
   heroImage: string | null;
   team: "radiant" | "dire";
@@ -259,6 +261,7 @@ export async function getMatchMmrState(dotaMatchId: string): Promise<MmrState> {
       seasonMmr: seasonMmrOf.get(p.user_id) ?? null,
       seasonPosition: seasonPosOf.get(p.user_id) ?? null,
       socialLinks: ident?.socialLinks,
+      heroId: p.hero_id,
       heroName: hero?.name_pt ?? null,
       heroImage: hero?.image_icon ?? null,
       team: p.team as "radiant" | "dire",

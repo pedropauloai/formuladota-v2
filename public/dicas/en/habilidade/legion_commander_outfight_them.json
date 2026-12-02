@@ -1,0 +1,1 @@
+{"nome":"Outfight Them!","cabecalho":[{"rotulo":"ABILITY:","valor":["Passive"]}],"texto":["When Legion Commander or an allied Hero within ",["1200","v"]," range casts an ability, they gain bonus armor for ",["6","v"],"s; allies gain ",["50%","v"]," of the value. This bonus stacks independently."],"linhas":[{"rotulo":"ARMOR:","valor":"1"}],"inata":true}

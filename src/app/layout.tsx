@@ -35,6 +35,8 @@ import { getLocale, getMessages } from "next-intl/server";
 import { clientMessages } from "@/i18n/client-messages";
 // PWA: registra o service worker (instalável + offline básico).
 import { ServiceWorkerRegister } from "@/components/pwa/service-worker-register";
+// Dicas de mouse de item, herói, habilidade e estatística: um ouvinte só, a caixinha carrega no primeiro mouse.
+import { DicasDota } from "@/components/dicas/dicas-dota";
 // Analytics, as duas gated por env (o app roda na Cloudflare, então os da Vercel saíram):
 //   1. GA4, obrigatório pra conversões do Google Ads (NEXT_PUBLIC_GA_MEASUREMENT_ID)
 //   2. PostHog, funil/retenção, init em src/instrumentation-client.ts (NEXT_PUBLIC_POSTHOG_KEY)
@@ -148,6 +150,7 @@ export default async function RootLayout({
             /vincular/steam). Layout root não impõe mais chrome — cada rota é
             responsável pelo próprio. */}
         <div className="flex-1">{children}</div>
+        <DicasDota />
         </ConfirmProvider>
         </ToastProvider>
         </SoundProvider>

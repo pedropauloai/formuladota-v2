@@ -1,0 +1,1 @@
+{"nome":"Pergamino de Teletransporte","custo":100,"bonus":[],"blocos":[{"titulo":"Uso: Teletransporte","ativo":true,"texto":["Tras canalizar durante ",["3","v"]," s, te teletransporta a la estructura aliada objetivo.\n\nHaz doble clic para teletransportarte a la fuente de la base de tu equipo."],"recarga":"80","mana":"75"}],"lore":"Lo que de verdad necesita un héroe."}

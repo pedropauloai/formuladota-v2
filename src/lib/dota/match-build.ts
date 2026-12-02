@@ -31,7 +31,7 @@ function readPurchaseLog(raw: RawOD): RawPurchase[] {
 
 function toPurchase(p: RawPurchase): BuildPurchase {
   const item = getItemByName(p.key);
-  return { t: p.time, img: itemImageByName(p.key), dname: item?.dname ?? p.key };
+  return { t: p.time, img: itemImageByName(p.key), dname: item?.dname ?? p.key, chave: p.key };
 }
 
 /** Botas equipadas (último tier comprado), com o timing da PRIMEIRA bota. */
@@ -62,10 +62,11 @@ export function parseImportant(raw: RawOD): BuildPurchase[] {
 export function parseNeutral(neutralId: number | null | undefined): {
   img: string | null;
   dname: string;
+  chave: string;
 } | null {
   const item = getItemById(neutralId);
   if (!item) return null;
-  return { img: `${CDN}${item.img}`, dname: item.dname };
+  return { img: `${CDN}${item.img}`, dname: item.dname, chave: item.name };
 }
 
 export function parseSkills(raw: RawOD): BuildSkill[] {
@@ -79,6 +80,7 @@ export function parseSkills(raw: RawOD): BuildSkill[] {
       img: a?.img ? `${CDN}${a.img}` : null,
       dname: a?.dname ?? `Skill ${id}`,
       talent: a ? a.name.startsWith("special_bonus") : false,
+      chave: a?.name ?? null,
     });
   }
   return out;

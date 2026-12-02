@@ -6,7 +6,9 @@ import { useTranslations } from "next-intl";
 import { cn } from "@/lib/utils";
 import { Panel } from "@/components/v2";
 import type { PlayerRole } from "@/lib/mmr";
-import { EMPTY, NUM, ROW, TH, TeamRow, fmtK } from "@/components/match/shared";
+import { DICA_TEXTO, EMPTY, NUM, ROW, TH, TeamRow, fmtK } from "@/components/match/shared";
+import { dicaEstatistica } from "@/lib/dota/dicas/alvo";
+import type { IdEstatistica } from "@/lib/dota/dicas/estatisticas";
 import { ItemRow, KdaCell, MmrCell, NetWorthCell, PlayerCell } from "@/components/match/scoreboard-cells";
 import { teamWon, type Team } from "@/components/match/team";
 
@@ -17,6 +19,8 @@ export interface ScoreboardPlayer {
   name: string;
   avatar: string | null;
   profileHref: string | null;
+  /** Id do herói na Valve: a dica de mouse do retrato. */
+  heroId: number;
   heroName: string;
   heroPortrait: string | null;
   /** Nível DO HERÓI na partida (in-game). */
@@ -57,17 +61,17 @@ export interface ScoreboardPlayer {
 type ColumnId = "kda" | "mmr" | "fights" | "lhdn" | "gpm" | "xpm" | "nw" | "dmg" | "towers" | "heal" | "items";
 
 // Larguras fixas: a coluna do jogador fica com o resto e os números não se espalham pela tela.
-const COLUMNS: { id: ColumnId; labelKey: string; width: string; titleKey?: string }[] = [
-  { id: "kda", labelKey: "colKda", width: "w-24" },
-  { id: "mmr", labelKey: "colMmr", width: "w-12" },
-  { id: "fights", labelKey: "colFights", width: "w-16", titleKey: "colFightsTitle" },
-  { id: "lhdn", labelKey: "colLhDn", width: "w-18" },
-  { id: "gpm", labelKey: "colGpm", width: "w-14" },
-  { id: "xpm", labelKey: "colXpm", width: "w-14" },
-  { id: "nw", labelKey: "colNetWorth", width: "w-18" },
-  { id: "dmg", labelKey: "colDamage", width: "w-15" },
-  { id: "towers", labelKey: "colTowers", width: "w-15" },
-  { id: "heal", labelKey: "colHealing", width: "w-15" },
+const COLUMNS: { id: ColumnId; labelKey: string; width: string; dica?: IdEstatistica }[] = [
+  { id: "kda", labelKey: "colKda", width: "w-24", dica: "kda" },
+  { id: "mmr", labelKey: "colMmr", width: "w-12", dica: "mmrChange" },
+  { id: "fights", labelKey: "colFights", width: "w-16", dica: "teamfight" },
+  { id: "lhdn", labelKey: "colLhDn", width: "w-18", dica: "lastHitsDenies" },
+  { id: "gpm", labelKey: "colGpm", width: "w-14", dica: "gpm" },
+  { id: "xpm", labelKey: "colXpm", width: "w-14", dica: "xpm" },
+  { id: "nw", labelKey: "colNetWorth", width: "w-18", dica: "netWorth" },
+  { id: "dmg", labelKey: "colDamage", width: "w-15", dica: "heroDamage" },
+  { id: "towers", labelKey: "colTowers", width: "w-15", dica: "towerDamage" },
+  { id: "heal", labelKey: "colHealing", width: "w-15", dica: "heroHealing" },
   { id: "items", labelKey: "colItems", width: "w-58" },
 ];
 
@@ -173,8 +177,8 @@ export function MatchScoreboard({
             <tr>
               <th scope="col" className={cn(TH, "pl-3 text-left")}>{t("colPlayer")}</th>
               {columns.map((c) => (
-                <th key={c.id} scope="col" title={c.titleKey ? t(c.titleKey) : undefined} className={cn(TH, c.id === "items" ? "pl-3 text-left" : "text-right", c.titleKey && "cursor-help")}>
-                  {t(c.labelKey)}
+                <th key={c.id} scope="col" className={cn(TH, c.id === "items" ? "pl-3 text-left" : "text-right")}>
+                  {c.dica ? <span {...dicaEstatistica(c.dica)} className={DICA_TEXTO}>{t(c.labelKey)}</span> : t(c.labelKey)}
                 </th>
               ))}
             </tr>

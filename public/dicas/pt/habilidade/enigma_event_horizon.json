@@ -1,0 +1,1 @@
+{"nome":"Horizonte de Eventos","cabecalho":[{"rotulo":"HABILIDADE:","valor":["Passiva"]},{"rotulo":"DISSIPÁVEL POR:","valor":[["Nada","s","#cc0000"]]}],"texto":["Inimigos em até ",["600","v"]," unidades de distância têm velocidade de movimento reduzida ao se afastarem do Enigma."],"linhas":[{"rotulo":"RETARDO DE MOV.:","valor":"5%"}],"inata":true}

@@ -73,7 +73,7 @@ function otherColumns(ctx: ColumnContext, t: T): Record<string, Omit<Column, "wi
       className: "text-left",
       render: (r) => (
         <span className="flex min-w-0 items-center gap-2.5">
-          <HeroFace src={r.face} name="" size={28} />
+          <HeroFace src={r.face} name="" size={28} heroId={r.id} />
           <span className="truncate font-body text-sm font-medium text-text-display">{r.name}</span>
         </span>
       ),

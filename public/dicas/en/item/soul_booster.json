@@ -1,0 +1,1 @@
+{"nome":"Soul Booster","custo":3000,"bonus":[[["+425","v"]," Health"],[["+425","v"]," Mana"]],"blocos":[],"componentes":[{"chave":"point_booster","nome":"Point Booster","custo":1200},{"chave":"vitality_booster","nome":"Vitality Booster","custo":1000},{"chave":"energy_booster","nome":"Energy Booster","custo":800}],"lore":"Regain lost courage."}

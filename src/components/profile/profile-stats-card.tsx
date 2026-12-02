@@ -60,6 +60,8 @@ export function ProfileStatsCard({
     t("axisLastHits"),
     t("axisDamage"),
   ];
+  // A dica de mouse de cada eixo, na mesma ordem.
+  const DICAS_EIXOS = ["winRate", "kda", "gpm", "xpm", "lastHits", "heroDamage"] as const;
 
   const series: HexSeries[] = [];
   if (general && showGeneral) {
@@ -73,7 +75,7 @@ export function ProfileStatsCard({
     <WidgetShell title={t("performance")} editing={editing}>
       <div className="flex h-full flex-col">
         <div className="min-h-0 flex-1">
-          <PerformanceHexagon labels={AXES} series={series} />
+          <PerformanceHexagon labels={AXES} dicas={DICAS_EIXOS} series={series} />
         </div>
 
         {/* Toggle dos hexágonos (ligar/desligar cada um). */}

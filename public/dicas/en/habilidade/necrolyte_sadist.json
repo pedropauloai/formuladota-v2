@@ -1,0 +1,1 @@
+{"nome":"Sadist","cabecalho":[{"rotulo":"ABILITY:","valor":["Passive"]}],"texto":["Necrophos gains stacking regen for ",["8","v"]," seconds for each unit he kills. Hero kills multiply the effect."],"linhas":[{"rotulo":"HP/MANA REGEN:","valor":"3.3"},{"rotulo":"HERO KILL MULTIPLIER:","valor":"4"},{"rotulo":"DURATION:","valor":"8"}],"inata":true}

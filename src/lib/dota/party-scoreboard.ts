@@ -171,6 +171,7 @@ export function buildPartyScoreboard(match: Record<string, unknown>, ctx: PartyS
       team: r.team,
       playerName: p?.name ?? "",
       playerAvatar: p?.avatar ?? null,
+      heroId: p?.heroId ?? 0,
       heroName: p?.heroName ?? "",
       heroIcon: p?.heroIcon ?? null,
       cells,

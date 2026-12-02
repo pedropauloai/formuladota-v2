@@ -23,10 +23,9 @@ import {
 } from "react"
 import { createPortal } from "react-dom"
 import { cn } from "@/lib/utils"
+import { computePos, type Align, type FloatingPos as Pos, type Side } from "@/components/ui/floating-position"
 
-type Side = "top" | "bottom" | "left" | "right"
-type Align = "start" | "center" | "end"
-
+// O cálculo de lado e encaixe na tela é o mesmo das dicas de item e herói (floating-position.ts).
 export interface TooltipProps {
   /** Texto do tooltip — curto (1-2 frases), voz Mestre, PT-BR. */
   content: ReactNode
@@ -47,53 +46,6 @@ export interface TooltipProps {
 }
 
 const GAP = 6
-const VIEWPORT_PAD = 8
-
-interface Pos {
-  x: number
-  y: number
-}
-
-const clamp = (v: number, min: number, max: number) => Math.max(min, Math.min(max, v))
-
-/**
- * Posição FINAL (left/top absolutos, sem transform) considerando o TAMANHO da bolha:
- * escolhe o melhor lado (FLIP quando o lado pedido não cabe) e faz clamp no eixo
- * transversal — a bolha SEMPRE aparece inteira, no melhor espaço, em qualquer lugar
- * da interface (Pedro 2026-07-02: "nunca expandir pro lado errado").
- */
-function computePos(rect: DOMRect, bw: number, bh: number, side: Side, align: Align): Pos {
-  const vw = window.innerWidth
-  const vh = window.innerHeight
-
-  if (side === "left" || side === "right") {
-    const fitsRight = rect.right + GAP + bw <= vw - VIEWPORT_PAD
-    const fitsLeft = rect.left - GAP - bw >= VIEWPORT_PAD
-    // Mantém o lado pedido se couber; senão vira pro oposto; senão pro que tem mais espaço.
-    const useLeft =
-      side === "left" ? fitsLeft || !fitsRight : !(fitsRight || !fitsLeft)
-    const x = useLeft ? rect.left - GAP - bw : rect.right + GAP
-    const yRaw =
-      align === "start"
-        ? rect.top
-        : align === "end"
-          ? rect.bottom - bh
-          : rect.top + rect.height / 2 - bh / 2
-    return { x: clamp(x, VIEWPORT_PAD, vw - VIEWPORT_PAD - bw), y: clamp(yRaw, VIEWPORT_PAD, vh - VIEWPORT_PAD - bh) }
-  }
-
-  const fitsTop = rect.top - GAP - bh >= VIEWPORT_PAD
-  const fitsBottom = rect.bottom + GAP + bh <= vh - VIEWPORT_PAD
-  const useTop = side === "top" ? fitsTop || !fitsBottom : !(fitsBottom || !fitsTop)
-  const y = useTop ? rect.top - GAP - bh : rect.bottom + GAP
-  const xRaw =
-    align === "start"
-      ? rect.left
-      : align === "end"
-        ? rect.right - bw
-        : rect.left + rect.width / 2 - bw / 2
-  return { x: clamp(xRaw, VIEWPORT_PAD, vw - VIEWPORT_PAD - bw), y: clamp(y, VIEWPORT_PAD, vh - VIEWPORT_PAD - bh) }
-}
 
 export function Tooltip({
   content,

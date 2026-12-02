@@ -1,0 +1,1 @@
+{"nome":"Martyr's Plate","custo":0,"bonus":[[["+25%","v"]," Magic Resistance"],[["+7","v"]," Health Regeneration"]],"blocos":[{"titulo":"Active: Martyrdom","ativo":true,"texto":["Redirect ",["25%","v"]," of all magic damage dealt to your allied heroes within ",["900","v"]," radius towards you for ",["10","v"]," seconds."],"recarga":"40"}]}

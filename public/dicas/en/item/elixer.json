@@ -1,0 +1,1 @@
+{"nome":"Elixir","custo":0,"bonus":[],"blocos":[{"titulo":"Use: Consume","ativo":true,"texto":["Restores ",["500","v"]," health and ",["250","v"]," mana to the target over ",["6","v"]," seconds.\n\nIf the unit is attacked by an enemy hero or Roshan, the effect is lost."]}]}

@@ -14,6 +14,7 @@
     "gen:heroes": "npx tsx scripts/gen-heroes.ts",
     "gen:items": "npx tsx scripts/gen-items.ts",
     "gen:abilities": "npx tsx scripts/gen-abilities.ts",
+    "gen:dicas": "npx tsx scripts/dota/gerar-dicas.ts",
     "cf:build": "opennextjs-cloudflare build",
     "cf:preview": "opennextjs-cloudflare preview",
     "cf:deploy": "bash scripts/deploy/trava.sh && opennextjs-cloudflare deploy && bash scripts/verificar-no-ar.sh",

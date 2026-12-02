@@ -9,6 +9,7 @@ import { useTranslations } from "next-intl";
 import { Dialog as BaseDialog } from "@base-ui/react/dialog";
 import { X } from "lucide-react";
 import { plate, v2Page } from "@/components/v2";
+import { dicaHeroi } from "@/lib/dota/dicas/alvo";
 import { clock } from "@/lib/dota/timeline/instant";
 import type { Team, TimelineData } from "@/lib/dota/timeline/types";
 import { cn } from "@/lib/utils";
@@ -60,6 +61,7 @@ function HeroToggles({ data, api }: { data: TimelineData; api: TimelineApi }) {
                 type="button"
                 aria-pressed={order !== -1}
                 onClick={() => api.toggle(p.index)}
+                {...dicaHeroi(p.heroId, { focavel: false, lado: "right" })}
                 className={cn(
                   "flex min-h-9 items-center gap-2 rounded-sm px-1.5 text-left ring-1 ring-transparent transition-[opacity,box-shadow] duration-(--motion-duration-micro) hover:bg-bg-elevated",
                   order === 0 && "ring-gold-bright",

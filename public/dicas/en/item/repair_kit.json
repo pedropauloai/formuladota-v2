@@ -1,0 +1,1 @@
+{"nome":"Repair Kit","custo":0,"bonus":[[["+25","v"]," Health Regeneration"]],"blocos":[{"titulo":"Use: Building Repair","ativo":true,"texto":["Targets a building, restoring ",["40%","v"]," of it's health over ",["30","v"]," seconds. Also grants +",["10","v"]," armor during this period."],"recarga":"60"}]}

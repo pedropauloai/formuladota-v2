@@ -1,0 +1,1 @@
+{"nome":"Double Trouble","cabecalho":[{"rotulo":"ABILITY:","valor":["Passive"]},{"rotulo":"DISPELLABLE:","valor":[["Cannot be dispelled","s","#cc0000"]]}],"texto":["Jakiro's attacks launch an attack from each head, but deal less damage each."],"linhas":[{"rotulo":"ATTACK DAMAGE REDUCTION:","valor":"50%"}],"inata":true}

@@ -1,0 +1,1 @@
+{"nome":"Seer Stone","custo":0,"bonus":[[["+350","v"]," Cast Range"],[["+350","v"]," Bonus Vision"],[["+10","v"]," Mana Regeneration"]],"blocos":[{"titulo":"Active: Reveal","ativo":true,"texto":["Reveal a target ",["800","v"]," area of the map for ",["6","v"]," seconds."],"recarga":"60"}],"lore":"The curious creation of a wizard who professed to hail from another time."}

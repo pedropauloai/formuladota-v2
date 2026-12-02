@@ -3,6 +3,8 @@
 // valores 0..1 por eixo + cor. Os rótulos dos eixos são compartilhados.
 
 import { useTranslations } from "next-intl";
+import { dicaEstatistica } from "@/lib/dota/dicas/alvo";
+import type { IdEstatistica } from "@/lib/dota/dicas/estatisticas";
 
 export interface HexSeries {
   name: string;
@@ -38,9 +40,12 @@ function poly(values: number[], n: number): string {
 
 export function PerformanceHexagon({
   labels,
+  dicas,
   series,
 }: {
   labels: string[];
+  /** A dica de mouse de cada eixo, na ordem de `labels`. */
+  dicas?: readonly IdEstatistica[];
   series: HexSeries[];
 }) {
   const t = useTranslations("profileExtra");
@@ -103,6 +108,7 @@ export function PerformanceHexagon({
         return (
           <text
             key={i}
+            {...(dicas?.[i] ? dicaEstatistica(dicas[i], { focavel: false }) : {})}
             x={lx}
             y={ly}
             textAnchor={anchor}
