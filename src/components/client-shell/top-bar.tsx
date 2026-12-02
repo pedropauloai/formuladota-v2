@@ -31,6 +31,7 @@ import { cn } from "@/lib/utils";
 import { QueueStatusPill } from "@/components/queue/queue-status-pill";
 import { MatchQueuePill } from "@/components/queue/match-queue-pill";
 import { CommunityCountersBar } from "./community-counters";
+import { AvisoFilaPill } from "@/components/conduta/aviso-fila-pill";
 import { MobileNav } from "./mobile-nav";
 import type { MyQueueEntry } from "@/lib/queries/queue";
 import type { CommunityCounters } from "@/actions/community";
@@ -92,6 +93,8 @@ interface Props {
   changelogUnread: number;
   /** Saldo de Shards de quem está logado; null para visitante (ou quando a leitura falha). */
   shards?: number | null;
+  /** Fila da liga quase cheia (chave conduta_liga): o aviso valendo, ou null. */
+  avisoFila?: { jogadores: number; total: number } | null;
 }
 
 export function DashboardTopBar({
@@ -113,6 +116,7 @@ export function DashboardTopBar({
   lojaLive,
   changelogUnread,
   shards = null,
+  avisoFila = null,
 }: Props) {
   const t = useTranslations();
   const inQueue = myQueues.length > 0;
@@ -195,6 +199,7 @@ export function DashboardTopBar({
           {/* Item vazio na primeira linha: assim até a primeira pílula quebra (e some) quando
               não cabe, em vez de aparecer cortada. A margem negativa anula o espaço do gap. */}
           <span aria-hidden="true" className="-mr-2 h-0 w-0" />
+          {avisoFila && <AvisoFilaPill jogadores={avisoFila.jogadores} total={avisoFila.total} />}
           {/* Jogadores buscando partida agora (match_queue, tempo real via polling). */}
           <MatchQueuePill />
           {prosOnlineCount > 0 && (

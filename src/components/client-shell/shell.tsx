@@ -48,6 +48,7 @@ import { DashboardTopBar } from "./top-bar";
 import { getCommunityCounters } from "@/actions/community";
 import { getFeatureFlags } from "@/lib/queries/feature-flags";
 import { minhasPartidasOn } from "@/lib/analise/flag";
+import { avisoFilaAtivo } from "@/lib/conduta/aviso-fila-server";
 import { getUnreadChangelogCount } from "@/lib/queries/changelog";
 import { isLiveOnAir } from "@/lib/loja/fila/server";
 import { displayName, displayAvatar } from "@/lib/identity";
@@ -133,6 +134,7 @@ export async function ClientShell({
     featureFlags,
     changelogUnread,
     liveOnAir,
+    avisoFila,
   ] = await Promise.all([
     isVisitor ? Promise.resolve(null) : fetchPrivateData(supabase, user.id),
     getProsWithQueues(),
@@ -167,6 +169,8 @@ export async function ClientShell({
     isVisitor ? Promise.resolve(0) : getUnreadChangelogCount(),
     // Live do Pedro no ar (fila da party): ponto na aba Loja e no botão verde.
     isLiveOnAir(),
+    // Fila da liga quase cheia (chave conduta_liga): o aviso na barra de cima, só para quem está logado.
+    isVisitor ? Promise.resolve(null) : avisoFilaAtivo(),
   ]);
 
   const profile = privateData?.profile ?? null;
@@ -278,6 +282,7 @@ export async function ClientShell({
             lojaLive={lojaLive}
             changelogUnread={changelogUnread}
             shards={userShards}
+            avisoFila={avisoFila}
           />
         </div>
 
@@ -416,6 +421,7 @@ export async function ClientShell({
         lojaLive={lojaLive}
         changelogUnread={changelogUnread}
         shards={userShards}
+        avisoFila={avisoFila}
       />
 
       {/* Grid columns — sidebar lateral REMOVIDA 2026-05-26 (refator pra fidelidade Dota 2).

@@ -19,7 +19,8 @@ export type FeatureFlagKey =
   | "enquete_liga"
   | "sala_voz"
   | "loja_shards"
-  | "minhas_partidas";
+  | "minhas_partidas"
+  | "conduta_liga";
 
 export interface FeatureFlags {
   ranked_com_pro: boolean;
@@ -55,6 +56,9 @@ export interface FeatureFlags {
   /** Minhas partidas e o Relatório do PPA, o conteúdo do Battlepass (migration 227, spec em docs/battlepass/analise.md).
    *  OFF = a página e o placar das ranked importadas somem para todos, inclusive o admin, e a importação para. */
   minhas_partidas: boolean;
+  /** Conduta da liga (migrations 240 a 242, spec em docs/conduta/spec.md): denúncia, punição, chance de vitória e aviso da
+   *  fila. OFF = nada disso aparece para ninguém, inclusive o admin, e o cron não avalia partida. */
+  conduta_liga: boolean;
 }
 
 // Defaults quando a linha não existe / erro de leitura (falha fechada: feature off).
@@ -72,6 +76,7 @@ const DEFAULTS: FeatureFlags = {
   sala_voz: false,
   loja_shards: false,
   minhas_partidas: false,
+  conduta_liga: false,
 };
 
 // React.cache: page e ClientShell chamam no mesmo request — 1 query só.

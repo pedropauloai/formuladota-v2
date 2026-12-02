@@ -11,6 +11,7 @@ import { createServiceClient } from "@/lib/supabase/service";
 import { xpProgress } from "@/lib/levels";
 import type { Database } from "@/types/database";
 import { getFeatureFlags } from "@/lib/queries/feature-flags";
+import { mensagemDeBloqueioNaFila } from "@/lib/conduta/fila";
 
 // Quantos jogadores estão buscando partida AGORA (match_queue waiting, TODOS os usuários).
 // Usa service client porque match_queue tem RLS self (queue_select_self) — com o cookie
@@ -136,7 +137,7 @@ export type QueueResult =
   | {
       success: false;
       error: string;
-      code?: "need_permission" | "in_match" | "no_rank" | "rate_limited" | "queue_paused";
+      code?: "need_permission" | "in_match" | "no_rank" | "rate_limited" | "queue_paused" | "conduta";
     };
 
 // Rate limit anti-spam: no máximo 1 entrada na fila a cada N ms por usuário. Barra o
@@ -207,6 +208,11 @@ export async function enterQueue(input: {
       code: "in_match",
     };
   }
+
+  // Conduta da liga: suspenso e banido não entram. A policy da fila recusa de qualquer jeito (migration 241); aqui
+  // sai a mensagem certa em vez da do quiz, que é o que a recusa da policy viraria lá embaixo.
+  const conduta = await mensagemDeBloqueioNaFila(supabase, user.id);
+  if (conduta) return { success: false, error: conduta, code: "conduta" };
 
   // Voz é OPCIONAL (Pedro 2026-07-05): removido o gate de voz (inclusive do CM). Voz é
   // comunicação, não anti-anonimato. O incentivo é o canal de voz por time + o botão na

@@ -18,6 +18,8 @@ import { MedalPair } from "@/components/ui/medal-pair";
 import { rankTierToDotaRank } from "@/components/profile/career-stats";
 import { xpProgress } from "@/lib/levels";
 import type { DotaRank } from "@/components/ui/dota-rank-medal";
+import { condutaLigaOn } from "@/lib/conduta/flag";
+import { chanceDeVitoria, forcaDaMedalha } from "@/lib/conduta/divisao";
 
 export const dynamic = "force-dynamic";
 
@@ -202,6 +204,12 @@ export default async function PartidaPage({
           ROLE_ORDER.indexOf(a.role ?? "z") - ROLE_ORDER.indexOf(b.role ?? "z")
       );
 
+  // Chance de vitória de cada time pela medalha real da Valve, a mesma força do balanceamento (chave conduta_liga).
+  const forcas = (team: "radiant" | "dire") =>
+    raw.filter((p) => p.team === team).map((p) => forcaDaMedalha(careerById.get(p.user_id)?.rankTier ?? null, null));
+  const chance = (await condutaLigaOn()) ? chanceDeVitoria(forcas("radiant"), forcas("dire")) : null;
+  const tChance = await getTranslations("condutaLiga");
+
   // Telemetria ao vivo (heróis + net worth/KDA) — só quando a partida está em andamento.
   const liveInitial =
     lobby.status === "in_progress" ? await getLiveMatchStats(lobbyUuid) : null;
@@ -275,8 +283,8 @@ export default async function PartidaPage({
         )}
 
         <div className="grid grid-cols-1 gap-4 md:grid-cols-2">
-          <TeamColumn title="Iluminados" accent="text-[#00C466]" players={teamOf("radiant")} />
-          <TeamColumn title="Temidos" accent="text-brand-primary" players={teamOf("dire")} />
+          <TeamColumn title="Iluminados" accent="text-[#00C466]" players={teamOf("radiant")} chance={chance ? tChance("chance", { n: chance.a }) : null} />
+          <TeamColumn title="Temidos" accent="text-brand-primary" players={teamOf("dire")} chance={chance ? tChance("chance", { n: chance.b }) : null} />
         </div>
       </div>
     </ClientShell>
@@ -287,15 +295,23 @@ function TeamColumn({
   title,
   accent,
   players,
+  chance = null,
 }: {
   title: string;
   accent: string;
   players: MatchPlayer[];
+  /** "52% de chance": a chance de vitória do time, com a chave conduta_liga ligada. */
+  chance?: string | null;
 }) {
   return (
     <section className="rounded-[var(--radius-md)] border border-border-subtle bg-bg-elevated/40 p-4">
-      <h2 className={`mb-3 font-display text-lg font-bold uppercase tracking-wide ${accent}`}>
+      <h2 className={`mb-3 flex items-baseline justify-between gap-3 font-display text-lg font-bold uppercase tracking-wide ${accent}`}>
         {title}
+        {chance && (
+          <span className="font-display text-sm font-semibold normal-case tracking-normal text-text-body" data-conduta-chance="">
+            {chance}
+          </span>
+        )}
       </h2>
       <ul className="space-y-2">
         {players.length === 0 && (

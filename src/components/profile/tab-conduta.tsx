@@ -1,7 +1,7 @@
 // Tab Conduta: a honra real (soma do honor_ledger, get_honor_score) e a situação de conduta (aprovada,
 // advertida, suspensa ou banida). Antes mostrava a faixa de nível como se fosse honra; desde 01/12/2026 a
 // faixa saiu da tela e a honra fica só na moderação (Mural, suspensão, banimento). O número de advertências
-// e as análises de coaching são pessoais: só no próprio perfil.
+// e as análises de coaching são pessoais: só no próprio perfil, como a situação na liga (chave conduta_liga).
 
 import type { ReactNode } from "react";
 import { getLocale, getTranslations } from "next-intl/server";
@@ -10,6 +10,7 @@ import { Link } from "@/i18n/navigation";
 import { Panel, plate } from "@/components/v2";
 import { createClient } from "@/lib/supabase/server";
 import { CoachingReviewsList } from "./coaching-reviews-list";
+import { CondutaLigaPainel } from "@/components/conduta/conduta-liga-painel";
 import type { CoachingReview } from "@/lib/queries/coaching-reviews";
 import { cn } from "@/lib/utils";
 
@@ -98,6 +99,8 @@ export async function TabConduta({ userId, isOwn, behaviorStatus, coachingReview
           <ExternalLink size={12} aria-hidden="true" />
         </Link>
       </Panel>
+
+      {isOwn && <CondutaLigaPainel userId={userId} />}
 
       {/* Análises de coaching recebidas: só com alguma, porque as sessões com PRO estão desligadas. */}
       {isOwn && coachingReviews.length > 0 && (

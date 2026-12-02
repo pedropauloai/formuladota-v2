@@ -243,6 +243,9 @@ export async function enterPartyQueue(gameModes: string[]): Promise<PartyQueueRe
         error: `O grupo tem uma diferença de MMR ${s ? `de ${s} ` : ""}acima do limite de 2800. Jogadores muito distantes de nível não podem buscar partida em grupo — é o mesmo limite do Dota, pra manter as partidas equilibradas.`,
       };
     }
+    if (res.error === "conduta") {
+      return { success: false, error: `${res.who ?? "Um membro"} está suspenso ou banido da liga.` };
+    }
     if (res.error === "cooldown") {
       return { success: false, error: `${res.who ?? "Um membro"} está em cooldown de fila.` };
     }
