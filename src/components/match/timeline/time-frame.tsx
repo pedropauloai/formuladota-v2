@@ -7,7 +7,7 @@
 import { createContext, useContext, useEffect, useMemo, useRef, useState, type PointerEvent, type ReactNode } from "react";
 import { cn } from "@/lib/utils";
 import { clock } from "@/lib/dota/timeline/instant";
-import { minuteTicks, timeScale, type TimeScale } from "./chart-math";
+import { tenMinuteMarks, timeScale, type TimeScale } from "./chart-math";
 import type { TimelineApi } from "./use-timeline";
 
 const FrameContext = createContext<TimeScale | null>(null);
@@ -82,6 +82,7 @@ export function TimeFrame({ api, left, right, label, className, children }: Time
         className="sr-only"
       />
       {width > 0 && <FrameContext.Provider value={scale}>{children}</FrameContext.Provider>}
+      {width > 0 && <TenMinuteLines scale={scale} />}
       {width > 0 && <Playhead x={scale.xOf(api.t)} label={clock(api.t)} pinned={!api.hovering} />}
     </div>
   );
@@ -98,13 +99,24 @@ function Playhead({ x, label, pinned }: { x: number; label: string; pinned: bool
   );
 }
 
-/** Os minutos embaixo do gráfico, na escala da moldura. */
+/** A linha tracejada de cada 10 minutos, atravessando o gráfico e as faixas, para achar o minuto de olho. */
+function TenMinuteLines({ scale }: { scale: TimeScale }) {
+  return (
+    <div aria-hidden="true" className="pointer-events-none absolute inset-0">
+      {tenMinuteMarks(scale.end).map((t) => (
+        <span key={t} data-marca-10min={t / 60} className="absolute inset-y-0 w-0 border-l border-dashed border-text-faded/45" style={{ left: scale.xOf(t) }} />
+      ))}
+    </div>
+  );
+}
+
+/** Os minutos embaixo do gráfico, de 10 em 10, na escala da moldura. */
 export function TimeAxis() {
   const scale = useFrame();
   return (
-    <div aria-hidden="true" className="relative h-5 font-body text-[0.7rem] tabular-nums text-text-faded">
-      {minuteTicks(scale).map((t) => (
-        <span key={t} className="absolute top-1 -translate-x-1/2" style={{ left: scale.xOf(t) }}>
+    <div aria-hidden="true" className="relative h-6 font-display text-[0.78rem] font-semibold tabular-nums text-text-muted">
+      {[0, ...tenMinuteMarks(scale.end)].map((t) => (
+        <span key={t} className="absolute top-1.5 -translate-x-1/2" style={{ left: scale.xOf(t) }}>
           {clock(t)}
         </span>
       ))}

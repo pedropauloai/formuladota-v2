@@ -14,7 +14,8 @@ const SERIES_FIELD: Record<SeriesKey, string> = {
   healing: "hero_healing_t",
 };
 
-const METRIC_ORDER: MetricId[] = ["networth", "gold", "xp", "lh", "damage", "healing", "advantage", "xpAdvantage"];
+// A vantagem de XP mora dentro de Vantagem, junto com a de ouro (pedido do PPA, 01/12/2026).
+const METRIC_ORDER: MetricId[] = ["networth", "gold", "xp", "lh", "damage", "healing", "advantage"];
 
 export interface SourceSeries {
   team: Team;
@@ -52,8 +53,9 @@ export function teamDiff(rows: number[][] | undefined, teams: Team[]): number[] 
 
 export function availableMetrics(series: Partial<Record<SeriesKey, number[][]>>): MetricId[] {
   return METRIC_ORDER.filter((m) => {
-    if (m === "advantage") return Boolean(series.networth ?? series.gold);
-    if (m === "xpAdvantage") return Boolean(series.xp);
+    // Ouro quase repete o patrimônio: só aparece quando a partida não tem patrimônio (versão antiga do OpenDota).
+    if (m === "gold") return Boolean(series.gold) && !series.networth;
+    if (m === "advantage") return Boolean(series.networth ?? series.gold ?? series.xp);
     return Boolean(series[m]);
   });
 }

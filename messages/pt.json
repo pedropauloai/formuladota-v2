@@ -4826,8 +4826,7 @@
       "lh": "Last hits",
       "damage": "Dano em heróis",
       "healing": "Cura",
-      "advantage": "Vantagem",
-      "xpAdvantage": "Vantagem de XP"
+      "advantage": "Vantagem"
     },
     "metricsAria": "O que o gráfico mostra",
     "chartAria": "{metric} no tempo",
@@ -4900,6 +4899,10 @@
     "boxLost": "Perdido",
     "boxFed": "Entregue",
     "boxMissed": "Farm perdido",
-    "boxNoPrice": "Nesta partida só aparecem as mortes para heróis, sem o preço."
+    "boxNoPrice": "Nesta partida só aparecem as mortes para heróis, sem o preço.",
+    "legendGold": "Vantagem de ouro",
+    "legendXp": "Vantagem de XP",
+    "cardGold": "Ouro",
+    "cardXp": "XP"
   }
 }

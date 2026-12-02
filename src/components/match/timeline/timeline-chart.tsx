@@ -6,7 +6,8 @@
 
 import { useMemo } from "react";
 import { useTranslations } from "next-intl";
-import { isTeamMetric } from "@/lib/dota/timeline/instant";
+import { goldAdvantageRow, isTeamMetric } from "@/lib/dota/timeline/instant";
+import { cn } from "@/lib/utils";
 import { valueAt } from "@/lib/dota/timeline/series";
 import type { MetricId, SeriesKey, TimelineData } from "@/lib/dota/timeline/types";
 import { seriesPath, valueDomain } from "./chart-math";
@@ -25,11 +26,39 @@ interface ChartProps {
   stops?: boolean;
 }
 
-/** As linhas do gráfico na subpágina: a de cada jogador, ou só a da vantagem dos Iluminados. */
+/** As linhas do gráfico na subpágina: a de cada jogador, ou as duas vantagens dos Iluminados (ouro, depois XP). */
 export function chartRows(data: TimelineData, metric: MetricId): number[][] {
-  if (metric === "xpAdvantage") return [data.advantage.xp];
-  if (metric === "advantage") return [data.advantage.networth ?? data.advantage.gold];
+  if (metric === "advantage") return [goldAdvantageRow(data), data.advantage.xp];
   return data.series[metric as SeriesKey] ?? [];
+}
+
+// As cores das duas vantagens: ouro no dourado, XP no azul; a área embaixo da de ouro diz quem está na frente.
+const ADVANTAGE_LINES = [
+  { stroke: "stroke-gold", fill: "fill-gold", swatch: "bg-gold", key: "legendGold" },
+  { stroke: "stroke-info", fill: "fill-info", swatch: "bg-info", key: "legendXp" },
+] as const;
+
+function AdvantageLines({ rows, plot }: { rows: number[][]; plot: Plot }) {
+  return (
+    <g fill="none" strokeLinejoin="round" strokeLinecap="round">
+      {rows.map((row, i) => (row.length > 0 ? <path key={i} d={seriesPath(row, plot.scale, plot.y)} strokeWidth={2} className={ADVANTAGE_LINES[i]?.stroke} /> : null))}
+    </g>
+  );
+}
+
+/** A legenda das duas vantagens, no canto de cima do gráfico. */
+export function AdvantageLegend() {
+  const t = useTranslations("linhaTempo");
+  return (
+    <ul className="pointer-events-none absolute right-3 top-2 flex gap-4 font-display text-[0.68rem] font-semibold uppercase tracking-[0.12em] text-text-muted">
+      {ADVANTAGE_LINES.map((line) => (
+        <li key={line.key} className="flex items-center gap-1.5">
+          <span aria-hidden="true" className={cn("h-0.5 w-4 rounded-full", line.swatch)} />
+          {t(line.key)}
+        </li>
+      ))}
+    </ul>
+  );
 }
 
 function usePlot(rows: number[][], signed: boolean, height: number): Plot {
@@ -68,8 +97,9 @@ function CursorDots({ data, rows, plot, api, team }: { data: TimelineData; rows:
       {rows.map((row, i) => {
         const dim = !team && api.selected.length > 0 && !api.selected.includes(i);
         if (dim) return null;
+        if (row.length === 0) return null;
         const color = team ? undefined : data.players[i]?.color;
-        return <circle key={i} cx={x} cy={plot.y(valueAt(row, api.t))} r={4} fill={color} className={team ? "fill-text-display stroke-bg-base" : "stroke-bg-base"} strokeWidth={2} />;
+        return <circle key={i} cx={x} cy={plot.y(valueAt(row, api.t))} r={4} fill={color} className={team ? cn(ADVANTAGE_LINES[i]?.fill, "stroke-bg-base") : "stroke-bg-base"} strokeWidth={2} />;
       })}
     </g>
   );
@@ -108,7 +138,10 @@ export function TimelineChart({ data, api, height, future, stops = false }: Char
     <svg width={plot.scale.width} height={height} role="img" aria-label={t("chartAria", { metric: t(`metric.${api.metric}`) })} className="block overflow-visible">
       <Grid plot={plot} format={fmt.compact} />
       {team ? (
-        <SignedArea plot={plot} values={rows[0] ?? []} labels={{ radiant: t("radiant"), dire: t("dire") }} />
+        <>
+          <SignedArea plot={plot} values={rows[0] ?? []} labels={{ radiant: t("radiant"), dire: t("dire") }} />
+          <AdvantageLines rows={rows} plot={plot} />
+        </>
       ) : (
         <PlayerLines data={data} rows={rows} plot={plot} api={api} future={future} />
       )}

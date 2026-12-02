@@ -45,14 +45,19 @@ export function seriesValueAt(data: TimelineData, key: SeriesKey, player: number
   return row ? Math.round(valueAt(row, t)) : null;
 }
 
-/** A vantagem dos Iluminados no segundo t (negativa: Temidos na frente). */
-export function advantageAt(data: TimelineData, metric: "advantage" | "xpAdvantage", t: number): number {
-  const row = metric === "xpAdvantage" ? data.advantage.xp : data.advantage.networth ?? data.advantage.gold;
-  return Math.round(valueAt(row, t));
+/** A linha da vantagem de ouro: pelo patrimônio quando a partida tem, senão pelo ouro ganho. */
+export function goldAdvantageRow(data: TimelineData): number[] {
+  return data.advantage.networth ?? data.advantage.gold;
 }
 
-export function isTeamMetric(metric: MetricId): metric is "advantage" | "xpAdvantage" {
-  return metric === "advantage" || metric === "xpAdvantage";
+/** As duas vantagens dos Iluminados no segundo t (negativa: Temidos na frente); null quando a linha não veio. */
+export function advantageAt(data: TimelineData, t: number): { gold: number | null; xp: number | null } {
+  const at = (row: number[]) => (row.length > 0 ? Math.round(valueAt(row, t)) : null);
+  return { gold: at(goldAdvantageRow(data)), xp: at(data.advantage.xp) };
+}
+
+export function isTeamMetric(metric: MetricId): metric is "advantage" {
+  return metric === "advantage";
 }
 
 export interface PlayerInstant {
