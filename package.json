@@ -29,6 +29,7 @@
     "battlepass:e2e": "node scripts/battlepass/e2e.mjs",
     "battlepass:anual": "node scripts/battlepass/e2e-anual.mjs",
     "analise:e2e": "node scripts/analise/e2e.mjs",
+    "analise:live-e2e": "node scripts/analise/live-e2e.mjs",
     "sala:latencia": "node scripts/sala/latencia.mjs",
     "sala:tela": "node scripts/sala/tela-fluida.mjs",
     "sala:e2e": "node scripts/sala/e2e.mjs",
