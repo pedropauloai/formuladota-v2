@@ -14,7 +14,7 @@ import { cn } from "@/lib/utils";
 import { extratoDoComprador } from "./actions";
 import { dia, metodo, Pagamento, quando, reais, Status } from "./pecas";
 
-export const COLUNAS_PESSOA = "grid grid-cols-[minmax(0,1.5fr)_7.5rem_7rem_minmax(0,1.3fr)_7rem_1.5rem] items-center gap-x-4";
+export const COLUNAS_PESSOA = "grid grid-cols-[minmax(0,1.5fr)_10.5rem_7rem_minmax(0,1.3fr)_7rem_1.5rem] items-center gap-x-4";
 
 function Extrato({ userId, teste }: { userId: string; teste: boolean }) {
   const [eventos, setEventos] = useState<StatementEvent[] | null>(null);
@@ -86,7 +86,7 @@ export function LinhaPessoa({ pessoa, teste }: { pessoa: PessoaVista; teste: boo
         <span className="tabular-nums">
           <span className={cn("block", pessoa.pago_cents > 0 ? "text-gold" : "text-text-faded")}>{reais(pessoa.pago_cents)}</span>
           {pessoa.doado_cents > 0 && (
-            <span className="block text-sm text-text-muted" data-compra-doado={pessoa.doado_cents}>
+            <span className="block whitespace-nowrap text-sm text-text-muted" data-compra-doado={pessoa.doado_cents}>
               + {reais(pessoa.doado_cents)} doação
             </span>
           )}
