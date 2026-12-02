@@ -1,0 +1,1 @@
+{"nome":"Town Portal Scroll","custo":100,"bonus":[],"blocos":[{"titulo":"Use: Teleport","ativo":true,"texto":["After channeling for ",["3","v"]," seconds, teleports you to a target friendly building.\n\nDouble-click to teleport to your team's base fountain."],"recarga":"80","mana":"75"}],"lore":"What a hero truly needs."}

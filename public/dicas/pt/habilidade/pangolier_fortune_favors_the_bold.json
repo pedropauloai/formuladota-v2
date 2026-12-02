@@ -1,0 +1,1 @@
+{"nome":"Mãos Dadas com a Sorte","cabecalho":[{"rotulo":"HABILIDADE:","valor":["Passiva"]}],"texto":["Efeitos aleatórios de itens e habilidades de inimigos próximos do Pangolier têm uma menor chance de afetá-lo."],"linhas":[{"rotulo":"RAIO:","valor":"1200"},{"rotulo":"REDUÇÃO DE CHANCE:","valor":"-50%"}],"inata":true}

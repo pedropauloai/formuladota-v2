@@ -1,0 +1,175 @@
+[
+ {
+  "id": 1,
+  "name": "item_blink",
+  "name_loc": "Adaga de Translocação",
+  "name_english_loc": "Blink Dagger",
+  "neutral_item_tier": -1,
+  "is_pregame_suggested": false,
+  "is_earlygame_suggested": false,
+  "is_lategame_suggested": true,
+  "recipes": [],
+  "is_innate": false
+ },
+ {
+  "id": 8,
+  "name": "item_mithril_hammer",
+  "name_loc": "Martelo de Mítrio",
+  "name_english_loc": "Mithril Hammer",
+  "neutral_item_tier": -1,
+  "is_pregame_suggested": false,
+  "is_earlygame_suggested": false,
+  "is_lategame_suggested": false,
+  "recipes": [],
+  "is_innate": false
+ },
+ {
+  "id": 17,
+  "name": "item_belt_of_strength",
+  "name_loc": "Cinturão da Força",
+  "name_english_loc": "Belt of Strength",
+  "neutral_item_tier": -1,
+  "is_pregame_suggested": false,
+  "is_earlygame_suggested": false,
+  "is_lategame_suggested": false,
+  "recipes": [],
+  "is_innate": false
+ },
+ {
+  "id": 18,
+  "name": "item_boots_of_elves",
+  "name_loc": "Braçadeira Élfica",
+  "name_english_loc": "Band of Elvenskin",
+  "neutral_item_tier": -1,
+  "is_pregame_suggested": false,
+  "is_earlygame_suggested": false,
+  "is_lategame_suggested": false,
+  "recipes": [],
+  "is_innate": false
+ },
+ {
+  "id": 19,
+  "name": "item_robe",
+  "name_loc": "Túnica dos Magos",
+  "name_english_loc": "Robe of the Magi",
+  "neutral_item_tier": -1,
+  "is_pregame_suggested": false,
+  "is_earlygame_suggested": false,
+  "is_lategame_suggested": false,
+  "recipes": [],
+  "is_innate": false
+ },
+ {
+  "id": 21,
+  "name": "item_ogre_axe",
+  "name_loc": "Machado do Ogro",
+  "name_english_loc": "Ogre Axe",
+  "neutral_item_tier": -1,
+  "is_pregame_suggested": false,
+  "is_earlygame_suggested": false,
+  "is_lategame_suggested": false,
+  "recipes": [],
+  "is_innate": false
+ },
+ {
+  "id": 25,
+  "name": "item_gloves",
+  "name_loc": "Luvas de Ímpeto",
+  "name_english_loc": "Gloves of Haste",
+  "neutral_item_tier": -1,
+  "is_pregame_suggested": false,
+  "is_earlygame_suggested": false,
+  "is_lategame_suggested": false,
+  "recipes": [],
+  "is_innate": false
+ },
+ {
+  "id": 29,
+  "name": "item_boots",
+  "name_loc": "Botas de Velocidade",
+  "name_english_loc": "Boots of Speed",
+  "neutral_item_tier": -1,
+  "is_pregame_suggested": true,
+  "is_earlygame_suggested": true,
+  "is_lategame_suggested": false,
+  "recipes": [],
+  "is_innate": false
+ },
+ {
+  "id": 62,
+  "name": "item_recipe_power_treads",
+  "name_loc": "",
+  "name_english_loc": "",
+  "neutral_item_tier": -1,
+  "is_pregame_suggested": false,
+  "is_earlygame_suggested": false,
+  "is_lategame_suggested": false,
+  "recipes": [
+   {
+    "items": [
+     29,
+     25,
+     17
+    ]
+   },
+   {
+    "items": [
+     29,
+     25,
+     19
+    ]
+   },
+   {
+    "items": [
+     29,
+     25,
+     18
+    ]
+   }
+  ],
+  "is_innate": false
+ },
+ {
+  "id": 63,
+  "name": "item_power_treads",
+  "name_loc": "Coturnos do Poder",
+  "name_english_loc": "Power Treads",
+  "neutral_item_tier": -1,
+  "is_pregame_suggested": false,
+  "is_earlygame_suggested": true,
+  "is_lategame_suggested": false,
+  "recipes": [],
+  "is_innate": false
+ },
+ {
+  "id": 115,
+  "name": "item_recipe_black_king_bar",
+  "name_loc": "Receita: Bastão Preto da Realeza",
+  "name_english_loc": "Black King Bar Recipe",
+  "neutral_item_tier": -1,
+  "is_pregame_suggested": false,
+  "is_earlygame_suggested": false,
+  "is_lategame_suggested": false,
+  "recipes": [
+   {
+    "items": [
+     8,
+     21
+    ]
+   }
+  ],
+  "is_innate": false
+ },
+ {
+  "id": 116,
+  "name": "item_black_king_bar",
+  "name_loc": "Bastão Preto da Realeza",
+  "name_english_loc": "Black King Bar",
+  "neutral_item_tier": -1,
+  "is_pregame_suggested": false,
+  "is_earlygame_suggested": false,
+  "is_lategame_suggested": true,
+  "recipes": [],
+  "is_innate": false
+ }
+]

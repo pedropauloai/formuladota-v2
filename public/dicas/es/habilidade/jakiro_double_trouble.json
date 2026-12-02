@@ -1,0 +1,1 @@
+{"nome":"Problema doble","cabecalho":[{"rotulo":"HABILIDAD:","valor":["Pasiva"]},{"rotulo":"DISIPABLE:","valor":[["No puede disiparse.","s","#cc0000"]]}],"texto":["Los ataques de Jakiro lanzan un ataque de cada una de las cabezas, pero cada uno inflige menos daño."],"linhas":[{"rotulo":"REDUCCIÓN DE DAÑO DE ATAQUE:","valor":"50%"}],"ingles":"Double Trouble","inata":true}

@@ -1,0 +1,1 @@
+{"nome":"Flayer's Bota","custo":0,"bonus":[],"blocos":[{"titulo":"Active: Bloodthirst","ativo":true,"texto":["Gain ",["15%","v"]," base damage and ",["30","v"]," attack speed for ",["9","v"]," seconds."],"recarga":"65"},{"titulo":"Passive: Bloodrush","texto":["Enemy heroes dying within ",["1500","v"]," units reset the cooldown of Bloodthirst."]}]}

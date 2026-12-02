@@ -1,0 +1,1 @@
+{"nome":"Mistwoods Wayfarer","cabecalho":[{"rotulo":"ABILITY:","valor":["Passive"]}],"texto":["Hoodwink has a chance to redirect enemy attacks to a nearby tree."],"linhas":[{"rotulo":"TREE SEARCH RADIUS:","valor":"275"},{"rotulo":"REDIRECT CHANCE:","valor":"10%"}],"inata":true}

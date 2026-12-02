@@ -1,0 +1,1 @@
+{"nome":"Pegando Impulso","cabecalho":[{"rotulo":"HABILIDADE:","valor":["Passiva"]},{"rotulo":"IGNORA IMUNIDADE A EFEITOS:","valor":["Não"]}],"texto":["O Elder Titan ganha armadura proporcional à sua velocidade de movimento adicional."],"linhas":[{"rotulo":"VEL. ADICIONAL PARA ARMADURA:","valor":"7%"}],"inata":true}

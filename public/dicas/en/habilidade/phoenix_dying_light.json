@@ -1,0 +1,1 @@
+{"nome":"Dying Light","cabecalho":[{"rotulo":"ABILITY:","valor":["Passive"]},{"rotulo":"DISPELLABLE:","valor":[["Cannot be dispelled","s","#cc0000"]]}],"texto":["Phoenix deals ",["3.5%","v"]," of its missing health as magic damage to all enemies in a ",["400","v"]," radius every second."],"linhas":[],"inata":true}

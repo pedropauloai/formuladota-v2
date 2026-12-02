@@ -1,0 +1,1 @@
+{"nome":"Kit de Reparo","custo":0,"bonus":[[["+25","v"]," de regeneração de vida"]],"blocos":[{"titulo":"Usar: Reparação Estrutural","ativo":true,"texto":["Alveja uma estrutura, restaurando ",["40%","v"]," da sua vida durante ",["30","v"]," segundos. Também fornece +",["10","v"]," de armadura durante o período."],"recarga":"60"}],"ingles":"Repair Kit"}

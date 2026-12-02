@@ -1,0 +1,1 @@
+{"nome":"Ameaça","cabecalho":[{"rotulo":"HABILIDADE:","valor":["Passiva"]},{"rotulo":"DISSIPÁVEL POR:","valor":[["Nada","s","#cc0000"]]}],"texto":["Os ataques do Shadow Demon aplicam um efeito acumulável ao inimigo durante ",["8","v"],"s, aumentando o dano sofrido."],"linhas":[{"rotulo":"AMPL. DE DANO:","valor":"1.9%"}],"inata":true}

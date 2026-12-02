@@ -1,0 +1,1 @@
+{"nome":"Alcance Agudo","cabecalho":[{"rotulo":"HABILIDAD:","valor":["Pasiva"]}],"texto":["Los ataques de Sniper infligen daño adicional por cada ",["100","v"]," unidad a distancia entre Sniper y el objetivo."],"linhas":[{"rotulo":"DAÑO ADICIONAL:","valor":"1.5%"}],"ingles":"Keen Scope","inata":true}

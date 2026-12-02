@@ -1,0 +1,1 @@
+{"nome":"Kit de Reparación","custo":0,"bonus":[[["+25","v"]," de regeneración de vida"]],"blocos":[{"titulo":"Uso: Reparación de Estructuras","ativo":true,"texto":["Se lanza sobre una estructura para restaurar un ",["40 %","v"]," de su vida a lo largo de ",["30","v"]," s. También otorga +",["10","v"]," de armadura durante este período."],"recarga":"60"}]}

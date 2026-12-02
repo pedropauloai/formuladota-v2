@@ -1,0 +1,1 @@
+{"nome":"Luz Agonizante","cabecalho":[{"rotulo":"HABILIDAD:","valor":["Pasiva"]},{"rotulo":"DISIPABLE:","valor":[["No puede disiparse.","s","#cc0000"]]}],"texto":["Phoenix inflige un ",["3.5 %","v"]," de la vida faltante como daño mágico a todos los enemigos en un radio de ",["400","v"]," cada segundo."],"linhas":[],"inata":true}

@@ -1,0 +1,71 @@
+"DOTAHeroes"
+{
+	"npc_dota_hero_tinker"
+	{
+		"AbilityDefinitions"
+		{
+			"tinker_keen_teleport"
+			{
+				// General
+				//-------------------------------------------------------------------------------------------------------------
+
+				// NOTE: AbilityBehavior is defined in code
+				"AbilityBehavior"				"DOTA_ABILITY_BEHAVIOR_POINT | DOTA_ABILITY_BEHAVIOR_CHANNELLED | DOTA_ABILITY_BEHAVIOR_DONT_RESUME_ATTACK | DOTA_ABILITY_BEHAVIOR_DONT_CANCEL_CHANNEL | DOTA_ABILITY_BEHAVIOR_ROOT_DISABLES | DOTA_ABILITY_BEHAVIOR_NOT_LEARNABLE"
+
+				"AbilityUnitTargetTeam"			"DOTA_UNIT_TARGET_TEAM_FRIENDLY"
+				"AbilityUnitTargetType"			"DOTA_UNIT_TARGET_BUILDING"
+				"AbilityUnitTargetFlags"		"DOTA_UNIT_TARGET_FLAG_INVULNERABLE"
+				"AbilityCastAnimation"			"ACT_DOTA_CAST_ABILITY_4"
+				"MaxLevel"						"3"
+				"DependentOnAbility"			"tinker_rearm"
+
+				// Stats
+				//-------------------------------------------------------------------------------------------------------------
+				"AbilityCastRange"				"0"
+				"AbilityCooldown"				"50.0"
+				"AbilityCastPoint"				"0.0"
+		
+				// Item Info
+				//-------------------------------------------------------------------------------------------------------------
+				"AbilityManaCost"				"75"
+		
+				// Special	
+				//-------------------------------------------------------------------------------------------------------------
+				"AbilityValues"
+				{
+					"minimun_distance"		"70"
+					"maximum_distance"		"800"
+					"vision_radius"
+					{
+						"value"						"200"
+						"affected_by_aoe_increase"	"1"
+					}
+					"AbilityChannelTime"
+					{
+						"value"							"3.0"
+						"special_bonus_unique_tinker_5" "-0.5"
+					}
+					"channel_time_tooltip"
+					{
+						"value"							"3.0"
+						"special_bonus_unique_tinker_5" "-0.5"
+					}
+					"additional_starting_cooldown"		"20.0"	// set this to the same value as the additional CD in GrantFreeTPScrolls
+					"creep_teleport_level"				"2"
+					"hero_teleport_level"				"3"
+
+					"outpost_channel_time"			// TELEPORT_OUTPOST_CHANNEL_TIME
+					{
+						"value"							"4.0"
+						"special_bonus_unique_tinker_5" "-0.5"
+					}
+					"jungle_outpost_channel_time"		// TELEPORT_JUNGLE_OUTPOST_CHANNEL_TIME
+					{
+						"value"							"4.0"
+						"special_bonus_unique_tinker_5" "-0.5"
+					}
+				}
+			}
+		}
+	}
+}

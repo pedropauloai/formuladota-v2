@@ -1,0 +1,1 @@
+{"nome":"Hongo Vital","custo":0,"bonus":[[["+2","v"]," de daño"]],"blocos":[{"titulo":"Uso: Masticar","ativo":true,"texto":["Otorga un ",["1 %","v"]," de regeneración de vida máxima a la unidad objetivo por ",["10","v"]," s.\n\nEl efecto se pierde si la unidad es atacada por un héroe enemigo o por Roshan."]}]}

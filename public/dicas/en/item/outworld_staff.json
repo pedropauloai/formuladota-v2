@@ -1,0 +1,1 @@
+{"nome":"Outworld Staff","custo":0,"bonus":[],"blocos":[{"titulo":"Active: Self-Exile","ativo":true,"texto":["Makes the caster completely invulnerable and disabled for ",["0.7","v"]," seconds. When returning to the world, the caster takes ",["5%","v"]," of their maximum health as damage."],"recarga":"30","mana":"65"}],"lore":"Proof that the lone sentinel was not always so."}

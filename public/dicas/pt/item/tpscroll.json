@@ -1,0 +1,1 @@
+{"nome":"Pergaminho de Teletransporte","custo":100,"bonus":[],"blocos":[{"titulo":"Usar: Teletransporte","ativo":true,"texto":["Após canalizar por ",["3","v"]," segundos, teletransporta-o a uma estrutura aliada-alvo.\n\nAtive duas vezes para se teletransportar à fonte aliada."],"recarga":"80","mana":"75"}],"ingles":"Town Portal Scroll","lore":"Do que um herói realmente precisa."}

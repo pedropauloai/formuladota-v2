@@ -1,0 +1,1 @@
+{"nome":"Afterburner","cabecalho":[{"rotulo":"ABILITY:","valor":["Passive"]}],"texto":["Gyrocopter gains movement speed for a short duration after damaging an enemy with his attacks or abilities."],"linhas":[{"rotulo":"DURATION:","valor":"4.9"},{"rotulo":"MOVESPEED (HEROES):","valor":"1"},{"rotulo":"MOVESPEED (CREEPS):","valor":"0.5"}],"inata":true}

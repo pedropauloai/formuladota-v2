@@ -1,0 +1,1 @@
+{"nome":"Great Healing Lotus","custo":0,"bonus":[],"blocos":[{"titulo":"Use: Eat Lotus","ativo":true,"texto":["Instantly restores ",["400","v"]," health and mana."],"recarga":"5"}],"componentes":[{"chave":"famango","nome":"Healing Lotus","custo":0},{"chave":"famango","nome":"Healing Lotus","custo":0},{"chave":"famango","nome":"Healing Lotus","custo":0}]}

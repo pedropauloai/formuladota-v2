@@ -1,0 +1,1 @@
+{"nome":"Fortune Favors the Bold","cabecalho":[{"rotulo":"ABILITY:","valor":["Passive"]}],"texto":["Random item and ability effects of enemies near Pangolier have a reduced chance to affect him."],"linhas":[{"rotulo":"RADIUS:","valor":"1200"},{"rotulo":"CHANCE REDUCTION:","valor":"-50%"}],"inata":true}

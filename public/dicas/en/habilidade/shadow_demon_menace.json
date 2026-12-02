@@ -1,0 +1,1 @@
+{"nome":"Menace","cabecalho":[{"rotulo":"ABILITY:","valor":["Passive"]},{"rotulo":"DISPELLABLE:","valor":[["Cannot be dispelled","s","#cc0000"]]}],"texto":["Shadow Demon's Attacks apply a stacking debuff to the enemy for ",["8","v"]," seconds that increases their damage taken."],"linhas":[{"rotulo":"DAMAGE AMP:","valor":"1.9%"}],"inata":true}

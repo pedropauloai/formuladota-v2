@@ -1,0 +1,1 @@
+{"nome":"Ogre Seal Totem","custo":0,"bonus":[],"blocos":[{"titulo":"Active: Ogre Seal Flop","ativo":true,"texto":["Flop forward like an ogre seal ",["2","v"]," times, dealing ",["250","v"]," damage and slowing enemies in a ",["275","v"]," radius by ",["-100%","v"]," for ",["1.5","v"]," second on each bounce. ",["400","v"]," bounce distance."],"recarga":"40","mana":"25"}]}

@@ -1,0 +1,1 @@
+{"nome":"Armamento Ilusório","cabecalho":[{"rotulo":"HABILIDADE:","valor":["Passiva"]}],"texto":["Sempre que uma ilusão do Phantom Lancer é criada, o dano causado por ela não será inferior a um valor fixo durante ",["3","v"],"s."],"linhas":[{"rotulo":"DANO MÍNIMO:","valor":"15%"}],"inata":true}

@@ -1,0 +1,1 @@
+{"nome":"Amenaza","cabecalho":[{"rotulo":"HABILIDAD:","valor":["Pasiva"]},{"rotulo":"DISIPABLE:","valor":[["No puede disiparse.","s","#cc0000"]]}],"texto":["Los ataques del Shadow Demon aplican un efecto negativo acumulativo al enemigo por ",["8","v"]," s, que aumenta el daño recibido."],"linhas":[{"rotulo":"AMP. DE DAÑO:","valor":"1.9%"}],"inata":true}

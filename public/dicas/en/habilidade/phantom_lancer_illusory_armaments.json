@@ -1,0 +1,1 @@
+{"nome":"Illusory Armaments","cabecalho":[{"rotulo":"ABILITY:","valor":["Passive"]}],"texto":["Whenever an illusion of Phantom Lancer is created, its outgoing damage cannot go below a fixed value for ",["3","v"]," seconds."],"linhas":[{"rotulo":"MIN DAMAGE:","valor":"15%"}],"inata":true}

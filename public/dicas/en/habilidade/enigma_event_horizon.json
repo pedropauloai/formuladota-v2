@@ -1,0 +1,1 @@
+{"nome":"Event Horizon","cabecalho":[{"rotulo":"ABILITY:","valor":["Passive"]},{"rotulo":"DISPELLABLE:","valor":[["Cannot be dispelled","s","#cc0000"]]}],"texto":["Units in a ",["600","v"]," radius moving away from Enigma have a movespeed penalty."],"linhas":[{"rotulo":"MOVEMENT SLOW:","valor":"5%"}],"inata":true}

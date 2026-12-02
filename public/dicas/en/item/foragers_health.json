@@ -1,0 +1,1 @@
+{"nome":"Vital Toadstool","custo":0,"bonus":[[["+2","v"]," Damage"]],"blocos":[{"titulo":"Use: Munch","ativo":true,"texto":["Grants ",["1%","v"]," max health regeneration to the target for ",["10","v"]," seconds.\n\nIf the unit is attacked by an enemy hero or Roshan, the effect is lost."]}]}

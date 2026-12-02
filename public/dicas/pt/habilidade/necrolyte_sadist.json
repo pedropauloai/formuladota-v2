@@ -1,0 +1,1 @@
+{"nome":"Sádico","cabecalho":[{"rotulo":"HABILIDADE:","valor":["Passiva"]}],"texto":["O Necrophos ganha regeneração cumulativa durante ",["8","v"],"s para cada unidade que matar. Heróis mortos multiplicam esse efeito."],"linhas":[{"rotulo":"REGENERAÇÃO DE VIDA/MANA:","valor":"3.3"},{"rotulo":"MULT. POR HERÓI MORTO:","valor":"4"},{"rotulo":"DURAÇÃO:","valor":"8"}],"inata":true}
