@@ -47,6 +47,9 @@ export function paraConfig(r: ConfigRow | null): ConfigCompleta {
     avisoFilaMinimo: r.aviso_fila_minimo,
     avisoFilaTotal: r.aviso_fila_total,
     avisoFilaIntervaloMinutos: r.aviso_fila_intervalo_minutos,
+    degrauInicialAbandonoClicado: r.degrau_inicial_abandono_clicado,
+    degrauInicialAfk: r.degrau_inicial_afk,
+    degrauInicialAbandonoQueda: r.degrau_inicial_abandono_queda,
     canalAvisoId: r.aviso_fila_canal_id,
     avaliarDesde: r.avaliar_desde,
   };

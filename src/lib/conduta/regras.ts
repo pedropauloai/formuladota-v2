@@ -32,6 +32,12 @@ export interface ConfigConduta {
   avisoFilaMinimo: number;
   avisoFilaTotal: number;
   avisoFilaIntervaloMinutos: number;
+  /** Degrau em que começa a punição automática de quem clicou em abandonar (saída 3). */
+  degrauInicialAbandonoClicado: number;
+  /** Degrau em que começa a punição automática do AFK (saída 4). */
+  degrauInicialAfk: number;
+  /** Degrau em que começa o abandono por queda (saída 2) que não ganhou a tolerância. */
+  degrauInicialAbandonoQueda: number;
 }
 
 export const CONFIG_PADRAO: ConfigConduta = {
@@ -45,6 +51,9 @@ export const CONFIG_PADRAO: ConfigConduta = {
   avisoFilaMinimo: 6,
   avisoFilaTotal: 10,
   avisoFilaIntervaloMinutos: 30,
+  degrauInicialAbandonoClicado: 2,
+  degrauInicialAfk: 2,
+  degrauInicialAbandonoQueda: 1,
 };
 
 export const DEGRAUS_PADRAO: Degrau[] = [

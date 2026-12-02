@@ -1,5 +1,6 @@
 // Degraus e tolerância da conduta da liga (spec, seções "Degraus" e "Tolerância"). Regra pura: o cron e a ação do
-// admin decidem com isto, e o banco só confere na gravação se o histórico mudou entre a leitura e a escrita.
+// admin decidem com isto; o banco confere na gravação se o histórico mudou entre a leitura e a escrita e se a punição
+// automática respeitou o degrau inicial (_conduta_gravar_punicao, migration 243).
 
 import { DIA_MS, SAIDA, type ConfigConduta, type Degrau, type Motivo, type Punicao } from "./regras";
 
@@ -29,10 +30,21 @@ export interface Decisao {
   contagem: number;
 }
 
-/** Quantas punições sobem a escada agora: não toleradas, não revogadas, com degrau e dentro da janela. */
-export function contarDegraus(historico: EntradaHistorico[], config: ConfigConduta, agora: Date): number {
+/** As punições que sobem a escada agora: não toleradas, não revogadas, com degrau e dentro da janela. */
+function queContam(historico: EntradaHistorico[], config: ConfigConduta, agora: Date): EntradaHistorico[] {
   const desde = agora.getTime() - config.janelaDegrausDias * DIA_MS;
-  return historico.filter((e) => !e.revogado && !e.tolerancia && e.degrau !== null && e.criadoEm.getTime() >= desde).length;
+  return historico.filter((e) => !e.revogado && !e.tolerancia && e.degrau !== null && e.criadoEm.getTime() >= desde);
+}
+
+export function contarDegraus(historico: EntradaHistorico[], config: ConfigConduta, agora: Date): number {
+  return queContam(historico, config, agora).length;
+}
+
+/** O degrau em que a pessoa está: o mais alto que recebeu na janela, nunca abaixo do número de punições que contam. */
+export function posicaoNaEscada(historico: EntradaHistorico[], config: ConfigConduta, agora: Date): number {
+  const contam = queContam(historico, config, agora);
+  // O máximo com a contagem mantém a escada de antes para quem nunca pulou degrau.
+  return Math.max(contam.length, ...contam.map((e) => e.degrau ?? 0));
 }
 
 function escada(degraus: Degrau[]): Degrau[] {
@@ -41,10 +53,15 @@ function escada(degraus: Degrau[]): Degrau[] {
   return [...degraus].sort((a, b) => a.degrau - b.degrau);
 }
 
-/** O próximo degrau da escada para este histórico; o último degrau é o teto. */
-export function proximoDegrau(historico: EntradaHistorico[], degraus: Degrau[], config: ConfigConduta, agora: Date): Degrau {
+/** O degrau da tabela com esse número (ou o primeiro acima dele); passou do último, o último é o teto. */
+function degrauDeNumero(degraus: Degrau[], numero: number): Degrau {
   const ordem = escada(degraus);
-  return ordem[Math.min(contarDegraus(historico, config, agora), ordem.length - 1)]!;
+  return ordem.find((d) => d.degrau >= numero) ?? ordem[ordem.length - 1]!;
+}
+
+/** O degrau seguinte ao que a pessoa está (é o que o admin vê sugerido). */
+export function proximoDegrau(historico: EntradaHistorico[], degraus: Degrau[], config: ConfigConduta, agora: Date): Degrau {
+  return degrauDeNumero(degraus, posicaoNaEscada(historico, config, agora) + 1);
 }
 
 /** A punição de um degrau, com o prazo: suspensão vence nos dias dela, baixa prioridade no teto (se houver). */
@@ -82,6 +99,13 @@ function toleravel(o: Ocorrencia, historico: EntradaHistorico[], config: ConfigC
   return (porQueda || porClique) && abandonoIsolado(historico, config, agora);
 }
 
+/** Onde a punição automática começa: abandono de propósito e AFK no degrau da configuração (padrão 2). */
+function degrauInicial(o: Ocorrencia, config: ConfigConduta): number {
+  if (o.motivo === "afk") return config.degrauInicialAfk;
+  if (o.motivo !== "abandono") return 1;
+  return o.saidaValve === SAIDA.abandonou ? config.degrauInicialAbandonoClicado : config.degrauInicialAbandonoQueda;
+}
+
 /** A punição automática (só abandono, AFK e desconexão chegam aqui): tolerância primeiro, depois a escada. */
 export function decidirAutomatica(
   ocorrencia: Ocorrencia,
@@ -94,5 +118,6 @@ export function decidirAutomatica(
   if (toleravel(ocorrencia, historico, config, agora)) {
     return { punicao: "aviso", degrau: null, tolerancia: true, partidas: null, dias: null, ate: null, contagem };
   }
-  return decisaoDoDegrau(proximoDegrau(historico, degraus, config, agora), config, agora, contagem);
+  const numero = Math.max(degrauInicial(ocorrencia, config), posicaoNaEscada(historico, config, agora) + 1);
+  return decisaoDoDegrau(degrauDeNumero(degraus, numero), config, agora, contagem);
 }

@@ -1,11 +1,12 @@
 // pnpm conduta:e2e: a conduta da liga de ponta a ponta com uma partida simulada (spec em docs/conduta/spec.md), no
 // servidor local com a linha de teste da chave (CONDUTA_FLAG_KEY=conduta_liga_e2e). 10 jogadores de teste e um admin
 // de teste; a partida usa o placar de uma partida real como molde, com os jogadores trocados e os times montados pela
-// divisão do banco. Confere: a evidência do cron (abandono, desconexão, chat, venda), a denúncia pela tela, a
-// anonimidade, a punição aplicada e o descarte pelo admin na tela, a revogação, a fila recusando o suspenso, a chance
-// de vitória, o aviso dos 6 de 10 no canal de teste do Discord e na barra, e a paridade da divisão com o TypeScript.
-// Tira as capturas em 1920x1080 e 3440x1440 (CONDUTA_CAPTURAS). Cria e apaga tudo o que usa; a chave de produção
-// nunca é tocada. Sai com código diferente de zero se algo falhar. Nunca imprime credencial.
+// divisão do banco. Confere: a evidência do cron (abandono, desconexão, chat, venda), o abandono de propósito que já
+// começa na baixa prioridade, a denúncia pela tela, a anonimidade, a punição aplicada e o descarte pelo admin na tela,
+// a revogação, o degrau inicial nas regras do admin, a fila recusando o suspenso, a chance de vitória, o aviso dos 6
+// de 10 no canal de teste do Discord e na barra, e a paridade da divisão com o TypeScript.
+// Tira as capturas em 1920x1080 e 3440x1440 (CONDUTA_CAPTURAS). Cria e apaga tudo o que usa e devolve a configuração
+// da conduta como estava; a chave de produção nunca é tocada. Sai com código diferente de zero se algo falhar. Nunca imprime credencial.
 // Rodar a partir da cópia com o .env.local: node <repo>/scripts/conduta/e2e.mjs (ou pnpm conduta:e2e).
 
 import { execSync, spawn } from "node:child_process";
@@ -35,6 +36,8 @@ const STEAM_BASE = 76561197960265728n;
 const USER_AGENT = "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/141.0.0.0 Safari/537.36";
 const db = createClient(env.NEXT_PUBLIC_SUPABASE_URL, env.SUPABASE_SERVICE_ROLE_KEY, { auth: { persistSession: false } });
 const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
+const CONFIG_INICIAL = "degrau_inicial_abandono_clicado, degrau_inicial_afk, degrau_inicial_abandono_queda, atualizado_em, atualizado_por";
+const PADRAO_INICIAL = { degrau_inicial_abandono_clicado: 2, degrau_inicial_afk: 2, degrau_inicial_abandono_queda: 1 };
 
 const resultados = [];
 function check(nome, ok, detalhe = "") {
@@ -265,6 +268,8 @@ async function limpar(estado) {
     ids.length ? db.from("conduta_extrato").delete().in("user_id", ids) : null,
     db.from("liga_avisos_fila").delete().eq("is_test", true).gte("criado_em", estado.inicio),
     estado.admin ? db.from("admin_audit_log").delete().eq("admin_user_id", estado.admin.id) : null,
+    // A configuração volta a ser a de antes do teste, inclusive quem a salvou por último.
+    estado.config ? db.from("conduta_config").update(estado.config).eq("id", 1) : null,
   ].filter(Boolean);
   for (const r of await Promise.all(passos)) if (r.error) console.error("limpeza:", r.error.message);
   if (estado.lobby) {
@@ -294,7 +299,7 @@ async function limpar(estado) {
 
 async function main() {
   mkdirSync(CAPTURAS, { recursive: true });
-  const estado = { inicio: new Date().toISOString(), jogadores: [], admin: null, lobby: null, match: null };
+  const estado = { inicio: new Date().toISOString(), jogadores: [], admin: null, lobby: null, match: null, config: null };
   const externo = Boolean(process.env.CRON_SECRET) && process.env.CONDUTA_FLAG_KEY === CHAVE_TESTE;
   const canal = process.env.CONDUTA_AVISO_CANAL_TESTE || (await canalDeTeste());
   const extra = { CONDUTA_FLAG_KEY: CHAVE_TESTE, CRON_SECRET: process.env.CRON_SECRET || randomBytes(24).toString("hex"), ...(canal ? { CONDUTA_AVISO_CANAL_TESTE: canal } : {}) };
@@ -303,6 +308,11 @@ async function main() {
   let browser = null;
   try {
     await db.from("feature_flags").update({ enabled: true }).eq("key", CHAVE_TESTE);
+    // O roteiro confere o padrão dos degraus iniciais (2, 2 e 1); outro valor salvo no admin volta no fim.
+    const { data: config, error: eConfig } = await db.from("conduta_config").select(CONFIG_INICIAL).eq("id", 1).single();
+    if (eConfig) throw new Error(`configuração da conduta: ${eConfig.message}`);
+    estado.config = config;
+    await db.from("conduta_config").update(PADRAO_INICIAL).eq("id", 1);
     for (let i = 0; i < 10; i++) estado.jogadores.push(await criarJogador(i));
     estado.admin = await criarJogador(0, true);
     const J = estado.jogadores;
@@ -320,9 +330,13 @@ async function main() {
     check("venda de 6.482 de ouro fica pendente para o PPA", tem(5, "venda_itens", "pendente"));
     check("chat com palavra da lista fica pendente para o PPA", tem(6, "chat", "pendente"));
     check("ninguém mais ganhou evidência", (ev ?? []).length === 4, `${(ev ?? []).length} evidências`);
-    const { data: ext } = await db.from("conduta_extrato").select("user_id, punicao, degrau, tolerancia, origem").eq("lobby_id", estado.lobby);
+    const { data: ext } = await db.from("conduta_extrato").select("user_id, punicao, degrau, tolerancia, partidas, origem").eq("lobby_id", estado.lobby);
     const doJ = (j) => (ext ?? []).find((e) => e.user_id === J[j].id);
-    check("o abandono clicado pune sozinho: aviso do degrau 1", doJ(2)?.punicao === "aviso" && doJ(2)?.degrau === 1 && !doJ(2)?.tolerancia);
+    check(
+      "o abandono de propósito pune sozinho e já começa na baixa prioridade (degrau 2, 3 partidas)",
+      doJ(2)?.punicao === "baixa_prioridade" && doJ(2)?.degrau === 2 && doJ(2)?.partidas === 3 && !doJ(2)?.tolerancia,
+      JSON.stringify(doJ(2))
+    );
     check("a desconexão com volta é só aviso tolerado", doJ(3)?.punicao === "aviso" && doJ(3)?.degrau === null && doJ(3)?.tolerancia === true);
     const r2 = await cron();
     const { count: depois } = await db.from("conduta_extrato").select("id", { count: "exact", head: true }).eq("lobby_id", estado.lobby);
@@ -386,7 +400,21 @@ async function main() {
     await linhaJ3.locator("[data-conduta-revogar-confirmar]").click();
     const revogada = await esperar(async () => (await db.from("conduta_extrato").select("revogado_em, revogado_motivo").eq("user_id", J[3].id).single()).data?.revogado_em, 30_000);
     check("o admin revogou o aviso de J3, com o motivo", Boolean(revogada));
+    // O degrau inicial de cada saída aparece nas regras e muda pela tela; o roteiro devolve o padrão em seguida.
+    const inicial = (q) => pa.locator(`[data-conduta-inicial="${q}"]`);
+    const vistos = [await inicial("abandono-clicado").inputValue(), await inicial("afk").inputValue(), await inicial("abandono-queda").inputValue()];
+    check("as regras mostram o degrau inicial de cada saída (2, 2 e 1)", vistos.join(",") === "2,2,1", vistos.join(","));
+    const salvarRegras = async (afk) => {
+      await inicial("afk").selectOption(afk);
+      await pa.click("[data-conduta-salvar-regras]");
+      const gravado = await esperar(async () => (await db.from("conduta_config").select("degrau_inicial_afk").eq("id", 1).single()).data?.degrau_inicial_afk === Number(afk), 30_000);
+      await pa.waitForFunction(() => !document.querySelector("[data-conduta-salvar-regras]")?.hasAttribute("disabled"), null, { timeout: 30_000 });
+      return Boolean(gravado);
+    };
+    check("o admin muda pela tela o degrau em que o AFK começa", await salvarRegras("3"));
+    check("e devolve o AFK ao degrau 2", await salvarRegras("2"));
     await ctxA.close();
+    await capturar(browser, estado.admin, "/admin/conduta", '[data-conduta-inicial="afk"]', "admin-regras");
 
     // 4. A chance de vitória na tela da partida é a do Elo sobre as médias da divisão.
     const mediaR = divisao.soma_radiant / 5;
@@ -411,13 +439,14 @@ async function main() {
     check("quem não está suspenso entra na fila", !eLivre, eLivre?.message);
     await db.from("match_queue").delete().eq("user_id", J[0].id);
     await capturar(browser, J[6], "/me?tab=conduta", '[data-conduta-liga="suspenso"]', "jogador-suspenso");
-    await capturar(browser, J[2], "/me?tab=conduta", '[data-conduta-liga="aviso"]', "jogador-aviso");
+    await capturar(browser, J[2], "/me?tab=conduta", '[data-conduta-liga="baixa_prioridade"]', "jogador-baixa-prioridade");
 
-    // 6. O aviso dos 6 de 10: uma entrada por vez, um aviso só, no canal de teste e na barra.
-    for (const j of [0, 1, 2, 3, 4, 5]) await db.from("match_queue").insert({ user_id: J[j].id, roles: FUNCOES, game_mode: "all_pick", game_modes: ["all_pick"], status: "waiting" });
+    // 6. O aviso dos 6 de 10: uma entrada por vez, um aviso só, no canal de teste e na barra. J2 fica de fora: a baixa
+    // prioridade dele não conta para o aviso.
+    for (const j of [0, 1, 3, 4, 5, 7]) await db.from("match_queue").insert({ user_id: J[j].id, roles: FUNCOES, game_mode: "all_pick", game_modes: ["all_pick"], status: "waiting" });
     const { data: avisos } = await db.from("liga_avisos_fila").select("jogadores, is_test").gte("criado_em", estado.inicio).eq("is_test", true);
     check("a fila em 6 de 10 cria o aviso de teste", avisos?.length === 1 && avisos[0].jogadores === 6);
-    await db.from("match_queue").insert({ user_id: J[7].id, roles: FUNCOES, game_mode: "all_pick", game_modes: ["all_pick"], status: "waiting" });
+    await db.from("match_queue").insert({ user_id: J[9].id, roles: FUNCOES, game_mode: "all_pick", game_modes: ["all_pick"], status: "waiting" });
     const { count: nAvisos } = await db.from("liga_avisos_fila").select("id", { count: "exact", head: true }).gte("criado_em", estado.inicio).eq("is_test", true);
     check("a sétima entrada não repete o aviso", nAvisos === 1);
     const r3 = await cron();
@@ -433,7 +462,7 @@ async function main() {
     }
     // O sinal de vida da fila vale 45 s: renova antes de cada captura, como o navegador de quem espera faria.
     await capturar(browser, J[8], "/dashboard", "[data-conduta-aviso-fila]", "aviso-fila-barra", async () => {
-      await db.from("match_queue").update({ last_heartbeat: new Date().toISOString() }).in("user_id", [0, 1, 2, 3, 4, 5, 7].map((j) => J[j].id));
+      await db.from("match_queue").update({ last_heartbeat: new Date().toISOString() }).in("user_id", [0, 1, 3, 4, 5, 7, 9].map((j) => J[j].id));
     });
     await db.from("match_queue").update({ status: "cancelled" }).in("user_id", J.map((j) => j.id));
 

@@ -6,7 +6,7 @@ Escrito em 02/12/2026, a partir das decisões do PPA do mesmo dia: a liga volta 
 
 - Depois de uma partida da liga, cada um dos 10 jogadores denuncia outro por um de seis motivos, com texto opcional.
 - O cron das partidas lê o que o site já guarda da partida (OpenDota) e registra evidência: saída marcada pela Valve, desconexão, chat com palavras da lista e venda alta de itens.
-- Abandono e AFK confirmados pela Valve punem sozinhos, pelos degraus. Denúncia, chat e venda de itens viram evidência numa fila do admin (`/admin/conduta`), e só o PPA pune por elas.
+- Abandono e AFK confirmados pela Valve punem sozinhos, pelos degraus, e o abandono de propósito (clicar em abandonar) e o AFK já começam na baixa prioridade. Denúncia, chat e venda de itens viram evidência numa fila do admin (`/admin/conduta`), e só o PPA pune por elas.
 - O jogador vê a situação dele e o porquê de cada punição na aba Conduta do próprio perfil (`/me?tab=conduta`).
 - A fila da liga obedece: suspenso e banido não entram; baixa prioridade só forma partida com outros de baixa prioridade.
 - A partida formada é a melhor das 126 divisões de 10 jogadores em 5 contra 5, com os dois mais fortes em times opostos. A tela da partida mostra a chance de vitória de cada time.
@@ -60,12 +60,13 @@ NÃO CONFIRMADO:
 
 | Degrau | Punição | Por quê |
 |---|---|---|
-| 1 | Aviso | A primeira vez avisa e registra; não tira ninguém da fila. |
-| 2 | Baixa prioridade por 3 partidas | O jogador só joga com outros de baixa prioridade (a regra da Valve, abaixo). |
+| 1 | Aviso | Avisa e registra, sem tirar ninguém da fila: é onde começam a queda repetida e o que o PPA decide pela denúncia. |
+| 2 | Baixa prioridade por 3 partidas | O jogador só joga com outros de baixa prioridade (a regra da Valve, abaixo); é onde começam o abandono de propósito e o AFK. |
 | 3 | Suspensão de 7 dias | Fora da fila da liga; o resto do site continua aberto. |
 | 4 | Banimento da liga | Fora da fila da liga até o PPA revogar. |
 
-- O degrau é 1 mais o número de punições que contam (não toleradas e não revogadas) dos últimos 180 dias, até o último degrau. Por quê: 180 dias é o prazo de esquecimento que o sistema de advertências do site já usa.
+- A pessoa está no degrau mais alto que recebeu nos últimos 180 dias, e nunca abaixo do número de punições que contam (não toleradas e não revogadas) nesse período; a próxima punição é o degrau seguinte, até o último. Por quê: 180 dias é o prazo de esquecimento que o sistema de advertências do site já usa, e quem começou no degrau 2 segue para o 3 em vez de repetir o 2.
+- O abandono de propósito (saída 3, clicou em abandonar) e o AFK (saída 4) começam no degrau 2; quem já está no 2 ou acima segue a escada de onde está. O degrau inicial de cada saída que pune sozinha fica na configuração, ajustável no admin (`degrau_inicial_abandono_clicado` e `degrau_inicial_afk`, padrão 2; `degrau_inicial_abandono_queda`, padrão 1), e o banco recusa a punição automática abaixo dele. Por quê: decisão do PPA em 02/12/2026, que pediu punição severa para as duas saídas que são escolha e punem sozinhas, enquanto a queda continua com a tolerância.
 - Punição da liga não usa o `behavior_status` do perfil. Por quê: aquele status manda o jogador para `/suspended` no site inteiro, inclusive na loja e na fila da party do PPA; a liga pune só a liga. O banimento do site inteiro continua sendo a ferramenta à mão do PPA em `/admin/users`.
 - A punição segue também a Steam: suspensão e banimento valem para qualquer conta com a mesma Steam. Por quê: 1 Steam = 1 identidade; apagar a conta e voltar não limpa a ficha.
 - Quem é suspenso ou banido sai da fila na hora.
@@ -75,9 +76,9 @@ NÃO CONFIRMADO:
 | Regra | Por quê |
 |---|---|
 | Desconexão com volta (ou desconectado no fim, sem abandono) vira só aviso, e não sobe degrau. | Queda de luz e de internet fogem do controle do jogador. |
-| Abandono por desconexão (saída 2) sem outro abandono ou AFK nos últimos 30 dias vira só aviso, e não sobe degrau. | A Valve não separa a queda de luz de quem fechou o jogo; um caso isolado ganha o benefício da dúvida, o segundo em 30 dias não. |
-| Abandono clicado (saída 3) e AFK não têm tolerância: sobem degrau. | Clicar em abandonar e ficar parado conectado são escolhas, não queda. Ligar a tolerância também para o clique é uma coluna da configuração (`tolerancia_abandono_clicado`). |
-| A tolerância só vale na punição automática. Na fila do admin, o PPA escolhe o degrau (o sugerido é o próximo da tabela). | Quem olha a partida decide melhor que a regra. |
+| Abandono por desconexão (saída 2) sem outro abandono ou AFK nos últimos 30 dias vira só aviso, e não sobe degrau; o segundo em 30 dias sobe a escada a partir do degrau 1. | A Valve não separa a queda de luz de quem fechou o jogo; um caso isolado ganha o benefício da dúvida, o segundo em 30 dias não. |
+| Abandono clicado (saída 3) e AFK não têm tolerância e começam na baixa prioridade (degrau 2). | Clicar em abandonar e ficar parado conectado são escolhas, não queda. Ligar a tolerância também para o clique é uma coluna da configuração (`tolerancia_abandono_clicado`). |
+| A tolerância só vale na punição automática. Na fila do admin, o PPA escolhe o degrau (o sugerido é o seguinte ao degrau em que a pessoa está). | Quem olha a partida decide melhor que a regra. |
 
 ### Fila da liga
 
@@ -117,13 +118,13 @@ A divisão roda no banco (`liga_melhor_divisao`, chamada pela `try_form_match`).
 
 - Placar da partida (`/partida/historico/[id]`): para quem jogou, dentro das 72 horas, o bloco "Conduta da partida" com os outros 9 e o botão Denunciar.
 - Perfil próprio, aba Conduta: a situação na liga em uma linha (sem punição, aviso, baixa prioridade com as partidas que faltam e o prazo, suspenso até tal dia, banido) e o extrato dos últimos 180 dias, uma linha por punição com o motivo, a partida e o prazo.
-- `/admin/conduta`: pendências por partida (denúncias com quem denunciou e o texto, evidências com o trecho do chat, a saída da Valve, a venda e a desconexão), com Aplicar (motivo, degrau sugerido, nota que o jogador vê) ou Descartar; o extrato recente com Revogar; as regras (degraus, prazos, aviso, canal do Discord) e a lista de palavras.
+- `/admin/conduta`: pendências por partida (denúncias com quem denunciou e o texto, evidências com o trecho do chat, a saída da Valve, a venda e a desconexão), com Aplicar (motivo, degrau sugerido, nota que o jogador vê) ou Descartar; o extrato recente com Revogar; as regras (degraus, o degrau em que começa cada saída que pune sozinha, prazos, aviso, canal do Discord) e a lista de palavras.
 - Partida ao vivo (`/partida/[id]`): a chance de vitória ao lado do nome de cada time.
 - Barra de cima: "Fila da liga: 6 de 10", com o link para entrar, enquanto o aviso estiver valendo.
 
 ## Dados e segurança
 
-Migrations 240 (conduta), 241 (fila e balanceamento) e 242 (aviso da fila), aplicadas pela API de gestão com versão por data.
+Migrations 240 (conduta), 241 (fila e balanceamento), 242 (aviso da fila) e 243 (degrau inicial de cada saída), aplicadas pela API de gestão com versão por data.
 
 | Tabela | Quem lê | Quem escreve |
 |---|---|---|
@@ -134,7 +135,7 @@ Migrations 240 (conduta), 241 (fila e balanceamento) e 242 (aviso da fila), apli
 | `liga_avisos_fila` | ninguém pela API | gatilho da fila e o cron |
 
 - Toda decisão do admin passa pela ação do servidor, que confere o admin e grava com a chave de serviço; as funções que punem, revogam e descartam só a chave de serviço executa.
-- A punição automática e a do admin conferem, dentro de uma trava por jogador, se o histórico mudou entre a leitura e a gravação; mudou, a gravação é recusada e o cron tenta de novo na rodada seguinte.
+- A punição automática e a do admin conferem, dentro de uma trava por jogador, se o histórico mudou entre a leitura e a gravação; mudou, a gravação é recusada e o cron tenta de novo na rodada seguinte. A automática confere também o degrau inicial da saída.
 - A avaliação de uma partida é registrada uma vez só (`conduta_partidas`): rodar o cron de novo não pune de novo.
 - Partidas que terminaram antes de a conduta existir (`conduta_config.avaliar_desde`) nunca são avaliadas.
 
@@ -156,5 +157,5 @@ Nada disto roda com partida de verdade enquanto o bot estiver desligado: sem sal
 
 ## Decisões abertas para o PPA
 
-- Os números dos degraus (3 partidas, 7 dias, 4 degraus em 180 dias), o teto de 7 dias da baixa prioridade e a tolerância só para a saída 2 são propostas desta versão; todos mudam no admin.
+- Os números dos degraus (3 partidas, 7 dias, 4 degraus em 180 dias), o teto de 7 dias da baixa prioridade e a tolerância só para a saída 2 são propostas desta versão; todos mudam no admin. O começo do abandono de propósito e do AFK no degrau 2 já é decisão dele (02/12/2026).
 - A lista de palavras começa curta e é dele.

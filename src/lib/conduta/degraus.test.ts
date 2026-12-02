@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { CONFIG_PADRAO, DEGRAUS_PADRAO, DIA_MS, type Degrau } from "./regras";
-import { contarDegraus, decidirAutomatica, decisaoDoDegrau, proximoDegrau, type EntradaHistorico } from "./degraus";
+import { contarDegraus, decidirAutomatica, decisaoDoDegrau, posicaoNaEscada, proximoDegrau, type EntradaHistorico } from "./degraus";
 
 const AGORA = new Date("2026-12-02T12:00:00Z");
 const diasAtras = (d: number) => new Date(AGORA.getTime() - d * DIA_MS);
@@ -100,8 +100,8 @@ describe("decisão automática e tolerância", () => {
 
   it("AFK nunca tem tolerância", () => {
     expect(decidirAutomatica({ motivo: "afk", saidaValve: 4 }, [], DEGRAUS_PADRAO, CONFIG_PADRAO, AGORA)).toMatchObject({
-      punicao: "aviso",
-      degrau: 1,
+      punicao: "baixa_prioridade",
+      degrau: 2,
       tolerancia: false,
     });
     expect(decidirAutomatica({ motivo: "afk", saidaValve: 4 }, [entrada()], DEGRAUS_PADRAO, CONFIG_PADRAO, AGORA)).toMatchObject({
@@ -112,6 +112,57 @@ describe("decisão automática e tolerância", () => {
 
   it("a decisão leva a contagem que ela viu, para o banco conferir na gravação", () => {
     expect(decidirAutomatica({ motivo: "afk", saidaValve: 4 }, [entrada(), entrada()], DEGRAUS_PADRAO, CONFIG_PADRAO, AGORA).contagem).toBe(2);
+  });
+});
+
+describe("degrau inicial (decisão do PPA de 02/12/2026)", () => {
+  const sozinho = (motivo: "abandono" | "afk", saidaValve: number, historico: EntradaHistorico[] = [], config = CONFIG_PADRAO) =>
+    decidirAutomatica({ motivo, saidaValve }, historico, DEGRAUS_PADRAO, config, AGORA);
+
+  it("o abandono de propósito (saída 3) sem histórico já começa na baixa prioridade do degrau 2", () => {
+    expect(sozinho("abandono", 3)).toMatchObject({ punicao: "baixa_prioridade", degrau: 2, tolerancia: false, partidas: 3, ate: daqui(7) });
+  });
+
+  it("o AFK sem histórico também começa no degrau 2", () => {
+    expect(sozinho("afk", 4)).toMatchObject({ punicao: "baixa_prioridade", degrau: 2, tolerancia: false, partidas: 3 });
+  });
+
+  it("quem já está no degrau 2 ou acima segue a escada de onde está", () => {
+    expect(sozinho("afk", 4, [entrada({ motivo: "abandono", degrau: 2 })])).toMatchObject({ punicao: "suspensao", degrau: 3, ate: daqui(7) });
+    expect(sozinho("abandono", 3, [entrada({ motivo: "afk", degrau: 3 })])).toMatchObject({ punicao: "banimento", degrau: 4 });
+  });
+
+  it("depois de começar no degrau 2, a punição seguinte de qualquer motivo é o degrau 3", () => {
+    expect(proximoDegrau([entrada({ motivo: "afk", degrau: 2 })], DEGRAUS_PADRAO, CONFIG_PADRAO, AGORA)).toMatchObject({ degrau: 3, punicao: "suspensao" });
+  });
+
+  it("o degrau inicial de cada saída vem da configuração", () => {
+    expect(sozinho("afk", 4, [], { ...CONFIG_PADRAO, degrauInicialAfk: 3 })).toMatchObject({ punicao: "suspensao", degrau: 3 });
+    expect(sozinho("abandono", 3, [], { ...CONFIG_PADRAO, degrauInicialAbandonoClicado: 1 })).toMatchObject({ punicao: "aviso", degrau: 1, tolerancia: false });
+  });
+
+  it("o abandono por queda que não é tolerado sobe a escada a partir do degrau 1, salvo outra configuração", () => {
+    const outroAbandono = [entrada({ motivo: "abandono", tolerancia: true, degrau: null, criadoEm: diasAtras(10) })];
+    expect(sozinho("abandono", 2, outroAbandono)).toMatchObject({ punicao: "aviso", degrau: 1, tolerancia: false });
+    expect(sozinho("abandono", 2, outroAbandono, { ...CONFIG_PADRAO, degrauInicialAbandonoQueda: 2 })).toMatchObject({ punicao: "baixa_prioridade", degrau: 2 });
+  });
+
+  it("a queda isolada e a desconexão com volta continuam só aviso tolerado", () => {
+    const config = { ...CONFIG_PADRAO, degrauInicialAbandonoQueda: 3, degrauInicialAfk: 3, degrauInicialAbandonoClicado: 3 };
+    expect(sozinho("abandono", 2, [], config)).toMatchObject({ punicao: "aviso", degrau: null, tolerancia: true });
+    expect(decidirAutomatica({ motivo: "desconexao", saidaValve: 1 }, [], DEGRAUS_PADRAO, config, AGORA)).toMatchObject({ punicao: "aviso", degrau: null, tolerancia: true });
+  });
+
+  it("degrau inicial acima da escada fica no último degrau", () => {
+    expect(sozinho("afk", 4, [], { ...CONFIG_PADRAO, degrauInicialAfk: 9 })).toMatchObject({ punicao: "banimento", degrau: 4 });
+  });
+
+  it("a posição é o degrau mais alto que conta, nunca abaixo do número de punições que contam", () => {
+    expect(posicaoNaEscada([], CONFIG_PADRAO, AGORA)).toBe(0);
+    expect(posicaoNaEscada([entrada({ degrau: 3 })], CONFIG_PADRAO, AGORA)).toBe(3);
+    expect(posicaoNaEscada([entrada(), entrada()], CONFIG_PADRAO, AGORA)).toBe(2);
+    expect(posicaoNaEscada([entrada({ degrau: 3, revogado: true }), entrada()], CONFIG_PADRAO, AGORA)).toBe(1);
+    expect(posicaoNaEscada([entrada({ degrau: 3, criadoEm: diasAtras(181) })], CONFIG_PADRAO, AGORA)).toBe(0);
   });
 });
 

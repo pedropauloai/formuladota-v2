@@ -99,6 +99,8 @@ const Degrau = z
   }))
   .refine((d) => (d.punicao !== "baixa_prioridade" || d.partidas !== null) && (d.punicao !== "suspensao" || d.dias !== null), "Baixa prioridade pede as partidas; suspensão pede os dias.");
 
+const Inicial = z.number().int().min(1).max(10);
+
 const Regras = z.object({
   degraus: z.array(Degrau).min(1).max(10),
   janelaDegrausDias: z.number().int().min(1).max(3650),
@@ -111,7 +113,13 @@ const Regras = z.object({
   avisoFilaMinimo: z.number().int().min(2).max(9),
   avisoFilaIntervaloMinutos: z.number().int().min(1).max(1440),
   canalAvisoId: z.string().regex(/^\d{5,25}$/).nullable(),
-});
+  degrauInicialAbandonoClicado: Inicial,
+  degrauInicialAfk: Inicial,
+  degrauInicialAbandonoQueda: Inicial,
+}).refine(
+  (r) => Math.max(r.degrauInicialAbandonoClicado, r.degrauInicialAfk, r.degrauInicialAbandonoQueda) <= r.degraus.length,
+  "O degrau inicial tem de existir na escada."
+);
 
 export async function salvarRegras(entrada: z.input<typeof Regras>): Promise<Resultado> {
   const g = await portao();
@@ -134,6 +142,9 @@ export async function salvarRegras(entrada: z.input<typeof Regras>): Promise<Res
       aviso_fila_minimo: r.avisoFilaMinimo,
       aviso_fila_intervalo_minutos: r.avisoFilaIntervaloMinutos,
       aviso_fila_canal_id: r.canalAvisoId,
+      degrau_inicial_abandono_clicado: r.degrauInicialAbandonoClicado,
+      degrau_inicial_afk: r.degrauInicialAfk,
+      degrau_inicial_abandono_queda: r.degrauInicialAbandonoQueda,
       atualizado_em: new Date().toISOString(),
       atualizado_por: g.adminId,
     })

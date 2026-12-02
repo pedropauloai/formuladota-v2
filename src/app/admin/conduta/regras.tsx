@@ -1,7 +1,8 @@
 "use client";
 
-// As regras da conduta em uma tela: a escada de degraus, os prazos, a tolerância, o aviso da fila (com o canal do
-// Discord) e a lista de palavras do chat. Tudo passa pela validação da ação e pelas checagens da tabela.
+// As regras da conduta em uma tela: a escada de degraus (com o degrau em que começa cada saída que pune sozinha), os
+// prazos, a tolerância, o aviso da fila (com o canal do Discord) e a lista de palavras do chat. Tudo passa pela
+// validação da ação e pelas checagens da tabela.
 
 import { useState, useTransition } from "react";
 import { Minus, Plus, Save } from "lucide-react";
@@ -21,6 +22,21 @@ function Numero({ rotulo, valor, onChange, min, max, dados }: { rotulo: string; 
     <label className="flex items-center justify-between gap-3 text-sm text-text-body">
       <span>{rotulo}</span>
       <input type="number" value={valor} min={min} max={max} onChange={(e) => onChange(Number(e.target.value))} className={numero} data-conduta-regra={dados} />
+    </label>
+  );
+}
+
+function Inicial({ rotulo, valor, onChange, escada, dados }: { rotulo: string; valor: number; onChange: (n: number) => void; escada: Linha[]; dados: string }) {
+  return (
+    <label className="flex items-center justify-between gap-3 text-sm text-text-body">
+      <span>{rotulo}</span>
+      <select value={Math.min(valor, escada.length)} onChange={(e) => onChange(Number(e.target.value))} className={campo} data-conduta-inicial={dados}>
+        {escada.map((d, i) => (
+          <option key={i} value={i + 1}>
+            {i + 1}. {ROTULO_PUNICAO[d.punicao]}
+          </option>
+        ))}
+      </select>
     </label>
   );
 }
@@ -47,6 +63,10 @@ export function Regras({ config, degraus, canais, palavras }: { config: ConfigCo
         avisoFilaMinimo: c.avisoFilaMinimo,
         avisoFilaIntervaloMinutos: c.avisoFilaIntervaloMinutos,
         canalAvisoId: c.canalAvisoId,
+        // Escada encurtada leva o degrau inicial junto para o último degrau que sobrou.
+        degrauInicialAbandonoClicado: Math.min(c.degrauInicialAbandonoClicado, escada.length),
+        degrauInicialAfk: Math.min(c.degrauInicialAfk, escada.length),
+        degrauInicialAbandonoQueda: Math.min(c.degrauInicialAbandonoQueda, escada.length),
       });
       setAviso(r.ok ? "Regras salvas." : r.erro);
     });
@@ -98,6 +118,11 @@ export function Regras({ config, degraus, canais, palavras }: { config: ConfigCo
             <Minus size={12} aria-hidden="true" />
             Último degrau
           </button>
+        </div>
+        <div className="space-y-2 pt-2">
+          <Inicial rotulo="Abandono de propósito começa em" valor={c.degrauInicialAbandonoClicado} onChange={muda("degrauInicialAbandonoClicado")} escada={escada} dados="abandono-clicado" />
+          <Inicial rotulo="AFK começa em" valor={c.degrauInicialAfk} onChange={muda("degrauInicialAfk")} escada={escada} dados="afk" />
+          <Inicial rotulo="Abandono por queda repetido começa em" valor={c.degrauInicialAbandonoQueda} onChange={muda("degrauInicialAbandonoQueda")} escada={escada} dados="abandono-queda" />
         </div>
       </section>
 

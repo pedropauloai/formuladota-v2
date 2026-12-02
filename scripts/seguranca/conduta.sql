@@ -1,6 +1,6 @@
--- Teste da conduta da liga (migrations 240, 241 e 242, spec em docs/conduta/spec.md): a denúncia (só quem jogou, na
+-- Teste da conduta da liga (migrations 240 a 243, spec em docs/conduta/spec.md): a denúncia (só quem jogou, na
 -- janela, uma por par, anônima para o denunciado), a gravação do cron e do admin (conferência do histórico, decisão
--- validada contra a escada), a fila (suspenso fora, inclusive pelo grupo, banimento seguindo a Steam, baixa
+-- validada contra a escada, abandono de propósito e AFK que já começam na baixa prioridade), a fila (suspenso fora, inclusive pelo grupo, banimento seguindo a Steam, baixa
 -- prioridade só com baixa prioridade), a divisão dos times igual à do TypeScript, o aviso dos 6 de 10 e o que cada
 -- papel pode chamar. Usa jogadores de verdade e termina SEMPRE num erro proposital (RESULTADO: ...): nada fica
 -- gravado. PASSA quando todos os itens dizem "=ok"; cada "=FALHOU" é uma regressão.
@@ -149,14 +149,16 @@ begin
   reset role;
   perform set_config('request.jwt.claims', '', true);
 
-  -- B. O cron registra a partida (chave de serviço): evidências, punição automática e a partida uma vez só.
+  -- B. O cron registra a partida (chave de serviço): evidências, punição automática e a partida uma vez só. Os degraus
+  -- iniciais ficam nos do padrão durante o teste (o erro do fim desfaz), seja qual for a configuração do momento.
+  update public.conduta_config set degrau_inicial_abandono_clicado = 2, degrau_inicial_afk = 2, degrau_inicial_abandono_queda = 1 where id = 1;
   s := public.conduta_registrar_partida(sala, null, dota, false,
     jsonb_build_array(
       jsonb_build_object('user_id', u[7], 'tipo', 'saida_valve', 'motivo', 'abandono', 'automatica', true, 'detalhe', jsonb_build_object('saida', 3)),
       jsonb_build_object('user_id', u[6], 'tipo', 'chat', 'motivo', 'comunicacao_toxica', 'automatica', false, 'detalhe', jsonb_build_object('mensagens', '[]'::jsonb))
     ),
     jsonb_build_array(jsonb_build_object('user_id', u[7], 'tipo', 'saida_valve', 'detalhe', jsonb_build_object('saida', 3),
-      'decisao', jsonb_build_object('motivo', 'abandono', 'punicao', 'aviso', 'degrau', 1, 'tolerancia', false, 'partidas', null, 'dias', null, 'ate', null, 'contagem', 0))),
+      'decisao', jsonb_build_object('motivo', 'abandono', 'punicao', 'baixa_prioridade', 'degrau', 2, 'tolerancia', false, 'partidas', 3, 'dias', null, 'ate', now() + interval '7 days', 'contagem', 0))),
     '{}'::uuid[], '{}'::jsonb);
   r := r || ('B1_registra=' || case when s = 'ok' then 'ok' else 'FALHOU(' || s || ')' end);
   s := public.conduta_registrar_partida(sala, null, dota, false, '[]'::jsonb, '[]'::jsonb, '{}'::uuid[], '{}'::jsonb);
@@ -166,7 +168,7 @@ begin
   where v.lobby_id = sala and ((v.user_id = u[7] and v.status = 'aplicada' and v.extrato_id is not null) or (v.user_id = u[6] and v.status = 'pendente'));
   r := r || ('B3_evidencias=' || case when n = 2 then 'ok' else 'FALHOU(' || n || ')' end);
   select count(*) into n from public.conduta_extrato e
-  where e.user_id = u[7] and e.origem = 'automatica' and e.degrau = 1 and e.punicao = 'aviso'
+  where e.user_id = u[7] and e.origem = 'automatica' and e.degrau = 2 and e.punicao = 'baixa_prioridade' and e.partidas = 3
     and e.steam_id_64 = (select sl.steam_id_64 from public.steam_links sl where sl.user_id = u[7]);
   r := r || ('B4_extrato_com_steam=' || case when n = 1 then 'ok' else 'FALHOU(' || n || ')' end);
   begin
@@ -199,6 +201,68 @@ begin
   r := r || ('B8_le_so_o_proprio=' || case when n = 10 then 'ok' else 'FALHOU(' || n || ')' end);
   reset role;
   perform set_config('request.jwt.claims', '', true);
+
+  -- O degrau inicial (migration 243): abandono de propósito e AFK começam na baixa prioridade; a queda, no aviso.
+  n := public._conduta_baixa_prioridade(u[7]);
+  r := r || ('B9_abandono_de_proposito_ja_na_baixa=' || case when n = 3 then 'ok' else 'FALHOU(' || n || ')' end);
+  select string_agg(c.column_name || '=' || c.column_default, ',' order by c.column_name) into ok
+  from information_schema.columns c
+  where c.table_schema = 'public' and c.table_name = 'conduta_config' and c.column_name like 'degrau_inicial_%';
+  r := r || ('B10_padrao_2_2_1=' || case
+    when ok = 'degrau_inicial_abandono_clicado=2,degrau_inicial_abandono_queda=1,degrau_inicial_afk=2' then 'ok' else 'FALHOU(' || coalesce(ok, 'sem colunas') || ')' end);
+  begin
+    perform public._conduta_gravar_punicao(u[9], sala, dota,
+      jsonb_build_object('motivo', 'afk', 'punicao', 'aviso', 'degrau', 1, 'tolerancia', false, 'contagem', 0), 'automatica', 'saida_valve', jsonb_build_object('saida', 4), null, null);
+    r := r || 'B11_afk_no_aviso=FALHOU(gravou)'::text;
+  exception when others then
+    r := r || ('B11_afk_no_aviso=' || case when sqlerrm like 'conduta_decisao_invalida%' then 'ok' else 'FALHOU(' || sqlerrm || ')' end);
+  end;
+  begin
+    perform public._conduta_gravar_punicao(u[9], sala, dota,
+      jsonb_build_object('motivo', 'abandono', 'punicao', 'aviso', 'degrau', 1, 'tolerancia', false, 'contagem', 0), 'automatica', 'saida_valve', jsonb_build_object('saida', 3), null, null);
+    r := r || 'B12_clique_no_aviso=FALHOU(gravou)'::text;
+  exception when others then
+    r := r || ('B12_clique_no_aviso=' || case when sqlerrm like 'conduta_decisao_invalida%' then 'ok' else 'FALHOU(' || sqlerrm || ')' end);
+  end;
+  begin
+    ext := public._conduta_gravar_punicao(u[9], sala, dota,
+      jsonb_build_object('motivo', 'abandono', 'punicao', 'aviso', 'degrau', 1, 'tolerancia', false, 'contagem', 0), 'automatica', 'saida_valve', jsonb_build_object('saida', 2), null, null);
+    r := r || ('B13_queda_repetida_no_aviso=' || case when ext is not null then 'ok' else 'FALHOU(nulo)' end);
+  exception when others then
+    r := r || ('B13_queda_repetida_no_aviso=FALHOU(' || sqlerrm || ')');
+  end;
+  update public.conduta_config set degrau_inicial_afk = 3 where id = 1;
+  begin
+    perform public._conduta_gravar_punicao(u[10], sala, dota,
+      jsonb_build_object('motivo', 'afk', 'punicao', 'baixa_prioridade', 'degrau', 2, 'tolerancia', false, 'partidas', 3, 'ate', now() + interval '7 days', 'contagem', 0),
+      'automatica', 'saida_valve', jsonb_build_object('saida', 4), null, null);
+    r := r || 'B14_inicial_da_configuracao=FALHOU(gravou)'::text;
+  exception when others then
+    r := r || ('B14_inicial_da_configuracao=' || case when sqlerrm like 'conduta_decisao_invalida%' then 'ok' else 'FALHOU(' || sqlerrm || ')' end);
+  end;
+  -- Degrau inicial além da escada: o último degrau é o teto (u12 não volta a jogar neste teste).
+  update public.conduta_config set degrau_inicial_afk = 9 where id = 1;
+  begin
+    ext := public._conduta_gravar_punicao(u[12], sala, dota,
+      jsonb_build_object('motivo', 'afk', 'punicao', 'banimento', 'degrau', 4, 'tolerancia', false, 'contagem', 0), 'automatica', 'saida_valve', jsonb_build_object('saida', 4), null, null);
+    r := r || ('B15_teto_no_ultimo_degrau=' || case when ext is not null then 'ok' else 'FALHOU(nulo)' end);
+  exception when others then
+    r := r || ('B15_teto_no_ultimo_degrau=FALHOU(' || sqlerrm || ')');
+  end;
+  update public.conduta_config set degrau_inicial_afk = 2 where id = 1;
+  begin
+    update public.conduta_config set degrau_inicial_abandono_clicado = 0 where id = 1;
+    r := r || 'B16_inicial_fora_da_faixa=FALHOU(gravou 0)'::text;
+  exception when check_violation then
+    begin
+      update public.conduta_config set degrau_inicial_afk = 11 where id = 1;
+      r := r || 'B16_inicial_fora_da_faixa=FALHOU(gravou 11)'::text;
+    exception when check_violation then
+      r := r || 'B16_inicial_fora_da_faixa=ok'::text;
+    end;
+  end;
+  -- u7 sai da baixa prioridade para a formação do D usar os 10 de sempre.
+  perform public.conduta_revogar((select e.id from public.conduta_extrato e where e.user_id = u[7] and e.lobby_id = sala), adm, 'teste');
 
   -- C. Suspensão tira da fila e barra a entrada, sozinho e pelo grupo; banimento segue a Steam; revogar libera.
   insert into public.match_queue (user_id, roles, game_mode, game_modes, status) values (u[11], todas, 'all_pick', array['all_pick'], 'waiting');

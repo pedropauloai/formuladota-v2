@@ -626,6 +626,9 @@ export type Database = {
           aviso_fila_minimo: number
           aviso_fila_total: number
           baixa_prioridade_teto_dias: number | null
+          degrau_inicial_abandono_clicado: number
+          degrau_inicial_abandono_queda: number
+          degrau_inicial_afk: number
           denuncia_janela_horas: number
           desconexao_minima_segundos: number
           id: number
@@ -644,6 +647,9 @@ export type Database = {
           aviso_fila_minimo?: number
           aviso_fila_total?: number
           baixa_prioridade_teto_dias?: number | null
+          degrau_inicial_abandono_clicado?: number
+          degrau_inicial_abandono_queda?: number
+          degrau_inicial_afk?: number
           denuncia_janela_horas?: number
           desconexao_minima_segundos?: number
           id?: number
@@ -661,6 +667,9 @@ export type Database = {
           aviso_fila_minimo?: number
           aviso_fila_total?: number
           baixa_prioridade_teto_dias?: number | null
+          degrau_inicial_abandono_clicado?: number
+          degrau_inicial_abandono_queda?: number
+          degrau_inicial_afk?: number
           denuncia_janela_horas?: number
           desconexao_minima_segundos?: number
           id?: number
