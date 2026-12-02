@@ -8,6 +8,8 @@ import { SEMENTE_PADRAO, balancear, jogadoresDeExemplo } from "@/lib/liga/divisa
 import { BARLOW_500_WOFF_BASE64, BARLOW_CONDENSED_700_WOFF_BASE64 } from "./_fonts/barlow";
 
 export const runtime = "nodejs";
+// Gerada no pedido, como a do placar: no build ela buscaria as medalhas no site no ar, e um site fora do ar travaria o deploy.
+export const dynamic = "force-dynamic";
 export const alt = "A liga do FORMULADOTA volta grátis e 24 horas";
 export const size = { width: 1200, height: 630 };
 export const contentType = "image/png";
