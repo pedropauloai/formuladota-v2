@@ -29,6 +29,7 @@ const estado = (over: Partial<ReplayState> = {}): ReplayState => ({
   checkedAt: new Date(NOW - 10 * MIN).toISOString(),
   stored: false,
   gaveUp: false,
+  lastError: null,
   ...over,
 });
 const arquivo: StoredReplay = {
@@ -156,8 +157,8 @@ describe("rowPatch e giveUpPatch: o que gravar depois da rodada", () => {
   });
 
   it("stateFromRow lê a linha do banco", () => {
-    const row = { dota_match_id: 7, attempts: 2, checked_at: NOW_ISO, fetched_at: null, gave_up_at: NOW_ISO };
-    expect(stateFromRow(row)).toEqual({ matchId: 7, attempts: 2, checkedAt: NOW_ISO, stored: false, gaveUp: true });
+    const row = { dota_match_id: 7, attempts: 2, checked_at: NOW_ISO, fetched_at: null, gave_up_at: NOW_ISO, last_error: "STRATZ respondeu 403" };
+    expect(stateFromRow(row)).toEqual({ matchId: 7, attempts: 2, checkedAt: NOW_ISO, stored: false, gaveUp: true, lastError: "STRATZ respondeu 403" });
   });
 });
 
@@ -166,7 +167,7 @@ describe("roundSummary e roundFailure: a saúde da tarefa no cron", () => {
 
   it("guardada: tarefa ok", () => {
     const round = roundSummary(plan, { kind: "guardada", file: arquivo }, [rowPatch(10, undefined, { kind: "guardada", file: arquivo }, NOW_ISO)], true);
-    expect(round).toEqual({ partida: 10, idas: 1, guardadas: 1, vazias: 0, falhas: 0, desistencias: 0, semChave: false, motivo: null });
+    expect(round).toEqual({ partida: 10, idas: 1, guardadas: 1, vazias: 0, falhas: 0, recusas: 0, desistencias: 0, semChave: false, motivo: null });
     expect(roundFailure(round)).toBeNull();
   });
 
@@ -179,6 +180,20 @@ describe("roundSummary e roundFailure: a saúde da tarefa no cron", () => {
   it("STRATZ fora do ar: a tarefa falha com o motivo", () => {
     const round = roundSummary(plan, { kind: "falhou", error: "STRATZ respondeu 503" }, [], true);
     expect(roundFailure(round)).toBe("partida 10: STRATZ respondeu 503");
+  });
+
+  it("403 isolado não é falha da tarefa: a recusa vem às vezes da rede da Cloudflare e passa na próxima ida", () => {
+    const anterior = estado({ matchId: 10, lastError: "o STRATZ ainda não analisou a partida" });
+    const round = roundSummary(plan, { kind: "falhou", error: "STRATZ respondeu 403", status: 403 }, [], true, anterior);
+    expect(round).toMatchObject({ falhas: 0, recusas: 1, motivo: "STRATZ respondeu 403" });
+    expect(roundFailure(round)).toBeNull();
+  });
+
+  it("403 de novo na mesma partida vira falha da tarefa, e o aviso sai", () => {
+    const anterior = estado({ matchId: 10, lastError: "STRATZ respondeu 403 (cf-mitigated: challenge)" });
+    const round = roundSummary(plan, { kind: "falhou", error: "STRATZ respondeu 403", status: 403 }, [], true, anterior);
+    expect(round).toMatchObject({ falhas: 1, recusas: 0 });
+    expect(roundFailure(round)).toBe("partida 10: STRATZ respondeu 403");
   });
 
   it("sem a chave no servidor: não chama, não gasta tentativa e a tarefa falha", () => {

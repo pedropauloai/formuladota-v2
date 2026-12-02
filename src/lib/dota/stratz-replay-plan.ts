@@ -35,6 +35,7 @@ export interface ReplayStateRow {
   checked_at: string | null;
   fetched_at: string | null;
   gave_up_at: string | null;
+  last_error?: string | null;
 }
 
 export interface ReplayState {
@@ -43,6 +44,8 @@ export interface ReplayState {
   checkedAt: string | null;
   stored: boolean;
   gaveUp: boolean;
+  /** O motivo da ida anterior: um 403 depois de outro 403 já não é recusa de passagem. */
+  lastError: string | null;
 }
 
 export type ReplayStep = { kind: "buscar" } | { kind: "desistir"; reason: string };
@@ -61,7 +64,7 @@ export interface StoredReplay {
 export type ReplayOutcome =
   | { kind: "guardada"; file: StoredReplay }
   | { kind: "vazia"; reason: string }
-  | { kind: "falhou"; error: string };
+  | { kind: "falhou"; error: string; status?: number };
 
 /** As colunas que mudam depois da rodada (o upsert não toca nas outras). */
 export interface PartyMatchStratzPatch {
@@ -91,6 +94,8 @@ export interface StratzRound {
   guardadas: number;
   vazias: number;
   falhas: number;
+  /** 403 de passagem (a ida anterior não foi 403): grava o motivo e tenta de novo, sem virar falha da tarefa. */
+  recusas: number;
   desistencias: number;
   /** Havia partida na vez, mas o servidor está sem a STRATZ_API_KEY. */
   semChave: boolean;
@@ -106,6 +111,7 @@ export function stateFromRow(row: ReplayStateRow): ReplayState {
     checkedAt: row.checked_at,
     stored: row.fetched_at !== null,
     gaveUp: row.gave_up_at !== null,
+    lastError: row.last_error ?? null,
   };
 }
 
@@ -176,13 +182,21 @@ export function giveUpPatch(matchId: number, reason: string, nowIso: string): Pa
   return { dota_match_id: matchId, last_error: clip(reason), gave_up_at: nowIso };
 }
 
-export function roundSummary(plan: RoundPlan, outcome: ReplayOutcome | null, patches: readonly PartyMatchStratzPatch[], hasKey: boolean): StratzRound {
+export function roundSummary(
+  plan: RoundPlan,
+  outcome: ReplayOutcome | null,
+  patches: readonly PartyMatchStratzPatch[],
+  hasKey: boolean,
+  previous?: ReplayState
+): StratzRound {
+  const passingRefusal = outcome?.kind === "falhou" && outcome.status === 403 && !(previous?.lastError ?? "").includes("respondeu 403");
   return {
     partida: outcome ? (plan.fetch?.matchId ?? null) : null,
     idas: outcome ? 1 : 0,
     guardadas: outcome?.kind === "guardada" ? 1 : 0,
     vazias: outcome?.kind === "vazia" ? 1 : 0,
-    falhas: outcome?.kind === "falhou" ? 1 : 0,
+    falhas: outcome?.kind === "falhou" && !passingRefusal ? 1 : 0,
+    recusas: passingRefusal ? 1 : 0,
     desistencias: patches.filter((p) => p.gave_up_at !== undefined).length,
     semChave: plan.fetch !== null && !hasKey,
     motivo: outcome?.kind === "vazia" ? outcome.reason : outcome?.kind === "falhou" ? outcome.error : null,
