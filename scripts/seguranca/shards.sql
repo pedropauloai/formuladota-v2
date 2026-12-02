@@ -87,8 +87,9 @@ begin
   exception when others then
     r := array_append(r, 'pacotes aprovados=FALHOU(' || left(sqlerrm, 70) || ')');
   end;
-  select count(*) into n from public.feature_flags where key = 'loja_shards' and not enabled;
-  r := array_append(r, 'chave loja_shards existe e está desligada=' || case when n = 1 then 'ok' else 'FALHOU' end);
+  -- A venda nasceu desligada e o PPA a ligou em 02/12/2026: o teste confere só que a chave existe.
+  select count(*) into n from public.feature_flags where key = 'loja_shards';
+  r := array_append(r, 'chave loja_shards existe=' || case when n = 1 then 'ok' else 'FALHOU' end);
   begin
     select count(*) into n from (values
       ('public.shards_trocar_por_partida(uuid, boolean)'),
