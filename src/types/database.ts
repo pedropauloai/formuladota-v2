@@ -1842,6 +1842,128 @@ export type Database = {
           },
         ]
       }
+      minhas_partidas: {
+        Row: {
+          abates: number
+          account_id: number
+          analisada: boolean
+          assistencias: number
+          created_at: string
+          dota_match_id: number
+          duracao_s: number
+          funcao: string | null
+          gpm: number | null
+          hero_id: number
+          inicio: string
+          last_hits: number | null
+          mortes: number
+          nota: number | null
+          patrimonio: number | null
+          player_slot: number
+          posicao: number | null
+          updated_at: string
+          user_id: string
+          vitoria: boolean | null
+          xpm: number | null
+        }
+        Insert: {
+          abates?: number
+          account_id: number
+          analisada?: boolean
+          assistencias?: number
+          created_at?: string
+          dota_match_id: number
+          duracao_s: number
+          funcao?: string | null
+          gpm?: number | null
+          hero_id: number
+          inicio: string
+          last_hits?: number | null
+          mortes?: number
+          nota?: number | null
+          patrimonio?: number | null
+          player_slot: number
+          posicao?: number | null
+          updated_at?: string
+          user_id: string
+          vitoria?: boolean | null
+          xpm?: number | null
+        }
+        Update: {
+          abates?: number
+          account_id?: number
+          analisada?: boolean
+          assistencias?: number
+          created_at?: string
+          dota_match_id?: number
+          duracao_s?: number
+          funcao?: string | null
+          gpm?: number | null
+          hero_id?: number
+          inicio?: string
+          last_hits?: number | null
+          mortes?: number
+          nota?: number | null
+          patrimonio?: number | null
+          player_slot?: number
+          posicao?: number | null
+          updated_at?: string
+          user_id?: string
+          vitoria?: boolean | null
+          xpm?: number | null
+        }
+        Relationships: [
+          {
+            foreignKeyName: "minhas_partidas_user_id_fkey"
+            columns: ["user_id"]
+            isOneToOne: false
+            referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "minhas_partidas_dota_match_id_fkey"
+            columns: ["dota_match_id"]
+            isOneToOne: false
+            referencedRelation: "ranked_partidas"
+            referencedColumns: ["dota_match_id"]
+          },
+        ]
+      }
+      minhas_partidas_conta: {
+        Row: {
+          account_id: number
+          created_at: string
+          list_ok_at: string | null
+          listed_at: string | null
+          ultimo_erro: string | null
+          user_id: string
+        }
+        Insert: {
+          account_id: number
+          created_at?: string
+          list_ok_at?: string | null
+          listed_at?: string | null
+          ultimo_erro?: string | null
+          user_id: string
+        }
+        Update: {
+          account_id?: number
+          created_at?: string
+          list_ok_at?: string | null
+          listed_at?: string | null
+          ultimo_erro?: string | null
+          user_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "minhas_partidas_conta_user_id_fkey"
+            columns: ["user_id"]
+            isOneToOne: false
+            referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       package_price_history: {
         Row: {
           changed_by_user_id: string
@@ -2734,6 +2856,92 @@ export type Database = {
           waiting_count?: number
         }
         Relationships: []
+      }
+      ranked_partidas: {
+        Row: {
+          checked_at: string | null
+          created_at: string
+          dota_match_id: number
+          duration_s: number | null
+          fetched_at: string | null
+          gzip_bytes: number | null
+          parse_requested_at: string | null
+          parse_requests: number
+          parsed: boolean
+          start_time: string | null
+          storage_path: string | null
+        }
+        Insert: {
+          checked_at?: string | null
+          created_at?: string
+          dota_match_id: number
+          duration_s?: number | null
+          fetched_at?: string | null
+          gzip_bytes?: number | null
+          parse_requested_at?: string | null
+          parse_requests?: number
+          parsed?: boolean
+          start_time?: string | null
+          storage_path?: string | null
+        }
+        Update: {
+          checked_at?: string | null
+          created_at?: string
+          dota_match_id?: number
+          duration_s?: number | null
+          fetched_at?: string | null
+          gzip_bytes?: number | null
+          parse_requested_at?: string | null
+          parse_requests?: number
+          parsed?: boolean
+          start_time?: string | null
+          storage_path?: string | null
+        }
+        Relationships: []
+      }
+      relatorios_partida: {
+        Row: {
+          completo: boolean
+          created_at: string
+          dota_match_id: number
+          fonte: string
+          gratis: boolean
+          relatorio: Json
+          updated_at: string
+          user_id: string
+          versao: number
+        }
+        Insert: {
+          completo: boolean
+          created_at?: string
+          dota_match_id: number
+          fonte: string
+          gratis?: boolean
+          relatorio: Json
+          updated_at?: string
+          user_id: string
+          versao: number
+        }
+        Update: {
+          completo?: boolean
+          created_at?: string
+          dota_match_id?: number
+          fonte?: string
+          gratis?: boolean
+          relatorio?: Json
+          updated_at?: string
+          user_id?: string
+          versao?: number
+        }
+        Relationships: [
+          {
+            foreignKeyName: "relatorios_partida_user_id_fkey"
+            columns: ["user_id"]
+            isOneToOne: false
+            referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+        ]
       }
       revenue_splits: {
         Row: {

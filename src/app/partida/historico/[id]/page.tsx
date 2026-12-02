@@ -4,7 +4,7 @@
 //
 // A URL é o dota_match_id. Partida do site (lobby, com MMR): site-match.ts. Partida com a galera
 // (party_participacoes) não tem match_details: o placar sai do cache do OpenDota que o cron guarda, sem MMR
-// (party-scoreboard-page.tsx).
+// (party-scoreboard-page.tsx). A ranked importada em Minhas partidas usa o mesmo placar, do JSON guardado no bucket.
 
 import type { Metadata } from "next";
 import { cache } from "react";
@@ -12,6 +12,7 @@ import { getTranslations } from "next-intl/server";
 import { notFound } from "next/navigation";
 import { createClient } from "@/lib/supabase/server";
 import { loadPartyScoreboard } from "@/lib/dota/party-scoreboard-server";
+import { loadRankedScoreboard } from "@/lib/dota/ranked-scoreboard-server";
 import { PartyScoreboardPage } from "./party-scoreboard-page";
 import { SiteMatchPage } from "./site-match-page";
 import { loadSiteMatch } from "./site-match";
@@ -47,7 +48,8 @@ export async function generateMetadata({ params }: { params: Promise<{ id: strin
   const t = await getTranslations("scoreboard");
   const title = t("histMetaTitle", { id });
   const isSiteMatch = (await siteMatchUuid(id)) !== null;
-  const description = isSiteMatch ? t("histMetaDescription") : t("histPartyMetaDescription");
+  const isRanked = !isSiteMatch && !(await loadPartyScoreboard(id)) && (await loadRankedScoreboard(id)) !== null;
+  const description = isSiteMatch ? t("histMetaDescription") : isRanked ? t("histRankedMetaDescription") : t("histPartyMetaDescription");
   return {
     title,
     description,
@@ -60,10 +62,13 @@ export default async function HistoricoPartidaPage({ params }: { params: Promise
   const { id } = await params;
   const matchUuid = await siteMatchUuid(id);
   if (!matchUuid) {
-    // Partida com a galera: o placar sai do cache do OpenDota. ID que não é de partida nenhuma dá 404.
+    // Partida com a galera: o placar sai do cache do OpenDota; depois, a ranked importada em Minhas partidas. ID que
+    // não é de partida nenhuma dá 404.
     const party = await loadPartyScoreboard(id);
-    if (!party) notFound();
-    return <PartyScoreboardPage id={id} result={party} />;
+    if (party) return <PartyScoreboardPage id={id} result={party} />;
+    const ranked = await loadRankedScoreboard(id);
+    if (!ranked) notFound();
+    return <PartyScoreboardPage id={id} result={ranked} variante="ranked" />;
   }
   const t = await getTranslations("scoreboard");
   const match = await loadSiteMatch(matchUuid, id, t("colPlayer"));

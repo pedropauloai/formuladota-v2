@@ -44,6 +44,7 @@ const PUBLIC_PATHS = [
   "/partida/historico", // placar pós-jogo PÚBLICO (dados públicos, anti-anonimato) —
   //                        precisa ser aberto pro Discord/redes desdobrarem o og:image do link
   "/planos", // vitrine dos planos de assinatura (Compendium) — conversão
+  "/minhas-partidas", // Minhas partidas (02/12/2026): visitante vê o que é e entra; o conteúdo é do dono e do assinante
   "/assinatura", // redirect legado → /planos; público pra back_urls antigos do MP chegarem lá
   "/loja", // loja (06/11/2026): vitrine, produto e página do pedido abertos; serviço compra sem login
   "/fila", // fila da party ao vivo (endereço /fila desde 01/12/2026; /party e /grupo levam para cá) (19/11/2026): a live e a fila abertas a todos; comprar pede login e Steam

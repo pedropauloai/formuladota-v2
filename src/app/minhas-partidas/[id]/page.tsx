@@ -1,0 +1,48 @@
+// /minhas-partidas/[id]: o Relatório do PPA de uma partida da pessoa (ranked importada ou lobby do site). O assinante
+// abre o de qualquer partida dele (montado e guardado na primeira visita); quem não assina, só o grátis. O resto vê o
+// que é e como assinar. Atrás da chave minhas_partidas.
+
+import type { Metadata } from "next";
+import { notFound } from "next/navigation";
+import { getTranslations } from "next-intl/server";
+import { getCurrentUser } from "@/lib/supabase/server";
+import { ClientShell } from "@/components/client-shell/shell";
+import { v2Page } from "@/components/v2";
+import { cn } from "@/lib/utils";
+import { podeVerRelatorio } from "@/lib/analise/acesso";
+import { acessoDe, relatorioGratisDe } from "@/lib/analise/pagina-server";
+import { relatorioGuardado, relatorioParaMostrar } from "@/lib/analise/relatorio-server";
+import { ExplicacaoMinhasPartidas } from "@/components/minhas-partidas/explicacao";
+import { RelatorioView } from "@/components/minhas-partidas/relatorio-view";
+
+export const dynamic = "force-dynamic";
+
+const CONTEUDO = "mx-auto w-full max-w-6xl overflow-x-clip px-4 py-6 md:px-8 md:py-8 min-[2600px]:max-w-[1500px]";
+
+export async function generateMetadata(): Promise<Metadata> {
+  const t = await getTranslations("minhasPartidas");
+  return { title: `${t("relatorioTitulo")} · FORMULADOTA`, description: t("metaDescription") };
+}
+
+export default async function RelatorioDaPartidaPage({ params }: { params: Promise<{ id: string }> }) {
+  const { id } = await params;
+  if (!/^\d{6,15}$/.test(id)) notFound();
+  const user = await getCurrentUser();
+  const acesso = await acessoDe(user?.id ?? null);
+  if (acesso.estado.tipo === "desligada") notFound();
+  const guardado = user ? await relatorioGuardado(user.id, Number(id)) : null;
+  const pode = podeVerRelatorio(acesso.estado, guardado ? { gratis: guardado.gratis } : null);
+  const relatorio = user && pode ? await relatorioParaMostrar(user.id, Number(id), { gratis: guardado?.gratis ?? false }) : null;
+  if (user && pode && !relatorio) notFound();
+  return (
+    <ClientShell currentRoute="/minhas-partidas" hideRightSidebar>
+      <div className={cn(v2Page, CONTEUDO)} data-minhas-partidas={acesso.estado.tipo}>
+        {relatorio ? (
+          <RelatorioView relatorio={relatorio.relatorio} mostrarAssinar={acesso.estado.tipo !== "assinante"} />
+        ) : (
+          <ExplicacaoMinhasPartidas estado={acesso.estado} gratisId={await relatorioGratisDe(acesso.userId)} />
+        )}
+      </div>
+    </ClientShell>
+  );
+}

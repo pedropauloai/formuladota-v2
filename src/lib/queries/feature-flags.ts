@@ -18,7 +18,8 @@ export type FeatureFlagKey =
   | "battlepass_venda"
   | "enquete_liga"
   | "sala_voz"
-  | "loja_shards";
+  | "loja_shards"
+  | "minhas_partidas";
 
 export interface FeatureFlags {
   ranked_com_pro: boolean;
@@ -51,6 +52,9 @@ export interface FeatureFlags {
   /** Loja de Shards na /planos (migration 224, spec em docs/loja/shards.md). OFF = a parte dos Shards some da
    *  /planos para todos, inclusive o admin, e comprar, trocar e devolver recusam. Ligar é decisão do PPA. */
   loja_shards: boolean;
+  /** Minhas partidas e o Relatório do PPA, o conteúdo do Battlepass (migration 227, spec em docs/battlepass/analise.md).
+   *  OFF = a página e o placar das ranked importadas somem para todos, inclusive o admin, e a importação para. */
+  minhas_partidas: boolean;
 }
 
 // Defaults quando a linha não existe / erro de leitura (falha fechada: feature off).
@@ -67,6 +71,7 @@ const DEFAULTS: FeatureFlags = {
   enquete_liga: false,
   sala_voz: false,
   loja_shards: false,
+  minhas_partidas: false,
 };
 
 // React.cache: page e ClientShell chamam no mesmo request — 1 query só.

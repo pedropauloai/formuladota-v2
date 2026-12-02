@@ -47,6 +47,7 @@ import { lerMeuProgresso } from "@/lib/progresso/server";
 import { DashboardTopBar } from "./top-bar";
 import { getCommunityCounters } from "@/actions/community";
 import { getFeatureFlags } from "@/lib/queries/feature-flags";
+import { minhasPartidasOn } from "@/lib/analise/flag";
 import { getUnreadChangelogCount } from "@/lib/queries/changelog";
 import { isLiveOnAir } from "@/lib/loja/fila/server";
 import { displayName, displayAvatar } from "@/lib/identity";
@@ -218,6 +219,8 @@ export async function ClientShell({
   const showLiga = featureFlags.fila_competitiva;
   // Flag sala_voz: a aba da sala de voz pública da live entra na barra ao lado da Fila.
   const showSala = featureFlags.sala_voz;
+  // Chave minhas_partidas: o atalho de Minhas partidas entra nos atalhos do jogador (o servidor local do e2e lê a linha de teste).
+  const showMinhasPartidas = !isVisitor && (await minhasPartidasOn());
   // Flag enquete_liga: a enquete da Liga no lugar do Top do ranking da coluna direita.
   const showEnqueteLiga = featureFlags.enquete_liga;
   // Live no ar só conta com a loja aberta: a fila da party mora nela.
@@ -271,6 +274,7 @@ export async function ClientShell({
             showLoja={showLoja}
             showLiga={showLiga}
             showSala={showSala}
+            showMinhasPartidas={showMinhasPartidas}
             lojaLive={lojaLive}
             changelogUnread={changelogUnread}
             shards={userShards}
@@ -408,6 +412,7 @@ export async function ClientShell({
         showLoja={showLoja}
         showLiga={showLiga}
         showSala={showSala}
+        showMinhasPartidas={showMinhasPartidas}
         lojaLive={lojaLive}
         changelogUnread={changelogUnread}
         shards={userShards}

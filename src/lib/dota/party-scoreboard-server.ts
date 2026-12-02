@@ -35,7 +35,8 @@ async function isRegisteredPartyMatch(dotaMatchId: number): Promise<boolean> {
 }
 
 /** Quem tem a Steam vinculada no site, o PPA (pela conta em que jogou) e o nome, a foto e o nível de cada um. */
-async function scoreboardFor(match: Record<string, unknown>, supabase: ServerClient): Promise<PartyScoreboard> {
+/** O placar montado do JSON da OpenDota (também o da ranked importada em Minhas partidas). */
+export async function scoreboardFor(match: Record<string, unknown>, supabase: ServerClient): Promise<PartyScoreboard> {
   const steamIds = matchAccounts(match).map((a) => (STEAM_BASE + BigInt(a)).toString());
   const [{ data: links }, order, ownerId] = await Promise.all([
     supabase.from("steam_links").select("user_id, steam_id_64").in("steam_id_64", steamIds),

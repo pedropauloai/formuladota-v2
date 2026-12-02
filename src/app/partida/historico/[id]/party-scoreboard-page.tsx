@@ -14,7 +14,12 @@ import type { PartyScoreboardResult } from "@/lib/dota/party-scoreboard-server";
 
 const DATE_LOCALES: Record<string, string> = { pt: "pt-BR", en: "en-US", es: "es-ES" };
 
-async function Scoreboard({ s }: { s: PartyScoreboard }) {
+/** A partida com a galera ou a ranked importada (Minhas partidas): muda o título e a volta. */
+export type VariantePlacar = "galera" | "ranked";
+
+const VOLTA: Record<VariantePlacar, string> = { galera: "/partidas", ranked: "/minhas-partidas" };
+
+async function Scoreboard({ s, variante }: { s: PartyScoreboard; variante: VariantePlacar }) {
   const t = await getTranslations("scoreboard");
   const locale = await getLocale();
   const dateStr =
@@ -27,10 +32,10 @@ async function Scoreboard({ s }: { s: PartyScoreboard }) {
       radiantScore={s.radiantScore}
       direScore={s.direScore}
       durationMin={s.durationMin}
-      label={t("histPartyLabel")}
+      label={variante === "ranked" ? t("histRankedLabel") : t("histPartyLabel")}
       dateStr={dateStr}
       dotaMatchId={s.dotaMatchId}
-      backHref="/partidas"
+      backHref={VOLTA[variante]}
     />
   );
   const data = {
@@ -52,12 +57,12 @@ async function Scoreboard({ s }: { s: PartyScoreboard }) {
   return <MatchScreen header={header} data={data} />;
 }
 
-async function Pending({ dotaMatchId }: { dotaMatchId: string }) {
+async function Pending({ dotaMatchId, variante }: { dotaMatchId: string; variante: VariantePlacar }) {
   const t = await getTranslations("scoreboard");
   return (
     <MatchFrame>
       <header className="flex items-center gap-4">
-        <PageTitle label={t("histPartyLabel")} backHref="/partidas" backLabel={t("histBack")} />
+        <PageTitle label={variante === "ranked" ? t("histRankedLabel") : t("histPartyLabel")} backHref={VOLTA[variante]} backLabel={t("histBack")} />
       </header>
       <Panel className="flex flex-col items-center gap-4 px-6 py-12 text-center">
         <p className="font-body text-base text-text-body">{t("histPartyPending")}</p>
@@ -70,10 +75,10 @@ async function Pending({ dotaMatchId }: { dotaMatchId: string }) {
   );
 }
 
-export async function PartyScoreboardPage({ id, result }: { id: string; result: PartyScoreboardResult }) {
+export async function PartyScoreboardPage({ id, result, variante = "galera" }: { id: string; result: PartyScoreboardResult; variante?: VariantePlacar }) {
   return (
     <ClientShell currentRoute={`/partida/historico/${id}`}>
-      {result.kind === "placar" ? <Scoreboard s={result.scoreboard} /> : <Pending dotaMatchId={result.dotaMatchId} />}
+      {result.kind === "placar" ? <Scoreboard s={result.scoreboard} variante={variante} /> : <Pending dotaMatchId={result.dotaMatchId} variante={variante} />}
     </ClientShell>
   );
 }
