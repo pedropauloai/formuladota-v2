@@ -45,6 +45,8 @@ const TASK_LABELS: Record<string, string> = {
   mmr: "MMR das partidas",
   "posts-discord": "posts de partida no Discord",
   "voz-times": "salas de voz dos times",
+  "conduta-partidas": "conduta da liga (avaliar as partidas)",
+  "conduta-aviso-fila": "aviso da fila da liga no Discord",
   "loja-conciliacao": "conciliação da loja com o Mercado Pago",
   "loja-credencial": "credencial da vitrine da loja",
   meta: "meta de heróis (/meta)",

@@ -1,5 +1,6 @@
 // A tela de uma partida do site (lobby, com MMR): o topo com o placar, o aviso público de quem foi banido nesta
-// partida (anti-anonimato: todos veem) e as abas. O admin vê o reprocessar do OpenDota ao lado do ID.
+// partida (anti-anonimato: todos veem), a denúncia da conduta da liga para quem jogou e as abas. O admin vê o
+// reprocessar do OpenDota ao lado do ID.
 
 import { getLocale, getTranslations } from "next-intl/server";
 import { Ban } from "lucide-react";
@@ -10,6 +11,7 @@ import { MatchHistoryHeader } from "@/components/match/match-history-header";
 import { ReprocessMatchButton } from "@/components/match/reprocess-match-button";
 import { UserAvatar } from "@/components/ui/avatar";
 import { UserHoverCard } from "@/components/profile/user-hover-card";
+import { DenunciaPartida } from "@/components/conduta/denuncia-partida";
 import type { MatchBan } from "@/lib/queries/match-bans";
 import type { SiteMatch } from "./site-match";
 
@@ -58,9 +60,18 @@ export async function SiteMatchPage({ id, match }: { id: string; match: SiteMatc
       backHref="/me"
     />
   );
+  const jogadores = match.data.players.flatMap((p) =>
+    p.userId ? [{ userId: p.userId, nome: p.name, avatar: p.avatar, heroi: p.heroName, time: p.team }] : []
+  );
+  const notice = (
+    <>
+      {match.bans.length > 0 && <BansNotice bans={match.bans} avatars={match.avatars} />}
+      <DenunciaPartida dotaMatchId={match.dotaMatchId ?? id} jogadores={jogadores} />
+    </>
+  );
   return (
     <ClientShell currentRoute={`/partida/historico/${id}`}>
-      <MatchScreen header={header} notice={match.bans.length > 0 ? <BansNotice bans={match.bans} avatars={match.avatars} /> : null} data={match.data} />
+      <MatchScreen header={header} notice={notice} data={match.data} />
     </ClientShell>
   );
 }

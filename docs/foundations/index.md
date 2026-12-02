@@ -21,6 +21,7 @@
 - [HONOR_SYSTEM.md](HONOR_SYSTEM.md) — Ladder 0–30 fundido com XP; 5 medalhas (Aprendiz→Místico) + estado Novato.
 - [CALIBRATION.md](CALIBRATION.md) — 3 estágios (Visitante 0–5 / Aprendiz 6+ / Ranqueado); conhecimento sobe 0→6, conduta 6→30.
 - [PROGRESSION_PUBLIC.md](PROGRESSION_PUBLIC.md) — Versão pública do ladder 0–30; lida no onboarding como guia do usuário.
+- [../conduta/spec.md](../conduta/spec.md): conduta da liga grátis (02/12/2026): denúncia, evidência automática, punição em degraus com tolerância, baixa prioridade, balanceamento pelas 126 divisões e aviso de fila quase cheia, atrás da chave `conduta_liga`.
 - [MATCH_CREATION.md](MATCH_CREATION.md) — Lobbies in-house automatizados via bot Steam (futuro); faixas Livre (nível 6+) e Elite (Imortal Valve).
 - [LIGA_IMORTAL.md](LIGA_IMORTAL.md) — Ligas paralelas pra doutrinados Místicos; gate Místico nv30 sustentado; não implementar antes de 10+ Místicos.
 - [MULTIPLICATION_MODEL.md](MULTIPLICATION_MODEL.md) — Árvore geracional G0 (Pedro) → G1 → G2+ com critérios rigorosos de promoção.

@@ -616,6 +616,509 @@ export type Database = {
           },
         ]
       }
+      conduta_config: {
+        Row: {
+          atualizado_em: string
+          atualizado_por: string | null
+          avaliar_desde: string
+          aviso_fila_canal_id: string | null
+          aviso_fila_intervalo_minutos: number
+          aviso_fila_minimo: number
+          aviso_fila_total: number
+          baixa_prioridade_teto_dias: number | null
+          degrau_inicial_abandono_clicado: number
+          degrau_inicial_abandono_queda: number
+          degrau_inicial_afk: number
+          denuncia_janela_horas: number
+          desconexao_minima_segundos: number
+          id: number
+          janela_degraus_dias: number
+          tolerancia_abandono_clicado: boolean
+          tolerancia_dias: number
+          venda_itens_minima: number
+        }
+        ComputedFields: never
+        Insert: {
+          atualizado_em?: string
+          atualizado_por?: string | null
+          avaliar_desde?: string
+          aviso_fila_canal_id?: string | null
+          aviso_fila_intervalo_minutos?: number
+          aviso_fila_minimo?: number
+          aviso_fila_total?: number
+          baixa_prioridade_teto_dias?: number | null
+          degrau_inicial_abandono_clicado?: number
+          degrau_inicial_abandono_queda?: number
+          degrau_inicial_afk?: number
+          denuncia_janela_horas?: number
+          desconexao_minima_segundos?: number
+          id?: number
+          janela_degraus_dias?: number
+          tolerancia_abandono_clicado?: boolean
+          tolerancia_dias?: number
+          venda_itens_minima?: number
+        }
+        Update: {
+          atualizado_em?: string
+          atualizado_por?: string | null
+          avaliar_desde?: string
+          aviso_fila_canal_id?: string | null
+          aviso_fila_intervalo_minutos?: number
+          aviso_fila_minimo?: number
+          aviso_fila_total?: number
+          baixa_prioridade_teto_dias?: number | null
+          degrau_inicial_abandono_clicado?: number
+          degrau_inicial_abandono_queda?: number
+          degrau_inicial_afk?: number
+          denuncia_janela_horas?: number
+          desconexao_minima_segundos?: number
+          id?: number
+          janela_degraus_dias?: number
+          tolerancia_abandono_clicado?: boolean
+          tolerancia_dias?: number
+          venda_itens_minima?: number
+        }
+        Relationships: [
+          {
+            foreignKeyName: "conduta_config_atualizado_por_fkey"
+            columns: ["atualizado_por"]
+            isOneToOne: false
+            referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "conduta_config_atualizado_por_fkey"
+            columns: ["atualizado_por"]
+            isOneToOne: false
+            referencedRelation: "public_player_identities"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      conduta_degraus: {
+        Row: {
+          degrau: number
+          dias: number | null
+          partidas: number | null
+          punicao: string
+        }
+        ComputedFields: never
+        Insert: {
+          degrau: number
+          dias?: number | null
+          partidas?: number | null
+          punicao: string
+        }
+        Update: {
+          degrau?: number
+          dias?: number | null
+          partidas?: number | null
+          punicao?: string
+        }
+        Relationships: []
+      }
+      conduta_denuncias: {
+        Row: {
+          criada_em: string
+          decidida_em: string | null
+          decidida_por: string | null
+          denunciado_id: string
+          denunciante_id: string
+          extrato_id: string | null
+          id: string
+          lobby_id: string
+          motivo: string
+          status: string
+          texto: string
+        }
+        ComputedFields: never
+        Insert: {
+          criada_em?: string
+          decidida_em?: string | null
+          decidida_por?: string | null
+          denunciado_id: string
+          denunciante_id: string
+          extrato_id?: string | null
+          id?: string
+          lobby_id: string
+          motivo: string
+          status?: string
+          texto?: string
+        }
+        Update: {
+          criada_em?: string
+          decidida_em?: string | null
+          decidida_por?: string | null
+          denunciado_id?: string
+          denunciante_id?: string
+          extrato_id?: string | null
+          id?: string
+          lobby_id?: string
+          motivo?: string
+          status?: string
+          texto?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "conduta_denuncias_decidida_por_fkey"
+            columns: ["decidida_por"]
+            isOneToOne: false
+            referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "conduta_denuncias_decidida_por_fkey"
+            columns: ["decidida_por"]
+            isOneToOne: false
+            referencedRelation: "public_player_identities"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "conduta_denuncias_denunciado_id_fkey"
+            columns: ["denunciado_id"]
+            isOneToOne: false
+            referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "conduta_denuncias_denunciado_id_fkey"
+            columns: ["denunciado_id"]
+            isOneToOne: false
+            referencedRelation: "public_player_identities"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "conduta_denuncias_denunciante_id_fkey"
+            columns: ["denunciante_id"]
+            isOneToOne: false
+            referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "conduta_denuncias_denunciante_id_fkey"
+            columns: ["denunciante_id"]
+            isOneToOne: false
+            referencedRelation: "public_player_identities"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "conduta_denuncias_extrato_id_fkey"
+            columns: ["extrato_id"]
+            isOneToOne: false
+            referencedRelation: "conduta_extrato"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "conduta_denuncias_lobby_id_fkey"
+            columns: ["lobby_id"]
+            isOneToOne: false
+            referencedRelation: "lobbies"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      conduta_evidencias: {
+        Row: {
+          automatica: boolean
+          criada_em: string
+          decidida_em: string | null
+          decidida_por: string | null
+          detalhe: NonNullable<Json>
+          extrato_id: string | null
+          id: string
+          lobby_id: string
+          match_id: string | null
+          motivo: string
+          status: string
+          tipo: string
+          user_id: string
+        }
+        ComputedFields: never
+        Insert: {
+          automatica: boolean
+          criada_em?: string
+          decidida_em?: string | null
+          decidida_por?: string | null
+          detalhe?: NonNullable<Json>
+          extrato_id?: string | null
+          id?: string
+          lobby_id: string
+          match_id?: string | null
+          motivo: string
+          status?: string
+          tipo: string
+          user_id: string
+        }
+        Update: {
+          automatica?: boolean
+          criada_em?: string
+          decidida_em?: string | null
+          decidida_por?: string | null
+          detalhe?: NonNullable<Json>
+          extrato_id?: string | null
+          id?: string
+          lobby_id?: string
+          match_id?: string | null
+          motivo?: string
+          status?: string
+          tipo?: string
+          user_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "conduta_evidencias_decidida_por_fkey"
+            columns: ["decidida_por"]
+            isOneToOne: false
+            referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "conduta_evidencias_decidida_por_fkey"
+            columns: ["decidida_por"]
+            isOneToOne: false
+            referencedRelation: "public_player_identities"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "conduta_evidencias_extrato_id_fkey"
+            columns: ["extrato_id"]
+            isOneToOne: false
+            referencedRelation: "conduta_extrato"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "conduta_evidencias_lobby_id_fkey"
+            columns: ["lobby_id"]
+            isOneToOne: false
+            referencedRelation: "lobbies"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "conduta_evidencias_match_id_fkey"
+            columns: ["match_id"]
+            isOneToOne: false
+            referencedRelation: "matches"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "conduta_evidencias_user_id_fkey"
+            columns: ["user_id"]
+            isOneToOne: false
+            referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "conduta_evidencias_user_id_fkey"
+            columns: ["user_id"]
+            isOneToOne: false
+            referencedRelation: "public_player_identities"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      conduta_extrato: {
+        Row: {
+          ate: string | null
+          criado_em: string
+          cumpridas: number
+          decidido_por: string | null
+          degrau: number | null
+          detalhe: NonNullable<Json>
+          dias: number | null
+          dota_match_id: string | null
+          fonte: string
+          id: string
+          lobby_id: string | null
+          motivo: string
+          observacao: string | null
+          origem: string
+          partidas: number | null
+          punicao: string
+          revogado_em: string | null
+          revogado_motivo: string | null
+          revogado_por: string | null
+          steam_id_64: string | null
+          tolerancia: boolean
+          user_id: string | null
+        }
+        ComputedFields: never
+        Insert: {
+          ate?: string | null
+          criado_em?: string
+          cumpridas?: number
+          decidido_por?: string | null
+          degrau?: number | null
+          detalhe?: NonNullable<Json>
+          dias?: number | null
+          dota_match_id?: string | null
+          fonte: string
+          id?: string
+          lobby_id?: string | null
+          motivo: string
+          observacao?: string | null
+          origem: string
+          partidas?: number | null
+          punicao: string
+          revogado_em?: string | null
+          revogado_motivo?: string | null
+          revogado_por?: string | null
+          steam_id_64?: string | null
+          tolerancia?: boolean
+          user_id?: string | null
+        }
+        Update: {
+          ate?: string | null
+          criado_em?: string
+          cumpridas?: number
+          decidido_por?: string | null
+          degrau?: number | null
+          detalhe?: NonNullable<Json>
+          dias?: number | null
+          dota_match_id?: string | null
+          fonte?: string
+          id?: string
+          lobby_id?: string | null
+          motivo?: string
+          observacao?: string | null
+          origem?: string
+          partidas?: number | null
+          punicao?: string
+          revogado_em?: string | null
+          revogado_motivo?: string | null
+          revogado_por?: string | null
+          steam_id_64?: string | null
+          tolerancia?: boolean
+          user_id?: string | null
+        }
+        Relationships: [
+          {
+            foreignKeyName: "conduta_extrato_decidido_por_fkey"
+            columns: ["decidido_por"]
+            isOneToOne: false
+            referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "conduta_extrato_decidido_por_fkey"
+            columns: ["decidido_por"]
+            isOneToOne: false
+            referencedRelation: "public_player_identities"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "conduta_extrato_lobby_id_fkey"
+            columns: ["lobby_id"]
+            isOneToOne: false
+            referencedRelation: "lobbies"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "conduta_extrato_revogado_por_fkey"
+            columns: ["revogado_por"]
+            isOneToOne: false
+            referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "conduta_extrato_revogado_por_fkey"
+            columns: ["revogado_por"]
+            isOneToOne: false
+            referencedRelation: "public_player_identities"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "conduta_extrato_user_id_fkey"
+            columns: ["user_id"]
+            isOneToOne: false
+            referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "conduta_extrato_user_id_fkey"
+            columns: ["user_id"]
+            isOneToOne: false
+            referencedRelation: "public_player_identities"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      conduta_palavras: {
+        Row: {
+          criada_em: string
+          criada_por: string | null
+          termo: string
+        }
+        ComputedFields: never
+        Insert: {
+          criada_em?: string
+          criada_por?: string | null
+          termo: string
+        }
+        Update: {
+          criada_em?: string
+          criada_por?: string | null
+          termo?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "conduta_palavras_criada_por_fkey"
+            columns: ["criada_por"]
+            isOneToOne: false
+            referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "conduta_palavras_criada_por_fkey"
+            columns: ["criada_por"]
+            isOneToOne: false
+            referencedRelation: "public_player_identities"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      conduta_partidas: {
+        Row: {
+          avaliada_em: string
+          dota_match_id: string | null
+          is_test: boolean
+          lobby_id: string
+          match_id: string | null
+          resumo: NonNullable<Json>
+        }
+        ComputedFields: never
+        Insert: {
+          avaliada_em?: string
+          dota_match_id?: string | null
+          is_test?: boolean
+          lobby_id: string
+          match_id?: string | null
+          resumo?: NonNullable<Json>
+        }
+        Update: {
+          avaliada_em?: string
+          dota_match_id?: string | null
+          is_test?: boolean
+          lobby_id?: string
+          match_id?: string | null
+          resumo?: NonNullable<Json>
+        }
+        Relationships: [
+          {
+            foreignKeyName: "conduta_partidas_lobby_id_fkey"
+            columns: ["lobby_id"]
+            isOneToOne: true
+            referencedRelation: "lobbies"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "conduta_partidas_match_id_fkey"
+            columns: ["match_id"]
+            isOneToOne: false
+            referencedRelation: "matches"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       cosmetics: {
         Row: {
           active: boolean
@@ -1219,6 +1722,46 @@ export type Database = {
           shards_reward?: number
           total_xp?: number
           xp_required?: number
+        }
+        Relationships: []
+      }
+      liga_avisos_fila: {
+        Row: {
+          criado_em: string
+          discord_erro: string | null
+          discord_message_id: string | null
+          discord_postado_em: string | null
+          discord_tentando_desde: string | null
+          id: string
+          is_test: boolean
+          jogadores: number
+          regiao: string
+          total: number
+        }
+        ComputedFields: never
+        Insert: {
+          criado_em?: string
+          discord_erro?: string | null
+          discord_message_id?: string | null
+          discord_postado_em?: string | null
+          discord_tentando_desde?: string | null
+          id?: string
+          is_test?: boolean
+          jogadores: number
+          regiao: string
+          total: number
+        }
+        Update: {
+          criado_em?: string
+          discord_erro?: string | null
+          discord_message_id?: string | null
+          discord_postado_em?: string | null
+          discord_tentando_desde?: string | null
+          id?: string
+          is_test?: boolean
+          jogadores?: number
+          regiao?: string
+          total?: number
         }
         Relationships: []
       }
@@ -5480,6 +6023,27 @@ export type Database = {
         Args: { p_members: Json; p_roles: string[]; p_team: string }
         Returns: Json
       }
+      _conduta_baixa_prioridade: { Args: { p_user: string }; Returns: number }
+      _conduta_bloqueado: { Args: { p_user: string }; Returns: boolean }
+      _conduta_contagem: {
+        Args: { p_janela_dias: number; p_user: string }
+        Returns: number
+      }
+      _conduta_gravar_punicao: {
+        Args: {
+          p_admin: string
+          p_decisao: Json
+          p_detalhe: Json
+          p_dota: string
+          p_fonte: string
+          p_lobby: string
+          p_observacao: string
+          p_origem: string
+          p_user: string
+        }
+        Returns: string
+      }
+      _conduta_tirar_da_fila: { Args: { p_user: string }; Returns: undefined }
       _match_roles_bt: {
         Args: { p_members: Json; p_roles: string[]; p_team: string }
         Returns: Json
@@ -5623,6 +6187,54 @@ export type Database = {
         Returns: number
       }
       community_counters: { Args: never; Returns: Json }
+      conduta_aplicar_admin: {
+        Args: {
+          p_admin: string
+          p_decisao: Json
+          p_lobby: string
+          p_observacao: string
+          p_user: string
+        }
+        Returns: string
+      }
+      conduta_contexto_denuncia: {
+        Args: { p_dota_match_id: string }
+        Returns: Json
+      }
+      conduta_denunciar: {
+        Args: {
+          p_denunciado: string
+          p_lobby: string
+          p_motivo: string
+          p_texto: string
+        }
+        Returns: string
+      }
+      conduta_descartar: {
+        Args: { p_admin: string; p_lobby: string; p_user: string }
+        Returns: number
+      }
+      conduta_eu_bloqueado: {
+        Args: Record<PropertyKey, never>
+        Returns: boolean
+      }
+      conduta_registrar_partida: {
+        Args: {
+          p_concluiram: string[]
+          p_dota: string
+          p_evidencias: Json
+          p_is_test: boolean
+          p_lobby: string
+          p_match: string
+          p_punicoes: Json
+          p_resumo: Json
+        }
+        Returns: string
+      }
+      conduta_revogar: {
+        Args: { p_admin: string; p_extrato: string; p_motivo: string }
+        Returns: boolean
+      }
       confirm_adult: { Args: { p_terms_version: string }; Returns: undefined }
       conceder_progresso: {
         Args: {
@@ -5789,6 +6401,15 @@ export type Database = {
       leave_coach_queue: { Args: { p_entry_id: string }; Returns: Json }
       leave_party: { Args: never; Returns: undefined }
       leave_party_queue: { Args: never; Returns: undefined }
+      liga_fila_contagem: {
+        Args: { p_regiao: string }
+        Returns: {
+          jogadores: number
+          todos_teste: boolean
+        }[]
+      }
+      liga_forca_medalha: { Args: { p_rank_tier: number }; Returns: number }
+      liga_melhor_divisao: { Args: { p_jogadores: Json }; Returns: Json }
       live_matches: { Args: never; Returns: Json }
       mark_changelog_seen: { Args: never; Returns: undefined }
       match_bans: { Args: { p_dota_match_id: string }; Returns: Json }

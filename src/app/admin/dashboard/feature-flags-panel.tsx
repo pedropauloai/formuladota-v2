@@ -18,6 +18,7 @@ interface FlagDef {
 const FLAG_DEFS: FlagDef[] = [
   { key: "fila_competitiva", label: "Busca de partida e liga (bot do Dota)" },
   { key: "salas_manuais", label: "Salas criadas pelo jogador" },
+  { key: "conduta_liga", label: "Conduta da liga (denúncia, punição e aviso da fila)", description: "Ligar junto com a busca de partida." },
   { key: "battlepass_venda", label: "Venda do Battlepass" },
   { key: "ranked_com_pro", label: "Subir MMR / Ranked com PRO" },
   { key: "doctrine_quiz", label: "Quiz de doutrina (gate de matchmaking)" },

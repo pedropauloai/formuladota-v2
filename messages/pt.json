@@ -5456,5 +5456,74 @@
     "fimTexto": "Vote Sim e chame quem joga com você.",
     "filaDeDez": "de 10",
     "balSemRegra": "Menor diferença, mas junta os dois mais fortes"
+  },
+  "condutaLiga": {
+    "partidaTitulo": "Conduta da partida",
+    "partidaAnonima": "A denúncia é anônima.",
+    "partidaAte": "Até {data}",
+    "denunciar": "Denunciar",
+    "enviar": "Enviar denúncia",
+    "cancelar": "Cancelar",
+    "motivoRotulo": "Motivo",
+    "textoRotulo": "O que aconteceu (opcional)",
+    "denunciado": "Denunciado: {motivo}",
+    "iluminados": "Iluminados",
+    "temidos": "Temidos",
+    "motivo": {
+      "abandono": "Abandono",
+      "afk": "AFK",
+      "destruir_item": "Destruir item",
+      "entregar": "Entregar a partida",
+      "comunicacao_toxica": "Comunicação tóxica (chat ou voz)",
+      "atrapalhar": "Atrapalhar o time",
+      "desconexao": "Desconexão"
+    },
+    "erro": {
+      "ja_denunciou": "Você já denunciou este jogador nesta partida.",
+      "fora_do_prazo": "O prazo de denúncia desta partida acabou.",
+      "nao_jogou": "Só quem jogou a partida denuncia.",
+      "partida_invalida": "Esta partida não aceita denúncia.",
+      "denunciado_invalido": "Este jogador não estava na partida.",
+      "motivo_invalido": "Escolha um motivo.",
+      "texto_longo": "O texto passa de 500 caracteres.",
+      "generico": "Não deu para enviar. Tente de novo."
+    },
+    "ligaTitulo": "Liga",
+    "situacaoRotulo": "Situação na liga",
+    "situacao": {
+      "livre": "Sem punição",
+      "aviso": "Aviso em {data}",
+      "baixa": "Baixa prioridade: {restantes, plural, one {falta # partida} other {faltam # partidas}}",
+      "baixaAte": "Baixa prioridade: {restantes, plural, one {falta # partida} other {faltam # partidas}}, até {data}",
+      "suspenso": "Suspenso da liga até {data}",
+      "banido": "Banido da liga"
+    },
+    "extratoTitulo": "Extrato da liga",
+    "punicao": {
+      "aviso": "Aviso",
+      "baixa_prioridade": "Baixa prioridade por {partidas} partidas",
+      "suspensao": "Suspensão de {dias} dias",
+      "banimento": "Banimento"
+    },
+    "porque": {
+      "saida": "a Valve marcou {saida}",
+      "desconexao": "{minutos} min fora da partida",
+      "admin": "decisão do PPA",
+      "tolerancia": "tolerância: não sobe degrau",
+      "cumpridas": "{cumpridas} de {partidas} partidas cumpridas"
+    },
+    "saida": {
+      "s1": "desconexão no fim, sem abandono",
+      "s2": "desconexão de mais de 5 minutos",
+      "s3": "abandono",
+      "s4": "AFK",
+      "s5": "que você não entrou",
+      "s6": "que você não entrou"
+    },
+    "partida": "partida {id}",
+    "revogada": "Revogada",
+    "chance": "{n}% de chance",
+    "avisoFila": "Fila da liga: {n} de {total}",
+    "avisoFilaEntrar": "Entrar na fila"
   }
 }

@@ -5456,5 +5456,74 @@
     "fimTexto": "Vote Yes and call the people you play with.",
     "filaDeDez": "of 10",
     "balSemRegra": "Smallest difference, but puts the two strongest together"
+  },
+  "condutaLiga": {
+    "partidaTitulo": "Match conduct",
+    "partidaAnonima": "Reports are anonymous.",
+    "partidaAte": "Until {data}",
+    "denunciar": "Report",
+    "enviar": "Send report",
+    "cancelar": "Cancel",
+    "motivoRotulo": "Reason",
+    "textoRotulo": "What happened (optional)",
+    "denunciado": "Reported: {motivo}",
+    "iluminados": "Radiant",
+    "temidos": "Dire",
+    "motivo": {
+      "abandono": "Abandon",
+      "afk": "AFK",
+      "destruir_item": "Destroying items",
+      "entregar": "Throwing the match",
+      "comunicacao_toxica": "Toxic communication (chat or voice)",
+      "atrapalhar": "Griefing the team",
+      "desconexao": "Disconnection"
+    },
+    "erro": {
+      "ja_denunciou": "You already reported this player in this match.",
+      "fora_do_prazo": "The report window for this match has closed.",
+      "nao_jogou": "Only players from the match can report.",
+      "partida_invalida": "This match does not accept reports.",
+      "denunciado_invalido": "This player was not in the match.",
+      "motivo_invalido": "Pick a reason.",
+      "texto_longo": "The text is longer than 500 characters.",
+      "generico": "Could not send. Try again."
+    },
+    "ligaTitulo": "League",
+    "situacaoRotulo": "League status",
+    "situacao": {
+      "livre": "No penalty",
+      "aviso": "Warning on {data}",
+      "baixa": "Low priority: {restantes, plural, one {# match left} other {# matches left}}",
+      "baixaAte": "Low priority: {restantes, plural, one {# match left} other {# matches left}}, until {data}",
+      "suspenso": "Suspended from the league until {data}",
+      "banido": "Banned from the league"
+    },
+    "extratoTitulo": "League record",
+    "punicao": {
+      "aviso": "Warning",
+      "baixa_prioridade": "Low priority for {partidas} matches",
+      "suspensao": "{dias}-day suspension",
+      "banimento": "Ban"
+    },
+    "porque": {
+      "saida": "Valve recorded {saida}",
+      "desconexao": "{minutos} min out of the match",
+      "admin": "decision by PPA",
+      "tolerancia": "tolerance: does not raise the step",
+      "cumpridas": "{cumpridas} of {partidas} matches served"
+    },
+    "saida": {
+      "s1": "a disconnection at the end, no abandon",
+      "s2": "a disconnection over 5 minutes",
+      "s3": "an abandon",
+      "s4": "AFK",
+      "s5": "that you never joined",
+      "s6": "that you never joined"
+    },
+    "partida": "match {id}",
+    "revogada": "Revoked",
+    "chance": "{n}% chance",
+    "avisoFila": "League queue: {n} of {total}",
+    "avisoFilaEntrar": "Join the queue"
   }
 }

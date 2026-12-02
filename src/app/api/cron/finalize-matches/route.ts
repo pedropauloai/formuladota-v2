@@ -6,6 +6,9 @@
 // ao vivo/indexando, a OpenDota não devolve os 10 jogadores → pulamos e tentamos no
 // próximo ciclo. Assim ninguém fica preso em partida "pra sempre".
 //
+// Conduta da liga (spec em docs/conduta/spec.md): avalia as partidas fechadas e posta o aviso da fila quase cheia;
+// ?so=conduta roda só essas duas (o e2e local usa, para não mexer no resto).
+//
 // Só tarefas de partida moram aqui. Loja, meta e novidades ficam no cron do site
 // (/api/cron/site), para que pausar este job não pause a loja.
 //
@@ -19,7 +22,10 @@ import { finalizeMatchmakingLobby, finalizePendingMmr } from "@/lib/dota/finaliz
 import { syncMatchResultsToDiscord, syncFormedMatchesToDiscord } from "@/lib/dota/results-discord";
 import { ensureTeamVoiceRooms, teardownTeamVoiceRooms } from "@/lib/dota/team-voice";
 import { isCronAuthorized } from "@/lib/cron/auth";
-import { finishCronRun, runTask } from "@/lib/cron/tasks";
+import { cronResponse, finishCronRun, runTask } from "@/lib/cron/tasks";
+import { avaliarPartidasDaLiga } from "@/lib/conduta/avaliar";
+import { postarAvisosDaFila } from "@/lib/conduta/aviso-fila-server";
+import { condutaEmTeste } from "@/lib/conduta/flag";
 
 export const dynamic = "force-dynamic";
 export const runtime = "nodejs";
@@ -90,6 +96,23 @@ export async function POST(req: Request) {
   if (!isCronAuthorized(req)) {
     return NextResponse.json({ error: "unauthorized" }, { status: 401 });
   }
+  const conduta = () =>
+    Promise.all([
+      runTask("conduta-partidas", () => avaliarPartidasDaLiga(), {
+        isNeutral: (r) => Boolean(r.pulado) || r.avaliadas + r.conflitos + r.erros.length === 0,
+        failureOf: (r) => (r.erros.length > 0 ? r.erros.join("; ") : null),
+      }),
+      runTask("conduta-aviso-fila", () => postarAvisosDaFila(), {
+        isNeutral: (r) => Boolean(r.pulado) || r.postados + r.erros.length === 0,
+        failureOf: (r) => (r.erros.length > 0 ? r.erros.join("; ") : null),
+      }),
+    ]);
+  if (new URL(req.url).searchParams.get("so") === "conduta") {
+    const outcomes = await conduta();
+    // O teste local não grava o estado das tarefas de produção (nem dispara o aviso de falha no Discord).
+    return condutaEmTeste() ? cronResponse(outcomes) : finishCronRun(outcomes);
+  }
+
   const supabase = createServiceClient();
 
   // Partidas buscadas neste ciclo (dota_match_id → od): o MESMO objeto serve pro precheck,
@@ -115,5 +138,5 @@ export async function POST(req: Request) {
     }),
   ]);
 
-  return finishCronRun([partidas, mmr, posts, voz]);
+  return finishCronRun([partidas, mmr, posts, voz, ...(await conduta())]);
 }

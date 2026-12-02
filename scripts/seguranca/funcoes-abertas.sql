@@ -51,7 +51,17 @@ internas (assinatura, motivo) as (
     ('shards_estornar_pacote(uuid, uuid, integer)', 'só o gatilho do pacote reembolsado (224)'),
     ('shards_compras_do_usuario(uuid, boolean)', 'os pacotes de quem está logado: só o servidor lê, depois de conferir a sessão (224)'),
     ('shards_menor_saldo_desde(uuid, bigint)',   'régua do arrependimento: só as funções dos Shards (224)'),
-    ('shards_devolucao_do_pacote(uuid)',         'só as funções dos Shards (224)')
+    ('shards_devolucao_do_pacote(uuid)',         'só as funções dos Shards (224)'),
+    ('_conduta_bloqueado(uuid)', 'situação de qualquer jogador na liga (240): só a fila, a entrada do grupo e o servidor'),
+    ('_conduta_baixa_prioridade(uuid)', 'baixa prioridade de qualquer jogador (240): só a formação da partida e o aviso da fila'),
+    ('_conduta_contagem(uuid, integer)', 'conferência do histórico na gravação da punição (240)'),
+    ('_conduta_tirar_da_fila(uuid)', 'só a gravação da suspensão e do banimento (240)'),
+    ('_conduta_gravar_punicao(uuid, uuid, text, jsonb, text, text, jsonb, uuid, text)', 'só o cron e as decisões do admin, pela chave de serviço (240)'),
+    ('conduta_registrar_partida(uuid, uuid, text, boolean, jsonb, jsonb, uuid[], jsonb)', 'avaliação da partida pelo cron, pela chave de serviço (240)'),
+    ('conduta_aplicar_admin(uuid, uuid, jsonb, uuid, text)', 'só a ação do admin, depois de conferir a sessão (240)'),
+    ('conduta_descartar(uuid, uuid, uuid)', 'só a ação do admin, depois de conferir a sessão (240)'),
+    ('conduta_revogar(uuid, uuid, text)', 'só a ação do admin, depois de conferir a sessão (240)'),
+    ('liga_fila_contagem(text)', 'contagem da fila para o aviso dos 6 de 10 (242): o gatilho e o servidor')
 ),
 definer as (
   select p.oid,
