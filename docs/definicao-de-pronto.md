@@ -156,3 +156,28 @@ Escopo: a `/liga`, que explica como a liga grátis e 24 horas vai funcionar (dec
 - Não prova que mais gente vai votar: a página é a ferramenta; o número se lê no `/admin/enquetes`.
 - As capturas da partida encontrada usam uma proposta com nomes de exemplo, criada e apagada pelo `scripts/liga/capturas.mjs`; a sala, o placar e o MMR são de partidas reais.
 - O balanceamento da página é uma ilustração da regra com jogadores sorteados por código; a divisão de verdade é da frente da conduta.
+
+## Chat global (frente aberta em 02/12/2026)
+
+Escopo: o chat de baixo mais largo, com as abas Global (a conversa de todo o site, que o visitante lê), Grupo e cada conversa individual, e a moderação da Global (ritmo, repetição, lista de palavras, denúncia, apagar e silenciar, com o registro e a `/admin/chat`), atrás da chave `chat_global`. Spec: [comunicacao/chat-global.md](comunicacao/chat-global.md). Denominador fechado: **12 critérios**.
+
+| # | Critério | Como se prova | Estado |
+|---|---|---|---|
+| G1 | A migration 300 está aplicada em produção e registrada, com a chave `chat_global` desligada | consulta a `supabase_migrations.schema_migrations` e à `feature_flags` | sim, 02/12/2026 (versão `20261202222825`; `chat_global` e `chat_global_e2e` desligadas) |
+| G2 | O banco segura o chat: visitante não lê nem escreve, ninguém escreve direto na tabela, logado não chama as funções, silenciado e banido não escrevem, o ritmo e a repetição valem no banco, a leitura e o Broadcast levam só o público, num canal privado que o navegador só ouve, e a guarda apaga o que passa de 30 dias e de 5.000 | `scripts/seguranca/chat-global.sql` termina no `RESULTADO` com todos os itens `=ok`, vermelho com a proteção desfeita, e `funcoes-abertas.sql` vazio | sim, 02/12/2026 (55 de 55 em produção; mutações vermelhas: escrita direta, silêncio ignorado, canal público e ritmo de 0 s) |
+| G3 | As regras de ritmo, repetição, lista de palavras e silêncio têm teste de unidade, visto falhando antes | `pnpm test` (`src/lib/chat-global/`) | sim, 02/12/2026 (14 de 20 vermelhos contra o esboço; depois 40 de 40 no chat global e 1718 na suíte inteira) |
+| G4 | A mensagem chega em tempo real a quem está logado e ao visitante, sem recarregar, e o que um navegador forja no canal não chega | `pnpm chat:e2e` sai com 0 | sim no localhost, 02/12/2026 (cerca de 0,9 s) |
+| G5 | O ritmo e a repetição recusam no navegador e no servidor; a palavra da lista bloqueia antes de publicar, com o aviso em uma linha, e fica no registro só com o termo | `pnpm chat:e2e` sai com 0 | sim no localhost, 02/12/2026 |
+| G6 | A denúncia chega ao admin em `/admin/chat`; o admin apaga (some na hora para todos) e silencia por 1 hora pelo chat; o silenciado não escreve e vê o prazo; tirar o silêncio libera; tudo fica no registro | `pnpm chat:e2e` sai com 0 | sim no localhost, 02/12/2026 |
+| G7 | As abas: a Global abre primeiro; o Grupo aparece com grupo; a conversa individual e a do grupo continuam chegando, com a marca de não lida na aba | `pnpm chat:e2e` sai com 0 | sim no localhost, 02/12/2026 |
+| G8 | O painel tem a largura da spec (640 px em 1920, 860 em 3440, 638 em 1366, a tela em 390) e não cobre o mini perfil nem o botão de jogar | `pnpm chat:e2e` mede e tira as capturas em 1920x1080, 3440x1440 e 390x844 | sim no localhost, 02/12/2026 |
+| G9 | O teste não deixa usuário nem mensagem e não toca a chave de produção | o fim do `pnpm chat:e2e` | sim no localhost, 02/12/2026 |
+| G10 | Tipos, lint, testes e build passam | `pnpm typecheck`, `pnpm lint`, `pnpm test` e `pnpm build` saem com 0, e o `verificar` do GitHub fica verde no PR | sim no localhost, 02/12/2026 (lint com 0 erros, 1.718 testes, build com a rota `/admin/chat`); o `verificar` no PR |
+| G11 | No ar, o chat abre com a largura nova e as abas, com a chave desligada | requisição ao domínio real e captura depois do deploy | não (o deploy é da sessão que mescla) |
+| G12 | O PPA viu e decidiu ligar a `chat_global` | decisão escrita com data | não |
+
+### O que o percentual não significa
+
+- Não prova o chat com muita gente: o plano grátis do Supabase aceita 200 conexões de Realtime ao mesmo tempo, e a assinatura só existe com o chat aberto; a carga real se mede no ar.
+- O aviso da denúncia no Discord não foi visto chegando (o servidor local não tem o canal configurado); o código é o da sala.
+- A lista de palavras acha o termo inteiro com as trocas mais comuns; palavra nova, gíria ou espaço no meio da palavra passam, e aí vale a denúncia.
