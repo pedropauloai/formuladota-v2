@@ -5169,6 +5169,7 @@ export type Database = {
           id: string
           invite_token_hash: string | null
           invite_used_at: string | null
+          is_afk: boolean
           is_test: boolean
           kind: string
           live_session_id: string | null
@@ -5192,6 +5193,7 @@ export type Database = {
           id?: string
           invite_token_hash?: string | null
           invite_used_at?: string | null
+          is_afk?: boolean
           is_test?: boolean
           kind: string
           live_session_id?: string | null
@@ -5215,6 +5217,7 @@ export type Database = {
           id?: string
           invite_token_hash?: string | null
           invite_used_at?: string | null
+          is_afk?: boolean
           is_test?: boolean
           kind?: string
           live_session_id?: string | null
@@ -6017,10 +6020,11 @@ export type Database = {
       transfer_party_leader: { Args: { p_user: string }; Returns: undefined }
       try_form_match: { Args: { p_match_size?: number }; Returns: string }
       unequip_slot: { Args: { p_slot: string }; Returns: undefined }
-      voice_channel_list: { Args: { p_is_test: boolean }; Returns: Json }
+      voice_channel_list: { Args: { p_ausente?: boolean; p_is_test: boolean }; Returns: Json }
       voice_chat_send: { Args: { p_body: string; p_room: string; p_user: string }; Returns: number | null }
       voice_private_rooms: { Args: { p_is_test: boolean; p_user: string }; Returns: Json }
       voice_room_access: { Args: { p_room: string; p_user: string }; Returns: Json }
+      voice_room_go_afk: { Args: { p_room: string; p_user: string }; Returns: Json }
       voice_room_identities: { Args: { p_ids: string[]; p_room: string }; Returns: Json }
       voice_room_snapshot: { Args: { p_chat_after: number; p_room: string }; Returns: Json }
       voice_room_tick: { Args: { p_hand: boolean; p_muted: boolean; p_room: string; p_user: string }; Returns: Json }

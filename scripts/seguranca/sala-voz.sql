@@ -1,6 +1,6 @@
--- Teste de regressão das regras do banco da sala de voz (migrations 196 a 207 e 209). Monta três salas públicas de
+-- Teste de regressão das regras do banco da sala de voz (migrations 196 a 207, 209 e 270). Monta três salas públicas de
 -- teste e confere o que visitante, logado de fora, membro e expulso leem e escrevem, a marcação de 18
--- anos e as funções do batimento fechadas ao navegador. Termina SEMPRE num erro proposital
+-- anos, as funções do batimento fechadas ao navegador e o canal Ausente (casos AU). Termina SEMPRE num erro proposital
 -- (RESULTADO: ...), então a transação inteira volta e nada fica gravado.
 -- PASSA quando todos os itens do RESULTADO dizem "=ok"; cada "=FALHOU" é uma regressão.
 -- Rodar: node <scratchpad>/sql.mjs nyvbfdsxjpiwgdroptdi file scripts/seguranca/sala-voz.sql
@@ -25,6 +25,9 @@ declare
   e4 uuid;
   e5 uuid;
   antigos text[];
+  aus uuid;
+  c1 uuid;
+  tx uuid;
   s1 text;
   s2 text;
   antes bigint;
@@ -209,6 +212,120 @@ begin
     r := array_append(r, ('EN9_historico_nao_vem_pronto_na_criacao=FALHOU(' || sqlerrm || ')')::text);
   end;
 
+  -- AU1 a AU10 (migration 270): o canal Ausente. Um só por ambiente, com o formato fixo; na lista, marcado e só para
+  -- quem pede; e a ida ao Ausente move só a própria pessoa, só de um canal de voz da árvore em que ela está agora, e
+  -- só para o Ausente do mesmo ambiente.
+  begin
+    select count(*) into n from public.voice_rooms x join public.profiles p on p.id = x.owner_id
+     where x.is_afk and not x.is_test and p.is_admin and x.kind = 'palco' and x.voice_mode = 'palco' and x.audience = 'todos'
+       and x.channel_position is not null and x.status = 'aberta';
+    r := array_append(r, (case when n = 1 then 'AU1_o_ausente_de_producao_existe_um_so_do_admin=ok' else 'AU1_o_ausente_de_producao_existe_um_so_do_admin=FALHOU(' || n || ')' end)::text);
+  exception when others then
+    r := array_append(r, ('AU1_o_ausente_de_producao_existe_um_so_do_admin=FALHOU(' || sqlerrm || ')')::text);
+  end;
+  -- O Ausente de teste de um e2e que caiu no meio sai antes (a transação volta no fim).
+  delete from public.voice_rooms where is_afk and is_test;
+  insert into public.voice_rooms (kind, title, owner_id, max_members, voice_mode, audience, chat_open, closes_at, channel_position, is_test, is_afk)
+  values ('palco', 'Ausente ' || tok, u1, 200, 'palco', 'todos', false, now() + interval '2 hours', 100000, true, true) returning id into aus;
+  insert into public.voice_rooms (kind, title, owner_id, max_members, voice_mode, closes_at, channel_position, is_test)
+  values ('palco', 'Canal AU ' || tok, u1, 5, 'livre', now() + interval '2 hours', 980, true) returning id into c1;
+  insert into public.voice_rooms (kind, title, owner_id, max_members, closes_at, channel_position, is_test)
+  values ('texto', 'texto-au-' || tok, u1, 200, now() + interval '2 hours', 981, true) returning id into tx;
+  insert into public.voice_room_members (room_id, user_id, role, joined_via, last_seen_at) values
+    (c1, u1, 'dono', 'dono', now()), (c1, u2, 'falante', 'palco', now()), (c1, u3, 'falante', 'palco', null), (tx, u2, 'ouvinte', 'texto', now());
+  update public.voice_room_members set last_seen_at = now() where room_id = r1 and user_id = u2;
+  begin
+    insert into public.voice_rooms (kind, title, owner_id, max_members, voice_mode, audience, closes_at, channel_position, is_test, is_afk)
+    values ('palco', 'Outro Ausente ' || tok, u1, 200, 'palco', 'todos', now() + interval '2 hours', 100000, true, true);
+    r := array_append(r, 'AU2_um_so_ausente_por_ambiente=FALHOU(inseriu)'::text);
+  exception when unique_violation then
+    r := array_append(r, 'AU2_um_so_ausente_por_ambiente=ok'::text);
+  when others then
+    r := array_append(r, ('AU2_um_so_ausente_por_ambiente=FALHOU(' || sqlerrm || ')')::text);
+  end;
+  n := 0;
+  begin
+    update public.voice_rooms set audience = 'beneficio' where id = aus;
+  exception when check_violation then n := n + 1;
+  end;
+  begin
+    update public.voice_rooms set voice_mode = 'livre' where id = aus;
+  exception when check_violation then n := n + 1;
+  end;
+  begin
+    update public.voice_rooms set channel_position = null where id = aus;
+  exception when check_violation then n := n + 1;
+  end;
+  begin
+    update public.voice_rooms set status = 'encerrada', closed_at = now() where id = aus;
+  exception when check_violation then n := n + 1;
+  end;
+  r := array_append(r, (case when n = 4 then 'AU3_ausente_fixo_aberto_sem_voz_na_lista_e_nunca_encerrado=ok'
+    else 'AU3_ausente_fixo_aberto_sem_voz_na_lista_e_nunca_encerrado=FALHOU(' || n || ' de 4)' end)::text);
+  begin
+    ok := not exists (select 1 from jsonb_array_elements(public.voice_channel_list(true)) x where x->>'id' = aus::text)
+      and exists (select 1 from jsonb_array_elements(public.voice_channel_list(true, true)) x where x->>'id' = aus::text and (x->>'af')::boolean)
+      and not exists (select 1 from jsonb_array_elements(public.voice_channel_list(true, true)) x where x->>'id' = c1::text and x ? 'af');
+    r := array_append(r, (case when ok then 'AU4_lista_marca_o_ausente_so_para_quem_pede=ok' else 'AU4_lista_marca_o_ausente_so_para_quem_pede=FALHOU' end)::text);
+  exception when others then
+    r := array_append(r, ('AU4_lista_marca_o_ausente_so_para_quem_pede=FALHOU(' || sqlerrm || ')')::text);
+  end;
+  begin
+    ok := (public.voice_room_access(aus, u2)->'room'->>'is_afk')::boolean and not (public.voice_room_access(c1, u2)->'room'->>'is_afk')::boolean;
+    r := array_append(r, (case when ok then 'AU5_contexto_diz_se_a_sala_e_o_ausente=ok' else 'AU5_contexto_diz_se_a_sala_e_o_ausente=FALHOU' end)::text);
+  exception when others then
+    r := array_append(r, ('AU5_contexto_diz_se_a_sala_e_o_ausente=FALHOU(' || sqlerrm || ')')::text);
+  end;
+  begin
+    j := public.voice_room_go_afk(c1, u2);
+    ok := (j->>'ok')::boolean and j->>'ausente' = aus::text
+      and (select moved_to = aus and moved_at > now() - interval '5 seconds' from public.voice_room_members where room_id = c1 and user_id = u2)
+      and (select moved_to is null from public.voice_room_members where room_id = c1 and user_id = u1)
+      and (select moved_to is null from public.voice_room_members where room_id = c1 and user_id = u3);
+    r := array_append(r, (case when ok then 'AU6_vai_so_a_propria_pessoa_e_so_para_o_ausente_do_ambiente=ok' else 'AU6_vai_so_a_propria_pessoa_e_so_para_o_ausente_do_ambiente=FALHOU(' || j::text || ')' end)::text);
+  exception when others then
+    r := array_append(r, ('AU6_vai_so_a_propria_pessoa_e_so_para_o_ausente_do_ambiente=FALHOU(' || sqlerrm || ')')::text);
+  end;
+  begin
+    j := public.voice_room_snapshot(c1, 0);
+    ok := exists (select 1 from jsonb_array_elements(j->'members') e where e->>'u' = u2::text and e->>'mv' = aus::text)
+      and not exists (select 1 from jsonb_array_elements(j->'members') e where e->>'u' <> u2::text and e ? 'mv');
+    r := array_append(r, (case when ok then 'AU7_o_estado_leva_o_destino_so_de_quem_foi=ok' else 'AU7_o_estado_leva_o_destino_so_de_quem_foi=FALHOU' end)::text);
+  exception when others then
+    r := array_append(r, ('AU7_o_estado_leva_o_destino_so_de_quem_foi=FALHOU(' || sqlerrm || ')')::text);
+  end;
+  begin
+    j := public.voice_room_go_afk(c1, u3);
+    ok := j->>'code' = 'fora_da_sala' and (select moved_to is null from public.voice_room_members where room_id = c1 and user_id = u3);
+    r := array_append(r, (case when ok then 'AU8_quem_nao_esta_no_canal_nao_vai=ok' else 'AU8_quem_nao_esta_no_canal_nao_vai=FALHOU(' || j::text || ')' end)::text);
+  exception when others then
+    r := array_append(r, ('AU8_quem_nao_esta_no_canal_nao_vai=FALHOU(' || sqlerrm || ')')::text);
+  end;
+  begin
+    -- r1 é uma sala de voz sem lugar na lista, como a mentoria e a party (que nunca têm lugar, migration 198).
+    ok := public.voice_room_go_afk(r1, u2)->>'code' = 'so_canal_de_voz'
+      and public.voice_room_go_afk(tx, u2)->>'code' = 'so_canal_de_voz'
+      and public.voice_room_go_afk(aus, u2)->>'code' = 'so_canal_de_voz'
+      and (select moved_to is null from public.voice_room_members where room_id = r1 and user_id = u2);
+    r := array_append(r, (case when ok then 'AU9_so_sai_de_canal_de_voz_da_arvore=ok' else 'AU9_so_sai_de_canal_de_voz_da_arvore=FALHOU' end)::text);
+  exception when others then
+    r := array_append(r, ('AU9_so_sai_de_canal_de_voz_da_arvore=FALHOU(' || sqlerrm || ')')::text);
+  end;
+  begin
+    delete from public.voice_rooms where id = aus;
+    update public.voice_room_members set moved_to = null, moved_at = null where room_id = c1 and user_id = u2;
+    j := public.voice_room_go_afk(c1, u2);
+    ok := j->>'code' = 'sem_ausente' and (select moved_to is null from public.voice_room_members where room_id = c1 and user_id = u2);
+    r := array_append(r, (case when ok then 'AU10_sem_ausente_no_ambiente_nao_usa_o_de_producao=ok' else 'AU10_sem_ausente_no_ambiente_nao_usa_o_de_producao=FALHOU(' || j::text || ')' end)::text);
+  exception when others then
+    r := array_append(r, ('AU10_sem_ausente_no_ambiente_nao_usa_o_de_producao=FALHOU(' || sqlerrm || ')')::text);
+  end;
+  r := array_append(r, (case when not has_function_privilege('authenticated', 'public.voice_room_go_afk(uuid, uuid)', 'execute')
+                                 and not has_function_privilege('anon', 'public.voice_room_go_afk(uuid, uuid)', 'execute')
+                                 and not has_function_privilege('authenticated', 'public.voice_channel_list(boolean, boolean)', 'execute')
+                                 and not has_function_privilege('anon', 'public.voice_channel_list(boolean, boolean)', 'execute')
+                            then 'AU16_navegador_sem_permissao_na_ida_e_na_lista=ok' else 'AU16_navegador_sem_permissao_na_ida_e_na_lista=FALHOU' end)::text);
+
   -- A partir daqui, um jogador logado: u2, ouvinte da sala 1.
   set local role authenticated;
   perform set_config('request.jwt.claims', json_build_object('sub', u2, 'role', 'authenticated')::text, true);
@@ -375,6 +492,41 @@ begin
     r := array_append(r, ('AM_logado_nao_le_as_salas_privadas_de_outra_pessoa=FALHOU(' || sqlerrm || ')')::text);
   end;
 
+  begin
+    perform public.voice_room_go_afk(c1, u2);
+    r := array_append(r, 'AU11_logado_nao_chama_a_ida_ao_ausente=FALHOU(executou)'::text);
+  exception when insufficient_privilege then
+    r := array_append(r, 'AU11_logado_nao_chama_a_ida_ao_ausente=ok'::text);
+  when others then
+    r := array_append(r, ('AU11_logado_nao_chama_a_ida_ao_ausente=FALHOU(' || sqlerrm || ')')::text);
+  end;
+  begin
+    update public.voice_room_members set moved_to = r2, moved_at = now() where room_id = r1 and user_id = u2;
+    get diagnostics n = row_count;
+    r := array_append(r, (case when n = 0 then 'AU12_logado_nao_grava_destino_direto=ok' else 'AU12_logado_nao_grava_destino_direto=FALHOU(' || n || ')' end)::text);
+  exception when insufficient_privilege then
+    r := array_append(r, 'AU12_logado_nao_grava_destino_direto=ok'::text);
+  when others then
+    r := array_append(r, ('AU12_logado_nao_grava_destino_direto=FALHOU(' || sqlerrm || ')')::text);
+  end;
+  begin
+    update public.voice_rooms set is_afk = true where id = r1;
+    get diagnostics n = row_count;
+    r := array_append(r, (case when n = 0 then 'AU13_logado_nao_marca_sala_como_ausente=ok' else 'AU13_logado_nao_marca_sala_como_ausente=FALHOU(' || n || ')' end)::text);
+  exception when insufficient_privilege then
+    r := array_append(r, 'AU13_logado_nao_marca_sala_como_ausente=ok'::text);
+  when others then
+    r := array_append(r, ('AU13_logado_nao_marca_sala_como_ausente=FALHOU(' || sqlerrm || ')')::text);
+  end;
+  begin
+    perform public.voice_channel_list(false, true);
+    r := array_append(r, 'AU14_logado_nao_chama_a_lista_com_o_ausente=FALHOU(executou)'::text);
+  exception when insufficient_privilege then
+    r := array_append(r, 'AU14_logado_nao_chama_a_lista_com_o_ausente=ok'::text);
+  when others then
+    r := array_append(r, ('AU14_logado_nao_chama_a_lista_com_o_ausente=FALHOU(' || sqlerrm || ')')::text);
+  end;
+
   -- Marcação de 18 anos: só a da própria pessoa, uma vez, e repetir não dá erro.
   begin
     perform public.confirm_adult('sala-1');
@@ -474,6 +626,15 @@ begin
     r := array_append(r, 'AE4_visitante_nao_chama_a_lista_de_canais=ok'::text);
   when others then
     r := array_append(r, ('AE4_visitante_nao_chama_a_lista_de_canais=FALHOU(' || sqlerrm || ')')::text);
+  end;
+
+  begin
+    perform public.voice_room_go_afk(c1, u2);
+    r := array_append(r, 'AU15_visitante_nao_chama_a_ida_ao_ausente=FALHOU(executou)'::text);
+  exception when insufficient_privilege then
+    r := array_append(r, 'AU15_visitante_nao_chama_a_ida_ao_ausente=ok'::text);
+  when others then
+    r := array_append(r, ('AU15_visitante_nao_chama_a_ida_ao_ausente=FALHOU(' || sqlerrm || ')')::text);
   end;
 
   raise exception 'RESULTADO: %', array_to_string(r, ' ');

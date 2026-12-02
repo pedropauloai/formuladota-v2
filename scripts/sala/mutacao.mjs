@@ -38,6 +38,8 @@ const MV = "src/lib/sala/mover-regra.ts";
 const PV = "src/lib/sala/cliente/porta-voz.ts";
 const MED = "src/lib/sala/cliente/medidor-voz.ts";
 const NA = "src/lib/sala/cliente/navegador.ts";
+const AU = "src/lib/sala/ausencia.ts";
+const VA = "src/lib/sala/cliente/vigia-ausente.ts";
 
 const MUTACOES = [
   [A, 'if (!input.flagOn) return { ok: false, code: "flag_desligada" };', "", "flag desligada não esconde"],
@@ -82,7 +84,8 @@ const MUTACOES = [
   [C, "return Math.round(Math.min(base, videoMaxKbps) * VIDEO_FOLGA);", "return Math.round(base);", "tela conta sem cabeçalho nem teto"],
   [M, "const role: MemberRole = papelDe(mine?.r ?? decided);", "const role: MemberRole = papelDe(decided);", "chamado ao palco só fala no próximo batimento"],
   [M, "const forceMuted = mine ? !!mine.f : (v.member?.forceMuted ?? false);", "const forceMuted = mine?.f ?? v.member?.forceMuted ?? false;", "liberado pelo dono continua mudo até o batimento"],
-  [A, "const full = !input.alreadyIn && input.onlineOthers + 1 > room.maxMembers;", "const full = input.onlineOthers + 1 > room.maxMembers;", "quem já está na sala cai pela lotação no batimento"],
+  [A, "const full = !input.alreadyIn && !room.isAfk && input.onlineOthers + 1 > room.maxMembers;", "const full = !room.isAfk && input.onlineOthers + 1 > room.maxMembers;", "quem já está na sala cai pela lotação no batimento"],
+  [A, "const full = !input.alreadyIn && !room.isAfk && input.onlineOthers + 1 > room.maxMembers;", "const full = !input.alreadyIn && input.onlineOthers + 1 > room.maxMembers;", "o Ausente lota e barra quem vai para lá"],
   [P, 'if (!input.presente) return { ok: false, code: "fora_da_sala" };', "", "quem não entrou escreve no chat"],
   [P, 'if (input.action === "banir") return { ok: true };', "", "o dono só bane quem está na sala agora"],
   [F, "return new Set(keys).size !== keys.length;", "return false;", "a mesma faixa duas vezes no mesmo pedido"],
@@ -118,7 +121,7 @@ const MUTACOES = [
   [VL, "this.trocaPendente = true;", "", "a segunda troca seguida se perde"],
   [DS, '.eq("user_id", userId).eq("status", "ativo").select("user_id")', '.eq("user_id", userId).select("user_id")', "quem foi expulso no meio da entrada fica com a credencial nova do TURN"],
   [EN, "if (turn.username) await revokeTurnCredential(env, turn.username);", "", "a credencial nova do expulso fica valendo na Cloudflare"],
-  [MN, 'if (p.souDono && p.papel !== "dono") {', 'if (p.papel !== "dono") {', "quem não é dono vê expulsar e banir no menu da pessoa"],
+  [MN, 'const modera = p.souDono && p.papel !== "dono";', 'const modera = p.papel !== "dono";', "quem não é dono vê expulsar e banir no menu da pessoa"],
   [MN, "if (!c.souDono || !c.listado) return out;", "if (!c.listado) return out;", "quem não é dono vê editar e apagar no menu do canal"],
   [MN, 'if (m.souDono) out.push("apagar");', 'out.push("apagar");', "quem não é dono vê apagar a mensagem"],
   [MN, 'if (m.autor && m.autor !== m.eu) out.push("denunciar");', 'if (m.autor) out.push("denunciar");', "a própria mensagem aparece com denunciar"],
@@ -180,6 +183,29 @@ const MUTACOES = [
   [NA, 'if (n === "firefox") return "microfone";', 'if (n === "firefox") return "ajustes";', "o Firefox mostra os ajustes do Chrome no lugar do microfone riscado"],
   [NA, 'if (/Windows/.test(ua)) return "windows";', 'if (/Win32/.test(ua)) return "windows";', "o Windows some e perde o caminho da privacidade"],
   [NA, 'if (/Macintosh|Mac OS X/.test(ua)) return "mac";', 'if (/Mac OS X 11/.test(ua)) return "mac";', "o macOS some e perde o caminho dos ajustes"],
+  [AU, "sala.tipo !== \"palco\" || ", "", "o canal de texto entra na contagem do Ausente"],
+  [AU, " || !sala.canal || ", " || ", "a sala fora da árvore (mentoria, party) entra na contagem do Ausente"],
+  [AU, " || sala.ausente) return false;", ") return false;", "quem está no Ausente conta para ir ao Ausente"],
+  [AU, "return canPublishVoice(effectiveRole(papel, sala.tipo, sala.modo));", "return true;", "a plateia do palco vai para o Ausente por ficar calada"],
+  [AU, "if (!l.conta || (l.falando && !l.mutado) || l.compartilhando) {", "if (!l.conta || l.falando || l.compartilhando) {", "a voz com o microfone mudo zera a contagem"],
+  [AU, "if (!l.conta || (l.falando && !l.mutado) || l.compartilhando) {", "if (!l.conta || (l.falando && !l.mutado)) {", "quem compartilha a tela calado vai para o Ausente"],
+  [AU, "if (!l.conta || (l.falando && !l.mutado) || l.compartilhando) {", "if (!l.conta || l.compartilhando) {", "falar não zera a contagem"],
+  [AU, "    if (calado >= this.limiteMs - this.avisoMs) return { fase: \"aviso\", restaMs: this.limiteMs - calado };\n", "", "a pessoa vai para o Ausente sem o aviso"],
+  [AU, "    if (calado >= this.limiteMs) return { fase: \"mover\" };\n", "", "ninguém vai para o Ausente"],
+  [AU, "const ausenteMs = canaisDeTeste(env) && Number.isInteger(curto)", "const ausenteMs = Number.isInteger(curto)", "produção obedece o tempo curto do teste"],
+  [F, "  if (input.ausente) return { ok: false, code: \"sala_sem_midia\" };\n", "", "o Ausente publica voz e tela"],
+  [MO, "canPublishVoice(role) && !room.isAfk && ", "canPublishVoice(role) && ", "o microfone abre no Ausente"],
+  [MO, "if (!room || !settings || room.isAfk || !canShareScreen(", "if (!room || !settings || !canShareScreen(", "a tela abre no Ausente"],
+  [MO, "podeLevantarMao: canRaiseHand(role, room.kind) && !room.isAfk,", "podeLevantarMao: canRaiseHand(role, room.kind),", "a mão levanta no Ausente"],
+  [CA, "voz: [...voz.filter((c) => !c.ausente), ...voz.filter((c) => c.ausente)]", "voz", "o Ausente fica no meio da árvore"],
+  [CA, "const voz = lista.voz.filter((c) => !c.ausente);\n  const live", "const voz = lista.voz;\n  const live", "/sala leva ao Ausente com o dono dentro"],
+  [CA, "const lugares = c.k === \"texto\" || c.af ? null : c.x;", "const lugares = c.k === \"texto\" ? null : c.x;", "o Ausente mostra limite e enche"],
+  [MN, "  if (c.ausente) return out;\n", "", "o dono apaga e muda o modo do Ausente pelo menu"],
+  [RG, "const veioDe = anterior ? semOrigem(anterior.meta) : (nova.veioDe ?? ativa?.meta.veioDe);", "const veioDe = nova.veioDe ?? ativa?.meta.veioDe;", "no Ausente, o painel não sabe para onde voltar"],
+  [RG, "return metaValida(v.veioDe) ? { ...semOrigem(v), veioDe: semOrigem(v.veioDe) } : semOrigem(v);", "return v;", "a origem estragada na aba volta junto"],
+  [VA, "    if (this.pediuEm !== null) {\n      if (agora - this.pediuEm < ESPERA_IDA_MS) return;\n      this.pediuEm = null;\n      this.relogio.zerar(agora);\n    }\n", "", "o vigia pede a ida ao Ausente de novo a cada medida"],
+  [VA, "    this.relogio?.zerar(Date.now());\n", "", "o pedido de ida que falha é repetido a cada medida"],
+  [VA, "falando: !!eu && falando.includes(eu.userId)", "falando: falando.length > 0", "a fala de outra pessoa zera a contagem de quem está calado"],
 ];
 
 let falhas = 0;

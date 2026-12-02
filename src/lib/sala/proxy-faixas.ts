@@ -65,6 +65,7 @@ async function publish(ctx: CallContext, env: RealtimeEnv, session: SessionRow, 
   const rule = decidePublish({
     role: decision.role,
     roomKind: room.kind,
+    ausente: room.isAfk,
     voiceMode: room.voiceMode,
     screenPolicy: room.screenPolicy,
     partyScreenEnabled: settings.partyScreenEnabled,

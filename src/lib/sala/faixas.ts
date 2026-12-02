@@ -18,10 +18,13 @@ export interface PublishInput {
   mine: { audio: number; video: number };
   videoActiveByOthers: boolean;
   capReached: boolean;
+  /** O canal Ausente (R25): ninguém transmite nele. */
+  ausente?: boolean;
 }
 
 export function decidePublish(input: PublishInput): RuleDecision {
   if (input.roomKind === "texto") return { ok: false, code: "sala_sem_midia" };
+  if (input.ausente) return { ok: false, code: "sala_sem_midia" };
   if (input.requested.length === 0) return { ok: false, code: "faixa_demais" };
   const share = canShareScreen(input.role, input.roomKind, input.voiceMode, input.screenPolicy, input.partyScreenEnabled);
   const videos = input.requested.filter((k) => k === "video").length;

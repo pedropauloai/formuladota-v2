@@ -21,6 +21,8 @@ export const RoomFacts = z.object({
   // Migration 198: sem as chaves (formato da 196), a sala é palco e fica fora da lista de canais.
   voice_mode: z.enum(["palco", "livre"]).default("palco"),
   channel_position: z.number().nullable().default(null),
+  // Migration 270: sem a chave, a sala não é o Ausente.
+  is_afk: z.boolean().default(false),
 });
 
 const SettingsFacts = z.object({
@@ -89,6 +91,8 @@ export const CanalBrutoSchema = z.object({
   x: z.number().default(30),
   // Endereço pelo nome do canal (migration 207); sem a chave, o código.
   sl: z.string().optional(),
+  // O canal Ausente (migration 270); só vem quando é ele.
+  af: z.boolean().optional(),
   m: z.array(z.object({
     u: z.string(), r: Role, mu: z.boolean(), s: z.boolean().optional(),
     nm: z.string().optional(), av: z.string().optional(), sp: z.string().optional(), sa: z.string().optional(),
@@ -96,6 +100,12 @@ export const CanalBrutoSchema = z.object({
 });
 export const ListaDeCanaisSchema = z.array(CanalBrutoSchema);
 export type CanalBruto = z.infer<typeof CanalBrutoSchema>;
+
+/** voice_room_go_afk (migration 270): a pessoa foi para o Ausente, ou o motivo de não ir. */
+export const IdaAoAusenteSchema = z.discriminatedUnion("ok", [
+  z.object({ ok: z.literal(true), ausente: z.string().uuid() }),
+  z.object({ ok: z.literal(false), code: z.enum(["so_canal_de_voz", "sem_ausente", "fora_da_sala"]) }),
+]);
 
 /** voice_private_rooms (migration 198): as salas privadas que a pessoa vê na lista. */
 export const PrivadaBrutaSchema = z.object({ id: z.string(), k: z.enum(["mentoria", "party"]), t: z.string(), sl: z.string().optional(), o: z.string(), n: z.number() });

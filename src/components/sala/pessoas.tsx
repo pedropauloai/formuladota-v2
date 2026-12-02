@@ -2,7 +2,7 @@
 
 // Quem está na sala em que a pessoa está conectada, na árvore de canais (como no Discord): no canal de voz
 // em modo palco, o palco (o dono e quem fala) e a plateia, com as mãos levantadas primeiro; na voz livre,
-// na mentoria e na party, uma lista só. Cada linha: avatar quadrado, nick, microfone, fala
+// na mentoria, na party e no Ausente, uma lista só. Cada linha: avatar quadrado, nick, microfone, fala
 // e tela; o dono chama, devolve, muta, expulsa e bane; qualquer um bloqueia e denuncia. As ações
 // aparecem ao passar o mouse (ou no foco do teclado), por cima do fim da linha, para o nick caber;
 // chamar ao palco fica à vista para quem levantou a mão. O botão direito na linha abre as mesmas ações
@@ -35,6 +35,8 @@ export interface PessoasProps {
   tipo: RoomKind;
   /** Canal de voz: palco (chamar e devolver) ou livre (todo mundo fala). */
   modo: VoiceMode;
+  /** O canal Ausente (R25): ninguém fala ali, então não há palco nem chamar. */
+  ausente?: boolean;
   falando: string[];
   onModerar: (userId: string, acao: AcaoDono) => void;
   onBloquear: (userId: string) => void;
@@ -45,6 +47,11 @@ export interface PessoasProps {
   /** Volume de cada pessoa (0 a 1) escolhido neste navegador. */
   volumes: Record<string, number>;
   onVolumeDe: (userId: string, volume: number) => void;
+}
+
+/** Canal de voz em modo palco: o palco e a plateia, com chamar e devolver. */
+function emPalco(p: PessoasProps): boolean {
+  return p.tipo === "palco" && p.modo === "palco" && !p.ausente;
 }
 
 function Acao({ titulo, onClick, children, perigo, data }: { titulo: string; onClick: () => void; children: ReactNode; perigo?: boolean; data: Record<string, string> }) {
@@ -72,7 +79,7 @@ function AcoesDono({ m, nome, props, chamarAVista }: { m: MembroEstado; nome: st
     const ok = await confirm({ title: t(acao), message: t(chave, { nome }), confirmLabel: t("confirmar"), variant: "destructive" });
     if (ok) props.onModerar(m.userId, acao);
   };
-  const palco = props.tipo === "palco" && props.modo === "palco";
+  const palco = emPalco(props);
   return (
     <>
       {palco && m.papel === "ouvinte" && !chamarAVista && <ChamarPalco m={m} props={props} />}
@@ -114,7 +121,7 @@ function VolumeDaPessoa({ userId, nome, props }: { userId: string; nome: string;
 function useAcoesDaSala(m: MembroEstado, nome: string, props: PessoasProps, abrirVolume: () => void): () => MenuAction[] {
   const t = useTranslations("sala");
   return () => {
-    const palco = props.tipo === "palco" && props.modo === "palco";
+    const palco = emPalco(props);
     const acoes = acoesDaPessoa({ propria: m.userId === props.eu, souDono: props.souDono, souAdmin: props.souAdmin, palco, papel: m.papel, mutadoPeloDono: m.mutadoPeloDono, bloqueado: m.bloqueado, destinos: props.destinos.length });
     const moderar = (acao: AcaoDono) => () => props.onModerar(m.userId, acao);
     const item: Record<Exclude<AcaoPessoa, "mover">, MenuAction> = {
@@ -168,7 +175,7 @@ function Linha({ m, props }: { m: MembroEstado; props: PessoasProps }) {
     if (await confirm({ title: t("bloquear"), message: t("bloquearConfirma", { nome }), confirmLabel: t("confirmar"), variant: "destructive" })) props.onBloquear(m.userId);
   };
   const rotulos = [falando && t("falando"), m.mutadoPeloDono && t("mutadoPeloDonoRotulo"), m.maoDesde && t("maoLevantadaRotulo"), m.compartilhandoTela && t("compartilhandoRotulo"), m.bloqueado && t("bloqueadoRotulo")];
-  const chamarAVista = props.souDono && props.tipo === "palco" && props.modo === "palco" && m.papel === "ouvinte" && !!m.maoDesde;
+  const chamarAVista = props.souDono && emPalco(props) && m.papel === "ouvinte" && !!m.maoDesde;
   const [volumeAberto, setVolumeAberto] = useState(false);
   const menu = useAcoesDaSala(m, nome, props, () => setVolumeAberto(true));
   return (
@@ -227,7 +234,7 @@ export function Pessoas(props: PessoasProps) {
   const online = props.membros.filter((m) => m.online);
   return (
     <div className="pl-5" data-sala-pessoas={online.length} aria-label={t("pessoasRotulo", { n: online.length })}>
-      {props.tipo === "palco" && props.modo === "palco" ? (
+      {emPalco(props) ? (
         <>
           <Grupo titulo={t("noPalco")} membros={online.filter((m) => m.papel !== "ouvinte")} props={props} data="palco" />
           <Grupo titulo={t("plateia")} membros={online.filter((m) => m.papel === "ouvinte").sort(porMao)} props={props} data="plateia" />

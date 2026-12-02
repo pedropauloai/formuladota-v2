@@ -1,7 +1,7 @@
 // Sessão da sala no navegador, sem React (vive no registro da sala ativa e continua ao navegar pelo
 // site): entra, consulta o estado a cada 2 ou 3 s (batimento a cada 10 s), publica a voz de quem pode
-// falar (liga ou desliga sozinha quando o dono chama ao palco, devolve ou muta), recebe as faixas da
-// lista, mede a conexão, conversa no chat, compartilha a tela e refaz a ligação quando ela trava.
+// falar (liga ou desliga sozinha quando o dono chama ao palco, devolve ou muta), recebe as faixas da lista, mede a
+// conexão, conversa no chat, compartilha a tela, refaz a ligação que trava e leva ao Ausente quem fica 30 min sem voz.
 
 import type { Estado } from "../estado";
 import { SNAPSHOT_INICIAL, type SessaoSnapshot } from "./retrato";
@@ -15,6 +15,7 @@ import { NomesDaSala } from "./nomes-da-sala";
 import { Pulso } from "./pulso";
 import { estadoIntervalMs } from "./ritmo";
 import { Compartilhamento } from "./tela-local";
+import { VigiaDoAusente } from "./vigia-ausente";
 import { guardarVolume, volumesGuardados } from "./volumes-local";
 
 export { SNAPSHOT_INICIAL, type Fase, type SessaoSnapshot } from "./retrato";
@@ -43,6 +44,7 @@ export class SessaoSala {
   private readonly a: ReturnType<typeof api>;
   private readonly listeners = new Set<() => void>();
   private readonly guarda = new GuardaDaVoz({ lig: () => this.lig, snap: () => this.snap, set: (patch) => this.set(patch), refazer: () => void this.refazer(), vozMudou: () => (this.pulso.mudou = true) });
+  private readonly vigia = new VigiaDoAusente({ snap: () => this.snap, set: (patch) => this.set(patch), ir: async () => (await this.a.irParaAusente()).ok, consultar: () => void this.consultar() });
 
   constructor(private readonly roomId: string) {
     this.a = api(roomId);
@@ -69,8 +71,10 @@ export class SessaoSala {
     this.entrada = entrada.data;
     // Quem assiste recebe a camada alta: a qualidade é de quem transmite (o SFU desce sozinho sem banda).
     const camada: Layer = "f";
-    this.montar(entrada.data, camada);
+    // No Ausente não há ligação: ninguém transmite nem recebe ali (R25).
+    if (!entrada.data.ausente) this.montar(entrada.data, camada);
     this.guarda.ligar();
+    this.vigia.ligar(Date.now(), entrada.data);
     this.set({ fase: "na_sala", papel: entrada.data.papel, tipo: entrada.data.tipo, camada });
     this.timers.push(window.setInterval(() => void this.medir(), METRICAS_MS));
     this.timers.push(window.setInterval(() => this.atualizarFala(), FALA_MS));
@@ -165,6 +169,7 @@ export class SessaoSala {
     const falando = quemFala(this.lig, this.snap.estado?.eu?.userId ?? null, this.snap.mutado);
     const igual = falando.length === this.snap.falando.length && falando.every((id) => this.snap.falando.includes(id));
     if (!igual) this.set({ falando });
+    this.vigia.medir(Date.now(), falando);
   }
 
   private agora(): void {
@@ -231,9 +236,7 @@ export class SessaoSala {
     this.set({ volumes: guardarVolume(userId, volume) });
   }
 
-  setVoiceVolume(volume: number): void {
-    this.lig?.recepcao.setVoiceVolume(volume);
-  }
+  setVoiceVolume = (volume: number): void => this.lig?.recepcao.setVoiceVolume(volume);
 
   /** O nick que o admin acabou de corrigir aparece na hora para quem corrigiu. */
   renovarPessoa(userId: string): void {
@@ -279,7 +282,7 @@ export class SessaoSala {
 
   private encerrar(motivo: string): void {
     this.limpar();
-    this.set({ fase: "saiu", motivo, estado: null, tela: null, telaDe: null, minhaTela: null, compartilhando: false, falando: [], vozNoAr: false, mao: false, audioBloqueado: false, reconectando: false, surdo: false, microfone: "ok" });
+    this.set({ fase: "saiu", motivo, estado: null, tela: null, telaDe: null, minhaTela: null, compartilhando: false, falando: [], vozNoAr: false, mao: false, audioBloqueado: false, reconectando: false, surdo: false, microfone: "ok", ausenteEm: null });
   }
 
   private limpar(): void {
@@ -292,5 +295,6 @@ export class SessaoSala {
     this.lig = null;
     this.pulso.reiniciar();
     this.guarda.soltar();
+    this.vigia.soltar();
   }
 }

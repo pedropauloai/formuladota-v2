@@ -165,3 +165,25 @@ describe("limite do canal de voz", () => {
     expect(lista.privadas[0]).toMatchObject({ lugares: null, cheio: false });
   });
 });
+
+describe("canal Ausente na árvore (R25)", () => {
+  // O banco manda o Ausente no meio de propósito: a árvore o põe no fim, seja qual for a posição.
+  const ausente: CanalBruto = {
+    id: "a1", k: "palco", t: "Ausente", p: 5, v: "palco", a: "todos", o: ppa, c: false, n: 1, x: 200, sl: "ausente", af: true,
+    m: [{ u: ppa, r: "dono", mu: true }],
+  };
+  const lista = montarLista([brutos[0] as CanalBruto, ausente, ...brutos.slice(1)], privadas);
+
+  it("o Ausente fica no fim dos canais de voz, marcado, e sem limite de lugares", () => {
+    expect(lista.voz.map((c) => c.id)).toEqual(["v1", "v2", "a1"]);
+    expect(lista.voz.at(-1)).toMatchObject({ ausente: true, lugares: null, cheio: false, online: 1 });
+    expect(lista.voz.filter((c) => c.ausente)).toHaveLength(1);
+    expect(lista.texto.every((c) => !c.ausente) && lista.privadas.every((c) => !c.ausente)).toBe(true);
+  });
+
+  it("/sala nunca leva ao Ausente, nem com o dono dentro dele", () => {
+    const soDono = (c: CanalBruto) => ({ ...c, m: c.id === "a1" ? c.m : undefined, n: c.id === "a1" ? 1 : 0 });
+    expect(destinoInicial(montarLista([ausente, brutos[1] as CanalBruto].map(soDono), []))).toBe("v1");
+    expect(destinoInicial(montarLista([ausente], []))).toBeNull();
+  });
+});

@@ -42,7 +42,7 @@ export function PessoasDaSala({ sessao, snap, destinos, souAdmin }: Props) {
       <Pessoas
         membros={estado.membros ?? []} pessoas={snap.pessoas} eu={estado.eu?.userId ?? null} souDono={snap.papel === "dono"}
         souAdmin={souAdmin} onEditarNome={(id, nome) => setEditando({ userId: id, nome })}
-        tipo={estado.sala.tipo} modo={estado.sala.modo} falando={snap.falando}
+        tipo={estado.sala.tipo} modo={estado.sala.modo} ausente={estado.sala.ausente} falando={snap.falando}
         onModerar={(id, acao) => void moderar(id, acao)} onBloquear={(id) => void sessao.bloquear(id)}
         destinos={destinos} onMover={(id, destino) => void mover(id, destino)}
         onDenunciar={(id) => setAlvo({ tipo: "pessoa", userId: id, nome: nomeDe(id), avatarUrl: snap.pessoas[id]?.avatarUrl ?? null })}

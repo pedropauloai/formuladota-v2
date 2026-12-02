@@ -2,7 +2,7 @@
 
 // O botão direito num canal da árvore, como no Discord: entrar (ou abrir o canal de texto) e copiar o
 // link, para todo mundo; para o dono, editar o nome e o limite, mudar o modo de voz, deixar privado,
-// subir, descer e apagar (com segundo toque). As ações do dono são as do painel /admin/salas.
+// subir, descer e apagar (com segundo toque); no Ausente, que é fixo, só o nome. As ações do dono são as do painel /admin/salas.
 
 import { useState, type ReactNode } from "react";
 import { useTranslations } from "next-intl";
@@ -54,7 +54,7 @@ export function MenuDoCanal(p: Props) {
       descer: { key: "descer", label: t("menuDescer"), icon: <ArrowDown size={16} />, testId: "canal-descer", run: rodar(() => moverCanalNaLista(c.id, "baixo")) },
       apagar: { key: "apagar", label: t("menuApagarCanal"), icon: <Trash2 size={16} />, tone: "danger", separatorBefore: true, confirm: t("menuConfirmarApagarCanal", { nome: c.titulo }), testId: "canal-apagar", run: rodar(() => apagarCanal(c.id), true) },
     };
-    return acoesDoCanal({ tipo: c.tipo, souDono: p.souDono, naSala: p.naSala, listado: p.listado, primeiro: p.primeiro, ultimo: p.ultimo }).map((a) => item[a]);
+    return acoesDoCanal({ tipo: c.tipo, souDono: p.souDono, naSala: p.naSala, listado: p.listado, primeiro: p.primeiro, ultimo: p.ultimo, ausente: c.ausente }).map((a) => item[a]);
   };
   const salvo = () => {
     setEditando(false);

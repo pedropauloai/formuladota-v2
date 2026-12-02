@@ -2,11 +2,11 @@
 
 // Canais do servidor FORMULADOTA (a coluna da esquerda da /sala): criar, renomear, subir e descer,
 // modo de voz (palco ou livre), limite de pessoas, público ou privado (só Battlepass ou vaga na party),
-// canal só de leitura e apagar.
+// canal só de leitura e apagar. O Ausente (R25) é fixo, no fim: só o nome muda.
 // Instrumento de trabalho: sem pele de vitrine.
 
 import { useState, useTransition } from "react";
-import { ArrowDown, ArrowUp, Hash, Plus, Radio, Trash2, Volume2 } from "lucide-react";
+import { ArrowDown, ArrowUp, Hash, Moon, Plus, Radio, Trash2, Volume2 } from "lucide-react";
 import { useConfirm } from "@/components/ui/confirm";
 import type { CanalAdmin, Resultado } from "@/lib/sala/admin-canais";
 import { apagarCanal, criarCanal, moverCanalNaLista, mudarChatDoCanal, mudarLimiteDoCanal, mudarModoDoCanal, mudarPublicoDoCanal, renomearCanal } from "./actions";
@@ -30,9 +30,32 @@ function Limite({ valor, onChange, data }: { valor: number; onChange: (v: number
   );
 }
 
-function Linha({ c, primeiro, ultimo, rodar }: { c: CanalAdmin; primeiro: boolean; ultimo: boolean; rodar: (f: () => Promise<Resultado>, aviso?: string) => void }) {
-  const confirm = useConfirm();
+type Rodar = (f: () => Promise<Resultado>, aviso?: string) => void;
+
+function Nome({ c, rodar }: { c: CanalAdmin; rodar: Rodar }) {
   const [nome, setNome] = useState(c.titulo);
+  return (
+    <>
+      <input value={nome} onChange={(e) => setNome(e.target.value)} maxLength={40} aria-label="Nome do canal" data-admin-canal-nome={c.id}
+        className="h-8 w-56 rounded-sm border border-border-subtle bg-bg-deep px-2 text-text-display" />
+      {nome !== c.titulo && <button type="button" className={botao} data-admin-canal-renomear={c.id} onClick={() => rodar(() => renomearCanal(c.id, nome), "Nome salvo.")}>Salvar nome</button>}
+    </>
+  );
+}
+
+/** O Ausente: fixo no fim da árvore, aberto a todos e sem limite; só o nome muda. */
+function LinhaDoAusente({ c, rodar }: { c: CanalAdmin; rodar: Rodar }) {
+  return (
+    <li className="flex flex-wrap items-center gap-2 rounded-md border border-border-subtle bg-bg-base p-2 text-sm" data-admin-canal={c.id} data-admin-canal-ausente="">
+      <Moon className="size-4 text-text-muted" aria-hidden="true" />
+      <Nome c={c} rodar={rodar} />
+      <span className="text-xs text-text-muted">Fixo: recebe quem fica 30 min sem voz.</span>
+    </li>
+  );
+}
+
+function Linha({ c, primeiro, ultimo, rodar }: { c: CanalAdmin; primeiro: boolean; ultimo: boolean; rodar: Rodar }) {
+  const confirm = useConfirm();
   const Icone = c.categoria === "texto" ? Hash : c.modo === "livre" ? Volume2 : Radio;
   const apagar = async () => {
     const ok = await confirm({ title: "Apagar o canal", message: `Apagar ${c.titulo}? Quem estiver nele sai, e o canal some da lista.`, confirmLabel: "Apagar", variant: "destructive" });
@@ -41,9 +64,7 @@ function Linha({ c, primeiro, ultimo, rodar }: { c: CanalAdmin; primeiro: boolea
   return (
     <li className="flex flex-wrap items-center gap-2 rounded-md border border-border-subtle bg-bg-base p-2 text-sm" data-admin-canal={c.id}>
       <Icone className="size-4 text-text-muted" aria-hidden="true" />
-      <input value={nome} onChange={(e) => setNome(e.target.value)} maxLength={40} aria-label="Nome do canal" data-admin-canal-nome={c.id}
-        className="h-8 w-56 rounded-sm border border-border-subtle bg-bg-deep px-2 text-text-display" />
-      {nome !== c.titulo && <button type="button" className={botao} data-admin-canal-renomear={c.id} onClick={() => rodar(() => renomearCanal(c.id, nome), "Nome salvo.")}>Salvar nome</button>}
+      <Nome c={c} rodar={rodar} />
       <button type="button" className={botao} disabled={primeiro} title="Subir" aria-label="Subir" data-admin-canal-subir={c.id} onClick={() => rodar(() => moverCanalNaLista(c.id, "cima"))}><ArrowUp className="size-3.5" /></button>
       <button type="button" className={botao} disabled={ultimo} title="Descer" aria-label="Descer" data-admin-canal-descer={c.id} onClick={() => rodar(() => moverCanalNaLista(c.id, "baixo"))}><ArrowDown className="size-3.5" /></button>
       {c.categoria === "voz" && (
@@ -104,8 +125,9 @@ export function CanaisPainel({ canais, site }: { canais: CanalAdmin[]; site: str
     });
   const grupos = [
     { titulo: "Canais de texto", itens: canais.filter((c) => c.categoria === "texto") },
-    { titulo: "Canais de voz", itens: canais.filter((c) => c.categoria === "voz") },
+    { titulo: "Canais de voz", itens: canais.filter((c) => c.categoria === "voz" && !c.ausente) },
   ];
+  const ausente = canais.find((c) => c.ausente);
   return (
     <section className="space-y-4" data-admin-canais={canais.length} aria-busy={pending}>
       <div className="space-y-1">
@@ -122,6 +144,7 @@ export function CanaisPainel({ canais, site }: { canais: CanalAdmin[]; site: str
           </ul>
         </div>
       ))}
+      {ausente && <ul><LinhaDoAusente key={`${ausente.id}:${ausente.titulo}`} c={ausente} rodar={rodar} /></ul>}
       <Novo rodar={rodar} />
     </section>
   );

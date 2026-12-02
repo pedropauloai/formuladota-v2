@@ -3,6 +3,7 @@
 import "server-only";
 import { createHash } from "node:crypto";
 import { z } from "zod";
+import { tempoDeAusencia } from "./ausencia";
 import type { CallContext } from "./contexto";
 import { capBytesFor } from "./custo";
 import { findTrack, getSession, labelTrack } from "./dados-rtc";
@@ -12,27 +13,34 @@ import { decideLabel } from "./faixas";
 import { canPublishVoice, canShareScreen } from "./papeis";
 import { generateIceServers, realtimeEnv, revokeTurnCredential } from "./realtime-api";
 import { closeUserSessions, revokeTurn } from "./sessoes";
-import type { DenyCode, MemberRole, RoomKind, TrackDenyCode, TrackKind } from "./tipos";
+import type { DenyCode, MemberRole, RoomInfo, RoomKind, TrackDenyCode, TrackKind } from "./tipos";
 
 const TURN_MAX_S = 12 * 3600;
 const TURN_MIN_S = 3600;
 
+/** O tempo do Ausente (R25) vai com a entrada: a contagem dos 30 minutos roda no navegador. */
+type TempoDoAusente = { ausente: boolean; ausenteMs: number; avisoMs: number };
+
 export type EntradaResult =
-  | { ok: true; iceServers: RTCIceServer[]; papel: MemberRole; tipo: RoomKind; videoMaxKbps: number; podeCompartilharTela: boolean }
+  | ({ ok: true; iceServers: RTCIceServer[]; papel: MemberRole; tipo: RoomKind; videoMaxKbps: number; podeCompartilharTela: boolean } & TempoDoAusente)
   | { ok: false; code: DenyCode | "sala_indisponivel" };
 
-/** Canal de texto: só o chat, sem SFU nem TURN. A linha de membro existe para o dono poder moderar. */
-async function enterTextChannel(ctx: CallContext, roomId: string, userId: string, role: MemberRole, videoMaxKbps: number): Promise<EntradaResult> {
-  await ensureMember(ctx.db, roomId, userId, role, joinedViaFor(role, "texto"));
-  await updateMember(ctx.db, roomId, userId, { last_seen_at: ctx.now.toISOString(), hand_raised_at: null });
-  forgetRoomState(roomId, userId);
-  return { ok: true, iceServers: [], papel: role, tipo: "texto", videoMaxKbps, podeCompartilharTela: false };
+function tempoDoAusente(room: RoomInfo): TempoDoAusente {
+  return { ausente: room.isAfk, ...tempoDeAusencia({ NODE_ENV: process.env.NODE_ENV, SALA_FLAG_KEY: process.env.SALA_FLAG_KEY, SALA_AUSENTE_MS: process.env.SALA_AUSENTE_MS }) };
+}
+
+/** Canal de texto e Ausente: sem SFU nem TURN; a linha de membro deixa o dono moderar e a árvore mostrar quem está ali. */
+async function enterWithoutMedia(ctx: CallContext, room: RoomInfo, userId: string, role: MemberRole, videoMaxKbps: number): Promise<EntradaResult> {
+  await ensureMember(ctx.db, room.id, userId, role, joinedViaFor(role, room.kind));
+  await updateMember(ctx.db, room.id, userId, { last_seen_at: ctx.now.toISOString(), hand_raised_at: null, moved_to: null, moved_at: null });
+  forgetRoomState(room.id, userId);
+  return { ok: true, iceServers: [], papel: role, tipo: room.kind, videoMaxKbps, podeCompartilharTela: false, ...tempoDoAusente(room) };
 }
 
 export async function enterRoom(ctx: CallContext): Promise<EntradaResult> {
   const { room, settings, userId, decision } = ctx;
   if (!decision.ok) return { ok: false, code: decision.code };
-  if (room?.kind === "texto" && settings && userId) return enterTextChannel(ctx, room.id, userId, decision.role, settings.videoMaxKbps);
+  if ((room?.kind === "texto" || room?.isAfk) && settings && userId) return enterWithoutMedia(ctx, room, userId, decision.role, settings.videoMaxKbps);
   const env = realtimeEnv();
   if (!env || !room || !settings || !userId) return { ok: false, code: "sala_indisponivel" };
   const left = Math.floor((new Date(room.closesAt).getTime() - ctx.now.getTime()) / 1000);
@@ -53,7 +61,7 @@ export async function enterRoom(ctx: CallContext): Promise<EntradaResult> {
   forgetRoomState(room.id, userId);
   const share = canShareScreen(decision.role, room.kind, room.voiceMode, room.screenPolicy, settings.partyScreenEnabled);
   const capOk = room.isTest || settings.usageBytes30d < capBytesFor(settings.capGb30d);
-  return { ok: true, iceServers: turn.iceServers, papel: decision.role, tipo: room.kind, videoMaxKbps: settings.videoMaxKbps, podeCompartilharTela: share && capOk };
+  return { ok: true, iceServers: turn.iceServers, papel: decision.role, tipo: room.kind, videoMaxKbps: settings.videoMaxKbps, podeCompartilharTela: share && capOk, ...tempoDoAusente(room) };
 }
 
 export async function leaveRoom(ctx: CallContext): Promise<void> {

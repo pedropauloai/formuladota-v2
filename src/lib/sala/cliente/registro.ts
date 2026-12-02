@@ -11,6 +11,8 @@ export interface SalaMeta {
   tipo: RoomKind;
   /** O nome do canal no endereço (/sala/party-1, migration 207); sem ele, o código, que leva ao nome. */
   endereco?: string;
+  /** A sala em que a pessoa estava antes desta: no Ausente, o painel mostra "Voltar para" ela (R25). */
+  veioDe?: Omit<SalaMeta, "veioDe">;
 }
 
 /** O endereço da página da sala, pelo nome do canal quando ele é conhecido. */
@@ -54,6 +56,11 @@ function metaValida(v: unknown): v is SalaMeta {
   return typeof m.roomId === "string" && typeof m.titulo === "string" && tipoOk && (m.endereco === undefined || typeof m.endereco === "string");
 }
 
+/** A sala sem a origem dela: a anotação de onde a pessoa veio não encadeia. */
+function semOrigem(m: SalaMeta): Omit<SalaMeta, "veioDe"> {
+  return { roomId: m.roomId, titulo: m.titulo, tipo: m.tipo, ...(m.endereco ? { endereco: m.endereco } : {}) };
+}
+
 export function criarRegistro<S extends SessaoDoRegistro>(deps: {
   armazem: () => Armazem | null;
   nova: (roomId: string) => S;
@@ -81,7 +88,9 @@ export function criarRegistro<S extends SessaoDoRegistro>(deps: {
     try {
       const raw = deps.armazem()?.getItem(CHAVE);
       const v: unknown = raw ? JSON.parse(raw) : null;
-      return metaValida(v) ? v : null;
+      if (!metaValida(v)) return null;
+      // Origem estragada não impede a volta: a sala volta sem o "Voltar para".
+      return metaValida(v.veioDe) ? { ...semOrigem(v), veioDe: semOrigem(v.veioDe) } : semOrigem(v);
     } catch {
       return null;
     }
@@ -109,8 +118,11 @@ export function criarRegistro<S extends SessaoDoRegistro>(deps: {
     return candidata.sessao;
   }
 
-  async function entrar(sessao: S, meta: SalaMeta): Promise<void> {
+  async function entrar(sessao: S, nova: SalaMeta): Promise<void> {
     const anterior = ativa?.sessao !== sessao ? ativa : null;
+    // De onde a pessoa veio: a sala anterior; entrar de novo na mesma (depois de uma queda) mantém a origem.
+    const veioDe = anterior ? semOrigem(anterior.meta) : (nova.veioDe ?? ativa?.meta.veioDe);
+    const meta: SalaMeta = veioDe ? { ...semOrigem(nova), veioDe } : semOrigem(nova);
     soltarVigia?.();
     soltarVigia = null;
     ativa = { meta, sessao };

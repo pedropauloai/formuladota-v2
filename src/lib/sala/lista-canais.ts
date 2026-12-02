@@ -26,7 +26,8 @@ async function canaisPublicos(db: Db, teste: boolean, now: number, fresco: boole
   if (furar) ultimoFresco = now;
   const guardados = furar ? null : comuns.get(chave, now);
   if (guardados) return guardados;
-  const { data, error } = await db.rpc("voice_channel_list", { p_is_test: teste });
+  // p_ausente: o canal Ausente (R25) só vem para o código que sabe o que ele é (migration 270).
+  const { data, error } = await db.rpc("voice_channel_list", { p_is_test: teste, p_ausente: true });
   if (error) throw new Error(`ler os canais: ${error.message}`);
   const canais = ListaDeCanaisSchema.parse(data);
   comuns.set(chave, canais, now);
