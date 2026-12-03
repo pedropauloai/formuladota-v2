@@ -9,6 +9,7 @@ import { cn } from "@/lib/utils";
 import styles from "./top-bar.module.css";
 
 export const topBarSkin = styles.bar;
+export const topBarVisitorBattlepass = styles.visitorBattlepass;
 /** Grupo da direita: a última placa encosta na borda da tela. */
 export const topBarEndcap = styles.endcap;
 /** Menu principal: a primeira aba encaixa no ombro do logo. */

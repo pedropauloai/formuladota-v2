@@ -177,9 +177,9 @@ export function Pacotes({ pacotes, logado, pendente, mpPublicKey }: PacotesProps
 
   return (
     <section aria-labelledby="shards-comprar" className={SECAO}>
-      <h2 id="shards-comprar" className={TITULO_SECAO}>
+      <h3 id="shards-comprar" className={TITULO_SECAO}>
         {t("buyTitle")}
-      </h2>
+      </h3>
       {creditado !== null && (
         <p role="status" data-shards-creditado={creditado} className="flex items-center gap-2 rounded-sm border border-success/40 bg-success/10 px-3 py-2 text-sm text-text-display">
           <CheckCircle2 size={18} className="shrink-0 text-success" aria-hidden="true" /> {t("paid", { count: formatarNumero(creditado) })}

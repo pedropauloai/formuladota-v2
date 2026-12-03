@@ -151,7 +151,7 @@ function CartaoDaPartida({ saldo, temSteam, troca }: { saldo: number | null; tem
         <Swords size={22} className="text-gold" aria-hidden="true" />
       </HexBadge>
       <div className="space-y-1.5">
-        <h3 className="font-display-condensed text-[2rem] uppercase leading-none text-text-display">{t("matchTitle")}</h3>
+        <h4 className="font-display-condensed text-[1.6rem] uppercase leading-none text-text-display">{t("matchTitle")}</h4>
         <p className="text-sm leading-relaxed text-text-body">{t("matchText")}</p>
       </div>
       <Preco valor={PRECO_PARTIDA_SHARDS} className="text-[2.2rem]" />
@@ -181,7 +181,7 @@ function GradeDeCosmeticos({ cosmeticos, saldo, troca }: { cosmeticos: VitrineDe
   const t = useTranslations("shards");
   return (
     <div className="space-y-3">
-      <h3 className="text-sm font-semibold uppercase tracking-wide text-text-body">{t("cosmeticsTitle")}</h3>
+      <h4 className="text-sm font-semibold uppercase tracking-wide text-text-body">{t("cosmeticsTitle")}</h4>
       <ul className="grid grid-cols-2 gap-3 sm:grid-cols-3 md:grid-cols-4 xl:grid-cols-5">
         {cosmeticos.itens.map((item) => {
           const estado = estadoDaTroca({ preco: item.preco, saldo, jaTem: item.jaTem });
@@ -207,9 +207,9 @@ export function Trocas({ saldo, temSteam, cosmeticos }: TrocasProps) {
   const troca = useTroca();
   return (
     <section aria-labelledby="shards-trocar" className={SECAO}>
-      <h2 id="shards-trocar" className={TITULO_SECAO}>
+      <h3 id="shards-trocar" className={TITULO_SECAO}>
         {t("tradeTitle")}
-      </h2>
+      </h3>
       {troca.recado && <Recado texto={troca.recado.texto} ok={troca.recado.ok} />}
       <div className="grid grid-cols-1 gap-4 lg:grid-cols-[280px_minmax(0,1fr)] 2xl:gap-5">
         <CartaoDaPartida saldo={saldo} temSteam={temSteam} troca={troca} />
