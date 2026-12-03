@@ -1,25 +1,24 @@
-// Primeira dobra da /planos. À venda (salas do site no ar): o nome, a frase do que ele dá e, lado a
-// lado, o que vem no Battlepass e o painel; no celular o painel vem antes, para a chamada ficar na
-// primeira tela. Fora de venda (salas pausadas e sem assinatura): o nome, quando ele volta, a chamada
-// para jogar com o PPA na /party e a enquete das salas.
+// Primeira dobra da /planos. À venda (ou para quem assina): à esquerda o nome, a frase do que ele faz e a tela real do
+// Relatório FORMULADOTA; à direita o painel (a compra ou o estado de quem assina) e, embaixo dele, o atalho (o relatório
+// grátis ou o caminho de quem assina). No celular a ordem é nome, painel e tela: a compra fica na primeira tela. Fora
+// de venda: o nome, quando ele volta e a chamada para jogar com o PPA na /fila.
 
 import type { ReactNode } from "react";
 import { useTranslations } from "next-intl";
 import { Play } from "lucide-react";
 import { Link } from "@/i18n/navigation";
 import { cn } from "@/lib/utils";
-import { CtaWarp, Price, plate } from "@/components/v2";
+import { CtaWarp, Panel, Price, plate } from "@/components/v2";
+import { CAPTURAS } from "@/components/planos/capturas";
+import { Tela } from "@/components/planos/tela";
 import { WRAP } from "./layout";
 
-const LEAD = "max-w-2xl font-display text-lg font-medium leading-snug text-text-display md:text-[1.375rem]";
+const LEAD = "max-w-2xl font-display text-lg font-medium leading-snug text-text-display md:text-[1.3rem]";
 
-/** Com a loja de Shards no alto da página, o Battlepass vira seção (h2). */
-export type TitleTag = "h1" | "h2";
-
-function Title({ as: Tag = "h1" }: { as?: TitleTag }) {
+function Title({ as: Tag = "h1", className }: { as?: "h1" | "h2"; className?: string }) {
   const t = useTranslations("battlepass");
   return (
-    <Tag id="bp-titulo" className="font-display-condensed text-[3.4rem] uppercase leading-[0.85] text-text-display md:text-[4.8rem]">
+    <Tag id="bp-titulo" className={cn("text-balance font-display-condensed uppercase leading-[0.86] text-text-display", className)}>
       {t.rich("title", {
         gold: (chunks) => <span className="text-gold [text-shadow:0_0_28px_var(--fd-raw-gold-glow)]">{chunks}</span>,
       })}
@@ -27,47 +26,51 @@ function Title({ as: Tag = "h1" }: { as?: TitleTag }) {
   );
 }
 
-export function BattlepassHero({ panel, includes, titleAs }: { panel: ReactNode; includes: ReactNode; titleAs?: TitleTag }) {
+export function BattlepassHero({ panel, aside }: { panel: ReactNode; aside?: ReactNode }) {
   const t = useTranslations("battlepass");
   return (
     <section aria-labelledby="bp-titulo" className={cn(WRAP, "relative pt-6 md:pt-8")}>
-      <header className="mb-5 max-w-3xl space-y-3 md:mb-7">
-        <Title as={titleAs} />
-        <p className={LEAD}>{t("lead")}</p>
-      </header>
-      <div className="grid grid-cols-[minmax(0,1fr)] gap-4 lg:grid-cols-[minmax(0,1fr)_360px] 2xl:gap-5 min-[2600px]:grid-cols-[minmax(0,1fr)_420px]">
-        <div className="min-w-0 lg:col-start-2 lg:row-start-1">{panel}</div>
-        <div className="min-w-0 lg:col-start-1 lg:row-start-1">{includes}</div>
+      <div className="grid grid-cols-[minmax(0,1fr)] gap-6 lg:grid-cols-[minmax(0,1fr)_380px] lg:gap-x-8 min-[2600px]:grid-cols-[minmax(0,1fr)_440px]">
+        <header className="min-w-0 space-y-3 lg:col-start-1 lg:row-start-1">
+          <Title className="text-[3rem] md:text-[4.25rem]" />
+          <p className={LEAD}>{t("lead")}</p>
+        </header>
+        <div className="min-w-0 space-y-4 lg:col-start-2 lg:row-span-2 lg:row-start-1">
+          {panel}
+          {aside}
+        </div>
+        <Tela
+          className="lg:col-start-1 lg:row-start-2"
+          captura={CAPTURAS.relatorio}
+          alt={t("heroShotAlt")}
+          legenda={t("heroShotCaption")}
+          prioridade
+          tamanhos="(min-width: 1024px) 55vw, 100vw"
+        />
       </div>
     </section>
   );
 }
 
-interface OffSaleProps {
-  /** Preço de uma partida com o PPA, do catálogo da loja; null quando o catálogo não responde. */
-  seatCents: number | null;
-  titleAs?: TitleTag;
-}
-
-/** O Battlepass fora de venda até a análise das partidas ficar pronta. */
-export function BattlepassOffSale({ seatCents, titleAs }: OffSaleProps) {
+/** O Battlepass fora de venda até a análise das partidas ficar pronta: a partida com o PPA continua na /fila. */
+export function BattlepassOffSale({ seatCents }: { seatCents: number | null }) {
   const t = useTranslations("battlepass");
   return (
-    <section aria-labelledby="bp-titulo" data-bp-fora-de-venda className={cn(WRAP, "relative pt-10 md:pt-16")}>
-      <div className="max-w-3xl space-y-7">
-        <header className="space-y-3">
-          <Title as={titleAs} />
+    <section aria-labelledby="bp-titulo" data-bp-fora-de-venda className={cn(WRAP, "relative pt-8 md:pt-12")}>
+      <Panel tone="gold" shadow="gold" className="flex flex-wrap items-end justify-between gap-x-10 gap-y-6 p-6 md:p-8">
+        <header className="max-w-2xl space-y-3">
+          <Title className="text-[3rem] md:text-[4.25rem]" />
           <p className={LEAD}>{t("offSaleText")}</p>
         </header>
         <div className="flex flex-wrap items-center gap-x-6 gap-y-3">
+          {seatCents !== null && <Price cents={seatCents} unit={t("perMatch")} className="text-[2.6rem]" />}
           <Link href="/fila" data-bp-jogar-com-o-ppa className={plate({ kind: "cta", large: true })}>
             <CtaWarp />
             <Play size={18} aria-hidden="true" />
             {t("offSaleCta")}
           </Link>
-          {seatCents !== null && <Price cents={seatCents} unit={t("perMatch")} className="text-[2.6rem]" />}
         </div>
-      </div>
+      </Panel>
     </section>
   );
 }

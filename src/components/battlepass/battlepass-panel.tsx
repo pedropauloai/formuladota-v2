@@ -11,7 +11,7 @@ import type { Plano } from "@/lib/battlepass/plano";
 import { Panel } from "@/components/v2";
 import { useBattlepassSync } from "./use-battlepass-sync";
 import { useBattlepassActions, type BattlepassActions } from "./use-battlepass-actions";
-import { ActionError, GuaranteeLine, Offer, PlanPurchase } from "./panel-offer";
+import { ActionError, Offer } from "./panel-offer";
 import { ActiveStatus } from "./panel-active";
 import { CardWaiting, EndedHeader, PaymentHistory, PixPending, RefundDone } from "./panel-states";
 
@@ -75,22 +75,17 @@ function MemberBody({ me, hasSteam, confirmed, cardSlow, actions, onSale, plano,
       <>
         <EndedHeader until={view.until} rebuy={onSale} />
         {refunded}
-        {onSale && (
-          <>
-            <PlanPurchase actions={actions} plano={plano} onPlano={onPlano} />
-            <GuaranteeLine />
-          </>
-        )}
+        {onSale && <Offer actions={actions} plano={plano} onPlano={onPlano} />}
       </>
     );
   }
   // Fora de venda: quem acabou de encerrar pela garantia vê só a devolução, sem a compra.
   if (!onSale) return refunded || null;
-  // Se não há Battlepass valendo, a compra abre uma assinatura nova e tem garantia.
+  // Sem o Battlepass valendo, a compra começa uma assinatura nova, com a garantia de novo (contract.ts).
   return (
     <>
       {refunded}
-      <Offer actions={actions} guarantee plano={plano} onPlano={onPlano} />
+      <Offer actions={actions} plano={plano} onPlano={onPlano} />
     </>
   );
 }
@@ -129,7 +124,7 @@ export function BattlepassPanel({ initial, hasSteam, returningSubscription, read
           )}
         </>
       ) : (
-        <Offer actions={null} guarantee plano={plano} onPlano={setPlano} />
+        <Offer actions={null} plano={plano} onPlano={setPlano} />
       )}
     </Panel>
   );

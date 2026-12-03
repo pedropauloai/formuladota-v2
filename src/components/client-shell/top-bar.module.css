@@ -460,3 +460,22 @@
     outline-offset: -2px;
   }
 }
+
+
+/* Com o Battlepass e o CTA de login juntos, o logo menor devolve espaço ao visitante no celular. */
+@media (max-width: 30rem) {
+  .visitorBattlepass .logoImage {
+    height: 1.125rem;
+  }
+
+  .visitorBattlepass .cta {
+    padding-inline: 0.5rem;
+  }
+}
+
+/* No celular estreito, o CTA de login conserva seu nome acessível no botão e mostra só o ícone. */
+@media (max-width: 22.5rem) {
+  .visitorBattlepass .endcap form .brand > span {
+    display: none;
+  }
+}

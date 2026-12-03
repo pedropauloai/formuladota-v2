@@ -136,21 +136,21 @@ export function ComoGanhar({ regras, battlepassAVenda }: { regras: Regras; battl
   const t = useTranslations("shards");
   return (
     <section aria-labelledby="shards-ganhar" data-shards-ganhar className={SECAO}>
-      <h2 id="shards-ganhar" className={TITULO_SECAO}>
+      <h3 id="shards-ganhar" className={TITULO_SECAO}>
         {t("earnTitle")}
-      </h2>
+      </h3>
       <div className="grid gap-4 lg:grid-cols-[minmax(0,1.2fr)_minmax(0,0.8fr)]">
         <Panel wrapperClassName="h-full" className="h-full px-5 py-2">
           <FontesDeShards regras={regras} battlepassAVenda={battlepassAVenda} />
         </Panel>
         <Panel wrapperClassName="h-full" className="h-full space-y-1 px-5 pb-2 pt-4">
-          <h3 className={SUBTITULO}>{t("earnXpTitle")}</h3>
+          <h4 className={SUBTITULO}>{t("earnXpTitle")}</h4>
           <FontesDeXp xp={regras.xp} />
         </Panel>
       </div>
       {regras.niveis.length > 0 && (
         <Panel className="space-y-3 p-5">
-          <h3 className={SUBTITULO}>{t("earnLevelsTitle")}</h3>
+          <h4 className={SUBTITULO}>{t("earnLevelsTitle")}</h4>
           <ShardsPorNivel niveis={regras.niveis} />
         </Panel>
       )}

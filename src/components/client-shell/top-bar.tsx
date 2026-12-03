@@ -50,6 +50,7 @@ import {
   topBarEndcap,
   topBarNavMain,
   topBarSkin,
+  topBarVisitorBattlepass,
 } from "./top-bar-chrome";
 
 type TopBarTabDef = {
@@ -153,6 +154,7 @@ export function DashboardTopBar({
     <header
       className={cn(
         topBarSkin,
+        showBattlepass && isVisitor && topBarVisitorBattlepass,
         // Sem padding à direita: a última placa encosta na borda da tela, como no cliente.
         "relative z-[var(--z-overlay)] flex h-12 shrink-0 items-center justify-between gap-2 pl-3 xl:h-14 xl:gap-3 xl:pl-5",
       )}

@@ -1,0 +1,24 @@
+// As capturas reais do produto na /planos (public/planos, WebP), tiradas no servidor local por scripts/planos/capturas.mjs
+// com assinantes de teste e as ranked públicas da conta do PPA na live (1667196039). O tamanho é o do arquivo: o
+// next/image reserva o espaço e a página não pula ao carregar.
+
+export interface Captura {
+  src: string;
+  largura: number;
+  altura: number;
+}
+
+export const CAPTURAS = {
+  /** O Relatório FORMULADOTA de uma ranked real (partida 9112676726): o cabeçalho e os erros que mais custaram. */
+  relatorio: { src: "/planos/relatorio-formuladota.webp", largura: 1520, altura: 1081 },
+  /** O mesmo relatório: os acertos e a tarefa para a próxima partida. */
+  acertosETarefa: { src: "/planos/relatorio-acertos-e-tarefa.webp", largura: 1520, altura: 719 },
+  /** Minhas partidas: a tendência das 20 ranked importadas e a lista, com o placar, o relatório e o pedido na live. */
+  minhasPartidas: { src: "/planos/minhas-partidas.webp", largura: 1600, altura: 1571 },
+  /** A confirmação do pedido de análise na live, aberta e fechada sem enviar. */
+  analiseNaLive: { src: "/planos/analise-na-live.webp", largura: 992, altura: 632 },
+  /** O selo Battlepass ao lado do nick, no perfil de um assinante de teste. */
+  seloNoPerfil: { src: "/planos/selo-no-perfil.webp", largura: 802, altura: 236 },
+  /** O bônus do mês no saldo e no extrato de Shards (/progresso) de um assinante de teste. */
+  bonusNoExtrato: { src: "/planos/bonus-no-extrato.webp", largura: 1600, altura: 555 },
+} as const satisfies Record<string, Captura>;

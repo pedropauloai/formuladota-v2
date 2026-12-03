@@ -1,14 +1,16 @@
 "use client";
 
-// A compra do Battlepass no painel: a escolha do plano (mensal ou anual), o preço em ouro, "Assinar no cartão" (renova
-// todo mês ou a cada 12 meses) e o Pix do período (não renova), e a garantia. Visitante vai entrar com o Discord e volta
-// para cá com o plano escolhido; quem está logado compra direto.
+// A compra do Battlepass no painel: a escolha do plano (mensal ou anual, com a conta do anual desenhada), o preço em
+// ouro, "Assinar no cartão" (renova todo mês ou a cada 12 meses) e o Pix do período (não renova), o que vem e a
+// garantia. Visitante vai entrar com o Discord e volta para cá com o plano escolhido; quem está logado compra direto.
 
 import { useLocale, useTranslations } from "next-intl";
-import { ArrowRight, Check, ShieldCheck } from "lucide-react";
+import { ArrowRight, BadgeCheck, FileChartColumn, Gem, MonitorPlay, ShieldCheck } from "lucide-react";
 import { BATTLEPASS } from "@/lib/battlepass/config";
-import { annualFreeMonths, monthlyEquivalentCents, type Plano } from "@/lib/battlepass/plano";
+import { monthlyEquivalentCents, type Plano } from "@/lib/battlepass/plano";
 import { formatPrice } from "@/lib/loja/money";
+import { formatarNumero } from "@/lib/progresso/extrato";
+import { contaDoAnual, type ContaDoAnual } from "@/lib/planos/oferta";
 import { localizePath } from "@/i18n/pathnames";
 import { cn } from "@/lib/utils";
 import { CtaWarp, Price, plate } from "@/components/v2";
@@ -17,18 +19,42 @@ import { PlanSwitch } from "./plan-switch";
 
 const PRICE_SIZE = "text-[4.2rem] md:text-[4.6rem]";
 
+/** "Paga 10, leva 12" desenhado: um quadrinho por mês do ano, os grátis em ouro. */
+function MesesDoAno({ conta }: { conta: ContaDoAnual }) {
+  return (
+    <ol aria-hidden="true" className="grid grid-cols-12 gap-1">
+      {Array.from({ length: conta.mesesLevados }, (_, i) => (
+        <li
+          key={i}
+          className={cn("h-2.5 rounded-[1px]", i < conta.mesesPagos ? "bg-text-faded/45" : "bg-gold shadow-[0_0_10px_var(--fd-raw-gold-glow)]")}
+        />
+      ))}
+    </ol>
+  );
+}
+
 export function PriceBlock({ plano }: { plano: Plano }) {
   const t = useTranslations("battlepass");
   if (plano === "anual") {
-    const free = annualFreeMonths();
+    const conta = contaDoAnual();
     return (
-      <div className="space-y-2" data-bp-preco={BATTLEPASS.annualCents}>
+      <div className="space-y-3" data-bp-preco={BATTLEPASS.annualCents}>
         <Price cents={BATTLEPASS.annualCents} unit={t("perYear")} className={PRICE_SIZE} />
-        <p className="text-sm text-text-body">
-          {t("annualMonthly", { price: formatPrice(monthlyEquivalentCents(BATTLEPASS.annualCents)) })}
-          {free > 0 && <strong className="font-semibold text-gold"> · {t("freeMonths", { count: free })}</strong>}
-        </p>
-        <p className="text-xs text-text-muted">{t("payWith")}</p>
+        {conta && (
+          <div className="space-y-2">
+            <MesesDoAno conta={conta} />
+            <p className="text-sm font-medium text-text-display">
+              {t("annualMath", { paid: conta.mesesPagos, months: conta.mesesLevados })}{" "}
+              <strong className="font-semibold text-gold">{t("freeMonths", { count: conta.mesesGratis })}</strong>
+            </p>
+            <p className="text-xs leading-relaxed text-text-muted">
+              {t("annualSaving", {
+                price: formatPrice(monthlyEquivalentCents(BATTLEPASS.annualCents)),
+                saving: formatPrice(conta.economiaCents),
+              })}
+            </p>
+          </div>
+        )}
       </div>
     );
   }
@@ -102,6 +128,7 @@ export function ActionError({ error }: { error: string | null }) {
   );
 }
 
+/** A garantia de toda assinatura nova (src/lib/battlepass/contract.ts): quem vê a compra não tem o Battlepass valendo. */
 export function GuaranteeLine() {
   const t = useTranslations("battlepass");
   return (
@@ -145,16 +172,21 @@ export function PlanPurchase({ actions, plano, onPlano }: { actions: BattlepassA
   );
 }
 
-/** O que vem no Battlepass, logo abaixo das formas de pagar. */
+/** O que vem no Battlepass, logo abaixo das formas de pagar: os quatro benefícios, cada um com o ícone da seção dele. */
 function IncludedList() {
   const t = useTranslations("battlepass");
-  const items = [t("roomsTitleOn"), t("badgeTitle")];
+  const items = [
+    { icon: FileChartColumn, text: t("includesReport") },
+    { icon: MonitorPlay, text: t("includesLive") },
+    { icon: Gem, text: t("includesShards", { shards: formatarNumero(BATTLEPASS.bonusShards) }) },
+    { icon: BadgeCheck, text: t("includesBadge") },
+  ];
   return (
-    <ul className="space-y-2 border-t border-border-subtle pt-4">
-      {items.map((item) => (
-        <li key={item} className="flex items-start gap-2.5 text-sm text-text-body">
-          <Check size={16} className="mt-0.5 shrink-0 text-play-primary" aria-hidden="true" />
-          {item}
+    <ul className="space-y-2.5 border-t border-border-subtle pt-4" aria-label={t("includesTitle")}>
+      {items.map(({ icon: Icon, text }) => (
+        <li key={text} className="flex items-start gap-2.5 text-sm leading-snug text-text-body">
+          <Icon size={17} className="mt-px shrink-0 text-gold" aria-hidden="true" />
+          {text}
         </li>
       ))}
     </ul>
@@ -163,22 +195,22 @@ function IncludedList() {
 
 interface OfferProps {
   actions: BattlepassActions | null;
-  guarantee: boolean;
   plano: Plano;
   onPlano: (plano: Plano) => void;
 }
 
-/** Quem ainda não tem o Battlepass: plano, preço, as duas formas de pagar e a garantia (só para quem nunca pagou). */
-export function Offer({ actions, guarantee, plano, onPlano }: OfferProps) {
+/**
+ * Quem não tem o Battlepass valendo: plano, preço, as duas formas de pagar, o que vem e a garantia. Todo pagamento
+ * feito daqui começa uma assinatura nova, e a garantia vale para cada uma (src/lib/battlepass/contract.ts).
+ */
+export function Offer({ actions, plano, onPlano }: OfferProps) {
   return (
     <>
       <PlanPurchase actions={actions} plano={plano} onPlano={onPlano} />
       <IncludedList />
-      {guarantee && (
-        <div className="mt-auto">
-          <GuaranteeLine />
-        </div>
-      )}
+      <div className="mt-auto">
+        <GuaranteeLine />
+      </div>
     </>
   );
 }

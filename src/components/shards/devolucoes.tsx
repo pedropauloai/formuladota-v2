@@ -79,9 +79,9 @@ export function Devolucoes({ pacotes }: { pacotes: PacoteADevolver[] }) {
 
   return (
     <section aria-labelledby="shards-devolver" className={SECAO}>
-      <h2 id="shards-devolver" className={TITULO_SECAO}>
+      <h3 id="shards-devolver" className={TITULO_SECAO}>
         {t("refundTitle")}
-      </h2>
+      </h3>
       {recado && (
         <p role={recado.ok ? "status" : "alert"} data-shards-recado-devolucao={recado.ok ? "ok" : "erro"} className={cn("flex items-center gap-2 rounded-sm border px-3 py-2 text-sm", recado.ok ? "border-success/40 bg-success/10 text-text-display" : "border-error/40 bg-error/10 text-text-body")}>
           {recado.ok && <CheckCircle2 size={18} className="shrink-0 text-success" aria-hidden="true" />}
