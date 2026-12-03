@@ -10,10 +10,10 @@
 //   - Webhook MP envia payload shallow (só data.id) — handler faz GET para detalhes
 //   - HMAC: assina manifest de headers (não raw body), digest HEX (não base64)
 //   - Header: x-signature (não x-webhook-signature)
-//   - data.id vem no query param, não no body
+//   - O data.id autenticado vem do query param; o ID do body deve coincidir.
 //
-// SEMPRE retornar 200 (exceto 401 por assinatura inválida).
-// MP retenta a cada 15min por 3x se receber != 200.
+// Respostas: 200 para eventos tratados/ignorados, 400 para conteúdo inválido,
+// 401 para assinatura inválida e 500 para falha transitória (permite reenvio).
 
 import { NextRequest, NextResponse } from "next/server";
 import { createServiceClient } from "@/lib/supabase/service";
@@ -24,6 +24,7 @@ import {
   getAuthorizedPaymentDetail,
 } from "@/lib/mercadopago/client";
 import { mpWebhookPayloadSchema } from "@/lib/mercadopago/types";
+import { verifiedWebhookResourceId } from "@/lib/mercadopago/webhook-resource";
 import { parseStoreReference } from "@/lib/loja/refs";
 import { applyStorePayment } from "@/lib/loja/order-payments";
 import { toSnapshot } from "@/lib/loja/mercadopago";
@@ -47,7 +48,7 @@ export async function POST(request: NextRequest): Promise<NextResponse> {
   const signatureHeader = request.headers.get("x-signature");
 
   // 2) Validar assinatura HMAC — 401 sem revelar detalhes internos
-  if (!verifyMpWebhookSignature(dataId, requestId, signatureHeader)) {
+  if (!dataId || !verifyMpWebhookSignature(dataId, requestId, signatureHeader)) {
     console.error("[webhook/mp] assinatura inválida — data.id:", dataId);
     return NextResponse.json({ error: "Assinatura inválida" }, { status: 401 });
   }
@@ -80,16 +81,21 @@ export async function POST(request: NextRequest): Promise<NextResponse> {
   }
 
   const payload = parsed.data;
+  const resourceId = verifiedWebhookResourceId(dataId, payload.data.id);
+  if (!resourceId) {
+    return NextResponse.json({ error: "ID da notificação inválido" }, { status: 400 });
+  }
+
   const supabase = createServiceClient();
 
   // 4) Roteamento por tipo de evento
   try {
     if (payload.type === "payment") {
-      await handlePaymentEvent(supabase, payload.data.id);
+      await handlePaymentEvent(supabase, resourceId);
     } else if (payload.type === "subscription_preapproval") {
-      await handlePreapprovalEvent(supabase, payload.data.id);
+      await handlePreapprovalEvent(supabase, resourceId);
     } else if (payload.type === "subscription_authorized_payment") {
-      await handleAuthorizedPaymentEvent(supabase, payload.data.id);
+      await handleAuthorizedPaymentEvent(supabase, resourceId);
     } else {
       // Evento não suportado — log e 200 (não retentar)
       console.error("[webhook/mp] tipo não suportado:", payload.type);
