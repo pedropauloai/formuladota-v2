@@ -63,7 +63,7 @@ async function readStates(supabase: Supabase, sinceIso: string): Promise<Map<num
 }
 
 /** O arquivo vai antes da linha: a linha só diz "guardada" quando o arquivo já está no bucket. */
-async function storeReplay(supabase: Supabase, matchId: number, replay: CompleteReplay, nowIso: string): Promise<ReplayOutcome> {
+export async function storeReplay(supabase: Supabase, matchId: number, replay: CompleteReplay, nowIso: string): Promise<ReplayOutcome> {
   const json = replayFileBytes(replay.match, nowIso);
   const bytes = await gzip(json);
   const path = replayPath(matchId);

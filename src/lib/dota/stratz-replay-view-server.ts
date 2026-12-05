@@ -6,6 +6,7 @@ import "server-only";
 import type { SupabaseClient } from "@supabase/supabase-js";
 import { createServiceClient } from "@/lib/supabase/service";
 import type { Database } from "@/types/database";
+import { replayStudyPara } from "@/lib/analise/study-server";
 import { REPLAY_BUCKET, readReplayFile } from "./stratz-replay-file";
 import { REPLAY_VIEW_VERSION, compactReplay, type ReplayView } from "./timeline/replay";
 
@@ -28,12 +29,18 @@ export function replayUrl(dotaMatchId: string, fetchedAt: string | null): string
  */
 export async function loadReplayView(matchId: number, stamp: string | null): Promise<ReplayViewResult> {
   const supabase = createServiceClient();
-  const { data: row, error } = await supabase
+  const { data: partyRow, error } = await supabase
     .from("party_match_stratz")
     .select("storage_path, fetched_at")
     .eq("dota_match_id", matchId)
     .maybeSingle();
   if (error) throw new Error(`ler o estado da reprodução falhou: ${error.message}`);
+  let row = partyRow;
+  if (!row?.storage_path || !row.fetched_at) {
+    // Partida Study: o replay está em study_replays, não na party.
+    const study = await replayStudyPara(matchId);
+    if (study) row = { storage_path: study.storagePath, fetched_at: study.fetchedAt };
+  }
   if (!row?.storage_path || !row.fetched_at) return { kind: "ausente" };
   const { data, error: downloadError } = await supabase.storage.from(REPLAY_BUCKET).download(row.storage_path);
   if (downloadError || !data) throw new Error(`baixar a reprodução falhou: ${downloadError?.message ?? "sem conteúdo"}`);
@@ -46,5 +53,7 @@ export async function loadReplayView(matchId: number, stamp: string | null): Pro
 /** O endereço da reprodução para a página da partida (party_match_stratz tem leitura pública). */
 export async function replayUrlFor(supabase: SupabaseClient<Database>, dotaMatchId: string): Promise<string | null> {
   const { data } = await supabase.from("party_match_stratz").select("fetched_at").eq("dota_match_id", Number(dotaMatchId)).maybeSingle();
-  return replayUrl(dotaMatchId, data?.fetched_at ?? null);
+  if (data?.fetched_at) return replayUrl(dotaMatchId, data.fetched_at);
+  const study = await replayStudyPara(Number(dotaMatchId));
+  return replayUrl(dotaMatchId, study?.fetchedAt ?? null);
 }

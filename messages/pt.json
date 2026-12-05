@@ -5462,6 +5462,8 @@
     "comparativoVoce": "Você",
     "comparativoMediana": "Mediana {rotulo}",
     "comparativoCusto": "{ouro} de ouro na partida",
+    "studyVer": "Ver como um {rotulo} joga isso — {heroi} aos {tempo}",
+    "studyBasico": "(mapa sem os heróis andando)",
     "semAcertos": "Nenhum acerto claro nesta partida.",
     "semErros": "Nenhum erro com custo nesta partida.",
     "custoOuro": "{ouro} de ouro",

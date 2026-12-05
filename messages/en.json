@@ -5462,6 +5462,8 @@
     "comparativoVoce": "You",
     "comparativoMediana": "{rotulo} median",
     "comparativoCusto": "{ouro} gold in the match",
+    "studyVer": "See how a {rotulo} plays this — {heroi} at {tempo}",
+    "studyBasico": "(map without the heroes walking)",
     "semAcertos": "No clear strength in this match.",
     "semErros": "No costly mistake in this match.",
     "custoOuro": "{ouro} gold",

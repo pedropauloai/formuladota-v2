@@ -12,6 +12,7 @@ import { cn } from "@/lib/utils";
 import { podeVerRelatorio } from "@/lib/analise/acesso";
 import { acessoDe, relatorioGratisDe } from "@/lib/analise/pagina-server";
 import { relatorioGuardado, relatorioParaMostrar } from "@/lib/analise/relatorio-server";
+import { studyParaErros } from "@/lib/analise/study-server";
 import { liveDaPessoaOuNada } from "@/lib/analise/live-server";
 import type { RelatorioPartida } from "@/lib/analise/relatorio/tipos";
 import { ExplicacaoMinhasPartidas } from "@/components/minhas-partidas/explicacao";
@@ -51,6 +52,7 @@ export default async function RelatorioDaPartidaPage({ params }: { params: Promi
   const guardado = user ? await relatorioGuardado(user.id, Number(id)) : null;
   const pode = podeVerRelatorio(acesso.estado, guardado ? { gratis: guardado.gratis } : null);
   const relatorio = user && pode ? await relatorioParaMostrar(user.id, Number(id), { gratis: guardado?.gratis ?? false }) : null;
+  const study = relatorio ? await studyParaErros(relatorio.relatorio) : {};
   if (user && pode && !relatorio) notFound();
   return (
     <ClientShell currentRoute="/minhas-partidas" hideRightSidebar>
@@ -59,6 +61,7 @@ export default async function RelatorioDaPartidaPage({ params }: { params: Promi
           <RelatorioView
             relatorio={relatorio.relatorio}
             mostrarAssinar={acesso.estado.tipo !== "assinante"}
+            study={study}
             live={acesso.estado.tipo === "assinante" && user ? <LiveDaPartida userId={user.id} relatorio={relatorio.relatorio} /> : undefined}
           />
         ) : (
