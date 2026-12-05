@@ -6,6 +6,7 @@ import type { ReactNode } from "react";
 import { getTranslations } from "next-intl/server";
 import { cn } from "@/lib/utils";
 import { v2Page } from "@/components/v2";
+import { canWatchReplay3D } from "@/lib/dota/replay-3d/access";
 import { MATCH_TABS } from "@/lib/dota/match-tabs";
 import { MatchTabs } from "@/components/match/match-tabs";
 import { TAB_LABEL, renderPanel, type MatchData } from "@/components/match/match-panels";
@@ -19,14 +20,15 @@ function topGlow(radiantWin: boolean | null): string {
 
 export async function MatchScreen({ header, notice, data }: { header: ReactNode; notice?: ReactNode; data: MatchData }) {
   const t = await getTranslations("scoreboard");
-  const ids = data.tabs ?? MATCH_TABS;
-  const tabs = ids.map((id) => ({ id, label: t(TAB_LABEL[id]), panel: renderPanel(id, data) }));
+  const replayAvailable = data.timeline !== null;
+  const from = (data.tabs ?? MATCH_TABS).filter((id) => id !== "replay");
+  const ids = replayAvailable ? [...from.slice(0, 1), "replay" as const, ...from.slice(1)] : from;
+  const showReplay3D = replayAvailable && await canWatchReplay3D(data.timeline?.matchId ?? "");
+  const tabs = ids.map((id) => ({ id, label: t(TAB_LABEL[id]), panel: renderPanel(id, data, showReplay3D) }));
   return (
     <MatchFrame radiantWin={data.radiantWin}>
-      {header}
-      {notice}
       {/* Outra partida (pelo card ao lado) abre de novo na visão geral. */}
-      <MatchTabs key={data.dotaMatchId} tabs={tabs} label={t("tabsAria")} />
+      <MatchTabs key={data.dotaMatchId} tabs={tabs} label={t("tabsAria")} header={header} notice={notice} timeline={data.timeline} replayUrl={data.replay ?? null} />
     </MatchFrame>
   );
 }

@@ -36,11 +36,12 @@ interface TimeFrameProps {
   left: number;
   right: number;
   label: string;
+  hideSlider?: boolean;
   className?: string;
   children: ReactNode;
 }
 
-export function TimeFrame({ api, left, right, label, className, children }: TimeFrameProps) {
+export function TimeFrame({ api, left, right, label, hideSlider = false, className, children }: TimeFrameProps) {
   const ref = useRef<HTMLDivElement>(null);
   const width = useWidth(ref);
   const scale = useMemo(() => timeScale(width, api.end, left, right), [width, api.end, left, right]);
@@ -70,7 +71,7 @@ export function TimeFrame({ api, left, right, label, className, children }: Time
       onPointerLeave={() => !dragging.current && api.preview(null)}
       className={cn("relative cursor-crosshair touch-none select-none", className)}
     >
-      <input
+      {!hideSlider && <input
         type="range"
         min={0}
         max={api.end}
@@ -80,7 +81,7 @@ export function TimeFrame({ api, left, right, label, className, children }: Time
         aria-label={label}
         aria-valuetext={clock(api.pinned)}
         className="sr-only"
-      />
+      />}
       {width > 0 && <FrameContext.Provider value={scale}>{children}</FrameContext.Provider>}
       {width > 0 && <TenMinuteLines scale={scale} />}
       {width > 0 && api.ghost !== null && <GhostLine x={scale.xOf(api.ghost)} label={clock(api.ghost)} />}

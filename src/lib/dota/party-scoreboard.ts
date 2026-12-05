@@ -139,7 +139,7 @@ type TabData = Pick<PartyScoreboard, "players" | "advantage" | "wards" | "heatma
 
 /** Só as abas com o que mostrar: sem a análise do replay ficam a visão geral, as skills, o draft e os benchmarks. */
 function tabsFor(v: TabData): MatchTabId[] {
-  const has: Record<MatchTabId, boolean> = {
+  const has: Record<Exclude<MatchTabId, "replay">, boolean> = {
     overview: true,
     mmr: false,
     performance: v.players.some((p) => p.performance.laneName !== null || p.performance.apm !== null || p.performance.teamfightPct !== null),
