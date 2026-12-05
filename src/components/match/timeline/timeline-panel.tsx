@@ -6,11 +6,12 @@
 // do instante, com os 10 heróis andando quando a reprodução do STRATZ chega, a tela cheia dele e o box de quem está em
 // foco.
 
-import { useCallback, useState } from "react";
+import { Component, lazy, Suspense, useCallback, useState, type ReactNode } from "react";
 import { useTranslations } from "next-intl";
 import { Maximize2 } from "lucide-react";
 import { Panel, plate } from "@/components/v2";
 import type { TimelineData } from "@/lib/dota/timeline/types";
+import { replay3DEnabled } from "@/lib/dota/replay-3d/config";
 import { DETAIL_LIMIT } from "@/lib/dota/timeline/selection";
 import { metricsWithReplay } from "@/lib/dota/timeline/with-replay";
 import { cn } from "@/lib/utils";
@@ -33,6 +34,16 @@ import { useTimeline } from "./use-timeline";
 
 // Cabe tudo numa tela de 1920x1080 sem rolar, com dois heróis em foco e o minimapa de 460 px ao lado.
 const CHART_HEIGHT = 276;
+
+// No WebGL, replay packs or model manifests until the viewer chooses 3D.
+const ReplayScene = lazy(() => import("./replay-3d/scene"));
+class ReplayImportBoundary extends Component<{ onFailure: () => void; children: ReactNode }, { failed: boolean }> {
+  override state = { failed: false };
+  static getDerivedStateFromError() { return { failed: true }; }
+  override componentDidCatch() { this.props.onFailure(); }
+  override render() { return this.state.failed ? null : this.props.children; }
+}
+
 
 /** Por cima do mapa, nas bordas escuras da imagem: o botão da tela cheia no canto e o crédito do STRATZ embaixo. */
 function MapOverlay({ data, onFullscreen }: { data: TimelineData; onFullscreen: () => void }) {
@@ -59,6 +70,12 @@ export function TimelinePanel({ data: base, replayUrl }: { data: TimelineData; r
   const data = useTimelineWithReplay(base, replayUrl);
   const api = useTimeline(data, "networth");
   const [fullscreen, setFullscreen] = useState(false);
+  const [use3d, setUse3d] = useState(false);
+  const [failed3d, setFailed3d] = useState(false);
+  const has3d = replay3DEnabled(data.matchId);
+  const { setSpeed } = api;
+  const close3D = useCallback(() => { setUse3d(false); setSpeed(60); }, [setSpeed]);
+  const fail3D = useCallback(() => { setFailed3d(true); close3D(); }, [close3D]);
   const closeFullscreen = useCallback(() => setFullscreen(false), []);
   return (
     <Panel className="flex flex-col gap-2.5 p-3" onKeyDown={api.onKeyDown}>
@@ -86,9 +103,20 @@ export function TimelinePanel({ data: base, replayUrl }: { data: TimelineData; r
           <HeroStrip data={data} api={api} />
         </div>
         <aside className="flex flex-col gap-1.5">
-          <InstantMinimap data={data} t={api.t} selected={api.selected}>
-            <MapOverlay data={data} onFullscreen={() => setFullscreen(true)} />
-          </InstantMinimap>
+          {has3d && use3d ? (
+            <ReplayImportBoundary onFailure={fail3D}>
+              <Suspense fallback={<p role="status" className="p-4 text-sm">{t("loading3D")} <button type="button" onClick={close3D}>{t("back2D")}</button></p>}>
+                <ReplayScene matchId={data.matchId} api={api} onBack={close3D} onFailure={fail3D} />
+              </Suspense>
+            </ReplayImportBoundary>
+          ) : (
+            <InstantMinimap data={data} t={api.t} selected={api.selected}>
+              <MapOverlay data={data} onFullscreen={() => setFullscreen(true)} />
+              {has3d && <button type="button" title={t("open3D")} className={cn(plate({ kind: "ghost", small: true }), "absolute left-1.5 top-1.5 bg-bg-deep/80")} onClick={() => { setFailed3d(false); setSpeed(1); setUse3d(true); }}>3D</button>}
+            </InstantMinimap>
+          )}
+          {failed3d && <p role="status" className="text-xs text-text-muted">{t("failed3D")}</p>}
+          {has3d && use3d && <p className="text-xs text-text-muted">{t.rich("credits3D", { oldgrowth: (chunks) => <a href="https://github.com/sikleq/Oldgrowth">{chunks}</a>, d2edge: (chunks) => <a href="https://github.com/naps000/dota-edge-replay">{chunks}</a> })}</p>}
           <InstantFacts data={data} t={api.t} />
           <BoxSummary data={data} api={api} />
         </aside>

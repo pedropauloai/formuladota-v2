@@ -27,6 +27,8 @@ export interface TimelineApi {
   release: () => void;
   end: number;
   playing: boolean;
+  speed: number;
+  setSpeed: (speed: number) => void;
   metric: MetricId;
   /** Os heróis em foco: o primeiro é o foco, o segundo a comparação. */
   selected: number[];
@@ -36,16 +38,17 @@ export interface TimelineApi {
   togglePlay: () => void;
   step: (delta: number) => void;
   toggle: (player: number) => void;
+  focus: (player: number) => void;
   onKeyDown: (event: KeyboardEvent<HTMLElement>) => void;
 }
 
-function usePlayback(playing: boolean, end: number, pinnedRef: { current: number }, setPinned: (t: number) => void, stop: () => void) {
+function usePlayback(playing: boolean, end: number, speed: number, pinnedRef: { current: number }, setPinned: (t: number) => void, stop: () => void) {
   useEffect(() => {
     if (!playing) return;
     let raf = 0;
     let last = performance.now();
     const tick = (now: number) => {
-      const next = pinnedRef.current + ((now - last) / 1000) * GAME_SECONDS_PER_SECOND;
+      const next = pinnedRef.current + ((now - last) / 1000) * speed;
       last = now;
       if (next >= end) {
         setPinned(end);
@@ -57,7 +60,7 @@ function usePlayback(playing: boolean, end: number, pinnedRef: { current: number
     };
     raf = requestAnimationFrame(tick);
     return () => cancelAnimationFrame(raf);
-  }, [playing, end, pinnedRef, setPinned, stop]);
+  }, [playing, end, speed, pinnedRef, setPinned, stop]);
 }
 
 /** As setas do teclado andam no tempo em qualquer lugar da página (fora de campo de texto). */
@@ -83,7 +86,8 @@ function useSelection() {
     play("click");
     setSelected((cur) => nextSelection(cur, player));
   }, [play]);
-  return { selected, toggle };
+  const focus = useCallback((player: number) => setSelected((cur) => cur[0] === player ? cur.slice(1) : [player, ...cur.filter((p) => p !== player)]), []);
+  return { selected, toggle, focus };
 }
 
 function useMetric(data: TimelineData, initial: MetricId) {
@@ -103,13 +107,14 @@ function useClock(end: number) {
   const [ghost, setGhost] = useState<number | null>(null);
   const [locked, setLocked] = useState(false);
   const [playing, setPlaying] = useState(false);
+  const [speed, setSpeed] = useState(GAME_SECONDS_PER_SECOND);
   const pinnedRef = useRef(end);
   const setPinned = useCallback((t: number) => {
     pinnedRef.current = t;
     setPinnedState(t);
   }, []);
   const stop = useCallback(() => setPlaying(false), []);
-  usePlayback(playing, end, pinnedRef, setPinned, stop);
+  usePlayback(playing, end, speed, pinnedRef, setPinned, stop);
   // Fixar (clique, arraste, teclado) pausa e trava o instante: o mouse depois só mostra a linha-fantasma.
   const pin = useCallback((t: number) => {
     setPlaying(false);
@@ -136,13 +141,13 @@ function useClock(end: number) {
     setHover(mode === "previa" ? t : null);
     setGhost(mode === "fantasma" ? t : null);
   }, [playing, locked]);
-  return { pinned, hover, ghost, locked, playing, pin, step, togglePlay, preview, release };
+  return { pinned, hover, ghost, locked, playing, speed, setSpeed, pin, step, togglePlay, preview, release };
 }
 
 export function useTimeline(data: TimelineData, initialMetric: MetricId): TimelineApi {
   const end = endOf(data);
   const clock = useClock(end);
-  const { selected, toggle } = useSelection();
+  const { selected, toggle, focus } = useSelection();
   const { metric, setMetric } = useMetric(data, initialMetric);
   useArrowKeys(clock.step);
   const { togglePlay, pin, release, locked } = clock;
@@ -161,6 +166,6 @@ export function useTimeline(data: TimelineData, initialMetric: MetricId): Timeli
   }, [togglePlay, pin, end, locked, release]);
   return {
     t: clock.hover ?? clock.pinned, pinned: clock.pinned, hovering: clock.hover !== null, ghost: clock.ghost, locked, release,
-    end, playing: clock.playing, metric, selected, setMetric, pin, preview: clock.preview, togglePlay, step: clock.step, toggle, onKeyDown,
+    end, playing: clock.playing, speed: clock.speed, setSpeed: clock.setSpeed, metric, selected, setMetric, pin, preview: clock.preview, togglePlay, step: clock.step, toggle, focus, onKeyDown,
   };
 }
