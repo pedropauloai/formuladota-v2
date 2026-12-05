@@ -1,22 +1,13 @@
 import "server-only";
 import { cache } from "react";
-import { createClient } from "@/lib/supabase/server";
-import { hasActiveBattlepass } from "@/lib/battlepass/server";
 import { replay3DAssetsApproved } from "./asset-policy";
 import { replay3DEnabled } from "./config";
 
-// This server check guards both the menu and every asset request. No storage URL
-// or authorization is handed to the browser, so switching off stops new reads.
-export const canReadReplay3DAssets = cache(async () => {
-  if (!replay3DAssetsApproved()) return false;
-  try {
-      const supabase = await createClient();
-    const { data, error } = await supabase.auth.getUser();
-    return !error && !!data.user && await hasActiveBattlepass(data.user.id);
-  } catch {
-    return false;
-  }
-});
+// O viewer 3D é gratuito e aberto para todo mundo (decisão do Pedro, 05/12/2026): sem login e sem Battle Pass.
+// O que continua guardando os assets é a política de assets aprovados (REPLAY_3D_ASSETS_APPROVED=1 + partida na
+// lista de NEXT_PUBLIC_REPLAY_3D_MATCHES). Nenhum URL de storage nem autorização chega ao navegador, então
+// desligar para de liberar novas leituras. Esta checagem guarda o menu e cada pedido de asset.
+export const canReadReplay3DAssets = cache(async () => replay3DAssetsApproved());
 
 export async function canWatchReplay3D(matchId: string) {
   return replay3DEnabled(matchId) && await canReadReplay3DAssets();

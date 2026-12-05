@@ -56,6 +56,7 @@ export async function SiteMatchPage({ id, match }: { id: string; match: SiteMatc
       label={t("histMatchLabel")}
       dateStr={dateStr}
       dotaMatchId={match.dotaMatchId}
+      hasReplay={match.data.timeline !== null}
       actions={match.viewerIsAdmin ? <ReprocessMatchButton matchId={match.matchUuid} dotaMatchId={id} /> : null}
       backHref="/me"
     />

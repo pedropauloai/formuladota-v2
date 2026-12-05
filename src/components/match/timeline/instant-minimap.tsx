@@ -3,16 +3,18 @@
 // O minimapa no instante do cursor: prédios de pé (os que caíram ficam só no contorno), wards vivas com o dono,
 // o Roshan na toca (no patch medido), a luta que está acontecendo, as mortes dos últimos 30 segundos com o herói e,
 // com a reprodução do STRATZ, os 10 heróis andando. Com heróis em foco, as wards e os heróis dos outros apagam.
-// Cada imagem do mapa tem o seu enquadramento (o do patch), e os portais ganham um ícone porque a espiral da arte
+// Cada imagem do mapa tem o seu enquadramento (o do patch), e os portais ganham o arco do D2Edge porque a espiral da arte
 // some no tamanho da aba. O mouse em cima de prédio, sentinela, Roshan, portal, luta ou morte abre a dica com o
 // acontecimento inteiro (event-tip.ts); a área de toque é um pouco maior que o desenho, que é pequeno.
 
 import { useEffect, useEffectEvent, useId, useRef, useState, type KeyboardEvent, type PointerEvent, type ReactNode } from "react";
 import Image from "next/image";
 import { useTranslations } from "next-intl";
-import { LocateFixed, Minus, Orbit, Plus, RotateCcw, Shield } from "lucide-react";
+import { LocateFixed, Minus, Plus, RotateCcw } from "lucide-react";
 import { dicaEvento } from "@/lib/dota/dicas/alvo";
-import { gameCoordToPct, type MinimapFrame } from "@/lib/dota/match-vision";
+import { gameCoordToPct } from "@/lib/dota/match-vision";
+import { cellToOldgrowthPct } from "@/lib/dota/timeline/backdrop-2d";
+import { RoshanMark as RoshanMarkSvg, TwinGateMark } from "./map-marks";
 import { buildingsAt, clock, fightAt, recentDeaths, roshanAt, wardsAt } from "@/lib/dota/timeline/instant";
 import type { BuildingLife, MapPoint, TimelineData, WardLife } from "@/lib/dota/timeline/types";
 import { cn } from "@/lib/utils";
@@ -25,9 +27,12 @@ const SEM_FOCO = { focavel: false } as const;
 
 type At = (p: MapPoint) => { x: number; y: number };
 
-function atFor(frame: MinimapFrame): At {
+function atFor(minimap: TimelineData["minimap"]): At {
+  // Com a arte Oldgrowth (7.42), os marcadores usam a conta do mundo; sem
+  // ela, o enquadramento em células de sempre.
+  if (minimap.world) return (p) => cellToOldgrowthPct(p);
   return (p) => {
-    const { leftPct, topPct } = gameCoordToPct(p.x, p.y, frame);
+    const { leftPct, topPct } = gameCoordToPct(p.x, p.y, minimap);
     return { x: leftPct, y: topPct };
   };
 }
@@ -112,27 +117,16 @@ function RoshanMark({ data, t, at }: { data: TimelineData; t: number; at: At }) 
   const r = roshanAt(data, t);
   if (!r.pos) return null;
   const { x, y } = at(r.pos);
-  return (
-    <g opacity={r.state === "alive" ? 1 : r.state === "maybe" ? 0.6 : 0.35} {...dicaEvento({ tipo: "roshan", t }, SEM_FOCO)}>
-      <circle cx={x} cy={y} r={2.6} className="fill-bg-deep/80 stroke-gold-bright" strokeWidth={1.5} vectorEffect="non-scaling-stroke" />
-      <Shield x={x - 1.6} y={y - 1.6} width={3.2} height={3.2} className="text-gold-bright" strokeWidth={2.5} aria-hidden="true" />
-    </g>
-  );
+  return <RoshanMarkSvg x={x} y={y} state={r.state} t={t} />;
 }
 
-/** Os portais, como o minimapa do jogo mostra: um disco escuro com o ícone, nos pontos medidos nos saltos das partidas. */
+/** Os Twin Gates: o arco roxo do D2Edge, nos pontos medidos nos saltos das partidas. */
 function PortalMarks({ data, at }: { data: TimelineData; at: At }) {
   return (
     <>
-      {data.minimap.portals.map((p) => {
-        const { x, y } = at(p);
-        return (
-          <g key={`${p.x}-${p.y}`} {...dicaEvento({ tipo: "portal" }, SEM_FOCO)}>
-            <circle cx={x} cy={y} r={2.7} className="fill-bg-deep/75 stroke-text-display/80" strokeWidth={1.25} vectorEffect="non-scaling-stroke" />
-            <Orbit x={x - 1.9} y={y - 1.9} width={3.8} height={3.8} className="text-text-display" strokeWidth={2.25} aria-hidden="true" />
-          </g>
-        );
-      })}
+      {data.minimap.portals.map((p) => (
+        <TwinGateMark key={`${p.x}-${p.y}`} p={p} at={at} />
+      ))}
     </>
   );
 }

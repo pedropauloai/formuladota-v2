@@ -5,7 +5,7 @@
 
 import { useEffect, useState, type ReactNode } from "react";
 import { useTranslations } from "next-intl";
-import { Castle, Crown, Droplet, Gem, Orbit, RotateCcw, Shield, Sparkles, TowerControl, X } from "lucide-react";
+import { Castle, Crown, Droplet, Gem, RotateCcw, Sparkles, TowerControl, X } from "lucide-react";
 import { plate } from "@/components/v2";
 import { cn } from "@/lib/utils";
 
@@ -29,8 +29,8 @@ const MAP_ITEMS: { key: string; icon: ReactNode }[] = [
   { key: "sentry", icon: <Svg><rect x={3.2} y={3.2} width={3.6} height={3.6} transform="rotate(45 5 5)" className="fill-bg-deep/40 stroke-play-primary" strokeWidth={0.9} /></Svg> },
   { key: "death", icon: <Svg><path d="M2.5,2.5 L7.5,7.5 M7.5,2.5 L2.5,7.5" className="stroke-brand-text" strokeWidth={1.4} /></Svg> },
   { key: "fight", icon: <Svg><circle cx={5} cy={5} r={3.6} className="fill-gold/10 stroke-gold-bright" strokeWidth={0.9} /></Svg> },
-  { key: "roshan", icon: <span className="grid size-4 shrink-0 place-items-center rounded-full bg-bg-deep ring-1 ring-gold-bright"><Shield size={10} strokeWidth={2.5} className="text-gold-bright" aria-hidden="true" /></span> },
-  { key: "portal", icon: <span className="grid size-4 shrink-0 place-items-center rounded-full bg-bg-deep ring-1 ring-text-display/80"><Orbit size={11} strokeWidth={2.25} className="text-text-display" aria-hidden="true" /></span> },
+  { key: "roshan", icon: <Svg><circle cx={5} cy={5} r={3.4} fill="#ff7b72" stroke="#000" strokeWidth={0.5} /><text x={5} y={6.4} textAnchor="middle" fontSize={3.4} fontWeight={700} fill="#000">R</text></Svg> },
+  { key: "portal", icon: <Svg><path d="M2.5,7.5 L2.5,4.5 Q5,1.5 7.5,4.5 L7.5,7.5" fill="none" stroke="#c4a2ff" strokeWidth={0.9} strokeLinecap="round" /></Svg> },
   { key: "trail", icon: <Svg><path d="M1,8 L4,5 L6,6 L9,2" fill="none" className="stroke-gold-bright" strokeWidth={1.2} strokeLinecap="round" /></Svg> },
 ];
 
@@ -42,7 +42,7 @@ const LANE_ITEMS: { key: string; icon: ReactNode }[] = [
   { key: "towerDown", icon: <TowerControl {...LANE_ICON} /> },
   { key: "barracksDown", icon: <Castle {...LANE_ICON} /> },
   { key: "fortDown", icon: <Crown {...LANE_ICON} strokeWidth={2.5} /> },
-  { key: "roshanKill", icon: <Shield {...LANE_ICON} strokeWidth={2.5} /> },
+  { key: "roshanKill", icon: <span className="grid size-4 shrink-0 place-items-center rounded-full bg-[#ff7b72] font-display text-[0.65rem] font-bold text-black">R</span> },
   { key: "tormentor", icon: <Gem {...LANE_ICON} /> },
   { key: "fightBar", icon: <span className="h-3 w-5 shrink-0 rounded-sm bg-play-primary/35" /> },
   { key: "kill", icon: <span className="size-2 shrink-0 rounded-full bg-gold-bright ring-2 ring-bg-deep" /> },

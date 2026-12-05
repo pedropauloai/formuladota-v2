@@ -16,6 +16,12 @@ export interface MinimapImage extends MinimapFrame {
   src: string;
   /** Os portais medidos na arte, em células, para o ícone que o mapa pequeno precisa para ser visto. */
   portals: { x: number; y: number }[];
+  /**
+   * O retângulo da arte em unidades do mundo (só no 7.42, com a arte
+   * Oldgrowth): quando existe, os marcadores usam a conta do mundo
+   * (cellToWorld + worldToPct) em vez do enquadramento em células.
+   */
+  world?: { x0: number; y0: number; w: number; h: number };
 }
 
 // O desenho do mapa muda quando a Valve mexe nele: o 7.42 (patch 61 do OpenDota) mudou os portais. A do 7.42 sai

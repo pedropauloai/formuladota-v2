@@ -26,7 +26,7 @@ const UUID_RE = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/
  * matches tem RLS restrita e não serve ao público. null = não é partida do site (pode ser com a galera).
  * Fica no cache da requisição: a metadata e a página resolvem uma vez só.
  */
-const siteMatchUuid = cache(async (id: string): Promise<string | null> => {
+export const siteMatchUuid = cache(async (id: string): Promise<string | null> => {
   // Aceita o UUID interno como reserva.
   if (UUID_RE.test(id)) return id;
   const supabase = await createClient();

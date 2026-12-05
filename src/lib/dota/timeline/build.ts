@@ -3,8 +3,10 @@
 // a partida 9112676726 analisada.
 
 import { getHeroById } from "@/lib/queries/heroes";
+import { funcaoDe, posicaoDe } from "@/lib/analise/resumo";
 import { colorFor } from "@/lib/dota/match-series";
-import { minimapFor } from "@/lib/dota/match-vision";
+import { minimapFor, type MinimapImage } from "@/lib/dota/match-vision";
+import { OLDGROWTH_742 } from "./backdrop-2d";
 import { assistTimes, buybacks, deathStops, killTimes, neutrals, purchases, runes } from "./events";
 import { ROSHAN_PITS_FROM_PATCH } from "./map";
 import { buildingsAndObjectives, fights, wardLives, type MatchIndex } from "./objectives";
@@ -56,6 +58,7 @@ function timelinePlayers(players: Raw[], teams: Team[], gold: number[][] | undef
     const teamSlot = team === "radiant" ? slotOf(raw) : slotOf(raw) - 128;
     const heroId = numberOr(raw.hero_id, 0) ?? 0;
     const hero = getHeroById(heroId);
+    const position = posicaoDe(players, index);
     return {
       index, team, heroId,
       heroName: hero?.name_pt ?? `Herói ${heroId}`,
@@ -64,8 +67,21 @@ function timelinePlayers(players: Raw[], teams: Team[], gold: number[][] | undef
       name: names.get(nameKey(team, teamSlot)) ?? (typeof raw.personaname === "string" ? raw.personaname : hero?.name_pt ?? ""),
       color: colorFor(team, teamSlot),
       laneOpponent: opponents[index] ?? null,
+      position,
+      role: funcaoDe(position),
     };
   });
+}
+
+/** A imagem do minimapa: no 7.42, a arte Oldgrowth com o retângulo do mundo; antes, a do jogo. */
+function minimapComArte(patch: number | null): MinimapImage {
+  const base = minimapFor(patch);
+  if (patch === null || patch < 61) return base;
+  return {
+    ...base,
+    src: OLDGROWTH_742.src,
+    world: { x0: OLDGROWTH_742.x0, y0: OLDGROWTH_742.y0, w: OLDGROWTH_742.w, h: OLDGROWTH_742.h },
+  };
 }
 
 /** A linha do tempo; null quando a partida não tem a análise do replay (sem série por minuto). */
@@ -102,7 +118,7 @@ export function buildTimeline(source: TimelineSource): TimelineData | null {
     buildings,
     objectives,
     roshanPits: source.patch !== null && source.patch >= ROSHAN_PITS_FROM_PATCH,
-    minimap: minimapFor(source.patch),
+    minimap: minimapComArte(source.patch),
     deathsComplete: complete,
   };
 }

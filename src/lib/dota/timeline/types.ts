@@ -36,6 +36,10 @@ export interface TimelinePlayer {
   color: string;
   /** O adversário direto da rota: o inimigo da mesma rota com mais patrimônio aos 10 minutos. */
   laneOpponent: number | null;
+  /** Posição 1–5 (a de posicaoDe); null sem dado. */
+  position: number | null;
+  /** core (1–3) ou suporte (4–5); null sem posição. */
+  role: "core" | "suporte" | null;
 }
 
 export type KillerKind = "hero" | "tower" | "creep" | "neutral" | "roshan" | "other";

@@ -15,4 +15,4 @@ export const MATCH_TABS = [
   "benchmarks",
 ] as const;
 
-export type MatchTabId = (typeof MATCH_TABS)[number] | "replay";
+export type MatchTabId = (typeof MATCH_TABS)[number];
