@@ -1,3 +1,5 @@
+> **Arquivo histórico — arquivado em 05/12/2026.** Este documento estava na raiz do repo e foi movido para `docs/arquivo/` na limpeza do repo. Conteúdo intacto, mas desatualizado: PRD original da loja de mentoria 1-1 (maio/2026), sobrescrito em escopo pelos pivôs de 2026 — serve só como contexto histórico.
+
 # PRD — formuladota v2
 
 > **Project Requirements Document**

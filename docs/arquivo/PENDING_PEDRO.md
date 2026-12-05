@@ -1,3 +1,5 @@
+> **Arquivo histórico — arquivado em 05/12/2026.** Pendências de 03/05/2026 movidas da raiz para `docs/arquivo/` na limpeza do repo. A maioria já foi resolvida ou ficou obsoleta — serve só como registro histórico.
+
 # Pendências Pedro — Tarefas Manuais Pós-Phase 8
 
 **Data:** 2026-05-03

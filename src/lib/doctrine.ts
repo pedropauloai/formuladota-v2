@@ -1,6 +1,6 @@
 /**
  * Texto canônico da metodologia FORMULADOTA (1ª aula da Fórmula do MMR).
- * Fonte: A FÓRMULA DO DOTA DE CORRIDA.txt na raiz do repo.
+ * Fonte: docs/metodologia/A FÓRMULA DO DOTA DE CORRIDA.txt
  *
  * REGRAS:
  * - NÃO parafrasear. Citar literal sempre que possível.
@@ -136,7 +136,7 @@ export const PRINCIPLES: Principle[] = [
 
 /**
  * Os 15 padrões tóxicos — anti-cultura. Geram advertência, suspensão ou banimento.
- * Numeração e descrição extraídas literais do doc canônico (A FÓRMULA DO DOTA DE CORRIDA.txt).
+ * Numeração e descrição extraídas literais do doc canônico (docs/metodologia/A FÓRMULA DO DOTA DE CORRIDA.txt).
  *
  * Matriz de severidade (referência: docs/foundations/HONOR_SYSTEM.md):
  * - Leve    → 1, 4, 5, 7, 11, 13 → advertência primeiro + HONOR loss pequeno

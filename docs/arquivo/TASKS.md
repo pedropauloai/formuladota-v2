@@ -1,3 +1,5 @@
+> **Arquivo histórico — arquivado em 05/12/2026.** Backlog de maio/2026 movido da raiz para `docs/arquivo/` na limpeza do repo. As fases já foram executadas — serve só como registro histórico.
+
 # formuladota v2 — Tasks
 
 > Backlog ordenado por fase. Marcar `[x]` ao completar.

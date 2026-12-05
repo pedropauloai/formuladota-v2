@@ -17,6 +17,13 @@ Produção: **[www.formuladota.com.br](https://www.formuladota.com.br)** (o form
 
 Partidas premium ("ranked com PRO") usam **fichas de vaga (R$ 10 fixo, PIX)**. Conduta é pública: quem viola a doutrina vai pro **Mural da Vergonha**.
 
+## Estado atual
+
+- **Liga em feature flag** — a criação de partidas com ranking próprio (o loop acima) está construída, mas pausada por falta de usuários. Volta com o sistema de replay + campanhas de divulgação.
+- **Foco atual** — vender vagas na PT (partidas com o Pedro) + serviços da loja.
+- **Replay 2D/3D** — o histórico de partida tem replay com mapa 2D e visualizador 3D, com análise (placar pós-jogo, benchmarks). O replay é grátis e aberto para todo mundo.
+- **Battle Pass** — assinaturas e progressão ao redor do replay e da liga.
+
 ## Stack
 
 - **Web** — Next.js 16 (App Router) + React 19 + TypeScript (strict) + Tailwind v4 + shadcn/ui
@@ -25,13 +32,13 @@ Partidas premium ("ranked com PRO") usam **fichas de vaga (R$ 10 fixo, PIX)**. C
 - **Pagamentos** — Mercado Pago (PIX), webhook validado por HMAC
 - **Stats Dota** — OpenDota API (enrich do replay parseado)
 - **Bots** — Discord.js v14 (`bot/`) + worker Steam/Dota GC com node-steam-user (`bot-steam/`)
-- **Hosting** — Vercel (web, git-connected) + Railway (os dois bots, deploy automático)
+- **Hosting** — Cloudflare Workers via OpenNext (web, deploy manual do WSL) + Railway (os dois bots, deploy automático)
 
 ## Arquitetura
 
-Três serviços, todos com deploy automático ao dar push na `main`:
+Três serviços — a web tem deploy manual; os bots, automático ao dar push na `main`:
 
-- **`/` (web)** — Next.js na Vercel. Server Components por padrão; Server Actions para mutations; API Routes só para webhooks externos.
+- **`/` (web)** — Next.js na Cloudflare Workers via OpenNext. Deploy manual do WSL (`pnpm cf:build && pnpm cf:deploy`, com trava de voz/live — publicar derruba a voz de quem está numa sala); o CI só roda checks (typecheck, lint, testes, build). Server Components por padrão; Server Actions para mutations; API Routes só para webhooks externos.
 - **`bot/`** — bot Discord (slash commands, notificações), lê o DB via service role.
 - **`bot-steam/`** — worker que cria a sala no Dota via Game Coordinator: pega um lobby confirmado, cria a partida, convida os 10, lança, e grava `dota_match_id` de volta.
 
@@ -46,7 +53,7 @@ Fontes da verdade, em ordem:
 3. **`supabase/migrations/`** — o schema é a verdade final.
 4. **[`CLAUDE.md`](./CLAUDE.md)** — instruções e convenções para desenvolvimento assistido.
 
-> `PRD.md` na raiz é o documento **original** (loja de mentoria 1-1) e foi sobrescrito em escopo pelos pivôs de 2026 — serve só como contexto histórico.
+> [`docs/arquivo/PRD.md`](./docs/arquivo/PRD.md) é o documento **original** (loja de mentoria 1-1) e foi sobrescrito em escopo pelos pivôs de 2026 — serve só como contexto histórico.
 
 ## Quickstart
 

@@ -1,3 +1,5 @@
+> **Arquivo histórico — arquivado em 05/12/2026.** Auditoria de 03/07/2026 movida da raiz para `docs/arquivo/` na limpeza do repo. Diz 'hospedado na Vercel' (hoje é Cloudflare) — serve só como registro histórico.
+
 # Auditoria de Segurança e Performance — formuladota-v2
 
 - **Alvo:** repositório Next.js 16 (App Router / React 19) + Supabase, hospedado na Vercel
