@@ -242,7 +242,7 @@ subtrai XP** e pode regredir o nivel da conta. Cada strike e um evento auditavel
 literalmente qual dos 15 anti-padroes da Doutrina foi violado. A mensagem ao usuario nunca e
 "voce foi punido" — sempre e "voce violou o principio X que voce aceitou no onboarding".
 
-Lista completa (referencia canonica: `A FÓRMULA DO DOTA DE CORRIDA.txt`):
+Lista completa (referencia canonica: `docs/metodologia/A FÓRMULA DO DOTA DE CORRIDA.txt`):
 
 1. **Cultura da Culpa** — culpar aliados pelo resultado da partida
 2. **Desistencia Precoce** — "gg go next" antes do minuto 15
