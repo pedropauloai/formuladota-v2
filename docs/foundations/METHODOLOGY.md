@@ -2,7 +2,7 @@
 
 > Documento fundacional permanente. Articula a **teoria do jogo** que sustenta toda a metodologia FORMULADOTA — por que ela funciona, o que ela prova, e por que sua aplicação se estende além do Dota 2.
 >
-> **Hierarquia de leitura**: `PHILOSOPHY.md` define POR QUE o produto existe (filosofia do produto). Este documento define **POR QUE A FÓRMULA FUNCIONA** (filosofia do jogo). `A FÓRMULA DO DOTA DE CORRIDA.txt` é o código operacional aplicado em partida.
+> **Hierarquia de leitura**: `PHILOSOPHY.md` define POR QUE o produto existe (filosofia do produto). Este documento define **POR QUE A FÓRMULA FUNCIONA** (filosofia do jogo). `docs/metodologia/A FÓRMULA DO DOTA DE CORRIDA.txt` é o código operacional aplicado em partida.
 >
 > **Autor**: Pedro Paulo (PeterPPA · 29 anos · Imortal · criador da metodologia)
 > **Versão**: 1.0

@@ -3,7 +3,7 @@
 > Documento fundacional permanente. É a camada **operacional/tática** da metodologia: o COMO
 > aplicar em partida. Complementa, não substitui:
 > - `METHODOLOGY.md` — a teoria (POR QUE a Fórmula funciona).
-> - `A FÓRMULA DO DOTA DE CORRIDA.txt` — a 1ª aula teórica.
+> - `docs/metodologia/A FÓRMULA DO DOTA DE CORRIDA.txt` — a 1ª aula teórica.
 >
 > **Autoria:** Pedro Paulo (PeterPPA · Imortal · criador da metodologia). Ditado em 2026-06-02.
 > **Voz:** Mestre + Guardião. PT-BR. Sem emoji. Termos de Dota sem aspas.
