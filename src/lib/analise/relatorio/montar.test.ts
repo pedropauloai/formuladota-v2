@@ -35,6 +35,35 @@ describe("montarRelatorio", () => {
     expect(r.partida.nota).toBeCloseTo(0.788, 3);
   });
 
+  const BENCH_DIVINE = {
+    heroiId: 34,
+    funcao: "core" as const,
+    bracket: 7 as const,
+    rotulo: "Divine" as const,
+    stats: {
+      gold_per_min: { mediana: 700, p10: 500, p90: 850 },
+      hero_damage_per_min: { mediana: 600, p10: 400, p90: 900 },
+    },
+  };
+
+  it("o comparativo aparece com o benchmark Divine e os valores do jogador, sem tocar no resumo", () => {
+    const comBench = montarRelatorio(M1, 0, { fonte: "ranked" }, { metaItens: META_MEIO, medianas: null, benchmarkAltoNivel: BENCH_DIVINE });
+    expect(comBench.comparativo?.rotulo).toBe("Divine");
+    expect(comBench.comparativo?.bracket).toBe(7);
+    expect(comBench.comparativo?.valores.gold_per_min).toBe(677);
+    expect(comBench.resumo.erros.map((c) => c.id)).toEqual(r.resumo.erros.map((c) => c.id));
+    expect(comBench.resumo.acertos.map((c) => c.id)).toEqual(r.resumo.acertos.map((c) => c.id));
+    expect(comBench.resumo.tarefa).toEqual(r.resumo.tarefa);
+    expect(comBench.constatacoes).toEqual(r.constatacoes);
+    expect(relatorioSchema.safeParse(comBench).success).toBe(true);
+  });
+
+  it("sem benchmark, não há comparativo e o relatório é idêntico", () => {
+    const semBench = montarRelatorio(M1, 0, { fonte: "ranked" }, { metaItens: META_MEIO, medianas: null });
+    expect(semBench.comparativo).toBeUndefined();
+    expect(semBench).toEqual(r);
+  });
+
   it("os 3 erros que mais custaram, um de cada grupo, com o minuto e o custo", () => {
     expect(r.resumo.erros.map((c) => [c.id, c.segundo, c.ouro])).toEqual([
       ["morte:4", 2817, 5073],

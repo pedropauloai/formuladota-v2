@@ -12,8 +12,8 @@ import { isBuildWeekData } from "@/lib/dota/hero-meta/stratz-build";
 import { buildPairOf, faixaFromRankTier, type Faixa } from "@/lib/dota/hero-meta/faixas";
 import type { Json } from "@/types/database";
 import { partidaDoDono } from "./fonte-server";
-import { medianasDoHeroi } from "./opendota-server";
-import { jogadoresOrdenados, posicaoDe } from "./resumo";
+import { benchmarkAltoNivel, medianasDoHeroi } from "./opendota-server";
+import { funcaoDe, jogadoresOrdenados, posicaoDe } from "./resumo";
 import { metaItensDaBuild } from "./relatorio/meta-itens";
 import { montarRelatorio } from "./relatorio/montar";
 import { RELATORIO_VERSAO, relatorioSchema, type MetaItem, type RelatorioPartida } from "./relatorio/tipos";
@@ -70,9 +70,13 @@ export async function gerarRelatorio(userId: string, dotaMatchId: number, opts: 
   const heroiId = Number(eu.hero_id ?? 0);
   const posicao = posicaoDe(jogadores, fonte.index, fonte.posicaoAtribuida);
   const faixa = faixaFromRankTier(typeof eu.rank_tier === "number" ? eu.rank_tier : null);
-  const [metaItens, medianas] = await Promise.all([metaItensDaFaixa(heroiId, posicao, faixa).catch(() => null), medianasDoHeroi(heroiId)]);
+  const [metaItens, medianas, benchmark] = await Promise.all([
+    metaItensDaFaixa(heroiId, posicao, faixa).catch(() => null),
+    medianasDoHeroi(heroiId),
+    benchmarkAltoNivel(heroiId, funcaoDe(posicao)).catch(() => null),
+  ]);
   const relatorio = relatorioSchema.parse(
-    montarRelatorio(fonte.match, fonte.index, { fonte: fonte.fonte, posicaoAtribuida: fonte.posicaoAtribuida }, { metaItens, medianas })
+    montarRelatorio(fonte.match, fonte.index, { fonte: fonte.fonte, posicaoAtribuida: fonte.posicaoAtribuida }, { metaItens, medianas, benchmarkAltoNivel: benchmark })
   ) as RelatorioPartida;
   const { error } = await createServiceClient()
     .from("relatorios_partida")

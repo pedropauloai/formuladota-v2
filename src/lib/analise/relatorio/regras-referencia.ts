@@ -48,7 +48,7 @@ export function regraItens(f: Ficha, meta: MetaItem[] | null): Constatacao[] {
   });
 }
 
-const STATS_DA_FUNCAO: Record<Ficha["funcao"], StatMediana[]> = {
+export const STATS_DA_FUNCAO: Record<Ficha["funcao"], StatMediana[]> = {
   core: ["gold_per_min", "xp_per_min", "last_hits_per_min", "hero_damage_per_min", "tower_damage"],
   suporte: ["xp_per_min", "hero_damage_per_min", "hero_healing_per_min"],
 };
