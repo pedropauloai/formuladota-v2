@@ -99,3 +99,6 @@ graphify-out/.graphify_labels.json.sig
 .wrangler
 .dev.vars
 .env.producao
+
+# Replay 3D (piloto D2Edge) — staging local dos 531 assets do piloto; os assets vão para o bucket Supabase `replay-3d-private`, nunca para o git
+public/replay-3d-assets/
