@@ -5169,6 +5169,11 @@
     "salvar": "Guardar"
   },
   "linhaTempo": {
+    "open3D": "Abrir repetición 3D",
+    "back2D": "Volver a 2D",
+    "loading3D": "Cargando repetición 3D…",
+    "failed3D": "No se pudo cargar la repetición 3D. Sigues en el mismo instante en 2D.",
+    "credits3D": "Mapa y modelos © Valve. Imagen: <oldgrowth>Oldgrowth</oldgrowth>. Visor: <d2edge>D2Edge (MIT)</d2edge>.",
     "metric": {
       "networth": "Patrimonio",
       "level": "Nivel",

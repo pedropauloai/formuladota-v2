@@ -23,6 +23,6 @@ export const config = {
     //
     // Sala (2026-11-26): `voz/` são os arquivos do filtro do microfone (processador de áudio e RNNoise).
     // Dicas (2026-12-01): `dicas/` são os textos das dicas de mouse (pnpm gen:dicas), lidos sem login.
-    "/((?!_next/static|_next/image|favicon.ico|sounds/|icons/|voz/|dicas/|sw.js|manifest.webmanifest|.*\\.(?:svg|png|jpg|jpeg|gif|webp|webm|mp3|ogg|wav|ico|webmanifest|html)$).*)",
+    "/((?!_next/static|_next/image|favicon.ico|sounds/|icons/|voz/|dicas/|replay-3d-assets/|sw.js|manifest.webmanifest|.*\\.(?:svg|png|jpg|jpeg|gif|webp|webm|mp3|ogg|wav|ico|webmanifest|html)$).*)",
   ],
 };

@@ -5169,6 +5169,11 @@
     "salvar": "Save"
   },
   "linhaTempo": {
+    "open3D": "Open 3D replay",
+    "back2D": "Back to 2D",
+    "loading3D": "Loading 3D replay…",
+    "failed3D": "The 3D replay could not load. Your time is preserved in 2D.",
+    "credits3D": "Map and models © Valve. Map image: <oldgrowth>Oldgrowth</oldgrowth>. Viewer: <d2edge>D2Edge (MIT)</d2edge>.",
     "metric": {
       "networth": "Net worth",
       "level": "Level",
