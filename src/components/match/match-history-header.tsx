@@ -4,11 +4,10 @@
 
 import type { ReactNode } from "react";
 import { getTranslations } from "next-intl/server";
-import { ArrowLeft, Clock, ExternalLink } from "lucide-react";
+import { ArrowLeft, Clock, ExternalLink, Play } from "lucide-react";
 import { Link } from "@/i18n/navigation";
 import { cn } from "@/lib/utils";
 import { Panel, plate, textLink } from "@/components/v2";
-import { MatchReplayShortcut } from "@/components/match/match-tabs";
 import { CopyMatchId } from "@/components/match/copy-match-id";
 import { ResultTag } from "@/components/match/shared";
 import { TEAM_NAME_KEY, TEAM_TEXT, teamWon, type Team } from "@/components/match/team";
@@ -68,11 +67,15 @@ export function PageTitle({ label, backHref, backLabel }: { label: string; backH
   );
 }
 
-function MatchLinks({ dotaMatchId, actions }: { dotaMatchId: string | null; actions?: ReactNode }) {
+function MatchLinks({ dotaMatchId, actions, hasReplay, watchLabel }: { dotaMatchId: string | null; actions?: ReactNode; hasReplay?: boolean; watchLabel: string }) {
   return (
     <div className="ml-auto flex flex-wrap items-center gap-x-5 gap-y-2">
       {dotaMatchId && <CopyMatchId matchId={dotaMatchId} />}
-      <MatchReplayShortcut />
+      {dotaMatchId && hasReplay && (
+        <Link href={`/partida/historico/${dotaMatchId}/replay`} className={cn(plate({ kind: "ghost", small: true }), "min-h-9 gap-1.5")}>
+          <Play size={14} aria-hidden="true" /> {watchLabel}
+        </Link>
+      )}
       {actions}
       {dotaMatchId && (
         <a href={`https://www.opendota.com/matches/${dotaMatchId}`} target="_blank" rel="noopener noreferrer" className={cn(textLink, "gap-2")}>
@@ -96,11 +99,13 @@ interface MatchHistoryHeaderProps {
   dotaMatchId: string | null;
   /** Ações depois do ID (ex.: o reprocessar do admin). */
   actions?: ReactNode;
+  /** Só mostra o "Assistir replay" quando a partida tem timeline. */
+  hasReplay?: boolean;
   /** Para onde o voltar leva. */
   backHref: string;
 }
 
-export async function MatchHistoryHeader({ radiantWin, radiantScore, direScore, durationMin, label, dateStr, dotaMatchId, actions, backHref }: MatchHistoryHeaderProps) {
+export async function MatchHistoryHeader({ radiantWin, radiantScore, direScore, durationMin, label, dateStr, dotaMatchId, actions, backHref, hasReplay }: MatchHistoryHeaderProps) {
   const t = await getTranslations("scoreboard");
   const winner: Team | null = radiantWin == null ? null : radiantWin ? "radiant" : "dire";
   return (
@@ -108,7 +113,7 @@ export async function MatchHistoryHeader({ radiantWin, radiantScore, direScore, 
       <div className="flex flex-wrap items-center gap-x-4 gap-y-2">
         <PageTitle label={label} backHref={backHref} backLabel={t("histBack")} />
         {dateStr && <span className={plate({ kind: "tag" })}>{dateStr}</span>}
-        <MatchLinks dotaMatchId={dotaMatchId} actions={actions} />
+        <MatchLinks dotaMatchId={dotaMatchId} actions={actions} hasReplay={hasReplay} watchLabel={t("watchReplay")} />
       </div>
       <Panel className="relative overflow-hidden px-5 py-3 md:px-8">
         {winner && <span aria-hidden="true" className={cn("pointer-events-none absolute inset-0 z-[var(--z-atmosphere)]", WINNER_GLOW[winner])} />}

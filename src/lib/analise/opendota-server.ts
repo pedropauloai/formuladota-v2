@@ -7,6 +7,7 @@ import { completeMatch, type CacheOutcome } from "@/lib/dota/party-match-cache";
 import { isOpenDotaPending, openDotaFetch } from "@/lib/dota/opendota-fetch";
 import { readCache, writeCache } from "@/lib/dota/hero-meta/store";
 import { ANALISE } from "./config";
+import { BRACKET_DIVINO, BRACKET_IMORTAL, escolherBenchmark, lerBenchmarks, type BenchmarkAltoNivel } from "./benchmark-immortal";
 import { lerLista, listaPath, type RankedDaLista } from "./lista";
 import { lerMedianas } from "./medianas";
 import type { StatMediana } from "./relatorio/tipos";
@@ -62,6 +63,68 @@ export async function medianasDoHeroi(heroiId: number, now = new Date()): Promis
     return lerMedianas(raw) ?? (guardada ? lerMedianas(guardada.data) : null);
   } catch (err) {
     console.error("[minhas-partidas] mediana do herói:", heroiId, mensagem(err));
+    return null;
+  }
+}
+
+const chaveDoBenchmarkAltoNivel = (heroiId: number) => `od_benchmarks_${heroiId}_b7_v1`;
+
+/** O guardado no cache é um BenchmarkAltoNivel? (validação mínima, sem zod aqui). */
+function lerBenchmarkGuardado(data: unknown, heroiId: number, funcao: "core" | "suporte"): BenchmarkAltoNivel | null {
+  const r = (data as { heroiId?: unknown; bracket?: unknown; rotulo?: unknown; stats?: unknown } | null);
+  if (!r || typeof r !== "object" || r.heroiId !== heroiId) return null;
+  if (r.bracket !== 7 && r.bracket !== 8) return null;
+  if (r.rotulo !== "Divine" && r.rotulo !== "Immortal") return null;
+  const stats = r.stats;
+  if (!stats || typeof stats !== "object") return null;
+  const ok = Object.values(stats as Record<string, unknown>).some(
+    (s) => !!s && typeof s === "object" && typeof (s as { mediana?: unknown }).mediana === "number",
+  );
+  if (!ok) return null;
+  return { heroiId, funcao, bracket: r.bracket, rotulo: r.rotulo, stats: stats as BenchmarkAltoNivel["stats"] };
+}
+
+/**
+ * O benchmark de faixa alta do herói: tenta Immortal (bracket 8, hoje vazio
+ * na OpenDota) e cai para Divine (bracket 7), sempre rotulado de onde veio.
+ * Guardado 7 dias em dota_meta_cache; sem ele (OpenDota fora ou sem dados),
+ * null e o relatório segue sem comparativo. Não usa `role` (não verificado).
+ */
+export async function benchmarkAltoNivel(heroiId: number, funcao: "core" | "suporte", now = new Date()): Promise<BenchmarkAltoNivel | null> {
+  const supabase = createServiceClient();
+  const chave = chaveDoBenchmarkAltoNivel(heroiId);
+  try {
+    const guardada = (await readCache(supabase, [chave])).get(chave);
+    if (guardada && now.getTime() - Date.parse(guardada.at) < ANALISE.medianaMs) {
+      const lido = lerBenchmarkGuardado(guardada.data, heroiId, funcao);
+      if (lido) return lido;
+    }
+    const [oito, sete] = await Promise.all([
+      openDotaFetch(`/benchmarks?hero_id=${heroiId}&bracket=${BRACKET_IMORTAL}`, { timeoutMs: TEMPO_MS })
+        .then((res) => res.json())
+        .then(lerBenchmarks)
+        .catch(() => null),
+      openDotaFetch(`/benchmarks?hero_id=${heroiId}&bracket=${BRACKET_DIVINO}`, { timeoutMs: TEMPO_MS })
+        .then((res) => res.json())
+        .then(lerBenchmarks)
+        .catch(() => null),
+    ]);
+    const escolhido = escolherBenchmark([
+      { bracket: BRACKET_IMORTAL, dados: oito },
+      { bracket: BRACKET_DIVINO, dados: sete },
+    ]);
+    if (!escolhido || (escolhido.bracket !== 7 && escolhido.bracket !== 8)) return null;
+    const out: BenchmarkAltoNivel = {
+      heroiId,
+      funcao,
+      bracket: escolhido.bracket,
+      rotulo: escolhido.rotulo === "Immortal" ? "Immortal" : "Divine",
+      stats: escolhido.dados,
+    };
+    await writeCache(supabase, chave, out, now);
+    return out;
+  } catch (err) {
+    console.error("[minhas-partidas] benchmark de faixa alta:", heroiId, mensagem(err));
     return null;
   }
 }

@@ -35,6 +35,7 @@ async function Scoreboard({ s, variante }: { s: PartyScoreboard; variante: Varia
       label={variante === "ranked" ? t("histRankedLabel") : t("histPartyLabel")}
       dateStr={dateStr}
       dotaMatchId={s.dotaMatchId}
+      hasReplay={s.timeline !== null}
       backHref={VOLTA[variante]}
     />
   );

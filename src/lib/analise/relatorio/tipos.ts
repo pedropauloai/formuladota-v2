@@ -3,6 +3,10 @@
 // As constatações guardam a regra e a medida separadas do texto: uma IA pode, no futuro, só reescrever o texto.
 
 import { z } from "zod";
+import type { BenchmarkAltoNivel, ComparativoBenchmark } from "../benchmark-immortal";
+
+/** Reexportado para quem monta o relatório (`montar.ts`); o tipo vive em `benchmark-immortal.ts`. */
+export type { ComparativoBenchmark };
 
 /** Sobe quando uma regra, um limiar ou um texto muda: o relatório guardado com a versão de antes se refaz na visita. */
 export const RELATORIO_VERSAO = 1;
@@ -77,6 +81,8 @@ export interface RelatorioPartida {
   };
   constatacoes: Constatacao[];
   resumo: { acertos: Constatacao[]; erros: Constatacao[]; tarefa: Tarefa };
+  /** Só exibição: o valor do jogador contra a mediana Divine/Immortal no mesmo herói. Nunca entra no resumo. */
+  comparativo?: ComparativoBenchmark;
 }
 
 /** Um item núcleo da build da faixa: a chave do item, o minuto mediano da primeira compra e a parte das partidas. */
@@ -93,6 +99,8 @@ export type StatMediana = (typeof STATS_MEDIANA)[number];
 export interface ContextoRelatorio {
   metaItens: MetaItem[] | null;
   medianas: Partial<Record<StatMediana, number>> | null;
+  /** O benchmark de faixa alta do herói (Divine na v1); ausente/null sem ele, e o relatório segue sem comparativo. */
+  benchmarkAltoNivel?: BenchmarkAltoNivel | null;
 }
 
 const valor = z.union([z.number(), z.string(), z.boolean(), z.null(), z.array(z.number())]);
@@ -133,4 +141,17 @@ export const relatorioSchema = z.object({
     erros: z.array(constatacaoSchema).max(3),
     tarefa: z.object({ regra: z.union([z.enum(REGRAS), z.literal("manter")]), texto: z.string().min(1).max(600) }),
   }),
+  comparativo: z
+    .object({
+      heroiId: z.number().int().nonnegative(),
+      funcao: z.enum(["core", "suporte"]),
+      bracket: z.union([z.literal(7), z.literal(8)]),
+      rotulo: z.enum(["Divine", "Immortal"]),
+      stats: z.record(
+        z.enum(STATS_MEDIANA),
+        z.object({ mediana: z.number(), p10: z.number().nullable(), p90: z.number().nullable() }),
+      ),
+      valores: z.record(z.enum(STATS_MEDIANA), z.number()),
+    })
+    .optional(),
 });

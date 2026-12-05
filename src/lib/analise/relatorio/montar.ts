@@ -6,10 +6,11 @@ import { montarFicha, type Ficha } from "./ficha";
 import { nomeDoItem } from "./nomes";
 import { METAS, regraFarm, regraGpm, regraRota } from "./regras-ouro";
 import { regraMortes, regraRecompra } from "./regras-mortes";
-import { regraItens, regraMediana, regraNota } from "./regras-referencia";
+import { regraItens, regraMediana, regraNota, STATS_DA_FUNCAO } from "./regras-referencia";
 import { regraLutas, regraVisao } from "./regras-time";
+import { isRaw, num } from "./base";
 import { NOME_DA_ESTATISTICA, TAREFA } from "./textos";
-import { RELATORIO_VERSAO, type Constatacao, type ContextoRelatorio, type RegraId, type RelatorioPartida, type Tarefa } from "./tipos";
+import { RELATORIO_VERSAO, type ComparativoBenchmark, type Constatacao, type ContextoRelatorio, type RegraId, type RelatorioPartida, type StatMediana, type Tarefa } from "./tipos";
 
 type Raw = Record<string, unknown>;
 const NO_RESUMO = 3;
@@ -82,9 +83,39 @@ export function constatacoesDa(f: Ficha, ctx: ContextoRelatorio): Constatacao[] 
   ];
 }
 
+/** O valor do jogador na stat: o `raw` do benchmarks da partida, com fallback para gpm/xpm da ficha. */
+function valorDoJogador(f: Ficha, stat: StatMediana): number | null {
+  const bench = isRaw(f.eu.benchmarks) ? f.eu.benchmarks : null;
+  const b = bench && isRaw(bench[stat]) ? num(bench[stat].raw) : null;
+  if (b !== null) return b;
+  if (stat === "gold_per_min") return f.gpm;
+  if (stat === "xp_per_min") return f.xpm;
+  return null;
+}
+
+/**
+ * O comparativo só de exibição: o benchmark de faixa alta do ctx + os valores
+ * do jogador nas stats da função dele. undefined sem benchmark, sem valor
+ * em nenhuma stat, ou sem stat em comum — a seção some, o relatório segue.
+ * Não cria constatação e não passa por `resumir`.
+ */
+function comparativoDe(f: Ficha, ctx: ContextoRelatorio): ComparativoBenchmark | undefined {
+  const b = ctx.benchmarkAltoNivel;
+  if (!b) return undefined;
+  const valores: Partial<Record<StatMediana, number>> = {};
+  for (const stat of STATS_DA_FUNCAO[f.funcao]) {
+    if (!b.stats[stat]) continue;
+    const valor = valorDoJogador(f, stat);
+    if (valor !== null) valores[stat] = valor;
+  }
+  if (Object.keys(valores).length === 0) return undefined;
+  return { ...b, valores };
+}
+
 export function montarRelatorio(match: Raw, index: number, opts: { fonte: "ranked" | "liga"; posicaoAtribuida?: number | null }, ctx: ContextoRelatorio): RelatorioPartida {
   const f = montarFicha(match, index, opts);
   const constatacoes = constatacoesDa(f, ctx);
+  const comparativo = comparativoDe(f, ctx);
   return {
     versao: RELATORIO_VERSAO,
     partida: {
@@ -104,5 +135,6 @@ export function montarRelatorio(match: Raw, index: number, opts: { fonte: "ranke
     },
     constatacoes,
     resumo: resumir(constatacoes, f),
+    ...(comparativo ? { comparativo } : {}),
   };
 }

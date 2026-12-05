@@ -10,8 +10,11 @@ import { cn } from "@/lib/utils";
 import { Panel, plate, textLink } from "@/components/v2";
 import { dicaEstatistica } from "@/lib/dota/dicas/alvo";
 import { partyMatchHref } from "@/lib/dota/match-href";
-import { relogio } from "@/lib/analise/relatorio/textos";
+import { compararComBenchmark, STATS_BENCHMARK, type ComparativoBenchmark } from "@/lib/analise/benchmark-immortal";
+import { NOME_DA_ESTATISTICA, relogio } from "@/lib/analise/relatorio/textos";
 import type { Constatacao, RelatorioPartida } from "@/lib/analise/relatorio/tipos";
+import type { StudyLink } from "@/lib/analise/study";
+import { replayUrl } from "@/lib/dota/timeline/replay-links";
 import { HeroiRetrato, inteiro, nomeDoHeroiNa, notaTexto, TITULO_SECAO } from "./comum";
 
 type T = Awaited<ReturnType<typeof getTranslations>>;
@@ -34,23 +37,73 @@ function Custo({ c, t, locale }: { c: Constatacao; t: T; locale: string }) {
   );
 }
 
-function Item({ c, t, locale }: { c: Constatacao; t: T; locale: string }) {
+function Item({ c, t, locale, study, heroiNome }: { c: Constatacao; t: T; locale: string; study?: StudyLink | null; heroiNome?: string }) {
   return (
     <li className="flex items-start justify-between gap-4 border-b border-border-subtle/60 py-2.5 last:border-0" data-constatacao={c.id} data-tipo={c.tipo}>
-      <p className="font-body text-sm leading-relaxed text-text-body">{c.texto}</p>
+      <div className="min-w-0">
+        <p className="font-body text-sm leading-relaxed text-text-body">{c.texto}</p>
+        {c.tipo === "erro" && study && heroiNome && (
+          <Link href={replayUrl(String(study.matchId), { t: study.t, heroi: study.heroiIndex })} className={cn(textLink, "mt-1 inline-block font-body text-sm")}>
+            {t("studyVer", { rotulo: study.fonte === "pro" ? "Pro" : "Immortal", heroi: heroiNome, tempo: relogio(study.t) })}
+            {study.nivel === "basico" && ` ${t("studyBasico")}`}
+          </Link>
+        )}
+      </div>
       <Custo c={c} t={t} locale={locale} />
     </li>
   );
 }
 
-function Lista({ itens, vazio, t, locale, marca }: { itens: Constatacao[]; vazio: string; t: T; locale: string; marca: string }) {
+function Lista({ itens, vazio, t, locale, marca, study, heroiNome }: { itens: Constatacao[]; vazio: string; t: T; locale: string; marca: string; study?: Record<string, StudyLink>; heroiNome?: string }) {
   if (itens.length === 0) return <p className="font-body text-sm text-text-muted">{vazio}</p>;
   return (
     <ul data-resumo={marca}>
       {itens.map((c) => (
-        <Item key={c.id} c={c} t={t} locale={locale} />
+        <Item key={c.id} c={c} t={t} locale={locale} study={study?.[c.id] ?? null} heroiNome={heroiNome} />
       ))}
     </ul>
+  );
+}
+
+/** O comparativo só de exibição: você contra a mediana Divine/Immortal no mesmo herói. Some sem dados. */
+function Comparativo({ c, minutos, t, locale }: { c: ComparativoBenchmark; minutos: number; t: T; locale: string }) {
+  const linhas = STATS_BENCHMARK.filter((stat) => c.stats[stat] && c.valores[stat] !== undefined).map((stat) => {
+    const bench = c.stats[stat]!;
+    const valor = c.valores[stat]!;
+    const comp = compararComBenchmark(stat, valor, minutos, bench);
+    const fmt = (n: number) => n.toLocaleString(locale, { maximumFractionDigits: stat === "last_hits_per_min" ? 1 : 0 });
+    return { stat, valor, bench, comp, fmt };
+  });
+  if (linhas.length === 0) return null;
+  return (
+    <Panel className="px-5 py-4">
+      <h2 className={`mb-1 ${TITULO_SECAO}`}>{t("comparativoTitulo", { rotulo: c.rotulo })}</h2>
+      <p className="mb-2 font-body text-sm text-text-muted">{t("comparativoSubtitulo")}</p>
+      <ul>
+        {linhas.map(({ stat, valor, bench, comp, fmt }) => (
+          <li key={stat} className="flex flex-wrap items-baseline justify-between gap-x-4 gap-y-0.5 border-b border-border-subtle/60 py-2.5 last:border-0">
+            <span className="font-body text-sm text-text-body">{NOME_DA_ESTATISTICA[stat] ?? stat}</span>
+            <span className="flex flex-wrap items-baseline gap-x-4 gap-y-0.5 text-right">
+              <span className="font-body text-sm tabular-nums text-text-muted">
+                {t("comparativoVoce")}: <strong className="font-display text-text-display">{fmt(valor)}</strong>
+              </span>
+              <span className="font-body text-sm tabular-nums text-text-muted">
+                {t("comparativoMediana", { rotulo: c.rotulo })}: <strong className="font-display text-text-display">{fmt(bench.mediana)}</strong>
+              </span>
+              <span className={cn("font-display text-sm font-bold tabular-nums", comp.acima ? "text-play-primary" : "text-brand-text")}>
+                {comp.diferenca > 0 ? "+" : ""}
+                {fmt(comp.diferenca)}
+                {comp.custoOuro !== null && comp.custoOuro !== 0 && (
+                  <span className="ml-2 font-body text-xs font-normal text-text-muted">
+                    ({t("comparativoCusto", { ouro: Math.abs(comp.custoOuro).toLocaleString(locale) })})
+                  </span>
+                )}
+              </span>
+            </span>
+          </li>
+        ))}
+      </ul>
+    </Panel>
   );
 }
 
@@ -98,10 +151,11 @@ function Cabeca({ r, t, locale }: { r: RelatorioPartida; t: T; locale: string })
 }
 
 /** `live`: a faixa da análise na live (só de quem assina), logo abaixo do cabeçalho da partida. */
-export async function RelatorioView({ relatorio, mostrarAssinar, live }: { relatorio: RelatorioPartida; mostrarAssinar: boolean; live?: ReactNode }) {
+export async function RelatorioView({ relatorio, mostrarAssinar, live, study }: { relatorio: RelatorioPartida; mostrarAssinar: boolean; live?: ReactNode; study?: Record<string, StudyLink> }) {
   const t = await getTranslations("minhasPartidas");
   const locale = await getLocale();
   const { resumo, partida } = relatorio;
+  const heroiNome = nomeDoHeroiNa(partida.heroiId, locale);
   return (
     <article className="space-y-5" data-relatorio={partida.id} data-completo={partida.analisada ? "1" : "0"}>
       <header className="flex items-center gap-4">
@@ -121,7 +175,7 @@ export async function RelatorioView({ relatorio, mostrarAssinar, live }: { relat
       <div className="grid gap-3 xl:grid-cols-2">
         <Panel tone="live" className="px-5 py-4">
           <h2 className={`mb-1 ${TITULO_SECAO}`}>{t("erros")}</h2>
-          <Lista itens={resumo.erros} vazio={t("semErros")} t={t} locale={locale} marca="erros" />
+          <Lista itens={resumo.erros} vazio={t("semErros")} t={t} locale={locale} marca="erros" study={study} heroiNome={heroiNome} />
         </Panel>
         <Panel className="px-5 py-4">
           <h2 className={`mb-1 ${TITULO_SECAO}`}>{t("acertos")}</h2>
@@ -132,10 +186,11 @@ export async function RelatorioView({ relatorio, mostrarAssinar, live }: { relat
         <h2 className={`mb-2 ${TITULO_SECAO}`}>{t("tarefa")}</h2>
         <p className="font-body text-base leading-relaxed text-text-display">{resumo.tarefa.texto}</p>
       </Panel>
+      {relatorio.comparativo && <Comparativo c={relatorio.comparativo} minutos={partida.duracaoS / 60} t={t} locale={locale} />}
       <section aria-labelledby="mp-todas" className="space-y-2">
         <h2 id="mp-todas" className={ROTULO}>{t("todas")}</h2>
         <Panel className="px-5 py-2">
-          <Lista itens={relatorio.constatacoes} vazio={t("semErros")} t={t} locale={locale} marca="todas" />
+          <Lista itens={relatorio.constatacoes} vazio={t("semErros")} t={t} locale={locale} marca="todas" study={study} heroiNome={heroiNome} />
         </Panel>
       </section>
       {mostrarAssinar && (

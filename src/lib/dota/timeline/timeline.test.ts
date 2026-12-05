@@ -43,7 +43,9 @@ describe("linha do tempo: jogadores e séries", () => {
     // Ouro sai quando há patrimônio (as duas curvas quase se sobrepõem); a vantagem de XP vive dentro de Vantagem, e o
     // XP por jogador deu lugar ao Nível do STRATZ, que só chega com a reprodução.
     expect(DATA.metrics).toEqual(["networth", "lh", "damage", "healing", "advantage"]);
-    expect(DATA.minimap).toMatchObject({ src: "/dota/minimap/minimap-742-inteiro.jpg", min: 56, span: 144 });
+    expect(DATA.minimap).toMatchObject({ src: "/dota/minimap/map-742-oldgrowth.webp", min: 56, span: 144 });
+    // No 7.42 a linha do tempo usa a arte Oldgrowth (o mapa do replay), com o retângulo do mundo para os marcadores.
+    expect(DATA.minimap.world).toEqual({ x0: -9990, y0: 10127 - 4096 * 5.1015, w: 4096 * 4.878, h: 4096 * 5.1015 });
     expect(DATA.series.networth?.[TINKER]?.[10]).toBe(3014);
     expect(DATA.series.lh?.[TINKER]?.[10]).toBe(35);
     expect(DATA.series.networth?.[LYCAN]?.[10]).toBe(4095);

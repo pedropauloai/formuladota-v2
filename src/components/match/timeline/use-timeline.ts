@@ -80,9 +80,9 @@ function useArrowKeys(step: (delta: number) => void, active: boolean) {
 }
 
 /** Os heróis escolhidos nas fotos: clicar liga e desliga, sem limite (nextSelection). */
-function useSelection() {
+function useSelection(initialSelected: number[] = []) {
   const play = useSound();
-  const [selected, setSelected] = useState<number[]>([]);
+  const [selected, setSelected] = useState<number[]>(initialSelected);
   const toggle = useCallback((player: number) => {
     play("click");
     setSelected((cur) => nextSelection(cur, player));
@@ -101,13 +101,13 @@ function useMetric(data: TimelineData, initial: MetricId) {
   return { metric, setMetric };
 }
 
-function useClock(end: number, replayMode: boolean, active: boolean) {
+function useClock(end: number, replayMode: boolean, active: boolean, initialT?: number) {
   const play = useSound();
-  const initialTime = replayMode ? 0 : end;
+  const initialTime = initialT !== undefined ? Math.max(0, Math.min(end, initialT)) : replayMode ? 0 : end;
   const [pinned, setPinnedState] = useState(initialTime);
   const [hover, setHover] = useState<number | null>(null);
   const [ghost, setGhost] = useState<number | null>(null);
-  const [locked, setLocked] = useState(false);
+  const [locked, setLocked] = useState(initialT !== undefined);
   const [playing, setPlaying] = useState(false);
   const [speed, setSpeed] = useState(replayMode ? 1 : GAME_SECONDS_PER_SECOND);
   const pinnedRef = useRef(initialTime);
@@ -150,10 +150,10 @@ function useClock(end: number, replayMode: boolean, active: boolean) {
   return { pinned, hover, ghost, locked, playing, speed, setSpeed, pin, step, togglePlay, preview, release };
 }
 
-export function useTimeline(data: TimelineData, initialMetric: MetricId, replayMode = false, active = true): TimelineApi {
+export function useTimeline(data: TimelineData, initialMetric: MetricId, replayMode = false, active = true, opts?: { initialT?: number; initialSelected?: number[] }): TimelineApi {
   const end = endOf(data);
-  const clock = useClock(end, replayMode, active);
-  const { selected, toggle, focus } = useSelection();
+  const clock = useClock(end, replayMode, active, opts?.initialT);
+  const { selected, toggle, focus } = useSelection(opts?.initialSelected);
   const { metric, setMetric } = useMetric(data, initialMetric);
   useArrowKeys(clock.step, active);
   const { togglePlay, pin, release, locked } = clock;
