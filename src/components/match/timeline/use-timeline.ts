@@ -64,8 +64,9 @@ function usePlayback(playing: boolean, end: number, speed: number, pinnedRef: { 
 }
 
 /** As setas do teclado andam no tempo em qualquer lugar da página (fora de campo de texto). */
-function useArrowKeys(step: (delta: number) => void) {
+function useArrowKeys(step: (delta: number) => void, active: boolean) {
   useEffect(() => {
+    if (!active) return;
     const onKey = (e: globalThis.KeyboardEvent) => {
       if (e.key !== "ArrowLeft" && e.key !== "ArrowRight") return;
       const el = e.target as HTMLElement | null;
@@ -75,7 +76,7 @@ function useArrowKeys(step: (delta: number) => void) {
     };
     window.addEventListener("keydown", onKey);
     return () => window.removeEventListener("keydown", onKey);
-  }, [step]);
+  }, [step, active]);
 }
 
 /** Os heróis escolhidos nas fotos: clicar liga e desliga, sem limite (nextSelection). */
@@ -100,21 +101,26 @@ function useMetric(data: TimelineData, initial: MetricId) {
   return { metric, setMetric };
 }
 
-function useClock(end: number) {
+function useClock(end: number, replayMode: boolean, active: boolean) {
   const play = useSound();
-  const [pinned, setPinnedState] = useState(end);
+  const initialTime = replayMode ? 0 : end;
+  const [pinned, setPinnedState] = useState(initialTime);
   const [hover, setHover] = useState<number | null>(null);
   const [ghost, setGhost] = useState<number | null>(null);
   const [locked, setLocked] = useState(false);
   const [playing, setPlaying] = useState(false);
-  const [speed, setSpeed] = useState(GAME_SECONDS_PER_SECOND);
-  const pinnedRef = useRef(end);
+  const [speed, setSpeed] = useState(replayMode ? 1 : GAME_SECONDS_PER_SECOND);
+  const pinnedRef = useRef(initialTime);
   const setPinned = useCallback((t: number) => {
     pinnedRef.current = t;
     setPinnedState(t);
   }, []);
   const stop = useCallback(() => setPlaying(false), []);
-  usePlayback(playing, end, speed, pinnedRef, setPinned, stop);
+  // Leaving both timeline tabs freezes the cursor and drops transient hover.
+  if (!active && playing) setPlaying(false);
+  if (!active && hover !== null) setHover(null);
+  if (!active && ghost !== null) setGhost(null);
+  usePlayback(active && playing, end, speed, pinnedRef, setPinned, stop);
   // Fixar (clique, arraste, teclado) pausa e trava o instante: o mouse depois só mostra a linha-fantasma.
   const pin = useCallback((t: number) => {
     setPlaying(false);
@@ -144,12 +150,12 @@ function useClock(end: number) {
   return { pinned, hover, ghost, locked, playing, speed, setSpeed, pin, step, togglePlay, preview, release };
 }
 
-export function useTimeline(data: TimelineData, initialMetric: MetricId): TimelineApi {
+export function useTimeline(data: TimelineData, initialMetric: MetricId, replayMode = false, active = true): TimelineApi {
   const end = endOf(data);
-  const clock = useClock(end);
+  const clock = useClock(end, replayMode, active);
   const { selected, toggle, focus } = useSelection();
   const { metric, setMetric } = useMetric(data, initialMetric);
-  useArrowKeys(clock.step);
+  useArrowKeys(clock.step, active);
   const { togglePlay, pin, release, locked } = clock;
   const onKeyDown = useCallback((event: KeyboardEvent<HTMLElement>) => {
     const el = event.target as HTMLElement;

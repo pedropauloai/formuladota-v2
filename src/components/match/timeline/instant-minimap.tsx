@@ -7,16 +7,17 @@
 // some no tamanho da aba. O mouse em cima de prédio, sentinela, Roshan, portal, luta ou morte abre a dica com o
 // acontecimento inteiro (event-tip.ts); a área de toque é um pouco maior que o desenho, que é pequeno.
 
-import type { ReactNode } from "react";
+import { useEffect, useEffectEvent, useId, useRef, useState, type KeyboardEvent, type PointerEvent, type ReactNode } from "react";
 import Image from "next/image";
 import { useTranslations } from "next-intl";
-import { Orbit, Shield } from "lucide-react";
+import { LocateFixed, Minus, Orbit, Plus, RotateCcw, Shield } from "lucide-react";
 import { dicaEvento } from "@/lib/dota/dicas/alvo";
 import { gameCoordToPct, type MinimapFrame } from "@/lib/dota/match-vision";
 import { buildingsAt, clock, fightAt, recentDeaths, roshanAt, wardsAt } from "@/lib/dota/timeline/instant";
 import type { BuildingLife, MapPoint, TimelineData, WardLife } from "@/lib/dota/timeline/types";
 import { cn } from "@/lib/utils";
 import { HeroLayer } from "./hero-layer";
+import { cameraTransform, constrainCamera, DEFAULT_MINIMAP_CAMERA, heroCameraPosition, MINIMAP_MAX_ZOOM, panCamera, zoomCamera, type CameraPoint, type MinimapCamera } from "./minimap-camera";
 import { useEventTips } from "./use-event-tips";
 
 const RECENT = 30;
@@ -143,37 +144,185 @@ interface MinimapProps {
   /** O lado do ícone do herói em % do mapa. */
   heroSize?: number;
   className?: string;
+  /** O Replay habilita os controles sem mudar o layout original dos outros mapas. */
+  interactive?: boolean;
   /** O que fica por cima do mapa, nas bordas escuras (o botão da tela cheia e o crédito). */
   children?: ReactNode;
 }
 
-export function InstantMinimap({ data, t, selected, heroSize, className, children }: MinimapProps) {
+type MinimapPointer = CameraPoint & { startX: number; startY: number };
+
+function midpoint(a: CameraPoint, b: CameraPoint): CameraPoint {
+  return { x: (a.x + b.x) / 2, y: (a.y + b.y) / 2 };
+}
+
+function inStage(p: CameraPoint, rect: DOMRect): CameraPoint {
+  return { x: (p.x - rect.left) / rect.width * 100, y: (p.y - rect.top) / rect.height * 100 };
+}
+
+const CONTROL = "flex size-9 items-center justify-center rounded-md text-text-display hover:bg-white/10 disabled:opacity-35 focus-visible:outline-2 focus-visible:outline-gold-bright";
+
+export function InstantMinimap({ data, t, selected, heroSize, className, interactive = false, children }: MinimapProps) {
   const tr = useTranslations("linhaTempo");
   useEventTips(data);
   const at = atFor(data.minimap);
   const { standing, fallen } = buildingsAt(data, t);
+  const [camera, setCamera] = useState<MinimapCamera>(DEFAULT_MINIMAP_CAMERA);
+  const [following, setFollowing] = useState(false);
+  const studio = useRef<HTMLDivElement>(null);
+  const pointers = useRef(new Map<number, MinimapPointer>());
+  const dragged = useRef(false);
+  const helpId = useId();
+  const selectedHero = selected.length === 1 ? selected[0] : undefined;
+  const track = interactive && selectedHero !== undefined && data.replay?.positions ? data.replay.players[selectedHero] : undefined;
+  const canFollow = !!track?.t.length;
+  const isFollowing = following && canFollow;
+  const target = isFollowing && track ? heroCameraPosition(track, t) : null;
+  const view = target ? constrainCamera({ ...at(target), zoom: camera.zoom }) : camera;
+  const transform = interactive ? cameraTransform(view) : undefined;
+
+  function applyManual(next: MinimapCamera) {
+    setFollowing(false);
+    setCamera(next);
+  }
+
+  function stepZoom(factor: number) {
+    setCamera(zoomCamera(view, view.zoom * factor));
+  }
+
+  function reset() {
+    applyManual(DEFAULT_MINIMAP_CAMERA);
+  }
+
+  const wheelZoom = useEffectEvent((event: WheelEvent) => {
+    const el = studio.current;
+    if (!el || document.activeElement !== el || event.ctrlKey || event.metaKey) return;
+    const rect = el.getBoundingClientRect();
+    if (!rect.width || !rect.height) return;
+    const delta = event.deltaY * (event.deltaMode === 1 ? 16 : event.deltaMode === 2 ? rect.height : 1);
+    if (!delta) return;
+    // Não capture a rolagem da página quando o zoom já chegou ao limite.
+    if ((view.zoom <= 1 && delta > 0) || (view.zoom >= MINIMAP_MAX_ZOOM && delta < 0)) return;
+    event.preventDefault();
+    applyManual(zoomCamera(view, view.zoom * Math.exp(-Math.max(-340, Math.min(340, delta)) / 410), inStage({ x: event.clientX, y: event.clientY }, rect)));
+  });
+
+  useEffect(() => {
+    const el = studio.current;
+    if (!interactive || !el) return;
+    const handle = (event: WheelEvent) => wheelZoom(event);
+    el.addEventListener("wheel", handle, { passive: false });
+    return () => el.removeEventListener("wheel", handle);
+  }, [interactive]);
+
+  function down(event: PointerEvent<HTMLDivElement>) {
+    if (event.pointerType !== "touch" && event.button !== 0) return;
+    event.currentTarget.focus({ preventScroll: true });
+    if (view.zoom <= 1 && event.pointerType !== "touch") return;
+    if (pointers.current.size >= 2) return;
+    if (!pointers.current.size) dragged.current = false;
+    pointers.current.set(event.pointerId, { x: event.clientX, y: event.clientY, startX: event.clientX, startY: event.clientY });
+    // Depois de reconhecer o gesto capturamos o ponteiro. Um toque em um marcador continua disponível para o tooltip.
+  }
+
+  function move(event: PointerEvent<HTMLDivElement>) {
+    const before = pointers.current.get(event.pointerId);
+    if (!before) return;
+    const point = { ...before, x: event.clientX, y: event.clientY };
+    const rect = event.currentTarget.getBoundingClientRect();
+    if (!rect.width || !rect.height) return;
+    pointers.current.set(event.pointerId, point);
+    const other = [...pointers.current.entries()].find(([id]) => id !== event.pointerId)?.[1];
+    if (other) {
+      const priorDistance = Math.hypot(before.x - other.x, before.y - other.y);
+      const distance = Math.hypot(point.x - other.x, point.y - other.y);
+      if (priorDistance < 5 || distance < 5) return;
+      dragged.current = true;
+      if (!event.currentTarget.hasPointerCapture(event.pointerId)) event.currentTarget.setPointerCapture(event.pointerId);
+      applyManual(zoomCamera(view, view.zoom * distance / priorDistance, inStage(midpoint(before, other), rect), inStage(midpoint(point, other), rect)));
+    } else if (view.zoom > 1 && (dragged.current || Math.hypot(point.x - point.startX, point.y - point.startY) >= 5)) {
+      dragged.current = true;
+      if (!event.currentTarget.hasPointerCapture(event.pointerId)) event.currentTarget.setPointerCapture(event.pointerId);
+      applyManual(panCamera(view, { x: (point.x - before.x) * 100 / rect.width, y: (point.y - before.y) * 100 / rect.height }));
+    }
+  }
+
+  function end(event: PointerEvent<HTMLDivElement>) {
+    pointers.current.delete(event.pointerId);
+  }
+
+  function key(event: KeyboardEvent<HTMLDivElement>) {
+    if (event.target !== event.currentTarget || event.altKey || event.ctrlKey || event.metaKey) return;
+    if (event.key === "+" || event.key === "=") stepZoom(1.4);
+    else if (event.key === "-" || event.key === "−") stepZoom(1 / 1.4);
+    else if (event.key === "0" || event.key === "Home") reset();
+    else if (view.zoom > 1 && ["ArrowLeft", "ArrowRight", "ArrowUp", "ArrowDown"].includes(event.key)) {
+      applyManual(panCamera(view, {
+        x: event.key === "ArrowLeft" ? 11 : event.key === "ArrowRight" ? -11 : 0,
+        y: event.key === "ArrowUp" ? 11 : event.key === "ArrowDown" ? -11 : 0,
+      }));
+    } else return;
+    event.preventDefault();
+  }
+
   return (
     <div className={cn("relative aspect-square w-full overflow-hidden rounded-sm bg-bg-deep", className)}>
-      <Image src={data.minimap.src} alt="" fill unoptimized className="object-cover" />
-      <svg viewBox="0 0 100 100" className="absolute inset-0 size-full" role="img" aria-label={tr("minimapAria", { time: clock(t) })}>
-        <PortalMarks data={data} at={at} />
-        {fallen.map((b) => <BuildingMark key={b.id} b={b} fallen at={at} />)}
-        {standing.map((b) => <BuildingMark key={b.id} b={b} fallen={false} at={at} />)}
-        <RoshanMark data={data} t={t} at={at} />
-        {wardsAt(data, t).map((w) => (
-          <WardMark
-            key={`${w.owner}-${w.placed}-${w.pos.x}-${w.isObs}`}
-            w={w}
-            indice={data.wards.indexOf(w)}
-            dim={selected.length > 0 && !selected.includes(w.owner)}
-            at={at}
-          />
-        ))}
-        <FightRing data={data} t={t} at={at} />
-        <DeathMarks data={data} t={t} at={at} />
-        <HeroLayer data={data} t={t} selected={selected} at={at} size={heroSize} />
-      </svg>
+      <div
+        ref={studio}
+        className={cn("absolute inset-0 overflow-hidden", interactive && "focus-visible:z-10 focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-gold-bright", interactive && view.zoom > 1 && "cursor-grab active:cursor-grabbing")}
+        style={interactive ? { touchAction: view.zoom > 1 ? "none" : "pan-y" } : undefined}
+        role={interactive ? "group" : undefined}
+        aria-label={interactive ? tr("mapCameraLabel") : undefined}
+        aria-describedby={interactive ? helpId : undefined}
+        tabIndex={interactive ? 0 : undefined}
+        data-minimap-viewport={interactive ? "" : undefined}
+        data-minimap-zoom={interactive ? view.zoom.toFixed(2) : undefined}
+        data-minimap-center={interactive ? `${view.x.toFixed(2)},${view.y.toFixed(2)}` : undefined}
+        onPointerDown={interactive ? down : undefined}
+        onPointerMove={interactive ? move : undefined}
+        onPointerUp={interactive ? end : undefined}
+        onPointerCancel={interactive ? end : undefined}
+        onPointerLeave={interactive ? (event) => { if (!event.currentTarget.hasPointerCapture(event.pointerId)) end(event); } : undefined}
+        onDoubleClick={interactive ? reset : undefined}
+        onKeyDown={interactive ? key : undefined}
+      >
+        <div className="absolute inset-0 origin-center" style={transform ? { transform } : undefined}>
+          <Image src={data.minimap.src} alt="" fill unoptimized className="object-cover" />
+          <svg viewBox="0 0 100 100" className="absolute inset-0 size-full" role="img" aria-label={tr("minimapAria", { time: clock(t) })}>
+            <PortalMarks data={data} at={at} />
+            {fallen.map((b) => <BuildingMark key={b.id} b={b} fallen at={at} />)}
+            {standing.map((b) => <BuildingMark key={b.id} b={b} fallen={false} at={at} />)}
+            <RoshanMark data={data} t={t} at={at} />
+            {wardsAt(data, t).map((w) => (
+              <WardMark
+                key={`${w.owner}-${w.placed}-${w.pos.x}-${w.isObs}`}
+                w={w}
+                indice={data.wards.indexOf(w)}
+                dim={selected.length > 0 && !selected.includes(w.owner)}
+                at={at}
+              />
+            ))}
+            <FightRing data={data} t={t} at={at} />
+            <DeathMarks data={data} t={t} at={at} />
+            <HeroLayer data={data} t={t} selected={selected} at={at} size={heroSize} />
+          </svg>
+        </div>
+      </div>
       {children}
+      {interactive && (
+        <>
+          <p id={helpId} className="sr-only">{tr("mapCameraHelp")}</p>
+          <div className="absolute left-1/2 top-1.5 z-10 flex -translate-x-1/2 gap-0.5 rounded-md border border-white/15 bg-bg-deep/90 p-0.5" role="group" aria-label={tr("mapCameraLabel")}>
+            <button className={CONTROL} type="button" aria-label={tr("mapZoomOut")} title={tr("mapZoomOut")} disabled={view.zoom <= 1} onClick={() => stepZoom(1 / 1.4)}><Minus size={16} aria-hidden="true" /></button>
+            <button className={CONTROL} type="button" aria-label={tr("mapZoomIn")} title={tr("mapZoomIn")} disabled={view.zoom >= MINIMAP_MAX_ZOOM} onClick={() => stepZoom(1.4)}><Plus size={16} aria-hidden="true" /></button>
+            <button className={CONTROL} type="button" aria-label={tr("mapReset")} title={tr("mapReset")} disabled={view.zoom <= 1 && !isFollowing} onClick={reset}><RotateCcw size={15} aria-hidden="true" /></button>
+            <button className={cn(CONTROL, isFollowing && "bg-gold-bright/20 text-gold-bright")} type="button" aria-label={tr("mapFollow")} title={tr("mapFollow")} aria-pressed={isFollowing} disabled={!canFollow} onClick={() => {
+              if (isFollowing) applyManual(view);
+              else { setCamera({ ...view, zoom: Math.max(2, view.zoom) }); setFollowing(true); }
+            }}><LocateFixed size={16} aria-hidden="true" /></button>
+          </div>
+        </>
+      )}
     </div>
   );
 }

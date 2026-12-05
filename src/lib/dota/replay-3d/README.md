@@ -1,6 +1,6 @@
 # Replay 3D no histórico
 
-Port do renderizador D2Edge na aba **Gráficos**. O minimapa 2D é o padrão; estado de
+Port do renderizador D2Edge na aba **Replay** (com atalho ao lado do ID). O minimapa 2D é o padrão; estado de
 tempo, reprodução, velocidade e herói em foco pertencem à mesma linha do tempo.
 
 ## Origem
@@ -13,8 +13,14 @@ heróis ou outros arquivos do jogo. A área 3D credita D2Edge, Oldgrowth e Valve
 A flag `NEXT_PUBLIC_REPLAY_3D_MATCHES` é uma lista de IDs numéricos de partidas
 **públicas, revisadas**, desativada por padrão. O botão aparece somente nesses
 IDs. Deploy de código sem configurar a lista não publica a funcionalidade.
-A origem deve servir arquivos verificados e com direitos de uso confirmados
-sob `/replay-3d-assets/`; não há hotlink para o armazenamento do D2Edge.
+Não coloque os arquivos em `public/`. Depois de confirmar os direitos, crie
+um bucket privado `replay-3d-private`, sem políticas de leitura do cliente.
+Somente a rota `/replay-3d-assets/` deve entregar o arquivo, sem cache, depois
+de verificar autorização de lançamento, Battle Pass ativo e lista de partidas.
+Sem a variável de servidor `REPLAY_3D_ASSETS_APPROVED=1`, o 3D fica desligado:
+o botão não aparece e o servidor não entrega nenhum arquivo. Só ligue a variável
+depois de hospedar e verificar os recursos licenciados. Não há controle no Admin.
+Não há hotlink para o armazenamento do D2Edge.
 
 - `timelines/<id>.{core,creeps}.detl`: extração Manta/D2Edge da **mesma partida**.
   O 3D precisa de amostras por segundo, ações e creeps. A resposta STRATZ que já move

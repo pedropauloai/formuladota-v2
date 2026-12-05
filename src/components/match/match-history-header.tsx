@@ -8,6 +8,7 @@ import { ArrowLeft, Clock, ExternalLink } from "lucide-react";
 import { Link } from "@/i18n/navigation";
 import { cn } from "@/lib/utils";
 import { Panel, plate, textLink } from "@/components/v2";
+import { MatchReplayShortcut } from "@/components/match/match-tabs";
 import { CopyMatchId } from "@/components/match/copy-match-id";
 import { ResultTag } from "@/components/match/shared";
 import { TEAM_NAME_KEY, TEAM_TEXT, teamWon, type Team } from "@/components/match/team";
@@ -71,6 +72,7 @@ function MatchLinks({ dotaMatchId, actions }: { dotaMatchId: string | null; acti
   return (
     <div className="ml-auto flex flex-wrap items-center gap-x-5 gap-y-2">
       {dotaMatchId && <CopyMatchId matchId={dotaMatchId} />}
+      <MatchReplayShortcut />
       {actions}
       {dotaMatchId && (
         <a href={`https://www.opendota.com/matches/${dotaMatchId}`} target="_blank" rel="noopener noreferrer" className={cn(textLink, "gap-2")}>

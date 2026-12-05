@@ -12,6 +12,7 @@ import type { MatchTabId } from "@/lib/dota/match-tabs";
 import { MatchScoreboard } from "@/components/match/match-scoreboard";
 import { splitTeams } from "@/components/match/shared";
 import { PerformancePanel } from "@/components/match/tabs/performance-panel";
+import { TimelinePanel } from "@/components/match/timeline/timeline-panel";
 import { GraphsPanel } from "@/components/match/tabs/graphs-panel";
 import { BuildsPanel } from "@/components/match/tabs/builds-panel";
 import { CombatPanel } from "@/components/match/tabs/combat-panel";
@@ -53,6 +54,7 @@ export const TAB_LABEL: Record<MatchTabId, string> = {
   mmr: "tabMmr",
   performance: "tabPerformance",
   graphs: "tabGraphs",
+  replay: "tabReplay",
   builds: "tabBuilds",
   combat: "tabCombat",
   maps: "tabMaps",
@@ -63,7 +65,7 @@ export const TAB_LABEL: Record<MatchTabId, string> = {
   benchmarks: "tabBenchmarks",
 };
 
-export function renderPanel(id: MatchTabId, d: MatchData): ReactNode {
+export function renderPanel(id: MatchTabId, d: MatchData, showReplay3D = false): ReactNode {
   switch (id) {
     case "overview": {
       const { radiant, dire } = splitTeams(d.players);
@@ -73,8 +75,10 @@ export function renderPanel(id: MatchTabId, d: MatchData): ReactNode {
       return <MmrPanel dotaMatchId={d.dotaMatchId} />;
     case "performance":
       return <PerformancePanel players={d.players} />;
+    case "replay":
+      return d.timeline ? <TimelinePanel mode="replay" showReplay3D={showReplay3D} /> : null;
     case "graphs":
-      return <GraphsPanel timeline={d.timeline} replay={d.replay ?? null} />;
+      return <GraphsPanel timeline={d.timeline} />;
     case "builds":
       return <BuildsPanel players={d.players} />;
     case "combat":

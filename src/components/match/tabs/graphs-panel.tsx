@@ -6,7 +6,7 @@ import { Panel } from "@/components/v2";
 import type { TimelineData } from "@/lib/dota/timeline/types";
 import { TimelinePanel } from "@/components/match/timeline/timeline-panel";
 
-export function GraphsPanel({ timeline, replay }: { timeline: TimelineData | null; replay: string | null }) {
+export function GraphsPanel({ timeline }: { timeline: TimelineData | null }) {
   const t = useTranslations("scoreboard");
   if (!timeline) {
     return (
@@ -15,5 +15,5 @@ export function GraphsPanel({ timeline, replay }: { timeline: TimelineData | nul
       </Panel>
     );
   }
-  return <TimelinePanel data={timeline} replayUrl={replay} />;
+  return <TimelinePanel />;
 }

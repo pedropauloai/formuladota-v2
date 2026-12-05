@@ -15,6 +15,7 @@ import { fightLabel, objectiveLabel } from "./event-labels";
 import { useNumberFormats } from "./format";
 import { useFrame } from "./time-frame";
 import { useEventTips } from "./use-event-tips";
+import { fightReplayStart } from "@/lib/dota/timeline/replay-navigation";
 import type { TimelineApi } from "./use-timeline";
 
 export interface LaneItem {
@@ -114,7 +115,7 @@ export function FightLane({ data, api, className }: { data: TimelineData; api: T
             tabIndex={-1}
             aria-label={label}
             {...dicaEvento({ tipo: "batalha", indice: i }, { focavel: false })}
-            onClick={() => api.pin(f.start)}
+            onClick={() => api.pin(fightReplayStart(f))}
             onPointerEnter={() => api.preview(f.start)}
             className={cn(
               "absolute inset-y-0 overflow-hidden rounded-sm text-center font-display-condensed text-[0.72rem] leading-4 tabular-nums text-text-display",

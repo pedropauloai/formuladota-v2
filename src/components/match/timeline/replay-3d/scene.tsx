@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { useEffect, useState, type ReactNode } from "react";
 import { useTranslations } from "next-intl";
 import type { TimelineApi } from "../use-timeline";
 import { backdrop3D, REPLAY_ASSETS, type Backdrop } from "@/lib/dota/replay-3d/config";
@@ -27,8 +27,8 @@ async function loadScene(matchId: string, signal: AbortSignal): Promise<Scene> {
   return { match: { ...match, creeps }, world, backdrop, smokes: findSmokes(match) };
 }
 
-export default function ReplayScene({ matchId, api, onBack, onFailure }: {
-  matchId: string; api: TimelineApi; onBack: () => void; onFailure: () => void;
+export default function ReplayScene({ matchId, api, onBack, onFailure, overlay }: {
+  matchId: string; api: TimelineApi; onBack: () => void; onFailure: () => void; overlay?: ReactNode;
 }) {
   const t = useTranslations("linhaTempo");
   const [scene, setScene] = useState<Scene | null>(null);
@@ -47,6 +47,7 @@ export default function ReplayScene({ matchId, api, onBack, onFailure }: {
     <div className="fd-replay-shell mapwrap is3d" aria-label={t("open3D")}>
       <button className="fd-replay-back rounded border border-white/30 bg-black/80 px-2 py-1.5 text-xs text-white" type="button" onClick={onBack}>{t("back2D")}</button>
       {!scene && <p role="status" className="absolute inset-0 grid place-items-center px-4 text-center text-sm text-white">{t("loading3D")}</p>}
+      {scene && overlay}
       {scene && (
           <View3D d={scene.match} world={scene.world} backdrop={scene.backdrop} smokes={scene.smokes} onFailure={onFailure}
             getT={() => api.t} getSel={() => selected} getFollow={() => selected !== null} getVision={() => "off"}
