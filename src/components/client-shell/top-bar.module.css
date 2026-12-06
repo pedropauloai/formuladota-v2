@@ -118,11 +118,12 @@
   }
 }
 
-/* Telas largas: abas de largura parecida, como no cliente. O piso é baixo em 1920 porque a
-   barra do admin leva 8 abas e o seletor de visualização; em monitor ultralargo, abas largas. */
+/* Telas largas: abas de largura parecida, como no cliente. Sem piso em 1920: o piso de
+   5,5rem empurrava o grupo da direita (busca, Battlepass, Conduta, Entrar) para fora da
+   viewport quando a barra estava cheia — o botão Entrar aparecia cortado na borda direita.
+   Em monitor ultralargo (a partir de 2400 px) o piso volta, porque há espaço de sobra. */
 @media (min-width: 112.5rem) {
   .tab {
-    min-width: 5.5rem;
     padding-inline: 1rem;
   }
 }

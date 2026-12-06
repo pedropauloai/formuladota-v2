@@ -327,14 +327,15 @@ function CondutaBadge() {
 }
 
 function BattlepassBadge() {
-  // A assinatura em destaque, fora da navegação: placa dourada como a do Dota Plus no cliente. Abaixo de 1536 px fica
-  // só a coroa, para caber ao lado das abas e dos atalhos de quem entrou.
+  // A assinatura em destaque, fora da navegação: placa dourada como a do Dota Plus no cliente. Entre 1024 px e
+  // 1536 px fica só a coroa, para caber ao lado das abas e dos atalhos de quem entrou. Abaixo de 1024 px a
+  // navegação some (hambúrguer), então há espaço para o rótulo — e ele aparece também a partir de 1536 px.
   const t = useTranslations("nav");
   return (
     <span className="inline-flex h-full max-w-full">
       <Link href="/planos" aria-label={t("battlepass")} className={cn(plateClass("cta", "gold"), CTA_TEXT)}>
         <Crown size={13} aria-hidden="true" />
-        <span className="hidden 2xl:inline">{t("battlepass")}</span>
+        <span className="hidden max-lg:inline 2xl:inline">{t("battlepass")}</span>
       </Link>
     </span>
   );

@@ -87,7 +87,7 @@ export function BuscaBarra({ paginas }: { paginas: PaginaRotulada[] }) {
           "hover:bg-text-display/5 hover:text-text-display focus-visible:ring-2 focus-visible:ring-text-display",
           "xl:h-9 xl:w-48 xl:min-w-9 xl:shrink xl:border xl:border-border-strong xl:bg-bg-deep/80 xl:text-text-faded",
           "xl:shadow-[inset_0_1px_3px_rgb(0_0_0/0.6)] xl:hover:border-text-display/25 xl:hover:bg-bg-deep",
-          "2xl:w-56 min-[150rem]:w-72",
+          "2xl:w-48 min-[150rem]:w-72",
         )}
       >
         {/* Apertando, sai primeiro o atalho, depois a palavra: nunca aparece cortada. */}
