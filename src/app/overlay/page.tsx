@@ -1,214 +1,159 @@
-// /overlay: a página do FORMULADOTA Overlay (Windows), benefício do Battle Pass.
-// O que o overlay faz, como ativar, os requisitos e o download — tudo na voz da metodologia,
-// com os textos tirados do rules.json/tips.json do fork (nada inventado sobre o funcionamento).
-// A página é aberta: visitante vê a explicação e o gate de login, logado sem assinar vê o
-// paywall, assinante baixa. O acesso é decidido no servidor (estadoOverlay); o arquivo sai
-// do R2 pela rota, e nenhuma URL do bucket chega ao navegador.
-//
-// Honestidade: não há captura real do overlay sobre o Dota (precisa do PC com o jogo) — o
-// hero é uma ilustração, e a página diz que o primeiro teste em jogo real é contra bots.
-
 import type { Metadata } from "next";
-import type { LucideIcon } from "lucide-react";
-import { AlertTriangle, BellRing, Check, Download, Keyboard, Megaphone, Monitor, Play, ScanEye, TerminalSquare, Timer, Users } from "lucide-react";
+import Image from "next/image";
+import { ArrowDown, ArrowDownToLine, ArrowRight, ChevronDown, CircleHelp, Clock3, Crosshair, LockKeyhole, Monitor, Play, ShieldCheck, Swords } from "lucide-react";
 import { getTranslations } from "next-intl/server";
+import { signInWithDiscordReturning } from "@/app/login/actions";
 import { ClientShell } from "@/components/client-shell/shell";
-import { languageAlternates, pagePreview } from "@/lib/seo";
-import { cn } from "@/lib/utils";
-import { HexBadge, lift, panel, v2Page } from "@/components/v2";
-import { CARD_TITLE, SECTION_LEAD, SECTION_TITLE, WRAP } from "@/components/battlepass/layout";
-import { Tela } from "@/components/planos/tela";
-import { getCurrentUser } from "@/lib/supabase/server";
+import { Link } from "@/i18n/navigation";
 import { hasActiveBattlepass } from "@/lib/battlepass/server";
-import { OVERLAY_REQUIREMENTS } from "@/lib/overlay/constants";
 import { estadoOverlay } from "@/lib/overlay/acesso";
-import { DownloadCard } from "@/components/overlay/download-card";
+import { overlaySizeLabel, OVERLAY_SHA256, OVERLAY_VERSION } from "@/lib/overlay/constants";
+import { languageAlternates, pagePreview } from "@/lib/seo";
+import { getCurrentUser } from "@/lib/supabase/server";
+import styles from "./overlay.module.css";
 
 export const dynamic = "force-dynamic";
 
 export async function generateMetadata(): Promise<Metadata> {
-  const t = await getTranslations("overlay");
-  return pagePreview({ title: t("metaTitle"), description: t("metaDescription"), path: "/overlay", alternates: languageAlternates("/overlay") });
+  const t = await getTranslations("overlay.landing");
+  return pagePreview({ title: "FORMULADOTA Overlay", description: t("summary"), path: "/overlay", alternates: languageAlternates("/overlay") });
 }
 
-const HERO = { src: "/overlay/hero.svg", largura: 2240, altura: 1120 };
-
 export default async function OverlayPage() {
-  const t = await getTranslations("overlay");
+  const t = await getTranslations("overlay.landing");
   const user = await getCurrentUser();
   let assinante = false;
   if (user) {
     try {
       assinante = await hasActiveBattlepass(user.id);
     } catch (err) {
-      // Sem saber o estado, ninguém vê o download sumir por erro transitório: a página
-      // mostra o paywall e a rota de download devolve 503 se a checagem falhar lá também.
       console.error("[overlay] conferir o Battlepass falhou:", err instanceof Error ? err.message : err);
     }
   }
-  const estado = estadoOverlay({ logado: !!user, assinante });
-
-  const recursos: Array<{ icone: LucideIcon; titulo: string; texto: string }> = [
-    { icone: BellRing, titulo: t("featureRemindersTitle"), texto: t("featureRemindersText") },
-    { icone: Timer, titulo: t("featureStripTitle"), texto: t("featureStripText") },
-    { icone: Users, titulo: t("featureDraftTitle"), texto: t("featureDraftText") },
-    { icone: Megaphone, titulo: t("featureVoiceTitle"), texto: t("featureVoiceText") },
-    { icone: ScanEye, titulo: t("featureScreenTitle"), texto: t("featureScreenText") },
+  const access = estadoOverlay({ logado: !!user, assinante });
+  const features = [
+    { id: "timers", icon: Clock3, code: "00:14", label: t("timerLabel"), name: t("timerTitle"), desc: t("timerText") },
+    { id: "threats", icon: Crosshair, code: "00:38", label: t("threatLabel"), name: t("threatTitle"), desc: t("threatText") },
+    { id: "draft", icon: Swords, code: "03 / 05", label: t("draftLabel"), name: t("draftTitle"), desc: t("draftText") },
   ];
-  const passos: Array<{ icone: LucideIcon; titulo: string; texto: string }> = [
-    { icone: Download, titulo: t("step1Title"), texto: t("step1Text") },
-    { icone: Play, titulo: t("step2Title"), texto: t("step2Text") },
-    { icone: TerminalSquare, titulo: t("step3Title"), texto: t("step3Text") },
-    { icone: Monitor, titulo: t("step4Title"), texto: t("step4Text") },
-    { icone: Check, titulo: t("step5Title"), texto: t("step5Text") },
-  ];
-  const atalhos: Array<{ teclas: string; texto: string }> = [
-    { teclas: "Ctrl+Shift+O", texto: t("hotkeyToggle") },
-    { teclas: "Ctrl+Alt+R", texto: t("hotkeyRoshan") },
-    { teclas: "Ctrl+Alt+T", texto: t("hotkeyTormentor") },
-    { teclas: "Ctrl+Alt+E", texto: t("hotkeyEnemies") },
-    { teclas: "Ctrl+Shift+M", texto: t("hotkeyMute") },
-  ];
-  // Exemplos literais do rules.json do overlay (patch 7.42a), com o horário no lugar de {at}.
-  const citacoes = [
-    t("voiceQuote1"),
-    t("voiceQuote2", { at: "4:00" }),
-    t("voiceQuote3", { at: "15:00" }),
-    t("voiceQuote4", { at: "5:00" }),
-  ];
+  const accessCopy = access === "assinante"
+    ? { head: t("downloadTitle"), text: t("downloadText") }
+    : access === "semAssinatura"
+      ? { head: t("memberTitle"), text: t("memberText") }
+      : { head: t("loginTitle"), text: t("loginText") };
 
   return (
     <ClientShell currentRoute="/overlay">
-      <div className={cn(v2Page, "relative overflow-x-clip pb-24")}>
-        <div
-          aria-hidden="true"
-          className="pointer-events-none absolute inset-x-0 top-0 h-[680px] bg-[radial-gradient(50%_60%_at_72%_0%,color-mix(in_oklab,var(--color-gold)_16%,transparent),transparent_72%)]"
-        />
-        <div className={cn(WRAP, "relative space-y-20 md:space-y-28")}>
-          <header className="space-y-6 pt-6 md:pt-10">
-            <p className="font-display text-sm font-bold uppercase tracking-[0.2em] text-gold">{t("eyebrow")}</p>
-            <h1 className={SECTION_TITLE}>{t("title")}</h1>
-            <p className={SECTION_LEAD}>{t("subtitle")}</p>
-            <Tela captura={HERO} alt={t("heroAlt")} legenda={t("heroCaption")} prioridade tamanhos="(min-width: 1024px) 60vw, 100vw" />
+      <div className={styles.page}>
+        <div className={styles.wrap}>
+          <div className={styles.masthead}>
+            <span className={styles.brand}>
+              <Image src="/brand/formuladota-mark.png" width={30} height={30} alt="" />
+              FORMULADOTA <b>OVERLAY</b>
+            </span>
+            <span className={styles.platform}><Monitor size={15} aria-hidden="true" /> Windows · x64</span>
+          </div>
+
+          <header className={styles.hero}>
+            <div className={styles.heroCopy}>
+              <p className={styles.kicker}>{t("eyebrow")}</p>
+              <h1>{t("titleOne")} <em>{t("titleTwo")}</em></h1>
+              <p className={styles.lead}>{t("summary")}</p>
+              <div className={styles.actions}>
+                <a className={styles.primary} href="/overlay/preview.html"><Play size={17} aria-hidden="true" /> {t("previewAction")}</a>
+                <a className={styles.secondary} href="#acesso-overlay">{t("downloadAction")} <ArrowDown size={16} aria-hidden="true" /></a>
+              </div>
+              <p className={styles.heroMeta}>{t("heroMeta")}</p>
+            </div>
+            <figure className={styles.figure}>
+              <div className={styles.scene}>
+                <Image src="/overlay/match-backdrop.webp" className={styles.sceneImage} alt="" fill priority sizes="(min-width: 1240px) 720px, (min-width: 950px) 63vw, 100vw" />
+                <div className={styles.sceneShade} aria-hidden="true" />
+                <div className={styles.frameTools} aria-hidden="true"><i /><i /><i /><span>FORMULADOTA / OVERLAY</span></div>
+                <div className={styles.hudAlerts} aria-hidden="true">
+                  <div className={styles.hudAlert}>
+                    <Clock3 size={19} />
+                    <div><span>{t("objective")}</span><b>{t("powerRune")}</b></div>
+                    <strong>00:14</strong>
+                  </div>
+                </div>
+                <div className={styles.hudStrip} aria-hidden="true">
+                  <div className={styles.stripHeader}><Crosshair size={14} /> {t("enemy")}</div>
+                  {[["Axe", "00:38"], ["Lion", "00:22"], ["Puck", "00:09"]].map(([name, timing]) => (
+                    <div className={styles.stripRow} key={name}><span>{name}</span><b>{timing}</b></div>
+                  ))}
+                </div>
+                <div className={styles.sceneFoot} aria-hidden="true"><span><i /> {t("simLabel")}</span><span>16:9</span></div>
+              </div>
+              <figcaption>{t("sceneCaption")}</figcaption>
+            </figure>
           </header>
 
-          <DownloadCard estado={estado} />
-
-          <section aria-labelledby="overlay-primeira" className={lift("gold")}>
-            <div className={cn(panel("gold"), "flex gap-4 p-6 md:p-8")}>
-              <HexBadge size={52}>
-                <AlertTriangle size={22} className="text-gold" aria-hidden="true" />
-              </HexBadge>
-              <div className="min-w-0 space-y-3">
-                <h2 id="overlay-primeira" className={CARD_TITLE}>
-                  {t("firstVersionTitle")}
-                </h2>
-                <p className={SECTION_LEAD}>{t("firstVersionText")}</p>
-              </div>
+          <section aria-labelledby="overlay-tools" className={styles.features}>
+            <div className={styles.sectionIntro}>
+              <p className={styles.kicker}>{t("toolsKicker")}</p>
+              <h2 id="overlay-tools">{t("toolsTitle")}</h2>
+            </div>
+            <div className={styles.featureGrid}>
+              {features.map(({ id, icon: Icon, code, label, name, desc }, i) => (
+                <article key={id} className={styles.feature}>
+                  <div className={styles.featureTop}><span>0{i + 1} /</span><Icon size={22} aria-hidden="true" /></div>
+                  <h3>{name}</h3>
+                  <p>{desc}</p>
+                  <div className={styles.readout} aria-hidden="true"><span>{label}</span><b>{code}</b></div>
+                </article>
+              ))}
             </div>
           </section>
 
-          <section aria-labelledby="overlay-faz" className="space-y-8">
-            <header className="space-y-3">
-              <h2 id="overlay-faz" className={SECTION_TITLE}>
-                {t("whatTitle")}
-              </h2>
-              <p className={SECTION_LEAD}>{t("whatLead")}</p>
-            </header>
-            <ul className="grid gap-6 md:grid-cols-2">
-              {recursos.map((r) => (
-                <li key={r.titulo} className={cn(panel("neutral"), "space-y-3 p-6")}>
-                  <r.icone size={22} className="text-gold" aria-hidden="true" />
-                  <h3 className={CARD_TITLE}>{r.titulo}</h3>
-                  <p className="font-body text-sm leading-relaxed text-text-body">{r.texto}</p>
-                </li>
-              ))}
-            </ul>
+          <section id="acesso-overlay" aria-labelledby="overlay-access-title" className={styles.access}>
+            <div className={styles.accessSignal} aria-hidden="true"><LockKeyhole size={28} /></div>
+            <div className={styles.accessCopy}>
+              <p className={styles.kicker}>{t("accessKicker")}</p>
+              <h2 id="overlay-access-title">{accessCopy.head}</h2>
+              <p>{accessCopy.text}</p>
+              {access === "assinante" && (
+                <details className={styles.integrity}>
+                  <summary>{t("integrity", { version: OVERLAY_VERSION, size: overlaySizeLabel() })} <ChevronDown size={14} aria-hidden="true" /></summary>
+                  <code>SHA-256: {OVERLAY_SHA256}</code>
+                </details>
+              )}
+            </div>
+            <div className={styles.accessAction}>
+              {access === "assinante" ? (
+                <a href="/api/overlay/download" className={styles.primary}><ArrowDownToLine size={18} aria-hidden="true" /> {t("downloadAction")}</a>
+              ) : access === "semAssinatura" ? (
+                <Link href="/planos" className={styles.primary}>{t("plansAction")} <ArrowRight size={17} aria-hidden="true" /></Link>
+              ) : (
+                <form action={signInWithDiscordReturning}>
+                  <input type="hidden" name="next" value="/overlay" />
+                  <button className={styles.primary} type="submit">{t("loginAction")} <ArrowRight size={17} aria-hidden="true" /></button>
+                </form>
+              )}
+              <span><ShieldCheck size={14} aria-hidden="true" /> {t("memberOnly")}</span>
+            </div>
           </section>
 
-          <section aria-labelledby="overlay-voz" className="space-y-8">
-            <header className="space-y-3">
-              <h2 id="overlay-voz" className={SECTION_TITLE}>
-                {t("voiceTitle")}
-              </h2>
-              <p className={SECTION_LEAD}>{t("voiceLead")}</p>
-            </header>
-            <ul className="grid gap-4 md:grid-cols-2">
-              {citacoes.map((c) => (
-                <li key={c} className={cn(panel("neutral"), "border-l-2 border-l-gold p-5")}>
-                  <blockquote className="font-body text-base italic leading-relaxed text-text-display">“{c}”</blockquote>
-                </li>
-              ))}
-            </ul>
-          </section>
-
-          <section aria-labelledby="overlay-ativar" className="space-y-8">
-            <header className="space-y-3">
-              <h2 id="overlay-ativar" className={SECTION_TITLE}>
-                {t("howTitle")}
-              </h2>
-              <p className={SECTION_LEAD}>{t("howLead")}</p>
-            </header>
-            <ol className="space-y-4">
-              {passos.map((p, i) => (
-                <li key={p.titulo} className={cn(panel("neutral"), "flex gap-4 p-6")}>
-                  <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-sm bg-gold/15 font-display-condensed text-xl font-bold text-gold" aria-hidden="true">
-                    {i + 1}
-                  </span>
-                  <div className="min-w-0 space-y-2">
-                    <h3 className={CARD_TITLE}>
-                      <p.icone size={18} className="mr-2 inline text-gold" aria-hidden="true" />
-                      {p.titulo}
-                    </h3>
-                    <p className="font-body text-sm leading-relaxed text-text-body">{p.texto}</p>
-                  </div>
-                </li>
-              ))}
-            </ol>
-          </section>
-
-          <section aria-labelledby="overlay-atalhos" className="space-y-8">
-            <header className="space-y-3">
-              <h2 id="overlay-atalhos" className={SECTION_TITLE}>
-                {t("hotkeysTitle")}
-              </h2>
-            </header>
-            <ul className={cn(panel("neutral"), "divide-y divide-border-subtle")}>
-              {atalhos.map((a) => (
-                <li key={a.teclas} className="flex flex-wrap items-center gap-x-4 gap-y-1 px-6 py-4">
-                  <kbd className="rounded-sm border border-border-subtle bg-bg-elevated px-2 py-1 font-mono text-xs font-bold text-text-display">
-                    {a.teclas}
-                  </kbd>
-                  <span className="font-body text-sm text-text-body">{a.texto}</span>
-                </li>
-              ))}
-            </ul>
-            <p className="flex items-start gap-2 font-body text-sm leading-relaxed text-text-body">
-              <Keyboard size={16} className="mt-0.5 shrink-0 text-gold" aria-hidden="true" />
-              <code className="break-all rounded-sm bg-bg-elevated px-1.5 py-0.5 font-mono text-xs">{t("simulateText")}</code>
-            </p>
-          </section>
-
-          <section aria-labelledby="overlay-requisitos" className="space-y-8">
-            <header className="space-y-3">
-              <h2 id="overlay-requisitos" className={SECTION_TITLE}>
-                {t("requirementsTitle")}
-              </h2>
-            </header>
-            <ul className="space-y-3">
-              {OVERLAY_REQUIREMENTS.map((r) => (
-                <li key={r} className="flex items-center gap-3 font-body text-base text-text-body">
-                  <Check size={18} className="shrink-0 text-success" aria-hidden="true" />
-                  {r}
-                </li>
-              ))}
-            </ul>
-            <p className="font-body text-sm leading-relaxed text-text-faded">{t("requirementsNote")}</p>
-            <h3 className={CARD_TITLE}>{t("removeTitle")}</h3>
-            <p className="font-body text-sm leading-relaxed text-text-body">
-              <code className="break-all rounded-sm bg-bg-elevated px-1.5 py-0.5 font-mono text-xs">{t("removeText")}</code>
-            </p>
-          </section>
+          <div className={styles.lower}>
+            <section aria-labelledby="overlay-setup">
+              <p className={styles.kicker}>Windows 10 / 11 · 64 bits</p>
+              <h2 id="overlay-setup">{t("setupTitle")}</h2>
+              <ol className={styles.steps}>
+                <li><span>01</span><div><strong>{t("setupOneTitle")}</strong><p>{t("setupOneText")}</p></div></li>
+                <li><span>02</span><div><strong>{t("setupTwoTitle")}</strong><p>{t("setupTwoText")} <code>-gamestateintegration</code></p></div></li>
+                <li><span>03</span><div><strong>{t("setupThreeTitle")}</strong><p>{t("setupThreeText")}</p></div></li>
+              </ol>
+            </section>
+            <section aria-labelledby="overlay-faq">
+              <p className={styles.kicker}><CircleHelp size={13} aria-hidden="true" /> FAQ</p>
+              <h2 id="overlay-faq">{t("faqTitle")}</h2>
+              <div className={styles.faq}>
+                <details><summary>{t("faqDemoQuestion")} <ChevronDown size={18} aria-hidden="true" /></summary><p>{t("faqDemoAnswer")}</p></details>
+                <details><summary>{t("faqGsiQuestion")} <ChevronDown size={18} aria-hidden="true" /></summary><p>{t("faqGsiAnswer")}</p></details>
+                <details><summary>{t("faqBetaQuestion")} <ChevronDown size={18} aria-hidden="true" /></summary><p>{t("faqBetaAnswer")}</p></details>
+              </div>
+            </section>
+          </div>
         </div>
       </div>
     </ClientShell>
