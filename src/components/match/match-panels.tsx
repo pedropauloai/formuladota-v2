@@ -27,7 +27,7 @@ export interface MatchData {
   players: PlayerFull[];
   /** A linha do tempo da aba Gráficos; null sem a análise do replay (sem série por minuto). */
   timeline: TimelineData | null;
-  /** O endereço da reprodução do STRATZ que a aba Gráficos busca ao abrir; só a partida com a galera tem. */
+  /** O endereço da reprodução do STRATZ que a aba Gráficos busca ao abrir; null sem a reprodução guardada. */
   replay?: string | null;
   /** A imagem do minimapa do patch da partida (abas Mapas, Presença e Gráficos). */
   minimap: string;
