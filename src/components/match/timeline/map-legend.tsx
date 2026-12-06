@@ -1,8 +1,8 @@
 "use client";
 
-// A legenda dos ícones do minimapa e das faixas de eventos (pedido do PPA, 02/12/2026): uma seção fixa abaixo do
-// mapa, com cada ícone desenhado igual ao do mapa e das faixas. Sempre visível (Pedro, 05/12/2026): sem botão de
-// abrir/fechar — a legenda fica fixa na parte inferior da página, abaixo do mapa.
+// A legenda dos ícones do minimapa e das faixas de eventos (pedido do PPA, 02/12/2026): uma seção fixa no fim
+// da página, abaixo do gráfico de timestamp e das faixas, com cada ícone desenhado igual ao do mapa e das
+// faixas. Sempre visível (Pedro, 05/12/2026): sem botão de abrir/fechar.
 
 import type { ReactNode } from "react";
 import { useTranslations } from "next-intl";
@@ -30,7 +30,6 @@ const MAP_ITEMS: { key: string; icon: ReactNode }[] = [
   { key: "death", icon: <Svg><path d="M2.5,2.5 L7.5,7.5 M7.5,2.5 L2.5,7.5" className="stroke-brand-text" strokeWidth={1.4} /></Svg> },
   { key: "fight", icon: <Svg><circle cx={5} cy={5} r={3.6} className="fill-gold/10 stroke-gold-bright" strokeWidth={0.9} /></Svg> },
   { key: "roshan", icon: <RoshanIcon /> },
-  { key: "portal", icon: <Svg><path d="M2.5,7.5 L2.5,4.5 Q5,1.5 7.5,4.5 L7.5,7.5" fill="none" stroke="#c4a2ff" strokeWidth={0.9} strokeLinecap="round" /></Svg> },
   { key: "trail", icon: <Svg><path d="M1,8 L4,5 L6,6 L9,2" fill="none" className="stroke-gold-bright" strokeWidth={1.2} strokeLinecap="round" /></Svg> },
 ];
 

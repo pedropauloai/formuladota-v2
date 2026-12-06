@@ -49,7 +49,9 @@ export function ReplayView({ showReplay3D = false }: { showReplay3D?: boolean })
   const [filter, setFilter] = useState<HeroFilterValue>(NO_FILTER);
   const [showOverlay, setShowOverlay] = useState(false);
   const [fullscreen, setFullscreen] = useState(false);
-  const [use3d, setUse3d] = useState(false);
+  // 3D é o padrão quando a partida tem 3D liberado (Pedro, 06/12/2026): o 2D
+  // continua a um clique (Voltar ao 2D), e se o 3D falhar a página volta ao 2D sozinha.
+  const [use3d, setUse3d] = useState(showReplay3D);
   const [failed3d, setFailed3d] = useState(false);
   const [copied, setCopied] = useState(false);
   const has3d = showReplay3D;
@@ -154,7 +156,6 @@ export function ReplayView({ showReplay3D = false }: { showReplay3D?: boolean })
               </button>
               {has3d && <button type="button" title={t("open3D")} className={cn(plate({ kind: "ghost", small: true }), "min-h-8 bg-bg-deep/80")} onClick={() => { setFailed3d(false); setSpeed(1); setUse3d(true); }}>3D</button>}
             </InstantMinimap>
-            <MapLegend />
             {overlay}
             {data.replay?.source === "stratz" && <StratzCredit matchId={data.matchId} className="mt-1 block text-[0.68rem] text-text-muted" />}
           </>
@@ -183,6 +184,9 @@ export function ReplayView({ showReplay3D = false }: { showReplay3D?: boolean })
           <ReplayEventFeed data={data} api={api} filter={filter} />
         </aside>
       </div>
+      {/* A legenda fica no fim da página, abaixo do gráfico e das faixas (Pedro, 06/12/2026),
+          sempre visível, valendo para o 2D e para o 3D. */}
+      <MapLegend />
       {fullscreen && <MinimapFullscreen data={data} api={api} onClose={closeFullscreen} />}
     </Panel>
   );

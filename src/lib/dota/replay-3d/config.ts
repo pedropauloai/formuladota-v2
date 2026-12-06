@@ -1,7 +1,10 @@
-// Disable by default. An approved replay is keyed to its own immutable match ID.
+// O 3D vale para qualquer partida com replay (.detl no bucket): a fonte da
+// verdade é o arquivo no bucket, não uma lista manual por partida. O
+// interruptor global continua sendo REPLAY_3D_ASSETS_APPROVED=1 (ver
+// asset-policy.ts); sem o .detl da partida, o viewer volta ao 2D sozinho.
 export const REPLAY_ASSETS = "/replay-3d-assets";
-export function replay3DEnabled(id: string, allow = process.env.NEXT_PUBLIC_REPLAY_3D_MATCHES || "") {
-  return /^[1-9]\d{5,14}$/.test(id) && allow.split(",").some((match) => match.trim() === id);
+export function replay3DEnabled(id: string): boolean {
+  return /^[1-9]\d{5,14}$/.test(id);
 }
 
 export interface Backdrop {

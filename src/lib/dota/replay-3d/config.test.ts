@@ -3,11 +3,12 @@ import { backdrop3D, replay3DEnabled } from "./config";
 import { parseModelStore } from "./model-store";
 
 describe("Replay 3D opt-in", () => {
-  it("keeps 2D-only by default and accepts only explicitly configured IDs", () => {
-    expect(replay3DEnabled("9112676726", "")).toBe(false);
-    expect(replay3DEnabled("9112676726", "9112625071, 9112676726")).toBe(true);
-    expect(replay3DEnabled("911267672", "9112676726")).toBe(false);
-    expect(replay3DEnabled("../model", "../model")).toBe(false);
+  it("accepts any valid match id and rejects malformed ones", () => {
+    expect(replay3DEnabled("9112676726")).toBe(true);
+    expect(replay3DEnabled("911267672")).toBe(true);
+    expect(replay3DEnabled("12345")).toBe(false);
+    expect(replay3DEnabled("../model")).toBe(false);
+    expect(replay3DEnabled("")).toBe(false);
   });
   it("requires a calibrated patch instead of guessing", () => {
     expect(backdrop3D("7.42b")).toBeNull();

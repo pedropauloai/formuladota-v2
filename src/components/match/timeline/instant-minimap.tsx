@@ -3,18 +3,17 @@
 // O minimapa no instante do cursor: prédios de pé (os que caíram ficam só no contorno), wards vivas com o dono,
 // o Roshan na toca (no patch medido), a luta que está acontecendo, as mortes dos últimos 30 segundos com o herói e,
 // com a reprodução do STRATZ, os 10 heróis andando. Com heróis em foco, as wards e os heróis dos outros apagam.
-// Cada imagem do mapa tem o seu enquadramento (o do patch), e os portais ganham o arco do D2Edge porque a espiral da arte
-// some no tamanho da aba. O mouse em cima de prédio, sentinela, Roshan, portal, luta ou morte abre a dica com o
-// acontecimento inteiro (event-tip.ts); a área de toque é um pouco maior que o desenho, que é pequeno.
+// Cada imagem do mapa tem o seu enquadramento (o do patch). O mouse em cima de prédio, sentinela, Roshan, luta ou
+// morte abre a dica com o acontecimento inteiro (event-tip.ts); a área de toque é um pouco maior que o desenho, que é pequeno.
 
 import { useEffect, useEffectEvent, useId, useRef, useState, type KeyboardEvent, type PointerEvent, type ReactNode } from "react";
 import Image from "next/image";
 import { useTranslations } from "next-intl";
-import { LocateFixed, Minus, Plus, RotateCcw } from "lucide-react";
+import { Circle, LocateFixed, Minus, Plus, RotateCcw } from "lucide-react";
 import { dicaEvento } from "@/lib/dota/dicas/alvo";
 import { gameCoordToPct } from "@/lib/dota/match-vision";
 import { cellToOldgrowthPct } from "@/lib/dota/timeline/backdrop-2d";
-import { RoshanMark as RoshanMarkSvg, TwinGateMark } from "./map-marks";
+import { RoshanMark as RoshanMarkSvg } from "./map-marks";
 import { buildingsAt, clock, fightAt, recentDeaths, roshanAt, wardsAt } from "@/lib/dota/timeline/instant";
 import type { BuildingLife, MapPoint, TimelineData, WardLife } from "@/lib/dota/timeline/types";
 import { cn } from "@/lib/utils";
@@ -120,17 +119,6 @@ function RoshanMark({ data, t, at }: { data: TimelineData; t: number; at: At }) 
   return <RoshanMarkSvg x={x} y={y} state={r.state} t={t} />;
 }
 
-/** Os Twin Gates: o arco roxo do D2Edge, nos pontos medidos nos saltos das partidas. */
-function PortalMarks({ data, at }: { data: TimelineData; at: At }) {
-  return (
-    <>
-      {data.minimap.portals.map((p) => (
-        <TwinGateMark key={`${p.x}-${p.y}`} p={p} at={at} />
-      ))}
-    </>
-  );
-}
-
 interface MinimapProps {
   data: TimelineData;
   t: number;
@@ -163,6 +151,8 @@ export function InstantMinimap({ data, t, selected, heroSize, className, interac
   const { standing, fallen } = buildingsAt(data, t);
   const [camera, setCamera] = useState<MinimapCamera>(DEFAULT_MINIMAP_CAMERA);
   const [following, setFollowing] = useState(false);
+  // O círculo na cor do time em volta dos heróis é opcional e começa desligado (Pedro, 06/12/2026).
+  const [showTeamRing, setShowTeamRing] = useState(false);
   const studio = useRef<HTMLDivElement>(null);
   const pointers = useRef(new Map<number, MinimapPointer>());
   const dragged = useRef(false);
@@ -284,7 +274,6 @@ export function InstantMinimap({ data, t, selected, heroSize, className, interac
           <div className="absolute inset-0 origin-center" style={transform ? { transform } : undefined}>
             <Image src={data.minimap.src} alt="" fill unoptimized className="object-cover" />
             <svg viewBox="0 0 100 100" className="absolute inset-0 size-full" role="img" aria-label={tr("minimapAria", { time: clock(t) })}>
-              <PortalMarks data={data} at={at} />
               {fallen.map((b) => <BuildingMark key={b.id} b={b} fallen at={at} />)}
               {standing.map((b) => <BuildingMark key={b.id} b={b} fallen={false} at={at} />)}
               <RoshanMark data={data} t={t} at={at} />
@@ -299,7 +288,7 @@ export function InstantMinimap({ data, t, selected, heroSize, className, interac
               ))}
               <FightRing data={data} t={t} at={at} />
               <DeathMarks data={data} t={t} at={at} />
-              <HeroLayer data={data} t={t} selected={selected} at={at} size={heroSize} />
+              <HeroLayer data={data} t={t} selected={selected} at={at} size={heroSize} showTeamRing={showTeamRing} />
             </svg>
           </div>
         </div>
@@ -316,6 +305,7 @@ export function InstantMinimap({ data, t, selected, heroSize, className, interac
                 if (isFollowing) applyManual(view);
                 else { setCamera({ ...view, zoom: Math.max(2, view.zoom) }); setFollowing(true); }
               }}><LocateFixed size={16} aria-hidden="true" /></button>
+              <button className={cn(CONTROL, showTeamRing && "bg-gold-bright/20 text-gold-bright")} type="button" aria-label={tr("mapTeamRing")} title={tr("mapTeamRing")} aria-pressed={showTeamRing} onClick={() => setShowTeamRing(!showTeamRing)}><Circle size={16} aria-hidden="true" /></button>
             </div>
             {children}
           </div>

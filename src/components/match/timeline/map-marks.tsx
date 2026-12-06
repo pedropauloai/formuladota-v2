@@ -4,8 +4,7 @@
 // CORREÇÃO IMPORTANTE — "ícone oficial do minimapa" NÃO existe no CDN da Valve:
 // o CDN dota_react (cdn.cloudflare.steamstatic.com/apps/dota2/images/dota_react)
 // só serve ícones de herói, item e habilidade — o D2Edge também NÃO usa ícone
-// oficial para Roshan/portais: ele DESENHA (anel tracejado + "Roshan", arco
-// roxo do Twin Gate, "R"/"T"). É esse desenho que este arquivo porta. A rota
+// oficial para Roshan: ele DESENHA (anel tracejado + "Roshan", "R"/"T"). É esse desenho que este arquivo porta. A rota
 // dos ícones oficiais de verdade seria extrair os sprites do VPK do jogo
 // (mesma fonte do scripts/dota/extrair-minimapa.py) — decisão do Pedro,
 // fora desta fatia (ver APLICAR.md §9).
@@ -16,8 +15,8 @@
 //   o disco vermelho com a cabeça oficial dele (Roshan_icon.png da Dota Wiki,
 //   public/dota/roshan-icon.webp) enquanto ele está vivo (o estado vem de roshanAt).
 //   O desenho (RoshanHead) foi trocado pela imagem oficial a pedido do Pedro (06/12).
-// - Portais (Twin Gates): hoje é um círculo + ícone Orbit do lucide. Vira o
-//   arco roxo do D2Edge, nas posições medidas (data.minimap.portals).
+// - Portais (Twin Gates): removidos do mapa a pedido do Pedro (06/12) — o arco roxo era feio demais; a dica
+//   "portal" continua no sistema de dicas (event-tip), só não aparece mais no mapa nem na legenda.
 // - Wards, prédios, mortes e lutas NÃO mudam aqui: o desenho atual já é o
 //   equivalente em SVG do D2Edge (triângulo obs/sentry, quadrado de torre,
 //   X da morte, anel da luta).
@@ -29,9 +28,6 @@
 
 import Image from "next/image";
 import { dicaEvento } from "@/lib/dota/dicas/alvo";
-import type { MapPoint } from "@/lib/dota/timeline/types";
-
-type At = (p: MapPoint) => { x: number; y: number };
 
 const SEM_FOCO = { focavel: false } as const;
 
@@ -83,32 +79,6 @@ export function RoshanMark({ x, y, state, t }: { x: number; y: number; state: "a
       )}
       <MapLabel x={x} y={y + 4.4} color="#ff7b72">
         Roshan
-      </MapLabel>
-    </g>
-  );
-}
-
-/**
- * Um Twin Gate: o arco roxo do D2Edge (dois postes e o topo curvo) com o
- * brilho embaixo. `p` é um dos pontos medidos de data.minimap.portals.
- */
-export function TwinGateMark({ p, at }: { p: MapPoint; at: At }) {
-  const { x, y } = at(p);
-  const w = 2.0;
-  const h = 2.5;
-  return (
-    <g {...dicaEvento({ tipo: "portal" }, SEM_FOCO)}>
-      <ellipse cx={x} cy={y + h * 0.25} rx={w * 0.55} ry={h * 0.7} fill="rgba(196,162,255,0.35)" />
-      <path
-        d={`M${x - w},${y + h} L${x - w},${y - h * 0.2} Q${x},${y - h * 1.5} ${x + w},${y - h * 0.2} L${x + w},${y + h}`}
-        fill="none"
-        stroke="#c4a2ff"
-        strokeWidth={0.7}
-        strokeLinecap="round"
-        vectorEffect="non-scaling-stroke"
-      />
-      <MapLabel x={x} y={y + h + 2.2} color="#c4a2ff">
-        Portal
       </MapLabel>
     </g>
   );
