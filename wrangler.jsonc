@@ -17,5 +17,9 @@
   ],
   "observability": { "enabled": true },
   "assets": { "directory": ".open-next/assets", "binding": "ASSETS" },
-  "services": [{ "binding": "WORKER_SELF_REFERENCE", "service": "formuladota" }]
+  "services": [{ "binding": "WORKER_SELF_REFERENCE", "service": "formuladota" }],
+  // O zip do FORMULADOTA Overlay mora no R2 (bucket privado, sem acesso público):
+  // a rota /api/overlay/download serve o arquivo direto do binding, só para
+  // assinante do Battle Pass. Sem o binding, a rota devolve 502.
+  "r2_buckets": [{ "binding": "OVERLAY_R2", "bucket_name": "overlay-downloads" }]
 }

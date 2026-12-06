@@ -9,6 +9,7 @@ import { textLink, v2Page } from "@/components/v2";
 import { ClientShell } from "@/components/client-shell/shell";
 import { Link } from "@/i18n/navigation";
 import { PartyMatchesSection } from "./party-matches-section";
+import { OverlayCard } from "./overlay-card";
 import { LigaFeed } from "./liga-feed";
 
 export const dynamic = "force-dynamic";
@@ -31,7 +32,12 @@ export default async function PartidasPage(props: { searchParams: Promise<{ page
           {t.rich("avisoSeparacao", { link: (chunks) => <Link href="/me?tab=conta" className={textLink}>{chunks}</Link> })}
         </p>
         {/* A paginação é do histórico da liga: nas páginas seguintes, a lista da galera fica na primeira. */}
-        {page === 1 && <PartyMatchesSection />}
+        {page === 1 && (
+          <>
+            <PartyMatchesSection />
+            <OverlayCard />
+          </>
+        )}
         <LigaFeed page={page} />
       </div>
     </ClientShell>

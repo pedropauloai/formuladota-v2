@@ -8,6 +8,7 @@ export type ChavePagina =
   | "fila"
   | "sala"
   | "partidas"
+  | "overlay"
   | "meta"
   | "loja"
   | "planos"
@@ -78,6 +79,7 @@ const SITE: readonly PaginaDef[] = [
   { chave: "liga", href: "/liga", grupo: "site" },
   { chave: "sala", href: "/sala", grupo: "site", requer: "sala" },
   { chave: "partidas", href: "/partidas", grupo: "site" },
+  { chave: "overlay", href: "/overlay", grupo: "site" },
   { chave: "loja", href: "/loja", grupo: "site", requer: "loja" },
   { chave: "fila", href: "/fila", grupo: "site", requer: "loja" },
   { chave: "planos", href: "/planos", grupo: "site" },
