@@ -10,7 +10,11 @@ const VIEWS = ["match", "objectives", "threats", "draft", "guides", "settings"] 
 const DRAFT_MODES = ["allies", "enemies", "bans"] as const;
 const HEROES = ["Axe", "Puck", "Lion", "Jakiro", "Lina", "Tinker", "Rubick", "Juggernaut"] as const;
 const THREATS = [{ hero: "Axe", skill: "Culling Blade", seconds: 75 }, { hero: "Puck", skill: "Dream Coil", seconds: 75 }, { hero: "Lion", skill: "Finger of Death", seconds: 100 }] as const;
-const INITIAL_TIME = 12 * 60 + 42;
+const INITIAL_TIME = 7 * 60 + 45;
+const CAPTURES = {
+  match: { src: "/overlay/dota-partida-06dez2026.webp", url: "https://steamcommunity.com/sharedfiles/filedetails/?id=3852101178" },
+  draft: { src: "/overlay/dota-draft-06dez2026.webp", url: "https://steamcommunity.com/sharedfiles/filedetails/?id=3852123370" },
+};
 
 function time(seconds: number) {
   const safe = Math.max(0, seconds);
@@ -38,6 +42,7 @@ export function OverlayDemo({ copy }: { copy: Record<string, string> }) {
   const tabs = useRef<Array<HTMLButtonElement | null>>([]);
   const swipe = useRef<{ x: number; y: number } | null>(null);
   const view = VIEWS[index] ?? VIEWS[0];
+  const capture = view === "draft" ? CAPTURES.draft : CAPTURES.match;
 
   useEffect(() => {
     if (!playing) return;
@@ -127,7 +132,7 @@ export function OverlayDemo({ copy }: { copy: Record<string, string> }) {
         }}
         onTouchEnd={stopSwipe}
         onTouchCancel={() => { swipe.current = null; }}>
-        <Image src="/overlay/match-backdrop.webp" alt="" fill priority sizes="(min-width: 2600px) 45vw, (min-width: 1200px) 1152px, 100vw" className="-z-20 object-cover object-center" />
+        <Image src={capture.src} alt="" fill fetchPriority={view === "match" ? "high" : "auto"} loading="eager" sizes="(min-width: 2600px) 45vw, (min-width: 1200px) 1152px, 100vw" className="-z-20 object-cover object-center" />
         <div aria-hidden className="absolute inset-0 -z-10 bg-linear-to-t from-bg-deep/90 via-bg-deep/15 to-bg-deep/50" />
         <div className="flex flex-wrap items-start justify-between gap-2">
           <span className={cn(plate({ kind: "tag", tone: "gold" }), "self-start")}>{t("simulated")}</span>
@@ -144,9 +149,9 @@ export function OverlayDemo({ copy }: { copy: Record<string, string> }) {
             <Panel className="min-w-0 border-t-2 border-gold p-3 text-sm text-text-body sm:p-4">
               <h2 className="mb-1 font-display-condensed text-2xl leading-none uppercase text-text-display">{t(view)}</h2>
               {view === "match" && <>
-                <DemoLine value={time(INITIAL_TIME + 12 - clock)}>Tinker · {t("rearm")}</DemoLine>
-                <DemoLine value={t("ready")}>Blink</DemoLine>
-                <DemoLine value={time(14 * 60 - clock)}>{t("rune")}</DemoLine>
+                <DemoLine value={time(INITIAL_TIME + 12 - clock)}>Ancient Apparition · Ice Blast</DemoLine>
+                <DemoLine value={t("ready")}>Cold Feet</DemoLine>
+                <DemoLine value={time(8 * 60 - clock)}>{t("rune")}</DemoLine>
                 {notes && <p className="mt-2 text-xs text-text-muted">{t("farm")}</p>}
               </>}
               {view === "objectives" && <>
@@ -191,7 +196,10 @@ export function OverlayDemo({ copy }: { copy: Record<string, string> }) {
           {toast && <p role="status" className="max-w-full bg-bg-deep/95 px-2 py-1 text-xs text-gold">{toast}</p>}
         </div>
       </div>
-      <p className="border-t border-border-subtle px-3 py-2 text-xs leading-relaxed text-text-muted">{t("caption")}</p>
+      <div className="flex flex-wrap items-center justify-between gap-x-4 gap-y-1 border-t border-border-subtle px-3 py-2 text-xs leading-relaxed text-text-muted">
+        <p>{t("caption")}</p>
+        <a href={capture.url} target="_blank" rel="noreferrer" className="text-gold underline underline-offset-2">{t("captureSource")}</a>
+      </div>
     </Panel>
   );
 }
