@@ -1,10 +1,9 @@
 // A tendência de Minhas partidas: vitória por herói e por posição, ouro e experiência por minuto e a nota de desempenho
-// do motor de MMR, a partir dos resumos das partidas (ranked importadas e lobbies do site). Regra pura.
+// do motor de MMR, a partir dos resumos das ranked da conta. Regra pura.
 
 export interface PartidaDaTendencia {
   /** ID da partida na Valve. */
   id: string;
-  fonte: "ranked" | "liga";
   heroiId: number;
   vitoria: boolean | null;
   inicio: string;

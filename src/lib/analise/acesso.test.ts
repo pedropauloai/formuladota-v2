@@ -17,26 +17,28 @@ describe("estadoDeAcesso", () => {
     expect(estadoDeAcesso({ ...base, temSteam: false })).toEqual({ tipo: "sem_steam" });
   });
 
-  it("quem não assina e nunca teve relatório tem o grátis disponível", () => {
-    expect(estadoDeAcesso({ ...base, assinante: false })).toEqual({ tipo: "sem_assinatura", gratis: "disponivel" });
+  it("quem não assina, com a Steam vinculada, vê a lista simples (o grátis continua valendo uma vez)", () => {
+    expect(estadoDeAcesso({ ...base, assinante: false })).toEqual({ tipo: "lista", gratis: "disponivel" });
   });
 
   it("o grátis sai uma vez: quem já teve relatório (grátis ou como assinante) não tem outro", () => {
-    expect(estadoDeAcesso({ ...base, assinante: false, relatorios: 1, temGratis: true })).toEqual({ tipo: "sem_assinatura", gratis: "usado" });
-    expect(estadoDeAcesso({ ...base, assinante: false, relatorios: 3, temGratis: false })).toEqual({ tipo: "sem_assinatura", gratis: "usado" });
+    expect(estadoDeAcesso({ ...base, assinante: false, relatorios: 1, temGratis: true })).toEqual({ tipo: "lista", gratis: "usado" });
+    expect(estadoDeAcesso({ ...base, assinante: false, relatorios: 3, temGratis: false })).toEqual({ tipo: "lista", gratis: "usado" });
   });
 
-  it("sem a Steam, o grátis espera o vínculo", () => {
+  it("sem a Steam, não há lista: só a explicação, e o grátis espera o vínculo", () => {
     expect(estadoDeAcesso({ ...base, assinante: false, temSteam: false })).toEqual({ tipo: "sem_assinatura", gratis: "sem_steam" });
   });
 });
 
 describe("podeVerRelatorio", () => {
-  it("o assinante vê todos os seus; quem não assina, só o grátis", () => {
+  it("o assinante vê todos os seus; quem não assina, só o grátis (na lista ou na explicação)", () => {
     expect(podeVerRelatorio({ tipo: "assinante" }, { gratis: false })).toBe(true);
     expect(podeVerRelatorio({ tipo: "sem_assinatura", gratis: "usado" }, { gratis: true })).toBe(true);
     expect(podeVerRelatorio({ tipo: "sem_assinatura", gratis: "usado" }, { gratis: false })).toBe(false);
     expect(podeVerRelatorio({ tipo: "sem_assinatura", gratis: "disponivel" }, null)).toBe(false);
+    expect(podeVerRelatorio({ tipo: "lista", gratis: "disponivel" }, { gratis: true })).toBe(true);
+    expect(podeVerRelatorio({ tipo: "lista", gratis: "usado" }, { gratis: false })).toBe(false);
     expect(podeVerRelatorio({ tipo: "visitante" }, { gratis: true })).toBe(false);
     expect(podeVerRelatorio({ tipo: "desligada" }, { gratis: true })).toBe(false);
   });

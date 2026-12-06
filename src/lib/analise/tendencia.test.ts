@@ -3,7 +3,6 @@ import { tendenciaDe, type PartidaDaTendencia } from "./tendencia";
 
 const p = (over: Partial<PartidaDaTendencia>): PartidaDaTendencia => ({
   id: "1",
-  fonte: "ranked",
   heroiId: 34,
   vitoria: true,
   inicio: "2026-12-01T10:00:00Z",
@@ -18,7 +17,7 @@ const PARTIDAS: PartidaDaTendencia[] = [
   p({ id: "1", inicio: "2026-11-28T10:00:00Z", vitoria: true, gpm: 500, xpm: 800, nota: 0.5 }),
   p({ id: "2", inicio: "2026-11-29T10:00:00Z", vitoria: false, gpm: 700, xpm: 1000, nota: 0.7 }),
   p({ id: "3", inicio: "2026-11-30T10:00:00Z", heroiId: 39, vitoria: true, gpm: 650, xpm: 950, nota: null, posicao: null }),
-  p({ id: "4", inicio: "2026-12-01T10:00:00Z", heroiId: 39, vitoria: false, gpm: null, xpm: null, nota: 0.3, posicao: 1, fonte: "liga" }),
+  p({ id: "4", inicio: "2026-12-01T10:00:00Z", heroiId: 39, vitoria: false, gpm: null, xpm: null, nota: 0.3, posicao: 1 }),
   p({ id: "5", inicio: "2026-12-02T10:00:00Z", heroiId: 26, vitoria: null, gpm: 300, xpm: 500, nota: 0.4, posicao: 5 }),
 ];
 

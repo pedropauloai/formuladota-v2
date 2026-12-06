@@ -1,8 +1,9 @@
 // Ponta a ponta de Minhas partidas e do Relatório FORMULADOTA (spec: docs/battlepass/analise.md) no servidor local com o
 // banco real: um jogador de teste com a Steam de uma conta pública de verdade pede o relatório grátis da última ranked
-// (sem assinar), depois ganha um Battlepass de teste e vê a importação das ranked, a tendência, o placar da ranked e o
-// relatório guardado; outro jogador sem assinatura e o visitante só veem o que é e como assinar; com a chave de teste
-// desligada, a página e o placar da ranked somem, inclusive para o admin. Tira as capturas em 1920x1080 e 3440x1440.
+// (sem assinar, vendo a lista simples), depois ganha um Battlepass de teste e vê a importação das ranked, a tendência,
+// o placar da ranked e o relatório guardado; outro jogador sem assinatura, com a Steam vinculada, vê a lista simples e
+// o convite do Battlepass; o visitante só vê o que é e como assinar; com a chave de teste desligada, a página e o
+// placar da ranked somem, inclusive para o admin. Tira as capturas em 1920x1080 e 3440x1440.
 // O servidor local lê a linha de teste da chave: MINHAS_PARTIDAS_FLAG_KEY=minhas_partidas_e2e (nunca a de produção).
 // Rodar: node <scratchpad>/rodar-com-branch.mjs <clone> <cópia principal> scripts/analise/e2e.mjs 3130 MINHAS_PARTIDAS_FLAG_KEY=minhas_partidas_e2e
 // Conta pública: ANALISE_CONTA (padrão 1667196039, a conta pública do PPA na live, que ninguém tem vinculada no site).
@@ -42,8 +43,8 @@ async function assinar(userId) {
 
 async function gratis(page, user) {
   await page.goto(`${BASE}/minhas-partidas`);
-  await page.locator("[data-explicacao='sem_assinatura'][data-gratis='disponivel']").waitFor({ timeout: 180_000 });
-  check("quem não assina vê o que é e como assinar, sem a lista", (await page.locator("[data-lista-partidas]").count()) === 0 && (await page.locator("[data-assinar]").count()) === 1);
+  await page.locator("[data-minhas-partidas='lista']").waitFor({ timeout: 180_000 });
+  check("quem não assina, com a Steam, vê a lista simples e o convite do Battlepass", (await page.locator("[data-upsell] [data-relatorio-gratis]").count()) === 1 && (await page.locator("[data-upsell] [data-assinar]").count()) === 1, `upsell ${(await page.locator("[data-upsell]").count())}`);
   await page.locator("[data-relatorio-gratis]").click();
   await page.waitForURL(/\/minhas-partidas\/\d+$/, { timeout: 180_000 });
   await page.locator("[data-relatorio]").waitFor({ timeout: 120_000 });
@@ -52,8 +53,9 @@ async function gratis(page, user) {
   check("o relatório grátis da última ranked abre e fica guardado como grátis", rel?.gratis === true && rel.versao === 1 && rel.fonte === "ranked", `partida ${id}, completo ${rel?.completo}`);
   check("o relatório mostra os erros, os acertos e a tarefa", (await page.locator("[data-resumo='erros'], [data-resumo='acertos']").count()) >= 1 && (await page.locator("[data-tarefa]").count()) === 1);
   await page.goto(`${BASE}/minhas-partidas`);
-  await page.locator(`[data-gratis='usado'] [data-gratis-link='${id}']`).waitFor({ timeout: 120_000 });
-  check("o grátis sai uma vez: depois dele, a página leva ao relatório que já saiu", true);
+  await page.locator("[data-lista-partidas]").waitFor({ timeout: 120_000 });
+  await page.locator(`[data-upsell] [data-gratis-link='${id}']`).waitFor({ timeout: 120_000 });
+  check("o grátis sai uma vez: depois dele, a página leva ao relatório que já saiu (e a lista simples não mostra o relatório)", (await page.locator("[data-relatorio-link]").count()) === 0);
   return id;
 }
 
@@ -137,7 +139,7 @@ async function relatorio(page, user, linhas, comArquivo, idGratis) {
 async function semAssinatura(browser, outro, relatorioDoAssinante) {
   const page = await (await buyerContext(browser, outro, { desktop: true })).newPage();
   await page.goto(`${BASE}/minhas-partidas`);
-  await page.locator("[data-explicacao='sem_assinatura']").waitFor({ timeout: 180_000 });
+  await page.locator("[data-minhas-partidas='lista']").waitFor({ timeout: 180_000 });
   await page.locator("[data-relatorio-gratis]").click();
   await page.locator("[data-relatorio-gratis-erro]").waitFor({ timeout: 120_000 });
   check("sem ranked pública, o grátis diz o que houve e não guarda nada", (await db.from("relatorios_partida").select("dota_match_id").eq("user_id", outro.id)).data?.length === 0);
@@ -193,7 +195,7 @@ async function run() {
     const page = await (await buyerContext(browser, assinante, { desktop: true })).newPage();
     const idGratis = await gratis(page, assinante);
     await capturar(browser, assinante, `/minhas-partidas/${idGratis}`, "relatorio-gratis", CAPTURAS, "[data-relatorio]");
-    await capturar(browser, outro, "/minhas-partidas", "explicacao", CAPTURAS, "[data-explicacao]");
+    await capturar(browser, outro, "/minhas-partidas", "lista-simples", CAPTURAS, "[data-upsell]");
     await assinar(assinante.id);
     const { linhas, comArquivo } = await importar(page, assinante);
     const ranked = await placar(page, assinante);

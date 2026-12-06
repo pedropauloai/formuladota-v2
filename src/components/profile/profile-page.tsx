@@ -292,7 +292,7 @@ export function ProfilePage({
 
       {activeTab === "historico" && (
         <div className="flex-1 min-h-0 overflow-y-auto p-6">
-          <TabHistorico userId={profile.userId} />
+          <TabHistorico userId={profile.userId} isOwn={isOwn} />
         </div>
       )}
 
