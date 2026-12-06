@@ -9,6 +9,15 @@
 
 ---
 
+## Status atual (05/12/2026)
+
+> A liga foi **construída** (código, flags e página `/liga` existem), mas está em
+> **feature flag — pausada por falta de usuários** (flags `fila_competitiva`,
+> `conduta_liga`, `enquete_liga`). O foco atual é **vender vagas na PT com o Pedro +
+> serviços da loja**. A liga **volta com o sistema de replay 2D/3D** + campanhas de
+> divulgação. O conteúdo abaixo continua sendo o BLUEPRINT de referência — o desenho
+> da liga não mudou, só o momento de ligar.
+
 ## Por que a Liga Imortal existe
 
 ### A tensao classica
