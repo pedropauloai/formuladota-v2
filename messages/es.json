@@ -5639,6 +5639,8 @@
       "memberOnly": "Descarga privada · Battle Pass activo",
       "integrity": "Versión {version} · {size} · Ver integridad",
       "setupTitle": "De la instalación a la partida",
+      "activationAction": "Activar mi equipo",
+      "activationHelp": "Cuando la aplicación muestre un código, vincula tu equipo a tu cuenta de Battle Pass.",
       "setupOneTitle": "Descarga y descomprime",
       "setupOneText": "Extrae el ZIP y abre FORMULADOTA Overlay.exe.",
       "setupTwoTitle": "Configura Dota 2",
