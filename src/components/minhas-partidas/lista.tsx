@@ -1,20 +1,23 @@
-// A lista de Minhas partidas: só as ranked da conta, da mais nova para a mais antiga, com o herói, o resultado,
-// V/M/A, ouro e experiência por minuto, a nota do motor de MMR e os links do placar e do relatório. A ranked que a
-// OpenDota ainda não mandou inteira aparece como chegando, sem o relatório. Com a análise na live do mês livre (ou na
-// carência da assinatura nova, que diz quando abre), cada partida guardada ganha o botão de pedir; a partida pedida
-// mostra o estado do pedido. No modo simples (quem não assina), só o placar: Relatório e análise na live são do
-// assinante.
+// A lista de Minhas partidas: só as ranked da conta, da mais nova para a mais antiga, no mesmo padrão de
+// cartão do histórico do perfil (HistoryRow): herói e resultado à esquerda, as estatísticas em blocos de
+// valor e rótulo (duração, V/M/A, ouro e experiência por minuto e a nota do motor de MMR) e os botões do
+// placar, do relatório e da live. Sem título de seção nem cabeçalho de colunas, como a aba Histórico: a
+// lista é o conteúdo. A ranked que a OpenDota ainda não mandou inteira aparece como chegando, sem o
+// relatório. Com a análise na live do mês livre (ou na carência da assinatura nova, que diz quando abre),
+// cada partida guardada ganha o botão de pedir; a partida pedida mostra o estado do pedido. No modo
+// simples (quem não assina), só o placar: Relatório e análise na live são do assinante.
 
 import { getLocale, getTranslations } from "next-intl/server";
 import { Radio } from "lucide-react";
 import { Link } from "@/i18n/navigation";
 import { cn } from "@/lib/utils";
-import { panel, plate } from "@/components/v2";
+import { plate } from "@/components/v2";
 import { dicaEstatistica } from "@/lib/dota/dicas/alvo";
+import type { IdEstatistica } from "@/lib/dota/dicas/estatisticas";
 import { partyMatchHref } from "@/lib/dota/match-href";
 import type { PartidaDaLista } from "@/lib/analise/pagina-server";
 import type { StatusPedido } from "@/lib/analise/live";
-import { dataCurta, HeroiRetrato, inteiro, nomeDoHeroiNa, notaTexto, TITULO_SECAO } from "./comum";
+import { dataCurta, duracaoTexto, HeroiRetrato, inteiro, nomeDoHeroiNa, notaTexto } from "./comum";
 import { PedirNaLive } from "./live-pedir";
 
 type T = Awaited<ReturnType<typeof getTranslations>>;
@@ -27,30 +30,20 @@ export interface LiveNaLista {
   porPartida: Map<number, StatusPedido>;
 }
 
-// Cada linha é uma grade própria: só colunas de largura fixa (e uma flexível) mantêm o cabeçalho alinhado.
-const COLUNAS = "md:grid md:grid-cols-[88px_minmax(0,1fr)_88px_88px_64px_64px_56px_248px] md:items-center md:gap-x-3";
-const ROTULO = "font-display text-[0.7rem] font-semibold uppercase tracking-[0.14em] text-text-muted";
-const NUMERO = "font-body text-sm tabular-nums text-text-body md:text-right";
-
-function Cabecalho({ t }: { t: T }) {
+/** Bloco de estatística do cartão, como no HistoryRow: o valor em cima, o rótulo embaixo. */
+function Stat({ label, dica, accent, children }: { label: string; dica?: IdEstatistica; accent: string; children: React.ReactNode }) {
   return (
-    <div aria-hidden="true" className={cn("hidden border-b border-border-subtle px-4 py-2", COLUNAS)}>
-      <span className={ROTULO}>{t("colData")}</span>
-      <span className={ROTULO}>{t("colHeroi")}</span>
-      <span className={ROTULO}>{t("colResultado")}</span>
-      <span {...dicaEstatistica("kda", { focavel: false })} className={cn(ROTULO, "text-right")}>{t("colKda")}</span>
-      <span {...dicaEstatistica("gpm", { focavel: false })} className={cn(ROTULO, "text-right")}>{t("colGpm")}</span>
-      <span {...dicaEstatistica("xpm", { focavel: false })} className={cn(ROTULO, "text-right")}>{t("colXpm")}</span>
-      <span {...dicaEstatistica("notaDesempenho", { focavel: false })} className={cn(ROTULO, "text-right")}>{t("colNota")}</span>
-      <span />
+    <div className="text-right" {...(dica ? dicaEstatistica(dica, { focavel: false }) : {})}>
+      <p className={`font-display text-sm font-bold tabular-nums ${accent}`}>{children}</p>
+      <p className="font-display text-[0.65rem] uppercase tracking-wide text-text-muted">{label}</p>
     </div>
   );
 }
 
 function Resultado({ p, t }: { p: PartidaDaLista; t: T }) {
-  if (p.vitoria === null) return <span className="font-body text-xs text-text-faded">{t("semResultado")}</span>;
+  if (p.vitoria === null) return <span className="font-display text-[0.7rem] font-bold uppercase tracking-wide text-text-muted">{t("semResultado")}</span>;
   return (
-    <span className={cn("font-display text-sm font-bold uppercase tracking-[0.08em]", p.vitoria ? "text-play-primary" : "text-brand-text")}>
+    <span className={cn("font-display text-[0.7rem] font-bold uppercase tracking-wide", p.vitoria ? "text-play-primary" : "text-error")}>
       {p.vitoria ? t("vitoria") : t("derrota")}
     </span>
   );
@@ -78,7 +71,7 @@ function Acoes({ p, temRelatorio, live, locale, t, simples }: { p: PartidaDaList
   const resultado = p.vitoria === null ? null : p.vitoria ? t("vitoria") : t("derrota");
   const resumo = [nomeDoHeroiNa(p.heroId, locale), resultado, dataCurta(p.inicio, locale)].filter(Boolean).join(" · ");
   return (
-    <span className="flex gap-2 md:justify-end">
+    <span className="flex shrink-0 gap-2 md:justify-end">
       <Link href={partyMatchHref(id)} aria-label={t("placarAria", { id })} className={plate({ kind: "ghost", small: true })} data-placar={id}>
         {t("placar")}
       </Link>
@@ -107,22 +100,46 @@ function Acoes({ p, temRelatorio, live, locale, t, simples }: { p: PartidaDaList
 
 function Linha({ p, temRelatorio, live, locale, t, simples }: { p: PartidaDaLista; temRelatorio: boolean; live: LiveNaLista | null; locale: string; t: T; simples: boolean }) {
   return (
-    <li
-      className={cn("flex flex-wrap items-center gap-x-4 gap-y-2 border-b border-border-subtle/60 px-4 py-2.5 last:border-0 hover:bg-bg-elevated/50", COLUNAS)}
-      data-partida={p.dotaMatchId}
-      data-pendente={p.pendente ? "1" : "0"}
-    >
-      <time dateTime={p.inicio} className="font-body text-sm tabular-nums text-text-muted">{dataCurta(p.inicio, locale)}</time>
-      <span className="flex min-w-0 items-center gap-2.5">
-        <HeroiRetrato heroId={p.heroId} />
-        <span className="truncate font-body text-sm font-medium text-text-display">{nomeDoHeroiNa(p.heroId, locale)}</span>
-      </span>
-      <Resultado p={p} t={t} />
-      <span className={NUMERO}>{`${p.abates}/${p.mortes}/${p.assistencias}`}</span>
-      <span className={NUMERO}>{inteiro(p.gpm, locale)}</span>
-      <span className={NUMERO}>{inteiro(p.xpm, locale)}</span>
-      <span className={cn(NUMERO, "text-gold")}>{p.pendente ? t("chegando") : notaTexto(p.nota, locale)}</span>
-      <Acoes p={p} temRelatorio={temRelatorio} live={live} locale={locale} t={t} simples={simples} />
+    <li data-partida={p.dotaMatchId} data-pendente={p.pendente ? "1" : "0"}>
+      <div
+        className={cn(
+          "flex flex-col gap-2.5 rounded-[var(--radius-md)] border border-l-[3px] border-border-subtle bg-bg-deep/80 p-2.5 backdrop-blur-sm transition-colors hover:bg-bg-surface/70 lg:flex-row lg:items-center",
+          p.vitoria === null ? "border-l-border-strong" : p.vitoria ? "border-l-play-primary" : "border-l-error"
+        )}
+      >
+        <div className="flex min-w-0 flex-1 items-center gap-2.5">
+          <HeroiRetrato heroId={p.heroId} tamanho="card" />
+          <div className="min-w-0">
+            <p className="truncate font-body text-sm font-semibold text-text-display">{nomeDoHeroiNa(p.heroId, locale)}</p>
+            <div className="flex flex-wrap items-center gap-x-2 gap-y-0.5">
+              <Resultado p={p} t={t} />
+              <span className="font-display text-[0.7rem] text-text-muted">· {dataCurta(p.inicio, locale)}</span>
+            </div>
+          </div>
+        </div>
+        <div className="flex shrink-0 items-center gap-4 sm:gap-5">
+          <Stat label={t("colDuracao")} accent="text-text-display">
+            {duracaoTexto(p.duracaoS)}
+          </Stat>
+          <Stat label={t("colKda")} dica="kda" accent="text-text-display">
+            <span className="text-play-primary">{p.abates}</span>
+            <span className="text-text-muted">/</span>
+            <span className="text-error">{p.mortes}</span>
+            <span className="text-text-muted">/</span>
+            <span className="text-gold">{p.assistencias}</span>
+          </Stat>
+          <Stat label={t("colGpm")} dica="gpm" accent="text-gold">
+            {inteiro(p.gpm, locale)}
+          </Stat>
+          <Stat label={t("colXpm")} dica="xpm" accent="text-gold">
+            {inteiro(p.xpm, locale)}
+          </Stat>
+          <Stat label={t("colNota")} dica="notaDesempenho" accent="text-gold">
+            {p.pendente ? t("chegando") : notaTexto(p.nota, locale)}
+          </Stat>
+        </div>
+        <Acoes p={p} temRelatorio={temRelatorio} live={live} locale={locale} t={t} simples={simples} />
+      </div>
     </li>
   );
 }
@@ -131,16 +148,10 @@ export async function ListaDePartidas({ partidas, comRelatorio, live, simples = 
   const t = await getTranslations("minhasPartidas");
   const locale = await getLocale();
   return (
-    <section aria-labelledby="mp-partidas" className="space-y-3">
-      <h2 id="mp-partidas" className={TITULO_SECAO}>{t("partidas")}</h2>
-      <div className={panel("neutral")}>
-        <Cabecalho t={t} />
-        <ul data-lista-partidas={partidas.length}>
-          {partidas.map((p) => (
-            <Linha key={p.dotaMatchId} p={p} temRelatorio={comRelatorio.has(p.dotaMatchId)} live={live} locale={locale} t={t} simples={simples} />
-          ))}
-        </ul>
-      </div>
-    </section>
+    <ul className="space-y-2" data-lista-partidas={partidas.length}>
+      {partidas.map((p) => (
+        <Linha key={p.dotaMatchId} p={p} temRelatorio={comRelatorio.has(p.dotaMatchId)} live={live} locale={locale} t={t} simples={simples} />
+      ))}
+    </ul>
   );
 }

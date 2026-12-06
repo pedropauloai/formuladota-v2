@@ -1,12 +1,12 @@
 // Peças pequenas de Minhas partidas e do relatório: o retrato do herói com a dica de mouse e os números no formato
-// de quem lê (taxa em porcentagem, nota com duas casas, data no fuso de Brasília). Servem em servidor e cliente.
+// de quem lê (taxa em porcentagem, nota com duas casas, duração em mm:ss, data no fuso de Brasília). Servem em servidor e cliente.
 
 import Image from "next/image";
 import { cn } from "@/lib/utils";
 import { getHeroById } from "@/lib/queries/heroes";
 import { dicaHeroi } from "@/lib/dota/dicas/alvo";
 
-const TAMANHOS = { sm: [48, 27], md: [84, 47], lg: [160, 90] } as const;
+const TAMANHOS = { sm: [48, 27], card: [64, 36], md: [84, 47], lg: [160, 90] } as const;
 
 export function HeroiRetrato({ heroId, tamanho = "sm", className }: { heroId: number; tamanho?: keyof typeof TAMANHOS; className?: string }) {
   const hero = getHeroById(heroId);
@@ -33,6 +33,13 @@ export function notaTexto(nota: number | null, locale: string): string {
 
 export function inteiro(n: number | null, locale: string): string {
   return n === null ? "-" : Math.round(n).toLocaleString(locale);
+}
+
+/** Duração em mm:ss, como a lista do /partidas e o histórico do perfil; sem duração, "-". */
+export function duracaoTexto(segundos: number): string {
+  if (!Number.isFinite(segundos) || segundos <= 0) return "-";
+  const s = Math.round(segundos);
+  return `${Math.floor(s / 60)}:${String(s % 60).padStart(2, "0")}`;
 }
 
 const LOCALES: Record<string, string> = { pt: "pt-BR", en: "en-US", es: "es-ES" };
