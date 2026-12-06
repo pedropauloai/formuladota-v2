@@ -5639,6 +5639,8 @@
       "memberOnly": "Private download · Active Battle Pass",
       "integrity": "Version {version} · {size} · Check integrity",
       "setupTitle": "From setup to match",
+      "activationAction": "Activate my computer",
+      "activationHelp": "When the app shows a code, link your computer to your Battle Pass account.",
       "setupOneTitle": "Download and extract",
       "setupOneText": "Unzip the archive and open FORMULADOTA Overlay.exe.",
       "setupTwoTitle": "Configure Dota 2",
