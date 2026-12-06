@@ -1,4 +1,4 @@
-// /minhas-partidas: a lista agora vive na aba Conta do perfil (/me?tab=conta) — esta rota só
+// /minhas-partidas: a lista agora vive na aba Histórico da conta do perfil (/me?tab=conta) — esta rota só
 // redireciona quem entrou para lá, para não quebrar links e favoritos antigos. O relatório continua
 // em /minhas-partidas/<id>. Com a chave minhas_partidas desligada, 404 para todos, inclusive o admin
 // (antes do redirect). O visitante ainda vê aqui o que é e como assinar: o /me exige login e o

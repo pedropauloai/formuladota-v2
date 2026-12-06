@@ -75,7 +75,7 @@ describe("páginas da busca: filtro por chave e por admin", () => {
     }
   });
 
-  it("Minhas partidas leva direto à aba Conta do perfil", () => {
+  it("Minhas partidas leva direto à aba Histórico da conta do perfil", () => {
     expect(TODAS_AS_PAGINAS.find((p) => p.chave === "minhasPartidas")?.href).toBe("/me?tab=conta");
   });
 

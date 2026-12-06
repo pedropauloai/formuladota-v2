@@ -13,9 +13,9 @@ import Image from "next/image";
 import { useTranslations } from "next-intl";
 
 // A aba Conquistas saiu na progressão nova (01/12/2026): os marcos viraram linhas do extrato no Progresso.
-// As duas abas de histórico (06/12/2026): "formuladota" é o histórico do FORMULADOTA (lobbies + galera) e
-// "conta" são as ranked da conta da pessoa. "historico" continua valendo como apelido da primeira, para
-// não quebrar links e favoritos antigos — resolveProfileTab traduz.
+// As duas abas de histórico (06/12/2026): "formuladota" é o Histórico do FORMULADOTA (lobbies + galera) e
+// "conta" é o Histórico da conta (as ranked da conta da pessoa). "historico" continua valendo como apelido
+// da primeira, para não quebrar links e favoritos antigos — resolveProfileTab traduz.
 export type ProfileTab = "perfil" | "formuladota" | "conta" | "conduta" | "progresso";
 
 export const VALID_TABS: ProfileTab[] = ["perfil", "formuladota", "conta", "conduta", "progresso"];

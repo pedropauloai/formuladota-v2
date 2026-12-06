@@ -1,5 +1,5 @@
 // O resolvedor de abas do perfil: o apelido antigo "historico" vira "formuladota", aba inválida cai em
-// "perfil" e aba self-only (Conta) no perfil público também cai em "perfil".
+// "perfil" e aba self-only (Histórico da conta) no perfil público também cai em "perfil".
 
 import { describe, expect, it } from "vitest";
 import { PUBLIC_TABS, resolveProfileTab, VALID_TABS } from "./profile-tabs";
@@ -24,7 +24,7 @@ describe("resolveProfileTab", () => {
     expect(VALID_TABS).toEqual(["perfil", "formuladota", "conta", "conduta", "progresso"]);
   });
 
-  it("o perfil público mostra tudo menos a Conta, que é só do dono", () => {
+  it("o perfil público mostra tudo menos o Histórico da conta, que é só do dono", () => {
     expect(PUBLIC_TABS).toEqual(["perfil", "formuladota", "conduta", "progresso"]);
     expect(resolveProfileTab("conta", PUBLIC_TABS)).toBe("perfil");
     expect(resolveProfileTab("historico", PUBLIC_TABS)).toBe("formuladota");

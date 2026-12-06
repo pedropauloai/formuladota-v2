@@ -43,7 +43,7 @@ async function assinar(userId) {
 
 async function gratis(page, user) {
   await page.goto(`${BASE}/minhas-partidas`);
-  check("a lista solta redireciona para a aba Conta do perfil", page.url().includes("/me?tab=conta"), page.url());
+  check("a lista solta redireciona para a aba Histórico da conta do perfil", page.url().includes("/me?tab=conta"), page.url());
   await page.locator("[data-minhas-partidas='lista']").waitFor({ timeout: 180_000 });
   check("quem não assina, com a Steam, vê a lista simples e o convite do Battlepass", (await page.locator("[data-upsell] [data-relatorio-gratis]").count()) === 1 && (await page.locator("[data-upsell] [data-assinar]").count()) === 1, `upsell ${(await page.locator("[data-upsell]").count())}`);
   await page.locator("[data-relatorio-gratis]").click();
