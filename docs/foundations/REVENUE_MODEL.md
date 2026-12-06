@@ -8,6 +8,14 @@
 
 ---
 
+> **Status atual (05/12/2026):** este documento descreve o modelo V1 original — a economia
+> de fichas de R$ 10 com split PRO (95%/85% + sponsor fee one-time). Essas ofertas estão
+> **desligadas ou em retirada** (ver `docs/limpeza-ofertas-antigas.md`). A receita atual é
+> **vagas na PT com o Pedro + serviços da loja + Battle Pass** (preços em
+> `src/lib/battlepass/config.ts` e `docs/loja/`; resumo em `CLAUDE.md`, "Oferta e preço").
+> Os princípios R-1 a R-7 continuam válidos como filosofia. Os percentuais, exemplos e
+> tabelas abaixo são **referência histórica**, não a tabela de preços vigente.
+
 ## Principios Inegociaveis
 
 Antes do modelo em si, os principios filosoficos que o constrangem. Qualquer variacao futura
