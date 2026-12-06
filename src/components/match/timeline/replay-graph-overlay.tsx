@@ -12,7 +12,7 @@ export function ReplayGraphOverlay({ data, api, onClose }: {
 }) {
   const t = useTranslations("linhaTempo");
   return (
-    <section aria-label={t("replayOverlay")} className="absolute inset-x-2 bottom-16 z-[6] rounded border border-white/20 bg-bg-deep/95 p-2 sm:inset-x-auto sm:right-3 sm:w-[min(32rem,calc(100%-1.5rem))]">
+    <section aria-label={t("replayOverlay")} className="mt-2 w-full rounded border border-white/20 bg-bg-deep p-2">
       <div className="mb-5 flex items-center justify-between gap-1">
         <h3 className="font-display text-sm font-semibold text-text-display">{t("metric.advantage")}</h3>
         <button type="button" aria-label={t("hideReplayOverlay")} onClick={onClose} className="grid size-8 place-items-center rounded hover:bg-bg-elevated">

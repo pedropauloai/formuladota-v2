@@ -120,7 +120,7 @@ export function MinimapFullscreen({ data, api, onClose }: { data: TimelineData; 
             <aside className={cn(v2Page, "flex w-64 shrink-0 flex-col gap-4 overflow-y-auto")}>
               <HeroToggles data={data} api={api} />
               <InstantFacts data={data} t={api.t} />
-              {data.replay && <StratzCredit matchId={data.matchId} />}
+              {data.replay?.source === "stratz" && <StratzCredit matchId={data.matchId} />}
             </aside>
           </div>
           <div className={v2Page}>

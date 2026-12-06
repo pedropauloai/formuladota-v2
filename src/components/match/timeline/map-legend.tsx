@@ -1,13 +1,14 @@
 "use client";
 
-// A legenda dos ícones do minimapa e das faixas de eventos (pedido do PPA, 02/12/2026): um botão no canto do mapa abre
-// a lista por cima dele, com cada ícone desenhado igual ao do mapa e das faixas. Esc ou o X fecham.
+// A legenda dos ícones do minimapa e das faixas de eventos (pedido do PPA, 02/12/2026): uma seção fixa abaixo do
+// mapa, com cada ícone desenhado igual ao do mapa e das faixas. O botão abre e fecha; Esc ou o X fecham.
 
 import { useEffect, useState, type ReactNode } from "react";
 import { useTranslations } from "next-intl";
 import { Castle, Crown, Droplet, Gem, RotateCcw, Sparkles, TowerControl, X } from "lucide-react";
 import { plate } from "@/components/v2";
 import { cn } from "@/lib/utils";
+import { RoshanHead } from "./map-marks";
 
 const SWATCH = "size-4 shrink-0";
 
@@ -29,7 +30,7 @@ const MAP_ITEMS: { key: string; icon: ReactNode }[] = [
   { key: "sentry", icon: <Svg><rect x={3.2} y={3.2} width={3.6} height={3.6} transform="rotate(45 5 5)" className="fill-bg-deep/40 stroke-play-primary" strokeWidth={0.9} /></Svg> },
   { key: "death", icon: <Svg><path d="M2.5,2.5 L7.5,7.5 M7.5,2.5 L2.5,7.5" className="stroke-brand-text" strokeWidth={1.4} /></Svg> },
   { key: "fight", icon: <Svg><circle cx={5} cy={5} r={3.6} className="fill-gold/10 stroke-gold-bright" strokeWidth={0.9} /></Svg> },
-  { key: "roshan", icon: <Svg><circle cx={5} cy={5} r={3.4} fill="#ff7b72" stroke="#000" strokeWidth={0.5} /><text x={5} y={6.4} textAnchor="middle" fontSize={3.4} fontWeight={700} fill="#000">R</text></Svg> },
+  { key: "roshan", icon: <Svg><circle cx={5} cy={5} r={3.4} fill="#b3261e" stroke="#000" strokeWidth={0.5} /><g transform="translate(5 5) scale(1.62)"><RoshanHead /></g></Svg> },
   { key: "portal", icon: <Svg><path d="M2.5,7.5 L2.5,4.5 Q5,1.5 7.5,4.5 L7.5,7.5" fill="none" stroke="#c4a2ff" strokeWidth={0.9} strokeLinecap="round" /></Svg> },
   { key: "trail", icon: <Svg><path d="M1,8 L4,5 L6,6 L9,2" fill="none" className="stroke-gold-bright" strokeWidth={1.2} strokeLinecap="round" /></Svg> },
 ];
@@ -78,17 +79,17 @@ export function MapLegend() {
     return () => window.removeEventListener("keydown", onKey);
   }, [open]);
   return (
-    <>
+    <div className="mt-2">
       <button
         type="button"
         onClick={() => setOpen((o) => !o)}
         aria-expanded={open}
-        className={cn(plate({ kind: "ghost", small: true }), "absolute left-1.5 top-1.5 min-h-8 bg-bg-deep/80 px-2 font-display text-[0.68rem] font-semibold uppercase tracking-[0.12em]")}
+        className={cn(plate({ kind: "ghost", small: true }), "min-h-8 bg-bg-deep/80 px-2 font-display text-[0.68rem] font-semibold uppercase tracking-[0.12em]")}
       >
         {t("button")}
       </button>
       {open && (
-        <div data-legenda className="absolute inset-0 z-[var(--z-elevated)] overflow-y-auto bg-bg-deep/95 p-3">
+        <div data-legenda className="mt-2 rounded border border-white/15 bg-bg-deep p-3">
           <div className="mb-2 flex items-center justify-between">
             <span className="font-display-condensed text-xl uppercase leading-none text-text-display">{t("title")}</span>
             <button type="button" onClick={() => setOpen(false)} aria-label={t("close")} title={t("close")} className={cn(plate({ kind: "ghost", small: true }), "min-h-8 min-w-8 px-0")}>
@@ -101,6 +102,6 @@ export function MapLegend() {
           </div>
         </div>
       )}
-    </>
+    </div>
   );
 }
