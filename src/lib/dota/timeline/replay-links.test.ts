@@ -23,9 +23,12 @@ describe("parseReplayParams", () => {
   it("lê ?t= e ?heroi=", () => {
     expect(parseReplayParams({ t: "600", heroi: "2" })).toEqual({ t: 600, heroi: 2 });
   });
+  it("lê ?t= negativo: o pré-jogo é um instante válido do replay", () => {
+    expect(parseReplayParams({ t: "-45", heroi: "2" })).toEqual({ t: -45, heroi: 2 });
+  });
   it("ignora valor inválido sem 404", () => {
     expect(parseReplayParams({ t: "abc", heroi: "99" })).toEqual({ t: null, heroi: null });
-    expect(parseReplayParams({ t: "-5", heroi: "-1" })).toEqual({ t: null, heroi: null });
+    expect(parseReplayParams({ t: "1.5", heroi: "-1" })).toEqual({ t: null, heroi: null });
     expect(parseReplayParams({})).toEqual({ t: null, heroi: null });
   });
 });

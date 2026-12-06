@@ -26,20 +26,16 @@ export interface DetlFrames {
 const worldToCell = (v: number) => v / 128 + 128;
 
 /**
- * Os heróis do .detl como ReplayView: uma posição por segundo (só vivo,
- * desde a última antes do 0:00), os intervalos de morte (vivo = 0) e o
- * segundo de cada nível (dois níveis no mesmo segundo contam os dois).
- * Sem chance de vitória (o .detl não tem). `heroIds` é o heroId de cada
- * slot, na ordem dos jogadores da linha do tempo.
+ * Os heróis do .detl como ReplayView: uma posição por segundo (só vivo), desde o primeiro quadro do pré-jogo
+ * (~90 s antes do 0:00, na fonte) até o fim, os intervalos de morte (vivo = 0) e o segundo de cada nível
+ * (dois níveis no mesmo segundo contam os dois). Sem chance de vitória (o .detl não tem). `heroIds` é o heroId
+ * de cada slot, na ordem dos jogadores da linha do tempo.
+ *
+ * O pré-jogo vem junto porque o .detl o tem: as séries já chegam sem delta (loadMatch), com vivo = 1, nível 1
+ * e a posição na fonte desde o primeiro quadro — os heróis andam da base para as runas antes do 0:00.
  */
 export function detlToReplayView(frames: DetlFrames, heroIds: readonly number[]): ReplayView {
   const { t, heroes } = frames;
-  // O último quadro antes do 0:00 (o herói na fonte); sem ele, o primeiro.
-  let start = 0;
-  for (let i = 0; i < t.length; i++) {
-    if ((t[i] ?? 0) <= 0) start = i;
-    else break;
-  }
   const players: ReplayPlayer[] = [];
   for (let slot = 0; slot < heroes.length; slot++) {
     const s = heroes[slot];
@@ -48,22 +44,22 @@ export function detlToReplayView(frames: DetlFrames, heroIds: readonly number[])
     const pt: number[] = [];
     const px: number[] = [];
     const py: number[] = [];
-    for (let i = start; i < t.length; i++) {
+    for (let i = 0; i < t.length; i++) {
       if ((s.alive[i] ?? 0) !== 1) continue;
       pt.push(t[i] ?? 0);
       px.push(worldToCell(s.x[i] ?? 0));
       py.push(worldToCell(s.y[i] ?? 0));
     }
     const dead: number[] = [];
-    let dStart = -1;
+    let dStart: number | null = null;
     for (let i = 0; i < t.length; i++) {
-      if ((s.alive[i] ?? 0) === 0 && dStart < 0) dStart = t[i] ?? 0;
-      else if ((s.alive[i] ?? 0) === 1 && dStart >= 0) {
+      if ((s.alive[i] ?? 0) === 0 && dStart === null) dStart = t[i] ?? 0;
+      else if ((s.alive[i] ?? 0) === 1 && dStart !== null) {
         dead.push(dStart, t[i] ?? 0);
-        dStart = -1;
+        dStart = null;
       }
     }
-    if (dStart >= 0) dead.push(dStart, t[t.length - 1] ?? 0);
+    if (dStart !== null) dead.push(dStart, t[t.length - 1] ?? 0);
     // O nível só sobe: o segundo de cada nível é o primeiro quadro nele.
     const levels: number[] = [];
     let cur = 0;

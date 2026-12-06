@@ -5,20 +5,24 @@ export interface TimeScale {
   width: number;
   left: number;
   right: number;
+  /** O primeiro segundo do domínio (o começo do pré-jogo, negativo, ou 0). */
+  start: number;
   end: number;
   xOf: (t: number) => number;
   tOf: (x: number) => number;
 }
 
-export function timeScale(width: number, end: number, left: number, right: number): TimeScale {
+export function timeScale(width: number, start: number, end: number, left: number, right: number): TimeScale {
   const span = Math.max(1, width - left - right);
+  const range = Math.max(1, end - start);
   return {
     width,
     left,
     right,
+    start,
     end,
-    xOf: (t) => left + (Math.max(0, Math.min(end, t)) / Math.max(1, end)) * span,
-    tOf: (x) => Math.round(Math.max(0, Math.min(1, (x - left) / span)) * end),
+    xOf: (t) => left + ((Math.max(start, Math.min(end, t)) - start) / range) * span,
+    tOf: (x) => Math.round(start + Math.max(0, Math.min(1, (x - left) / span)) * range),
   };
 }
 
