@@ -206,31 +206,14 @@
   .demo-title img { width:30px;height:30px; }
   .demo-actions button { background:#18181d; border-color:#45454c; padding:7px 11px; }
   .demo-actions button[aria-pressed="true"] { background:#63252e; border-color:#ff737a; }
-  .demo-field { background:#1e2824 url(./match-backdrop.webp) center 54% / cover no-repeat; }
-  .demo-field::after { z-index:0; background:linear-gradient(180deg,#07080ad6,transparent 22%,transparent 64%,#06070be0),radial-gradient(ellipse at center,transparent 45%,#08080a6c 100%); }
-  .match-top { position:absolute;z-index:1;top:15px;left:50%;transform:translateX(-50%);display:flex;align-items:center;gap:14px;color:#cecac4;font-weight:900;font-size:8px;letter-spacing:.11em;white-space:nowrap; }
-  .team-color { display:flex;align-items:center;gap:7px; }
-  .team-color strong { font-size:18px;letter-spacing:-.025em; }
-  .team-color.radiant strong {color:#b2e3bb}.team-color.dire strong {color:#ff8a90}.versus{color:#8e8790}
+  .demo-field { background:#0c0c0f url(./match-backdrop.webp) center / contain no-repeat; }
+  .demo-field::after { z-index:0; background:linear-gradient(180deg,#07080a99,transparent 22%,transparent 72%,#06070b90),radial-gradient(ellipse at center,transparent 45%,#08080a6c 100%); }
   .demo-clock { top:48px; font-size:18px; padding:3px 11px; border-color:#42434a; background:#101114d9; font-weight:800; border-radius:4px; }
   .demo-clock small { font-size:7px; }
-  .game-hud { display:flex; align-items:stretch; gap:8px; position:absolute; left:50%; bottom:13px; transform:translateX(-50%); width:min(380px,62%); z-index:1; background:#0d0e12ee; padding:7px; border:1px solid #50524a; border-radius:5px; box-shadow:0 8px 30px #000a; }
-  .game-portrait { position:relative; width:28%; overflow:hidden; background:#453322; }
-  .game-portrait img { height:100%; width:100%; object-fit:cover; object-position:55%; }
-  .game-portrait span { position:absolute; bottom:2px;left:3px; color:#f8edc6; background:#191812; padding:1px 4px; font-weight:800; }
-  .game-rack { flex:1; min-width:0; }
-  .game-name { display:flex; justify-content:space-between; color:#f4ece0; font-size:10px; font-weight:900; letter-spacing:.08em; }
-  .game-name span { color:#c3b9ae; font-size:8px; }
-  .bars { display:grid; gap:2px; margin:4px 0; }
-  .bars div { height:9px; text-align:center; color:#fff; font:800 8px/9px "Segoe UI",sans-serif; text-shadow:0 1px 2px #000; }
-  .hp {background:linear-gradient(90deg,#407d42 84%,#25362f 84%)} .mp{background:linear-gradient(90deg,#375f8f 68%,#223044 68%)}
-  .game-abilities {display:flex;gap:3px;}
-  .game-abilities img {width:29px;height:29px;object-fit:cover;border:1px solid #74716b;border-radius:3px;background:#242326;}
   .demo-foot { min-height:35px; padding:8px 14px; color:#d5cccf; background:#111115; font-size:10px; }
   .demo-signal { display:inline-block; width:7px;height:7px;border-radius:50%;background:#ff777a;margin-right:4px; }
   .demo-muted {float:right;color:#bab2b7;}
-  .fd-demo:has(#hud.draft) .game-hud {display:none}
-  @media(max-width:650px){.demo-bar{min-height:82px}.fd-demo #hud,.demo-field{top:82px}.demo-title img{width:23px;height:23px}.demo-title strong{font-size:13px}.demo-actions button{padding:5px 7px}.demo-muted{display:none}.match-top{top:9px}.demo-clock{top:35px}.game-abilities img{height:23px;width:23px}.game-hud{bottom:8px}}
+  @media(max-width:650px){.demo-bar{min-height:82px}.fd-demo #hud,.demo-field{top:82px}.demo-title img{width:23px;height:23px}.demo-title strong{font-size:13px}.demo-actions button{padding:5px 7px}.demo-muted{display:none}.demo-clock{top:33px}}
   @media(prefers-reduced-motion:reduce){#hud,#toast{transition:none !important}}
 </style>
 <div id="hud"><div id="toast"></div><div id="strip"></div><div id="feed"></div><div id="enemies"></div>
@@ -270,22 +253,9 @@
   <header class="demo-bar"><div class="demo-title"><img src="./web/formuladota-mark.png" alt=""><div><strong>FORMULADOTA <span>OVERLAY</span></strong><small>DEMONSTRAÇÃO INTERATIVA</small></div></div>
   <div class="demo-actions"><button type="button" id="demo-game" aria-pressed="true">Partida</button><button type="button" id="demo-draft" aria-pressed="false">Draft</button><button type="button" id="demo-settings" aria-pressed="false">Ajustes</button><button type="button" id="demo-play" aria-pressed="false">Rodar relógio</button></div></header>
   <div class="demo-field" aria-hidden="true">
-<div class="match-top" aria-hidden="true"><span class="team-color radiant">ILUMINADOS <strong>14</strong></span><div class="versus">•</div><span class="team-color dire"><strong>11</strong> TEMIDOS</span></div>
-    <div class="game-hud" aria-hidden="true">
-      <div class="game-portrait"><img alt="" src="https://cdn.cloudflare.steamstatic.com/apps/dota2/images/dota_react/heroes/tinker.png"><span>11</span></div>
-      <div class="game-rack">
-        <div class="game-name">TINKER <span>MEIO · POSIÇÃO 2</span></div>
-        <div class="bars"><div class="hp">982 / 1.180</div><div class="mp">624 / 924</div></div>
-        <div class="game-abilities">
-          <img alt="" src="https://cdn.cloudflare.steamstatic.com/apps/dota2/images/dota_react/abilities/tinker_laser.png">
-          <img alt="" src="https://cdn.cloudflare.steamstatic.com/apps/dota2/images/dota_react/abilities/tinker_march_of_the_machines.png">
-          <img alt="" src="https://cdn.cloudflare.steamstatic.com/apps/dota2/images/dota_react/abilities/tinker_defense_matrix.png">
-          <img alt="" src="https://cdn.cloudflare.steamstatic.com/apps/dota2/images/dota_react/abilities/tinker_rearm.png">
-        </div>
-      </div>
-    </div><div class="demo-clock"><small id="demo-stage">Partida simulada</small><b id="demo-clock">12:42</b></div>
+    <div class="demo-clock"><small id="demo-stage">Relógio simulado</small><b id="demo-clock">12:42</b></div>
   </div>
-  <footer class="demo-foot"><span class="demo-signal"></span> <strong>SIMULAÇÃO</strong> · Cenário ilustrativo. Painéis reais do overlay com dados de exemplo. <span class="demo-muted">Sem voz · Sem abrir o Dota</span></footer>
+  <footer class="demo-foot"><span class="demo-signal"></span> <strong>SIMULAÇÃO</strong> · Captura real de Dota 2 (Valve / Steam). Painéis do overlay com dados simulados. <span class="demo-muted">Sem abrir o Dota</span></footer>
 </section>
 
 <script>
@@ -652,7 +622,7 @@ function startDemo() {
     st.timers = [{id:"rosh_max",label:"Roshan · janela",left:Math.max(0,92-elapsed)},{id:"tormentor",label:"Tormentor",left:Math.max(0,438-elapsed)}];
     st.upcoming = [{kind:"own",t:840,short:"Runa de poder"},{kind:"ally",t:900,short:"Prepare a próxima janela de farm"}].filter(u => u.t >= clock);
     byId("demo-clock").textContent = screen === "game" ? fmt(clock) : "ALL PICK";
-    byId("demo-stage").textContent = screen === "game" ? "Partida simulada" : "Draft simulado";
+    byId("demo-stage").textContent = screen === "game" ? "Relógio simulado" : "Draft simulado";
     byId("demo-game").setAttribute("aria-pressed",screen === "game");
     byId("demo-draft").setAttribute("aria-pressed",screen === "draft");
     render();

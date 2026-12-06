@@ -24,3 +24,7 @@ SOFTWARE.
 This license covers the source code in this repository only. Dota 2 assets
 (map imagery, hero/item art) and trademarks are property of Valve Corporation
 and are NOT covered by this license. See README "Legal & credits".
+
+
+Captura de Dota 2: Valve / Steam. A imagem de jogo não faz parte da licença MIT acima.
+Fonte: https://store.steampowered.com/app/570/Dota_2/

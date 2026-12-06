@@ -70,9 +70,6 @@ export default async function OverlayPage() {
                 <Image src="/overlay/match-backdrop.webp" className={styles.sceneImage} alt="" fill priority sizes="(min-width: 1240px) 720px, (min-width: 950px) 63vw, 100vw" />
                 <div className={styles.sceneShade} aria-hidden="true" />
                 <div className={styles.frameTools} aria-hidden="true"><i /><i /><i /><span>FORMULADOTA / OVERLAY</span></div>
-                <div className={styles.hudTop} aria-hidden="true">
-                  <div className={styles.hudTime}><span>11</span><strong>13:46</strong><span>08</span></div>
-                </div>
                 <div className={styles.hudAlerts} aria-hidden="true">
                   <div className={styles.hudAlert}>
                     <Clock3 size={19} />
