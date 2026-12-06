@@ -1,5 +1,5 @@
 // O atalho embaixo do painel da primeira dobra. Para quem nunca assinou, com Minhas partidas no ar (chave
-// minhas_partidas): o relatório grátis da última ranked, que se pede na aba Conta do perfil (um por pessoa, spec em
+// minhas_partidas): o relatório grátis da última ranked, que se pede na aba Histórico da conta do perfil (um por pessoa, spec em
 // docs/battlepass/analise.md). Para quem assina: o caminho para as partidas e para a loja de Shards da própria página.
 
 import { useTranslations } from "next-intl";

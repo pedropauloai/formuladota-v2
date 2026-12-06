@@ -1,4 +1,4 @@
-// Aba Conta do perfil (/me?tab=conta): as ranked da conta da pessoa — o mesmo conteúdo da antiga
+// Aba Histórico da conta do perfil (/me?tab=conta): as ranked da conta da pessoa — o mesmo conteúdo da antiga
 // /minhas-partidas, agora dentro do perfil. Self-only: só o dono vê (a RLS de minhas_partidas só
 // deixa cada um ler as próprias linhas). Opção B: a lista simples é aberta para qualquer logado com
 // a Steam vinculada; Relatório, tendência e análise na live são do assinante. Com a chave
@@ -64,17 +64,8 @@ async function Conteudo({ userId, modo, gratis, gratisId }: { userId: string; mo
   const carencia = live?.liberaEm ? t("liveCarencia", { data: diaMes(live.liberaEm, locale), hora: hora(live.liberaEm, locale) }) : null;
   return (
     <>
-      <header className="flex flex-wrap items-end justify-between gap-3">
-        <h1 className="font-display-condensed text-[2.6rem] uppercase leading-none text-text-display">{t("titulo")}</h1>
-        <div className="space-y-1 text-right">
-          {dados.listaEm && <p className="font-body text-sm text-text-muted">{t("listaEm", { hora: hora(dados.listaEm, locale) })}</p>}
-          {dados.erroDaLista && <p className="font-body text-sm text-text-muted">{t("erroLista")}</p>}
-          <AtualizarPartidas precisa={dados.precisaAtualizar} buscando={t("buscando")} />
-        </div>
-      </header>
-      <p className="rounded-md border border-border-subtle bg-bg-elevated/50 px-4 py-2.5 font-body text-sm text-text-body">
-        {t.rich("avisoSeparacao", { link: (chunks) => <Link href="/partidas" className={textLink}>{chunks}</Link> })}
-      </p>
+      {dados.erroDaLista && <p className="font-body text-sm text-text-muted">{t("erroLista")}</p>}
+      <AtualizarPartidas precisa={dados.precisaAtualizar} buscando={t("buscando")} />
       {modo === "assinante" && live && <EstadoDaLive live={live} />}
       {dados.partidas.length === 0 ? (
         <Panel className="px-6 py-10 text-center" data-sem-partidas="">
