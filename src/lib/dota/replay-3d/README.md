@@ -10,17 +10,16 @@ as regras derivadas de CSS. Não inclui textura, geometria, modelagem, marcas,
 heróis ou outros arquivos do jogo. A área 3D credita D2Edge, Oldgrowth e Valve.
 
 ## Ativar
-A flag `NEXT_PUBLIC_REPLAY_3D_MATCHES` é uma lista de IDs numéricos de partidas
-**públicas, revisadas**, desativada por padrão. O botão aparece somente nesses
-IDs. Deploy de código sem configurar a lista não publica a funcionalidade.
-Não coloque os arquivos em `public/`. Depois de confirmar os direitos, crie
-um bucket privado `replay-3d-private`, sem políticas de leitura do cliente.
+O 3D vale para qualquer partida com o `.detl` no bucket (a fonte da verdade é o
+arquivo, não uma lista manual). O botão aparece para toda partida válida quando
+`REPLAY_3D_ASSETS_APPROVED=1`; sem o `.detl` da partida, o viewer volta ao 2D
+sozinho. Não coloque os arquivos em `public/`. Depois de confirmar os direitos,
+crie um bucket privado `replay-3d-private`, sem políticas de leitura do cliente.
 Somente a rota `/replay-3d-assets/` deve entregar o arquivo, sem cache, depois
-de verificar autorização de lançamento, Battle Pass ativo e lista de partidas.
-Sem a variável de servidor `REPLAY_3D_ASSETS_APPROVED=1`, o 3D fica desligado:
-o botão não aparece e o servidor não entrega nenhum arquivo. Só ligue a variável
-depois de hospedar e verificar os recursos licenciados. Não há controle no Admin.
-Não há hotlink para o armazenamento do D2Edge.
+de verificar a aprovação. Sem a variável de servidor `REPLAY_3D_ASSETS_APPROVED=1`,
+o 3D fica desligado: o botão não aparece e o servidor não entrega nenhum arquivo.
+Só ligue a variável depois de hospedar e verificar os recursos licenciados. Não há
+controle no Admin. Não há hotlink para o armazenamento do D2Edge.
 
 - `timelines/<id>.{core,creeps}.detl`: extração Manta/D2Edge da **mesma partida**.
   O 3D precisa de amostras por segundo, ações e creeps. A resposta STRATZ que já move
@@ -36,6 +35,6 @@ Não há hotlink para o armazenamento do D2Edge.
   na mesma origem. Nenhuma mudança no CSP nem suporte a URLs fornecidas por visitantes.
 
 Distribuir esses recursos somente após confirmar o direito de uso específico.
-Antes de incluir uma partida na lista, conferir os três ativos principais
+Antes de subir o `.detl` de uma partida, conferir os três ativos principais
 (terreno, modelos, replay), verificar o alinhamento e testar troca 2D/3D
 no mesmo segundo. Sem dados 3D ou GPU disponível, o 2D permanece intacto.

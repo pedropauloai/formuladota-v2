@@ -16,7 +16,7 @@
 //   vendorizado; ex.: torre1_top Radiant célula (78,142) → (-6400,1792)).
 // - O arquivo da arte vai para public/dota/minimap/map-742-oldgrowth.webp
 //   (cópia do map.webp que a Fatia 1 já traz; 1.818.186 B). O 2D não depende
-//   da flag NEXT_PUBLIC_REPLAY_3D_MATCHES nem dos assets 3D.
+//   dos assets 3D.
 
 export interface WorldRect {
   x0: number;

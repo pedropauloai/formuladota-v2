@@ -32,11 +32,14 @@ export default function ReplayScene({ matchId, api, onBack, onFailure, overlay }
 }) {
   const t = useTranslations("linhaTempo");
   const [scene, setScene] = useState<Scene | null>(null);
+  // O quadro 3D fica escuro/vazio enquanto os modelos dos heróis carregam (~15–20 s): o indicador some só quando
+  // eles assentam (ou caem no boneco genérico). Troca de partida zera de novo.
+  const [modelsReady, setModelsReady] = useState(false);
   useEffect(() => {
     const controller = new AbortController();
     const timer = setTimeout(() => { controller.abort(); onFailure(); }, 20_000);
     loadScene(matchId, controller.signal).then((result) => {
-      if (!controller.signal.aborted) setScene(result);
+      if (!controller.signal.aborted) { setScene(result); setModelsReady(false); }
     }).catch(() => {
       if (!controller.signal.aborted) onFailure();
     }).finally(() => clearTimeout(timer));
@@ -49,9 +52,16 @@ export default function ReplayScene({ matchId, api, onBack, onFailure, overlay }
         {!scene && <p role="status" className="absolute inset-0 grid place-items-center px-4 text-center text-sm text-white">{t("loading3D")}</p>}
         {scene && (
             <View3D d={scene.match} world={scene.world} backdrop={scene.backdrop} smokes={scene.smokes} onFailure={onFailure}
+              onModelsReady={() => setModelsReady(true)}
               getT={() => api.t} getSel={() => selected} getFollow={() => selected !== null} getVision={() => "off"}
               sel={selected} onSelect={api.focus} playing={api.playing} onToggle={api.togglePlay}
               onSeek={api.pin} speed={api.speed} onSpeed={api.setSpeed} speeds={SPEEDS} />
+        )}
+        {scene && !modelsReady && (
+          <div role="status" className="absolute inset-0 z-10 flex flex-col items-center justify-center gap-3 bg-bg-deep/80 px-4 text-center">
+            <span className="size-8 animate-spin rounded-full border-2 border-white/20 border-t-gold-bright" aria-hidden="true" />
+            <p className="text-sm text-white">{t("loading3D")}</p>
+          </div>
         )}
       </div>
       <div className="mt-2 flex flex-wrap items-center gap-1.5">

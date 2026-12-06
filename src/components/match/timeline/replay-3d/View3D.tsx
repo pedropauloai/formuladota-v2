@@ -33,6 +33,8 @@ type Actor = { root: T.Object3D; mixer: T.AnimationMixer | null; actions: Record
 
 export interface View3DProps {
   onFailure: () => void;
+  /** Dispara quando os modelos dos heróis terminaram de carregar (ou caíram no boneco genérico): o pai esconde o indicador de carregamento. */
+  onModelsReady?: () => void;
   d: MatchData; world: World; backdrop: Backdrop | null; smokes: Smoke[];
   getT: () => number; getSel: () => number | null; getFollow: () => boolean; getVision: () => "off" | "radiant" | "dire";
   onSelect: (slot: number) => void;
@@ -87,7 +89,8 @@ export default function View3D(p: View3DProps) {
         if (raw.byteLength === ix.grid.w * ix.grid.h * 2) relief = { ...ix, h: new Int16Array(raw) };
       } catch { relief = null; }
       if (dead) return;
-      if (reliefBase && !relief) throw new Error("Relevo 3D indisponível");
+      // Sem relevo, o chão usa o grid do mapa (world.json): o 3D abre com o
+      // terreno plano em vez de falhar — o relevo é detalhe, não pré-requisito.
       if (dead) return;
 
       // smoothed ground heights at cell centres, and a lookup
@@ -230,7 +233,8 @@ void RE_Direct_Dota(const in IncidentLight directLight, const in vec3 geometryPo
 
       // ---- models (optional): a manifest names the store and what it holds ----
       const store = await fetch("/replay-3d-assets/data/models.json").then((r) => (r.ok ? r.json() : null)).then(parseModelStore);
-      if (!store || !d.heroes.every((h) => store.heroes.includes(h.name.replace("npc_dota_hero_", "")))) throw new Error("Modelos 3D indisponíveis");
+      // Sem o store, ou com herói fora dele, o herói fica com o boneco genérico (stand-in) e o retrato flutuando:
+      // o 3D abre para qualquer partida, mesmo sem o modelo daquele herói.
       // desktops (and ?gfx=high) load the sharper sets where they have the model: v3 (with the game's shading masks), then v2;
       // phones and ?gfx=low keep the light v1 set and its plain material
       type Store = { base: string; heroes: string[]; units: string[] };
@@ -681,6 +685,7 @@ void RE_Direct_Dota(const in IncidentLight directLight, const in vec3 geometryPo
       const obsCol = new THREE.Color(0xf2cc60), senCol = new THREE.Color(0x58a6ff), one = new THREE.Vector3(1, 1, 1), v3 = new THREE.Vector3();
 
       // ---- heroes: a base and pillar in the scene, the portrait as a page element above it ----
+      const heroModels: Promise<unknown>[] = [];
       const heroes = d.heroes.map((h) => {
         const c = teamCol(h.team), grp = new THREE.Group();
         const base = new THREE.Mesh(new THREE.CylinderGeometry(0.62, 0.72, 0.22, 16), new THREE.MeshLambertMaterial({ color: c, emissive: c, emissiveIntensity: 0.35 })); base.position.y = 0.11;
@@ -696,13 +701,15 @@ void RE_Direct_Dota(const in IncidentLight directLight, const in vec3 geometryPo
         tag.onclick = () => props.current.onSelect(h.slot); tagBox.appendChild(tag);
         const H = { h, grp, veil, tag, bar: tag.querySelector("i u") as HTMLElement, mana: tag.querySelector("em u") as HTMLElement, lv: tag.querySelector("b") as HTMLElement, lvNow: -1, last: new THREE.Vector3(), yaw: 0, actor: null as Actor | null, marks: [nose, pole, base], ring, frames: 0, clip: "", seen: new Set<string>(), castDone: -1 };
         const key = h.name.replace("npc_dota_hero_", "");
-        if (store?.heroes.includes(key)) loadModel(key).then((m) => {
+        if (store?.heroes.includes(key)) heroModels.push(loadModel(key).then((m) => {
           if (dead) return;
           if (!m) return props.current.onFailure();
           H.actor = actor(m, MODEL_K); grp.add(H.actor.root); play(H.actor, "idle"); for (const o of H.marks) o.visible = false; H.ring.visible = true; tag.classList.add("modeled"); dirty = 60;   // the model replaces the pointer and pole; the team ring stays
-        });
+        }));
         return H;
       });
+      // Sem modelo no store, o herói já nasce pronto (boneco genérico): o allSettled resolve na hora e o carregamento some.
+      void Promise.allSettled(heroModels).then(() => { if (!dead) props.current.onModelsReady?.(); });
 
       // ---- casts: a ring where an ability landed, fading out ----
       const casts = d.events.filter((e) => e.type === "ability" && e.hero >= 0);
