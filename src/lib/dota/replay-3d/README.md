@@ -28,7 +28,9 @@ controle no Admin. Não há hotlink para o armazenamento do D2Edge.
   de conta e nomes de jogadores não necessários antes de converter e disponibilizar.
 - `maps/7.42/{world.json,map.webp}` e `maps/7.42a-v2/{hd4096.webp,t/,r4/3d/}`:
   grid/árvores e cenário do patch calibrado. O renderer habilita gravações
-  7.42a e 7.41 — cada patch tem seu próprio mapa (`maps/7.41/{world.json,map.webp}`
+  da linha 7.42 (7.42, 7.42a, 7.42b...) e da linha 7.41 (7.41, 7.41a...) —
+  cada patch base tem seu
+  próprio mapa (`maps/7.41/{world.json,map.webp}`
   e `maps/7.41f-v2/{hd4096.webp,t/,r4/3d/}`), porque o 7.42 mudou a geometria
   (Twin Gates, torres, rio, fonte Dire). A camada de relevo em alta é pedida no
   desktop; dispositivos de toque usam o modo leve por padrão.

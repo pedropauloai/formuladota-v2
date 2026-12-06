@@ -11,12 +11,19 @@ describe("Replay 3D opt-in", () => {
     expect(replay3DEnabled("")).toBe(false);
   });
   it("requires a calibrated patch instead of guessing", () => {
-    expect(backdrop3D("7.42b")).toBeNull();
+    // Toda a linha 7.42 (base + letras) usa o mapa 7.42 medido e o HD 7.42a-v2.
+    expect(backdrop3D("7.42")?.src).toBe("/replay-3d-assets/maps/7.42/map.webp");
+    expect(backdrop3D("7.42")?.hd.relief).toBe("/replay-3d-assets/maps/7.42a-v2/r4/3d/");
+    expect(backdrop3D("7.42a")?.src).toBe("/replay-3d-assets/maps/7.42/map.webp");
     expect(backdrop3D("7.42a")?.hd.relief).toMatch(/^\/replay-3d-assets\//);
-    // 7.41 has its own measured map (own art, own world.json); letter patches are not guessed.
+    expect(backdrop3D("7.42b")?.src).toBe("/replay-3d-assets/maps/7.42/map.webp");
+    expect(backdrop3D("7.42c")?.src).toBe("/replay-3d-assets/maps/7.42/map.webp");
+    // Toda a linha 7.41 (base + letras) usa o mapa 7.41 medido e o HD 7.41f-v2.
     expect(backdrop3D("7.41")?.src).toBe("/replay-3d-assets/maps/7.41/map.webp");
     expect(backdrop3D("7.41")?.hd.relief).toBe("/replay-3d-assets/maps/7.41f-v2/r4/3d/");
-    expect(backdrop3D("7.41a")).toBeNull();
+    expect(backdrop3D("7.41a")?.src).toBe("/replay-3d-assets/maps/7.41/map.webp");
+    // Patch base novo (7.43) pode mudar a geometria: sem mapa, cai para o 2D.
+    expect(backdrop3D("7.43")).toBeNull();
     expect(backdrop3D("7.40")).toBeNull();
   });
   it("does not accept external or unvalidated model paths", () => {
