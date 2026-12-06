@@ -13,7 +13,9 @@
 // O que este arquivo corrige (pedido do Pedro, 05/12):
 // - Roshan: hoje é um círculo + ícone Shield do lucide ("só um escudo em volta
 //   do círculo"). Vira o anel tracejado vermelho + rótulo "Roshan" da toca, e
-//   o disco vermelho com "R" enquanto ele está vivo (o estado vem de roshanAt).
+//   o disco vermelho com a cabeça oficial dele (Roshan_icon.png da Dota Wiki,
+//   public/dota/roshan-icon.webp) enquanto ele está vivo (o estado vem de roshanAt).
+//   O desenho (RoshanHead) foi trocado pela imagem oficial a pedido do Pedro (06/12).
 // - Portais (Twin Gates): hoje é um círculo + ícone Orbit do lucide. Vira o
 //   arco roxo do D2Edge, nas posições medidas (data.minimap.portals).
 // - Wards, prédios, mortes e lutas NÃO mudam aqui: o desenho atual já é o
@@ -25,6 +27,7 @@
 //   gem só tem os 36 prédios + 2 roshan_spawners). Fase 2, com o extrator
 //   Manta — não inventar coordenada.
 
+import Image from "next/image";
 import { dicaEvento } from "@/lib/dota/dicas/alvo";
 import type { MapPoint } from "@/lib/dota/timeline/types";
 
@@ -52,23 +55,18 @@ function MapLabel({ x, y, color, children }: { x: number; y: number; color: stri
   );
 }
 
-/** A cabeça do Roshan desenhada (chifres + olhos, em osso), centrada em (0,0): não há imagem oficial dele no CDN
- *  da Valve, então o ícone é um desenho — lê como criatura, não como letra. O mesmo no mapa e na legenda. */
-export function RoshanHead() {
+/** O ícone do Roshan fora do mapa: a cabeça oficial da Valve (Roshan_icon.png da Dota Wiki, recorte quadrado
+ *  em public/dota/roshan-icon.webp), em círculo. É o ícone das faixas de eventos e da legenda — nunca a letra
+ *  "R" nem o escudo do lucide. A Valve não publica ícone do Roshan no CDN dela (404), então a fonte é a wiki. */
+export function RoshanIcon({ className }: { className?: string }) {
   return (
-    <g>
-      <path d="M-0.6,-0.7 Q-1.5,-1.1 -1.75,-1.95 Q-1.15,-1.35 -0.75,-0.6 Z" fill="#f5e6c8" />
-      <path d="M0.6,-0.7 Q1.5,-1.1 1.75,-1.95 Q1.15,-1.35 0.75,-0.6 Z" fill="#f5e6c8" />
-      <path d="M-1.05,0.1 C-1.05,-0.7 -0.55,-1.05 0,-1.05 C0.55,-1.05 1.05,-0.7 1.05,0.1 C1.05,0.9 0.55,1.35 0,1.35 C-0.55,1.35 -1.05,0.9 -1.05,0.1 Z" fill="#f5e6c8" />
-      <circle cx="-0.4" cy="0.05" r="0.16" fill="#1a0505" />
-      <circle cx="0.4" cy="0.05" r="0.16" fill="#1a0505" />
-    </g>
+    <Image src="/dota/roshan-icon.webp" alt="Roshan" width={16} height={16} unoptimized className={className ?? "size-4 shrink-0 rounded-full object-cover"} />
   );
 }
 
 /**
  * O Roshan na toca: anel tracejado vermelho + rótulo (sempre), e o disco
- * vermelho com a cabeça dele desenhada por cima enquanto ele está vivo.
+ * vermelho com a cabeça oficial dele por cima enquanto ele está vivo.
  * `state` é o de roshanAt (alive/maybe/dead); a posição é a toca ativa
  * (roshanPosAt).
  */
@@ -80,9 +78,7 @@ export function RoshanMark({ x, y, state, t }: { x: number; y: number; state: "a
       {state === "alive" && (
         <>
           <circle cx={x} cy={y} r={2.1} fill="#b3261e" stroke="#000" strokeWidth={0.5} vectorEffect="non-scaling-stroke" />
-          <g transform={`translate(${x} ${y})`}>
-            <RoshanHead />
-          </g>
+          <image href="/dota/roshan-icon.webp" x={x - 1.9} y={y - 1.9} width={3.8} height={3.8} style={{ clipPath: "circle(50%)" }} />
         </>
       )}
       <MapLabel x={x} y={y + 4.4} color="#ff7b72">

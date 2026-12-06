@@ -5301,9 +5301,7 @@
     "paused": "Paused",
     "releaseAria": "Release the moment and follow the mouse again",
     "legend": {
-      "button": "Legend",
       "title": "Legend",
-      "close": "Close the legend",
       "map": "On the map",
       "lanes": "On the lanes",
       "tower": "Standing tower, in the team color",

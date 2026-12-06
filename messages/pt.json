@@ -5301,9 +5301,7 @@
     "paused": "Pausado",
     "releaseAria": "Soltar o instante e voltar a seguir o mouse",
     "legend": {
-      "button": "Legenda",
       "title": "Legenda",
-      "close": "Fechar a legenda",
       "map": "No mapa",
       "lanes": "Nas faixas",
       "tower": "Torre de pé, na cor do time",
