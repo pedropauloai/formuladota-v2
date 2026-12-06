@@ -1,6 +1,6 @@
 "use client";
 
-// LobbyFilters — seção "FILTRAR SALAS" do browser (ref: lobbys criados.png):
+// LobbyFilters — seção "FILTRAR SALAS" do browser (ref: docs/assets/referencias-dota2/lobbys criados.png):
 // região + modo de jogo + busca por nome, compacto. Controlado pelo pai.
 
 import { useTranslations } from "next-intl";

@@ -1,6 +1,6 @@
 "use client";
 
-// RoomActions — rodapé de CTAs da sala (ref: lobby criado.png):
+// RoomActions — rodapé de CTAs da sala (ref: docs/assets/referencias-dota2/lobby criado.png):
 // [SAIR DA SALA] ghost + [INICIAR PARTIDA] em VERMELHO brand.
 //
 // ATENÇÃO (decisão deliberada): INICIAR PARTIDA é o ÚNICO CTA vermelho do

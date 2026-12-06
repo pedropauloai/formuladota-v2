@@ -148,7 +148,7 @@ const PLAY_PANEL_MODES: PlayPanelModeCardProps[] = [
     name: "Matchmaking Idle",
     description:
       "Lista de modalidades inicial (Copa de Batalhas / Salas Personalizadas / Jogar Contra Bots / Competitiva).",
-    reference: "menu lateral - competitiva.png",
+    reference: "docs/assets/referencias-dota2/menu lateral - competitiva.png",
     cta: "BUSCAR PARTIDA",
     ctaColor: "green",
   },
@@ -157,7 +157,7 @@ const PLAY_PANEL_MODES: PlayPanelModeCardProps[] = [
     name: "Competitivo",
     description:
       "Sub-opções após selecionar COMPETITIVA: BUSCA POR FUNÇÕES / CLÁSSICO / ANCESTRAL.",
-    reference: "menu lateral - competitiva.png",
+    reference: "docs/assets/referencias-dota2/menu lateral - competitiva.png",
     cta: "BUSCAR PARTIDA",
     ctaColor: "green",
   },
@@ -166,7 +166,7 @@ const PLAY_PANEL_MODES: PlayPanelModeCardProps[] = [
     name: "Busca por Funções",
     description:
       "Checkboxes verticais com as 5 funções (Suporte dedicado, Suporte, Tri intermediária, Trilha do meio, Trilha segura) + dialog central educativo.",
-    reference: "find por role.png",
+    reference: "docs/assets/referencias-dota2/find por role.png",
     cta: "BUSCAR PARTIDA",
     ctaColor: "green",
   },
@@ -175,7 +175,7 @@ const PLAY_PANEL_MODES: PlayPanelModeCardProps[] = [
     name: "Salas Personalizadas",
     description:
       "Sub-opções [+ CRIAR] e [• NAVEGAR]. CRIAR dispara modal fullscreen de configurações; NAVEGAR muda pro modo salas-navegar.",
-    reference: "menu lateral - salas personalizadas.png",
+    reference: "docs/assets/referencias-dota2/menu lateral - salas personalizadas.png",
     cta: "BUSCAR PARTIDA",
     ctaColor: "green",
   },
@@ -184,7 +184,7 @@ const PLAY_PANEL_MODES: PlayPanelModeCardProps[] = [
     name: "Navegar Salas",
     description:
       "Tabela de lobbies (NOME / VAGAS / MODO / REGIÃO) + filtros (REGIÃO, MODO, busca). Botões [BUSCAR] + [CRIAR SALA] + [ENTRAR NA SALA].",
-    reference: "lobbys criados.png",
+    reference: "docs/assets/referencias-dota2/lobbys criados.png",
     cta: "BUSCAR PARTIDA",
     ctaColor: "green",
   },
@@ -193,7 +193,7 @@ const PLAY_PANEL_MODES: PlayPanelModeCardProps[] = [
     name: "Lobby Ativo",
     description:
       "Painel de times Iluminados vs Temidos (5 slots cada) + INSTRUTORES + [EQUILIBRAR EQUIPES] + [TROCAR EQUIPES]. Centro vira chat. CTA fica VERMELHO — ação comprometedora.",
-    reference: "lobby criado.png",
+    reference: "docs/assets/referencias-dota2/lobby criado.png",
     cta: "INICIAR PARTIDA",
     ctaColor: "red",
   },

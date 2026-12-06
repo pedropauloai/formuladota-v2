@@ -3,10 +3,10 @@
 // Fiel ao client do Dota 2 REAL: 3 colunas (sidebar esquerda com amigos +
 // centro + sidebar direita contextual com matchmaking + bottom-bar com
 // [JOGAR DOTA] verde). Referências visuais na raiz do projeto:
-//   - dota 2 menu.png             (Dota 2 real)
+//   - docs/assets/referencias-dota2/dota 2 menu.png             (Dota 2 real)
 //   - dashboard-current.png       (FormulaDota /dashboard já fiel)
-//   - menu lateral - competitiva.png       (sidebar direita matchmaking)
-//   - menu lateral - salas personalizadas.png
+//   - docs/assets/referencias-dota2/menu lateral - competitiva.png       (sidebar direita matchmaking)
+//   - docs/assets/referencias-dota2/menu lateral - salas personalizadas.png
 //
 // Server Component que fetcha dados do user (profile, steam) + MVP (saldo
 // fichas, PROs online, package ficha) e passa pra top-bar + sidebars +

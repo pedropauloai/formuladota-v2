@@ -1,6 +1,6 @@
 "use client";
 
-// SpectatorRow — "JOGADORES DE FORA" (ref: lobby criado.png): linha compacta de
+// SpectatorRow — "JOGADORES DE FORA" (ref: docs/assets/referencias-dota2/lobby criado.png): linha compacta de
 // chips com quem está no lobby sem time. X no próprio chip = sair do lobby.
 
 import { useTransition } from "react";

@@ -1,7 +1,7 @@
 "use client";
 
 // LobbiesContent — browser de salas no estilo do cliente Dota 2
-// (ref: lobbys criados.png): header "SALAS DE DOTA" Teko + [ATUALIZAR] →
+// (ref: docs/assets/referencias-dota2/lobbys criados.png): header "SALAS DE DOTA" Teko + [ATUALIZAR] →
 // tabela densa (NOME/VAGAS/MODO/REGIÃO, linhas ~36px) → FILTRAR SALAS →
 // rodapé [CRIAR SALA] + [ENTRAR NA SALA] (desabilitado até selecionar).
 // Click seleciona (border-l brand); double-click entra direto.

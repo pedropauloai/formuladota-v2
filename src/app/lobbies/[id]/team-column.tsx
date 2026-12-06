@@ -1,6 +1,6 @@
 "use client";
 
-// TeamColumn — coluna de time da sala (ref: lobby criado.png).
+// TeamColumn — coluna de time da sala (ref: docs/assets/referencias-dota2/lobby criado.png).
 // 5 slots densos: ocupado = avatar QUADRADO + nome + medalha HONOR + MMR gold;
 // vazio = botão [ENTRAR] (se pode trocar pra esse time) ou "VAZIO" esmaecido.
 

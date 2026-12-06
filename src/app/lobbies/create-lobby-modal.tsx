@@ -1,6 +1,6 @@
 "use client";
 
-// CreateLobbyModal — popup "CONFIGURAÇÕES DA SALA" (ref: configuração lobby.png):
+// CreateLobbyModal — popup "CONFIGURAÇÕES DA SALA" (ref: docs/assets/referencias-dota2/configuração lobby.png):
 // toma quase todo o viewport com dimmer (chrome visível atrás), título Teko,
 // e delega os campos pro CriarLobbyForm (fonte única do form de criação).
 
