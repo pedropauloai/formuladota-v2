@@ -9,6 +9,7 @@
 import { useEffect, useRef, useState } from "react";
 import Hud3D from "./Hud3D";
 import { parseModelStore } from "@/lib/dota/replay-3d/model-store";
+import { configureReplayModelLoader } from "@/lib/dota/replay-3d/loader";
 import { buildDirector } from "@/lib/dota/replay-3d/upstream/director";
 import { sfx, sfxMute, sfxStart, sfxStop } from "@/lib/dota/replay-3d/upstream/sfx";
 import type * as T from "three";
@@ -245,7 +246,10 @@ void RE_Direct_Dota(const in IncidentLight directLight, const in vec3 geometryPo
       if (store) {
         const [{ GLTFLoader }, { MeshoptDecoder }, SkeletonUtils] = await Promise.all([import("three/examples/jsm/loaders/GLTFLoader.js"), import("three/examples/jsm/libs/meshopt_decoder.module.js"), import("three/examples/jsm/utils/SkeletonUtils.js")]);
         if (dead) { cleanup(); return; }
-        const loader = new GLTFLoader(); loader.setMeshoptDecoder(MeshoptDecoder); cloneSkinned = (o) => SkeletonUtils.clone(o);
+        const loader = new GLTFLoader(); loader.setMeshoptDecoder(MeshoptDecoder);
+        // Sem isto os heróis ficam brancos: o ImageBitmapLoader padrão falha
+        // nas texturas WebP embutidas (ver lib/dota/replay-3d/loader.ts).
+        configureReplayModelLoader(loader, THREE); cloneSkinned = (o) => SkeletonUtils.clone(o);
         const cache = new Map<string, Promise<Model | null>>();
         loadModel = (name) => {
           if (!cache.has(name)) cache.set(name, (async () => {
