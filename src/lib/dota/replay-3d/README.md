@@ -27,9 +27,11 @@ controle no Admin. Não há hotlink para o armazenamento do D2Edge.
   e `pipeline/dataset/timeline_codec.py` da revisão acima. Remover identificadores
   de conta e nomes de jogadores não necessários antes de converter e disponibilizar.
 - `maps/7.42/{world.json,map.webp}` e `maps/7.42a-v2/{hd4096.webp,t/,r4/3d/}`:
-  grid/árvores e cenário do patch calibrado. Por ora o renderer só habilita
-  gravações 7.42a. A camada de relevo em alta é pedida no desktop; dispositivos
-  de toque usam o modo leve por padrão.
+  grid/árvores e cenário do patch calibrado. O renderer habilita gravações
+  7.42a e 7.41 — cada patch tem seu próprio mapa (`maps/7.41/{world.json,map.webp}`
+  e `maps/7.41f-v2/{hd4096.webp,t/,r4/3d/}`), porque o 7.42 mudou a geometria
+  (Twin Gates, torres, rio, fonte Dire). A camada de relevo em alta é pedida no
+  desktop; dispositivos de toque usam o modo leve por padrão.
 - `data/{models.json,models-v2.json,models-v3.json,cast-slots.json,unit-models.json}`
   e `models/v{1,2,3}/*.glbz`. Cada manifesto aceita apenas a base de sua versão
   na mesma origem. Nenhuma mudança no CSP nem suporte a URLs fornecidas por visitantes.

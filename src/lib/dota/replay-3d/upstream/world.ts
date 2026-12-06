@@ -13,16 +13,22 @@ export interface World {
   treeCell: Int32Array;        // per cell: tree index + 1, or 0
 }
 
-let cache: Promise<World | null> | null = null;
+const cache = new Map<string, Promise<World | null>>();
 export function loadWorld(patch: string): Promise<World | null> {
-  if (!patch.startsWith("7.42")) return Promise.resolve(null);   // the only map measured so far
-  return (cache ||= fetch("/replay-3d-assets/maps/7.42/world.json").then((r) => (r.ok ? r.json() : null)).then((j) => {
-    if (!j) return null;
-    const bin = atob(j.elev), elev = new Uint8Array(bin.length); for (let i = 0; i < bin.length; i++) elev[i] = bin.charCodeAt(i);
-    const trees = Int16Array.from(j.trees as number[]), g = j.grid, treeCell = new Int32Array(g.w * g.h);
-    for (let i = 0; i < trees.length; i += 2) { const cx = Math.floor((trees[i] - g.minX) / g.edge), cy = Math.floor((trees[i + 1] - g.minY) / g.edge); if (cx >= 0 && cy >= 0 && cx < g.w && cy < g.h) treeCell[cy * g.w + cx] = i / 2 + 1; }
-    return { grid: g, elev, trees, treeIdOffset: j.treeIdOffset || 0, treeCell };
-  }).catch(() => null));
+  // Only the measured maps so far: 7.42 and 7.41, each with its own world.json
+  // (own ground levels and tree positions — the patches moved geometry).
+  const dir = patch.startsWith("7.42") ? "7.42" : patch.startsWith("7.41") ? "7.41" : null;
+  if (!dir) return Promise.resolve(null);
+  if (!cache.has(dir)) {
+    cache.set(dir, fetch(`/replay-3d-assets/maps/${dir}/world.json`).then((r) => (r.ok ? r.json() : null)).then((j) => {
+      if (!j) return null;
+      const bin = atob(j.elev), elev = new Uint8Array(bin.length); for (let i = 0; i < bin.length; i++) elev[i] = bin.charCodeAt(i);
+      const trees = Int16Array.from(j.trees as number[]), g = j.grid, treeCell = new Int32Array(g.w * g.h);
+      for (let i = 0; i < trees.length; i += 2) { const cx = Math.floor((trees[i] - g.minX) / g.edge), cy = Math.floor((trees[i + 1] - g.minY) / g.edge); if (cx >= 0 && cy >= 0 && cx < g.w && cy < g.h) treeCell[cy * g.w + cx] = i / 2 + 1; }
+      return { grid: g, elev, trees, treeIdOffset: j.treeIdOffset || 0, treeCell };
+    }).catch(() => null));
+  }
+  return cache.get(dir)!;
 }
 
 export function level(w: World, x: number, y: number): number {
