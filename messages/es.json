@@ -5301,9 +5301,7 @@
     "paused": "Pausado",
     "releaseAria": "Soltar el instante y volver a seguir el mouse",
     "legend": {
-      "button": "Leyenda",
       "title": "Leyenda",
-      "close": "Cerrar la leyenda",
       "map": "En el mapa",
       "lanes": "En las franjas",
       "tower": "Torre en pie, en el color del equipo",

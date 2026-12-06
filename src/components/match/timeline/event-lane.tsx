@@ -7,7 +7,7 @@
 
 import type { ReactNode } from "react";
 import { useTranslations } from "next-intl";
-import { Castle, Crown, Droplet, Gem, Shield, TowerControl } from "lucide-react";
+import { Castle, Crown, Droplet, Gem, TowerControl } from "lucide-react";
 import type { ObjectiveMark, TimelineData } from "@/lib/dota/timeline/types";
 import { dicaEvento, type AtributosDica, type SemDica } from "@/lib/dota/dicas/alvo";
 import { cn } from "@/lib/utils";
@@ -17,6 +17,7 @@ import { useFrame } from "./time-frame";
 import { useEventTips } from "./use-event-tips";
 import { fightReplayStart } from "@/lib/dota/timeline/replay-navigation";
 import type { TimelineApi } from "./use-timeline";
+import { RoshanIcon } from "./map-marks";
 
 export interface LaneItem {
   key: string;
@@ -77,7 +78,8 @@ const TEAM_TEXT = { radiant: "text-play-primary", dire: "text-brand-text" } as c
 function objectiveIcon(data: TimelineData, o: ObjectiveMark): ReactNode {
   const tone = TEAM_TEXT[o.team ?? "radiant"];
   const props = { size: 14, className: tone, "aria-hidden": true } as const;
-  if (o.kind === "roshan") return <Shield {...props} strokeWidth={2.5} />;
+  // O Roshan é a cabeça desenhada (o mesmo ícone do mapa e da legenda), não o escudo nem a letra "R".
+  if (o.kind === "roshan") return <RoshanIcon />;
   if (o.kind === "tormentor") return <Gem {...props} />;
   if (o.kind === "firstblood") return <Droplet {...props} />;
   const b = data.buildings.find((x) => x.id === o.buildingId);
