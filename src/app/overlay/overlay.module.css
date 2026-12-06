@@ -1,34 +1,4 @@
-/* Só a sobreposição ilustrativa da captura e a estrutura dos passos são específicas da /overlay.
-   Shell, largura, botões, painéis, tipografia e paleta vêm do kit da Loja/Liga. */
-.scene {
-  container-type: inline-size;
-}
-
-.hud {
-  position: absolute;
-  inset: 0;
-  font-size: clamp(0.5rem, 2.15cqi, 0.75rem);
-  line-height: 1.16;
-}
-
-.objective,
-.threats {
-  position: absolute;
-  border-radius: var(--radius-sm);
-}
-
-.objective {
-  inset-inline-start: 4%;
-  inset-block-start: 37%;
-  max-inline-size: 57%;
-}
-
-.threats {
-  inset-inline-end: 4%;
-  inset-block-end: 18%;
-  inline-size: clamp(25%, 26cqi, 34%);
-}
-
+/* A estrutura específica dos passos de instalação. O restante usa o kit V2. */
 .step {
   display: grid;
   grid-template-columns: auto minmax(0, 1fr);
