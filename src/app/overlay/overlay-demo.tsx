@@ -37,7 +37,7 @@ export function OverlayDemo({ copy }: { copy: Record<string, string> }) {
   const [toast, setToast] = useState("");
   const tabs = useRef<Array<HTMLButtonElement | null>>([]);
   const swipe = useRef<{ x: number; y: number } | null>(null);
-  const view = VIEWS[index];
+  const view = VIEWS[index] ?? VIEWS[0];
 
   useEffect(() => {
     if (!playing) return;
@@ -62,9 +62,10 @@ export function OverlayDemo({ copy }: { copy: Record<string, string> }) {
   function stopSwipe(event: TouchEvent<HTMLElement>) {
     const origin = swipe.current;
     swipe.current = null;
-    if (!origin || !event.changedTouches.length) return;
-    const dx = event.changedTouches[0].clientX - origin.x;
-    const dy = event.changedTouches[0].clientY - origin.y;
+    const touch = event.changedTouches.item(0);
+    if (!origin || !touch) return;
+    const dx = touch.clientX - origin.x;
+    const dy = touch.clientY - origin.y;
     if (Math.abs(dx) >= 50 && Math.abs(dx) > Math.abs(dy) * 1.25) select(index + (dx < 0 ? 1 : -1));
   }
 
@@ -119,9 +120,10 @@ export function OverlayDemo({ copy }: { copy: Record<string, string> }) {
       </div>
 
       <div id="overlay-demo-stage" role="tabpanel" aria-labelledby={"demo-tab-" + view}
-        className="relative isolate flex min-h-110 touch-pan-y flex-col justify-between gap-8 bg-bg-deep p-3 md:min-h-122 md:p-5"
+        className="relative isolate flex min-h-110 touch-pan-y flex-col justify-between gap-8 bg-bg-deep p-3 md:min-h-122 md:p-5 lg:aspect-video"
         onTouchStart={(event) => {
-          swipe.current = (event.target as HTMLElement).closest("button,input,label,select") ? null : { x: event.touches[0].clientX, y: event.touches[0].clientY };
+          const touch = event.touches.item(0);
+          swipe.current = !touch || (event.target as HTMLElement).closest("button,input,label,select") ? null : { x: touch.clientX, y: touch.clientY };
         }}
         onTouchEnd={stopSwipe}
         onTouchCancel={() => { swipe.current = null; }}>
@@ -158,8 +160,8 @@ export function OverlayDemo({ copy }: { copy: Record<string, string> }) {
               {view === "threats" && <>
                 <p className="mb-2 text-xs text-text-muted">{t("threatHint")}</p>
                 <div className="space-y-1.5">
-                  {THREATS.map(({ hero, skill, seconds }, i) => <button key={hero} type="button" aria-pressed={threats[i] > clock} onClick={() => setThreats((old) => old.map((until, j) => j === i ? (until > clock ? 0 : clock + seconds) : until))} className={cn(quiet, action, "flex w-full justify-between")}>
-                    <span>{hero} · {skill}</span><strong className="text-gold tabular-nums">{threats[i] > clock ? time(threats[i] - clock) : t("ready")}</strong>
+                  {THREATS.map(({ hero, skill, seconds }, i) => <button key={hero} type="button" aria-pressed={(threats[i] ?? 0) > clock} onClick={() => setThreats((old) => old.map((until, j) => j === i ? (until > clock ? 0 : clock + seconds) : until))} className={cn(quiet, action, "flex w-full justify-between")}>
+                    <span>{hero} · {skill}</span><strong className="text-gold tabular-nums">{(threats[i] ?? 0) > clock ? time((threats[i] ?? 0) - clock) : t("ready")}</strong>
                   </button>)}
                 </div>
               </>}
