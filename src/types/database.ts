@@ -4624,6 +4624,18 @@ export type Database = {
           },
         ]
       }
+      overlay_device_codes: {
+        Row: { device_hash: string; code_hash: string; user_id: string | null; expires_at: string }
+        Insert: { device_hash: string; code_hash: string; user_id?: string | null; expires_at: string }
+        Update: Partial<Database["public"]["Tables"]["overlay_device_codes"]["Insert"]>
+        Relationships: []
+      }
+      overlay_device_sessions: {
+        Row: { user_id: string; token_hash: string; expires_at: string }
+        Insert: { user_id: string; token_hash: string; expires_at: string }
+        Update: Partial<Database["public"]["Tables"]["overlay_device_sessions"]["Insert"]>
+        Relationships: []
+      }
       subscription_payments: {
         Row: {
           amount_cents: number
@@ -6277,6 +6289,14 @@ export type Database = {
           p_user_id: string
         }
         Returns: undefined
+      }
+      overlay_device_approve: {
+        Args: { p_code_hash: string; p_user_id: string }
+        Returns: boolean
+      }
+      overlay_device_redeem: {
+        Args: { p_device_hash: string; p_token_hash: string }
+        Returns: string
       }
       battlepass_ativo: {
         Args: { p_is_test: boolean; p_user_id: string }
