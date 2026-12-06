@@ -524,7 +524,10 @@ function applyHotkeys(keys) {
 function applySettings() {
   const set = st.settings || {};
   applyHotkeys(set.hotkeys);
-  document.getElementById("hud").style.zoom = set.scale || 1;
+  const scale = set.scale || 1;
+  const hud = document.getElementById("hud");
+  hud.style.zoom = scale;
+  hud.style.setProperty("--fd-hud-scale", scale);
   document.body.style.setProperty("--op", set.opacity || 1);
   document.body.classList.toggle("unlock", !!set.unlock || !inShell);
   document.body.classList.toggle("interact", interact && inShell);
