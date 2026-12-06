@@ -39,7 +39,7 @@ export async function capturarDialogo(browser, user, id, pasta) {
     const ctx = await buyerContext(browser, user, { desktop: true });
     const page = await ctx.newPage();
     await page.setViewportSize({ width: w, height: h });
-    await page.goto(`${BASE}/minhas-partidas`);
+    await page.goto(`${BASE}/me?tab=conta`);
     await page.locator(`[data-pedir-live='${id}']`).click({ timeout: 120_000 });
     await page.locator(`[data-live-dialogo='${id}']`).waitFor({ timeout: 30_000 });
     await page.locator("[data-live-nota]").fill("olha a minha rota até os 10");

@@ -13,14 +13,28 @@ import Image from "next/image";
 import { useTranslations } from "next-intl";
 
 // A aba Conquistas saiu na progressão nova (01/12/2026): os marcos viraram linhas do extrato no Progresso.
-export type ProfileTab = "perfil" | "historico" | "conduta" | "progresso";
+// As duas abas de histórico (06/12/2026): "formuladota" é o histórico do FORMULADOTA (lobbies + galera) e
+// "conta" são as ranked da conta da pessoa. "historico" continua valendo como apelido da primeira, para
+// não quebrar links e favoritos antigos — resolveProfileTab traduz.
+export type ProfileTab = "perfil" | "formuladota" | "conta" | "conduta" | "progresso";
 
-export const VALID_TABS: ProfileTab[] = ["perfil", "historico", "conduta", "progresso"];
+export const VALID_TABS: ProfileTab[] = ["perfil", "formuladota", "conta", "conduta", "progresso"];
+
+/** Abas do perfil público: a Conta é só do dono (as ranked são dele, pela RLS de minhas_partidas). */
+export const PUBLIC_TABS: ProfileTab[] = ["perfil", "formuladota", "conduta", "progresso"];
+
+/** Resolve ?tab= para uma aba válida: o apelido antigo "historico" vira "formuladota" e
+ *  qualquer valor fora da lista (inclusive aba self-only no perfil público) cai em "perfil". */
+export function resolveProfileTab(raw: string | undefined | null, allowed: readonly ProfileTab[] = VALID_TABS): ProfileTab {
+  const tab = raw === "historico" ? "formuladota" : raw;
+  return tab && (allowed as readonly string[]).includes(tab) ? (tab as ProfileTab) : "perfil";
+}
 
 // Mapa tab → chave i18n — resolvido no render via t() (Dota 2 client style uppercase)
 const TAB_LABEL_KEYS: Record<ProfileTab, string> = {
   perfil: "tabPerfil",
-  historico: "tabHistorico",
+  formuladota: "tabFormuladota",
+  conta: "tabConta",
   conduta: "tabConduta",
   progresso: "tabProgresso",
 };

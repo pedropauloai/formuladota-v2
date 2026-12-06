@@ -106,8 +106,8 @@ export async function TabHistorico({ userId, isOwn = false }: { userId: string; 
     <div className="space-y-4 pt-6">
       {isOwn && (
         <p>
-          <Link href="/minhas-partidas" className={textLink}>
-            {t("historicoMinhasPartidas")}
+          <Link href="/me?tab=conta" className={textLink}>
+            {t("historicoIrConta")}
             <ArrowRight size={14} aria-hidden="true" />
           </Link>
         </p>

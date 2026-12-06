@@ -86,7 +86,7 @@ const SITE: readonly PaginaDef[] = [
   { chave: "torneios", href: "/torneios", grupo: "site", requer: "liga" },
   { chave: "subirMmr", href: "/ranked-com-pro", grupo: "site", requer: "rankedComPro" },
   { chave: "novidades", href: "/novidades", grupo: "site" },
-  { chave: "minhasPartidas", href: "/minhas-partidas", grupo: "site", requer: "minhasPartidas", logado: true },
+  { chave: "minhasPartidas", href: "/me?tab=conta", grupo: "site", requer: "minhasPartidas", logado: true },
   { chave: "colecao", href: "/colecao", grupo: "site", logado: true },
   { chave: "perfil", href: "/me", grupo: "site", logado: true },
   { chave: "configuracoes", href: null, grupo: "site", logado: true },

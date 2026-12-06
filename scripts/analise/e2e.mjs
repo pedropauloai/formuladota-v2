@@ -43,6 +43,7 @@ async function assinar(userId) {
 
 async function gratis(page, user) {
   await page.goto(`${BASE}/minhas-partidas`);
+  check("a lista solta redireciona para a aba Conta do perfil", page.url().includes("/me?tab=conta"), page.url());
   await page.locator("[data-minhas-partidas='lista']").waitFor({ timeout: 180_000 });
   check("quem não assina, com a Steam, vê a lista simples e o convite do Battlepass", (await page.locator("[data-upsell] [data-relatorio-gratis]").count()) === 1 && (await page.locator("[data-upsell] [data-assinar]").count()) === 1, `upsell ${(await page.locator("[data-upsell]").count())}`);
   await page.locator("[data-relatorio-gratis]").click();
@@ -52,7 +53,7 @@ async function gratis(page, user) {
   const { data: rel } = await db.from("relatorios_partida").select("gratis, versao, completo, fonte").eq("user_id", user.id).eq("dota_match_id", Number(id)).single();
   check("o relatório grátis da última ranked abre e fica guardado como grátis", rel?.gratis === true && rel.versao === 1 && rel.fonte === "ranked", `partida ${id}, completo ${rel?.completo}`);
   check("o relatório mostra os erros, os acertos e a tarefa", (await page.locator("[data-resumo='erros'], [data-resumo='acertos']").count()) >= 1 && (await page.locator("[data-tarefa]").count()) === 1);
-  await page.goto(`${BASE}/minhas-partidas`);
+  await page.goto(`${BASE}/me?tab=conta`);
   await page.locator("[data-lista-partidas]").waitFor({ timeout: 120_000 });
   await page.locator(`[data-upsell] [data-gratis-link='${id}']`).waitFor({ timeout: 120_000 });
   check("o grátis sai uma vez: depois dele, a página leva ao relatório que já saiu (e a lista simples não mostra o relatório)", (await page.locator("[data-relatorio-link]").count()) === 0);
@@ -60,7 +61,7 @@ async function gratis(page, user) {
 }
 
 async function importar(page, user) {
-  await page.goto(`${BASE}/minhas-partidas`);
+  await page.goto(`${BASE}/me?tab=conta`);
   await page.locator("[data-minhas-partidas='assinante']").waitFor({ timeout: 180_000 });
   // A lista curta do grátis não conta: o assinante novo tem a importação completa na hora.
   // O aviso some quando a busca termina: a marca fica num parágrafo vazio (existe, mas não aparece).
@@ -96,7 +97,7 @@ async function rankedSoDaImportacao(page, user) {
     const galera = new Set((daGalera ?? []).map((g) => Number(g.dota_match_id)));
     const so = comArquivo.find((id) => !galera.has(id));
     if (so) return so;
-    await page.goto(`${BASE}/minhas-partidas`);
+    await page.goto(`${BASE}/me?tab=conta`);
     await page.locator("[data-atualizacao='pronto']").waitFor({ state: "attached", timeout: 180_000 });
   }
   return null;
@@ -120,7 +121,7 @@ async function relatorio(page, user, linhas, comArquivo, idGratis) {
   const outras = linhas.filter((l) => String(l.dota_match_id) !== String(idGratis) && comArquivo.some((g) => Number(g.dota_match_id) === Number(l.dota_match_id)));
   const escolhida = outras.find((l) => comArquivo.some((g) => Number(g.dota_match_id) === Number(l.dota_match_id) && g.parsed)) ?? outras[0];
   const id = Number(escolhida.dota_match_id);
-  await page.goto(`${BASE}/minhas-partidas`);
+  await page.goto(`${BASE}/me?tab=conta`);
   await page.locator("[data-lista-partidas]").waitFor({ timeout: 120_000 });
   check("a linha da partida leva ao relatório", (await page.locator(`[data-relatorio-link='${id}']`).count()) === 1);
   await page.goto(`${BASE}/minhas-partidas/${id}`);
@@ -138,7 +139,7 @@ async function relatorio(page, user, linhas, comArquivo, idGratis) {
 
 async function semAssinatura(browser, outro, relatorioDoAssinante) {
   const page = await (await buyerContext(browser, outro, { desktop: true })).newPage();
-  await page.goto(`${BASE}/minhas-partidas`);
+  await page.goto(`${BASE}/me?tab=conta`);
   await page.locator("[data-minhas-partidas='lista']").waitFor({ timeout: 180_000 });
   await page.locator("[data-relatorio-gratis]").click();
   await page.locator("[data-relatorio-gratis-erro]").waitFor({ timeout: 120_000 });
@@ -195,13 +196,13 @@ async function run() {
     const page = await (await buyerContext(browser, assinante, { desktop: true })).newPage();
     const idGratis = await gratis(page, assinante);
     await capturar(browser, assinante, `/minhas-partidas/${idGratis}`, "relatorio-gratis", CAPTURAS, "[data-relatorio]");
-    await capturar(browser, outro, "/minhas-partidas", "lista-simples", CAPTURAS, "[data-upsell]");
+    await capturar(browser, outro, "/me?tab=conta", "lista-simples", CAPTURAS, "[data-upsell]");
     await assinar(assinante.id);
     const { linhas, comArquivo } = await importar(page, assinante);
     const ranked = await placar(page, assinante);
     const idRelatorio = await relatorio(page, assinante, linhas, comArquivo, idGratis);
     await semAssinatura(browser, outro, idRelatorio);
-    for (const [rota, nome, marca] of [["/minhas-partidas", "minhas-partidas", "[data-lista-partidas]"], [`/minhas-partidas/${idRelatorio}`, "relatorio", "[data-relatorio]"], [`/partida/historico/${ranked.id}`, "placar-ranked", "[role='tablist']"]]) {
+    for (const [rota, nome, marca] of [["/me?tab=conta", "minhas-partidas", "[data-lista-partidas]"], [`/minhas-partidas/${idRelatorio}`, "relatorio", "[data-relatorio]"], [`/partida/historico/${ranked.id}`, "placar-ranked", "[role='tablist']"]]) {
       await capturar(browser, assinante, rota, nome, CAPTURAS, marca);
     }
     await chaveDesligada(page, assinante, ranked);

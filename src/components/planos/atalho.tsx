@@ -1,5 +1,5 @@
 // O atalho embaixo do painel da primeira dobra. Para quem nunca assinou, com Minhas partidas no ar (chave
-// minhas_partidas): o relatório grátis da última ranked, que se pede em /minhas-partidas (um por pessoa, spec em
+// minhas_partidas): o relatório grátis da última ranked, que se pede na aba Conta do perfil (um por pessoa, spec em
 // docs/battlepass/analise.md). Para quem assina: o caminho para as partidas e para a loja de Shards da própria página.
 
 import { useTranslations } from "next-intl";
@@ -21,7 +21,7 @@ export function AtalhoGratis() {
           <p className="font-display-condensed text-[1.45rem] uppercase leading-[0.95] text-text-display">{t("freeReportTitle")}</p>
           <p className="font-body text-sm leading-snug text-text-muted">{t("freeReportText")}</p>
         </div>
-        <Link href="/minhas-partidas" className={plate({ kind: "ghost", small: true })}>
+        <Link href="/me?tab=conta" className={plate({ kind: "ghost", small: true })}>
           {t("freeReportCta")}
           <ArrowRight size={14} aria-hidden="true" />
         </Link>
@@ -39,7 +39,7 @@ export function AtalhoAssinante({ partidas, shards }: { partidas: boolean; shard
   return (
     <div className="grid gap-2" data-bp-atalho="assinante">
       {partidas && (
-        <Link href="/minhas-partidas" className={LINHA}>
+        <Link href="/me?tab=conta" className={LINHA}>
           <span className="flex items-center gap-2">
             <ListChecks size={16} aria-hidden="true" />
             {t("memberMatches")}
