@@ -130,14 +130,14 @@ existe sidebar generica de navegacao de rotas (estilo Slack/Linear/Notion).
 M2 original (Wave 7-8) defendia "kill sidebar" tendo Riot Client v6 como
 referencia (apesar do titulo dizer "Dota 2 Style"). Resultou em divergencia
 do produto da identidade visual desejada. Reformulado apos Pedro apontar as
-imagens de referencia presentes na raiz do projeto:
+imagens de referência (agora em [Referências do Dota 2](../assets/referencias-dota2/)):
 
-- `dota 2 menu.png` — client Dota 2 real (3 colunas)
+- [dota 2 menu.png](../assets/referencias-dota2/dota%202%20menu.png) — client Dota 2 real (3 colunas)
 - `dashboard-current.png` — /dashboard FormulaDota ja fiel
-- `menu lateral - competitiva.png` — sidebar direita matchmaking
-- `menu lateral - salas personalizadas.png` — sub-opcoes contextuais
-- `find por role.png` — busca por funcoes configurada
-- `configuração lobby.png`, `lobby criado.png` — telas de lobby
+- [menu lateral - competitiva.png](../assets/referencias-dota2/menu%20lateral%20-%20competitiva.png) — sidebar direita matchmaking
+- [menu lateral - salas personalizadas.png](../assets/referencias-dota2/menu%20lateral%20-%20salas%20personalizadas.png) — sub-opcoes contextuais
+- [find por role.png](../assets/referencias-dota2/find%20por%20role.png) — busca por funcoes configurada
+- [configuração lobby.png](../assets/referencias-dota2/configura%C3%A7%C3%A3o%20lobby.png), [lobby criado.png](../assets/referencias-dota2/lobby%20criado.png) — telas de lobby
 
 #### Why
 

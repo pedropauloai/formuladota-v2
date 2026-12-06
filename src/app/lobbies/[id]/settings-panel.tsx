@@ -1,6 +1,6 @@
 "use client";
 
-// SettingsPanel — "CONFIGURAÇÕES DA SALA" inline (ref: lobby criado.png):
+// SettingsPanel — "CONFIGURAÇÕES DA SALA" inline (ref: docs/assets/referencias-dota2/lobby criado.png):
 // grid denso de pares label/valor + [EDITAR] visível só pro líder.
 
 import { useTranslations } from "next-intl";

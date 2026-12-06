@@ -43,14 +43,11 @@ copiam a estrutura e inventam a escala.
 
 ---
 
-## Inventário canônico — 9 imagens
+## Inventário canônico — sete capturas e uma referência histórica
 
-As imagens estão atualmente na raiz do projeto (`./`). Migração para
-`docs/foundations/dota2-reference/` é decisão pendente (envolveria atualizar referências
-em [[feedback-dota2-client-canonical]], `src/components/client-shell/shell.tsx` e
-`UX_PRINCIPLES.md`).
+As sete capturas deste inventário estão em [Referências do Dota 2](../assets/referencias-dota2/). A captura histórica do dashboard não está versionada.
 
-### 1. `dota 2 menu.png` — Main Menu Canônico
+### 1. [dota 2 menu.png](../assets/referencias-dota2/dota%202%20menu.png) — Main Menu Canônico
 
 - **Tamanho:** 4.6 MB
 - **Captura:** 2026-05-04
@@ -84,7 +81,7 @@ em [[feedback-dota2-client-canonical]], `src/components/client-shell/shell.tsx` 
   imagem como registro histórico do progresso, NÃO como baseline aprovado.
 - **Quando referenciar:** prova de viabilidade da arquitetura 3-col na nossa stack.
 
-### 3. `menu lateral - competitiva.png` — Sidebar Direita: Matchmaking Idle + Competitivo
+### 3. [menu lateral - competitiva.png](../assets/referencias-dota2/menu%20lateral%20-%20competitiva.png) — Sidebar Direita: Matchmaking Idle + Competitivo
 
 - **Tamanho:** 2.8 MB
 - **Captura:** 2026-05-04
@@ -100,7 +97,7 @@ em [[feedback-dota2-client-canonical]], `src/components/client-shell/shell.tsx` 
   sidebar direita está ativa.
 - **Quando referenciar:** implementar modos 1 e 2 da sidebar direita stateful (task #52).
 
-### 4. `menu lateral - salas personalizadas.png` — Sidebar Direita: Salas Personalizadas
+### 4. [menu lateral - salas personalizadas.png](../assets/referencias-dota2/menu%20lateral%20-%20salas%20personalizadas.png) — Sidebar Direita: Salas Personalizadas
 
 - **Tamanho:** 2.5 MB
 - **Captura:** 2026-05-04
@@ -111,7 +108,7 @@ em [[feedback-dota2-client-canonical]], `src/components/client-shell/shell.tsx` 
 - **Quando referenciar:** implementar modo 3 da sidebar direita stateful (task #52).
   Clicar CRIAR dispara modal #6 abaixo. Clicar NAVEGAR muda pro modo #5 abaixo.
 
-### 5. `find por role.png` — Sidebar Direita: Busca por Funções + Dialog Central
+### 5. [find por role.png](../assets/referencias-dota2/find%20por%20role.png) — Sidebar Direita: Busca por Funções + Dialog Central
 
 - **Tamanho:** 2.3 MB
 - **Captura:** 2026-05-04
@@ -125,7 +122,7 @@ em [[feedback-dota2-client-canonical]], `src/components/client-shell/shell.tsx` 
 - **Quando referenciar:** implementar modo 4 da sidebar direita stateful + dialog
   central com contexto educativo (task #52).
 
-### 6. `configuração lobby.png` — Modal Fullscreen: Configurações da Sala
+### 6. [configuração lobby.png](../assets/referencias-dota2/configura%C3%A7%C3%A3o%20lobby.png) — Modal Fullscreen: Configurações da Sala
 
 - **Tamanho:** 543 KB
 - **Captura:** 2026-05-04
@@ -141,7 +138,7 @@ em [[feedback-dota2-client-canonical]], `src/components/client-shell/shell.tsx` 
 - **Botões bottom:** **[CRIAR SALA]** (desabilitado, cinza) + **[CANCELAR]**.
 - **Quando referenciar:** implementar modal fullscreen CRIAR SALA (task #56).
 
-### 7. `lobby criado.png` — Sidebar Direita: Lobby Ativo + Centro Chat
+### 7. [lobby criado.png](../assets/referencias-dota2/lobby%20criado.png) — Sidebar Direita: Lobby Ativo + Centro Chat
 
 - **Tamanho:** 2.0 MB
 - **Captura:** 2026-05-04
@@ -163,7 +160,7 @@ em [[feedback-dota2-client-canonical]], `src/components/client-shell/shell.tsx` 
   verde pra **vermelho** — indica que ação não é "buscar" mas sim "começar" (estado
   comprometido).
 
-### 8. `lobbys criados.png` — Sidebar Direita: Navegar Salas
+### 8. [lobbys criados.png](../assets/referencias-dota2/lobbys%20criados.png) — Sidebar Direita: Navegar Salas
 
 - **Tamanho:** 2.2 MB
 - **Captura:** 2026-05-04
@@ -180,19 +177,11 @@ em [[feedback-dota2-client-canonical]], `src/components/client-shell/shell.tsx` 
 - **Quando referenciar:** implementar modo 5 da sidebar direita stateful (task #52).
   [CRIAR SALA] aqui dispara modal #6.
 
-### 9. `dota2-hero-section.png` — Site Dota 2 Hero (referência marketing)
-
-- **Tamanho:** 1.1 MB
-- **Captura:** 2026-05-02
-- **Mostra:** Hero section do site dota2.com (não do client).
-- **Quando referenciar:** apenas pra inspiração da landing FORMULADOTA quando precisar
-  espelhar pesos visuais de marketing oficial Valve. **Não confundir com client UI**.
-
 ---
 
 ## Medidas da barra superior (amostradas em 18/11/2026)
 
-Fonte: `dota 2 menu.png` (2561x1438, cliente a 1440p). Para 1080p, multiplicar por 0,75.
+Fonte: [dota 2 menu.png](../assets/referencias-dota2/dota%202%20menu.png) (2561x1438, cliente a 1440p). Para 1080p, multiplicar por 0,75.
 
 | Elemento | Medida no cliente | Como o FORMULADOTA aplica |
 |---|---|---|
@@ -216,7 +205,7 @@ ou comportamento de "client", aplique esta sequência:
 1. **Localizar referência neste catálogo.** Se elemento similar não existe em
    nenhuma das 8 imagens (#1 a #8), questione: é diferencial intencional ou erro?
 2. **Documentar referência usada no PR/commit.** Ex: "Sidebar direita modo
-   lobby-ativo segue ref `lobby criado.png` (#7) — CTA vermelho [INICIAR PARTIDA]".
+   lobby-ativo segue ref [lobby criado.png](../assets/referencias-dota2/lobby%20criado.png) (#7) — CTA vermelho [INICIAR PARTIDA]".
 3. **Validar em PR review.** Se sub-componente UI diverge da referência, comentar:
    "diverge de #N — qual o motivo?".
 
@@ -238,10 +227,7 @@ não-catalogados, ou referências verbais sem checar este catálogo primeiro.
 
 ## Decisões pendentes
 
-- [ ] **Migrar 9 imagens da raiz para `docs/foundations/dota2-reference/`?** Vantagem:
-  organização. Desvantagem: precisa atualizar referências em UX_PRINCIPLES.md, shell.tsx,
-  memory file. Decisão Pedro.
-- [ ] **Renomear pra kebab-case?** Ex: `dota 2 menu.png` → `01-main-menu.png`. Vantagem:
+- [ ] **Renomear pra kebab-case?** Ex: [dota 2 menu.png](../assets/referencias-dota2/dota%202%20menu.png) → `01-main-menu.png`. Vantagem:
   paths sem espaços (melhor em CI/scripts). Desvantagem: mesma — atualizar referências.
 - [ ] **Adicionar diagramas ASCII** complementares pra cada modo da sidebar direita?
   Útil pra leitura cega (acessibilidade) e contexto sem abrir as imagens. Pode ser

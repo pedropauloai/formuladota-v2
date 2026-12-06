@@ -1,6 +1,6 @@
 "use client";
 
-// RoomHeader — topo da sala (ref: lobby criado.png): nome em Teko condensed,
+// RoomHeader — topo da sala (ref: docs/assets/referencias-dota2/lobby criado.png): nome em Teko condensed,
 // "Líder: {nome}", badge do modo de jogo e senha (revelar/copiar).
 // Herói de assinatura do líder como backdrop VIVO sutil (vídeo Valve).
 

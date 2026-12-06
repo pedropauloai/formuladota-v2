@@ -1,5 +1,5 @@
 // Top Bar: réplica da barra superior do cliente do Dota 2 com a pele do FORMULADOTA.
-// Ref: "dota 2 menu.png" (medidas em docs/foundations/DOTA2_CLIENT_REFERENCE.md).
+// Ref: "docs/assets/referencias-dota2/dota 2 menu.png" (medidas em docs/foundations/DOTA2_CLIENT_REFERENCE.md).
 //
 // Esquerda: engrenagem + placa do logo (desce abaixo da barra, com brilho) + abas em placas
 // chanfradas. Centro: status da fila ou PROs online. Direita: busca do site (Ctrl+K, 02/12/2026) +

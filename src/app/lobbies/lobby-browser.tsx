@@ -2,7 +2,7 @@
 
 // LobbyBrowser — versão página/standalone do browser de salas.
 // Visual unificado: delega pro LobbiesContent (estilo client Dota 2,
-// ref: lobbys criados.png) pra não duplicar tabela/filtros/CTAs.
+// ref: docs/assets/referencias-dota2/lobbys criados.png) pra não duplicar tabela/filtros/CTAs.
 // Mantém o export público { lobbies } — navegação default via router.push.
 
 import type { LobbyListItem } from "./fetch-actions";

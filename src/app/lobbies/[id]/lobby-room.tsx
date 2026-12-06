@@ -1,6 +1,6 @@
 "use client";
 
-// LobbyRoom — sala ativa no estilo do cliente Dota 2 (ref: lobby criado.png):
+// LobbyRoom — sala ativa no estilo do cliente Dota 2 (ref: docs/assets/referencias-dota2/lobby criado.png):
 // header (nome Teko + líder + badge do modo) → 2 colunas de times → JOGADORES
 // DE FORA → CONFIGURAÇÕES DA SALA → rodapé [SAIR] ghost + [INICIAR] vermelho.
 // Renderiza dentro do drawer "Jogar Dota" (PlayMenu) ou painel lateral.

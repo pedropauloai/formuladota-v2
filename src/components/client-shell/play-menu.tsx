@@ -696,7 +696,7 @@ export function PlayMenu({
         </aside>
       )}
 
-      {/* Popup CENTRAL — "CONFIGURAÇÕES DA SALA" (ref: configuração lobby.png):
+      {/* Popup CENTRAL — "CONFIGURAÇÕES DA SALA" (ref: docs/assets/referencias-dota2/configuração lobby.png):
           toma quase todo o viewport, dimmer deixa o chrome visível atrás. */}
       {showCreate && (
         <div className="pointer-events-auto fixed inset-0 z-[var(--z-takeover)] flex items-center justify-center bg-bg-deep/80 p-4 backdrop-blur-sm animate-in fade-in duration-150 sm:p-8">

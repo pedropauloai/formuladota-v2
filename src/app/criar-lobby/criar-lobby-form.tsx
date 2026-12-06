@@ -1,7 +1,7 @@
 "use client";
 
 // Form de criar sala — estilo "Configurações da Sala" do cliente Dota 2
-// (ref: configuração lobby.png). Persiste o que o schema suporta (nome, modo, senha);
+// (ref: docs/assets/referencias-dota2/configuração lobby.png). Persiste o que o schema suporta (nome, modo, senha);
 // as configs avançadas (servidor, visibilidade, regras, bots) são VISUAIS por ora — o
 // bot Steam vai consumi-las quando deployado.
 //
