@@ -44,16 +44,20 @@ export default function ReplayScene({ matchId, api, onBack, onFailure, overlay }
   }, [matchId, onFailure]);
   const selected = api.selected[0] ?? null;
   return (
-    <div className="fd-replay-shell mapwrap is3d" aria-label={t("open3D")}>
-      <button className="fd-replay-back rounded border border-white/30 bg-black/80 px-2 py-1.5 text-xs text-white" type="button" onClick={onBack}>{t("back2D")}</button>
-      {!scene && <p role="status" className="absolute inset-0 grid place-items-center px-4 text-center text-sm text-white">{t("loading3D")}</p>}
+    <>
+      <div className="fd-replay-shell mapwrap is3d" aria-label={t("open3D")}>
+        {!scene && <p role="status" className="absolute inset-0 grid place-items-center px-4 text-center text-sm text-white">{t("loading3D")}</p>}
+        {scene && (
+            <View3D d={scene.match} world={scene.world} backdrop={scene.backdrop} smokes={scene.smokes} onFailure={onFailure}
+              getT={() => api.t} getSel={() => selected} getFollow={() => selected !== null} getVision={() => "off"}
+              sel={selected} onSelect={api.focus} playing={api.playing} onToggle={api.togglePlay}
+              onSeek={api.pin} speed={api.speed} onSpeed={api.setSpeed} speeds={SPEEDS} />
+        )}
+      </div>
+      <div className="mt-2 flex flex-wrap items-center gap-1.5">
+        <button className="rounded border border-white/30 bg-black/80 px-2 py-1.5 text-xs text-white" type="button" onClick={onBack}>{t("back2D")}</button>
+      </div>
       {scene && overlay}
-      {scene && (
-          <View3D d={scene.match} world={scene.world} backdrop={scene.backdrop} smokes={scene.smokes} onFailure={onFailure}
-            getT={() => api.t} getSel={() => selected} getFollow={() => selected !== null} getVision={() => "off"}
-            sel={selected} onSelect={api.focus} playing={api.playing} onToggle={api.togglePlay}
-            onSeek={api.pin} speed={api.speed} onSpeed={api.setSpeed} speeds={SPEEDS} />
-      )}
-    </div>
+    </>
   );
 }

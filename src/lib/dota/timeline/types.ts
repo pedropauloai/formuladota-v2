@@ -165,6 +165,8 @@ export interface ReplayData {
   levels: boolean;
   /** A chance de vitória dos Iluminados por minuto (0 a 1); null sem o dado. */
   winRates: number[] | null;
+  /** De onde veio a reprodução: o STRATZ (com o crédito dele) ou o .detl do 3D. */
+  source?: "stratz" | "detl";
 }
 
 export interface TimelineData {

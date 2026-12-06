@@ -19,7 +19,6 @@ import { Panel, plate } from "@/components/v2";
 import { clock } from "@/lib/dota/timeline/instant";
 import { nextFightStart } from "@/lib/dota/timeline/replay-navigation";
 import { eventoAnterior, proximoEvento, replayUrl } from "@/lib/dota/timeline/replay-links";
-import type { TimelineData } from "@/lib/dota/timeline/types";
 import { cn } from "@/lib/utils";
 import { PlayControls } from "./controls";
 import { FightLane, ObjectiveLane } from "./event-lane";
@@ -41,26 +40,6 @@ class ReplayImportBoundary extends Component<{ onFailure: () => void; children: 
   static getDerivedStateFromError() { return { failed: true }; }
   override componentDidCatch() { this.props.onFailure(); }
   override render() { return this.state.failed ? null : this.props.children; }
-}
-
-/** Por cima do mapa: o botão da tela cheia no canto e o crédito do STRATZ embaixo. */
-function MapOverlay({ data, onFullscreen }: { data: TimelineData; onFullscreen: () => void }) {
-  const t = useTranslations("linhaTempo");
-  return (
-    <>
-      <button
-        type="button"
-        onClick={onFullscreen}
-        aria-label={t("fullscreen")}
-        title={t("fullscreen")}
-        className={cn(plate({ kind: "ghost", small: true }), "absolute right-1.5 top-1.5 min-h-8 min-w-8 bg-bg-deep/80 px-0")}
-      >
-        <Maximize2 size={14} aria-hidden="true" />
-      </button>
-      {data.replay && <StratzCredit matchId={data.matchId} className="absolute bottom-0.5 left-2 text-[0.68rem] text-text-muted" />}
-      <MapLegend />
-    </>
-  );
 }
 
 export function ReplayView({ showReplay3D = false }: { showReplay3D?: boolean }) {
@@ -159,11 +138,23 @@ export function ReplayView({ showReplay3D = false }: { showReplay3D?: boolean })
             </Suspense>
           </ReplayImportBoundary>
         ) : (
-          <InstantMinimap data={data} t={api.t} selected={api.selected} interactive>
-            <MapOverlay data={data} onFullscreen={() => setFullscreen(true)} />
+          <>
+            <InstantMinimap data={data} t={api.t} selected={api.selected} interactive>
+              <button
+                type="button"
+                onClick={() => setFullscreen(true)}
+                aria-label={t("fullscreen")}
+                title={t("fullscreen")}
+                className={cn(plate({ kind: "ghost", small: true }), "min-h-8 min-w-8 bg-bg-deep/80 px-0")}
+              >
+                <Maximize2 size={14} aria-hidden="true" />
+              </button>
+              {has3d && <button type="button" title={t("open3D")} className={cn(plate({ kind: "ghost", small: true }), "min-h-8 bg-bg-deep/80")} onClick={() => { setFailed3d(false); setSpeed(1); setUse3d(true); }}>3D</button>}
+            </InstantMinimap>
+            <MapLegend />
             {overlay}
-            {has3d && <button type="button" title={t("open3D")} className={cn(plate({ kind: "ghost", small: true }), "absolute left-1.5 top-1.5 bg-bg-deep/80")} onClick={() => { setFailed3d(false); setSpeed(1); setUse3d(true); }}>3D</button>}
-          </InstantMinimap>
+            {data.replay?.source === "stratz" && <StratzCredit matchId={data.matchId} className="mt-1 block text-[0.68rem] text-text-muted" />}
+          </>
         )}
         {failed3d && <p role="status" className="text-xs text-text-muted">{t("failed3D")}</p>}
         {has3d && use3d && <p className="text-xs text-text-muted">{t.rich("credits3D", { oldgrowth: (chunks) => <a href="https://github.com/sikleq/Oldgrowth">{chunks}</a>, d2edge: (chunks) => <a href="https://github.com/naps000/dota-edge-replay">{chunks}</a> })}</p>}

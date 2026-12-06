@@ -52,10 +52,25 @@ function MapLabel({ x, y, color, children }: { x: number; y: number; color: stri
   );
 }
 
+/** A cabeça do Roshan desenhada (chifres + olhos, em osso), centrada em (0,0): não há imagem oficial dele no CDN
+ *  da Valve, então o ícone é um desenho — lê como criatura, não como letra. O mesmo no mapa e na legenda. */
+export function RoshanHead() {
+  return (
+    <g>
+      <path d="M-0.6,-0.7 Q-1.5,-1.1 -1.75,-1.95 Q-1.15,-1.35 -0.75,-0.6 Z" fill="#f5e6c8" />
+      <path d="M0.6,-0.7 Q1.5,-1.1 1.75,-1.95 Q1.15,-1.35 0.75,-0.6 Z" fill="#f5e6c8" />
+      <path d="M-1.05,0.1 C-1.05,-0.7 -0.55,-1.05 0,-1.05 C0.55,-1.05 1.05,-0.7 1.05,0.1 C1.05,0.9 0.55,1.35 0,1.35 C-0.55,1.35 -1.05,0.9 -1.05,0.1 Z" fill="#f5e6c8" />
+      <circle cx="-0.4" cy="0.05" r="0.16" fill="#1a0505" />
+      <circle cx="0.4" cy="0.05" r="0.16" fill="#1a0505" />
+    </g>
+  );
+}
+
 /**
  * O Roshan na toca: anel tracejado vermelho + rótulo (sempre), e o disco
- * vermelho com "R" por cima enquanto ele está vivo. `state` é o de roshanAt
- * (alive/maybe/dead); a posição é a toca ativa (roshanPosAt).
+ * vermelho com a cabeça dele desenhada por cima enquanto ele está vivo.
+ * `state` é o de roshanAt (alive/maybe/dead); a posição é a toca ativa
+ * (roshanPosAt).
  */
 export function RoshanMark({ x, y, state, t }: { x: number; y: number; state: "alive" | "maybe" | "dead"; t: number }) {
   const opacity = state === "alive" ? 1 : state === "maybe" ? 0.6 : 0.35;
@@ -64,10 +79,10 @@ export function RoshanMark({ x, y, state, t }: { x: number; y: number; state: "a
       <circle cx={x} cy={y} r={2.9} fill="rgba(0,0,0,0.35)" stroke="#ff7b72" strokeWidth={0.55} strokeDasharray="1.1 0.85" vectorEffect="non-scaling-stroke" />
       {state === "alive" && (
         <>
-          <circle cx={x} cy={y} r={2.1} fill="#ff7b72" stroke="#000" strokeWidth={0.5} vectorEffect="non-scaling-stroke" />
-          <text x={x} y={y + 0.85} textAnchor="middle" fontSize={2.6} fontWeight={700} fill="#000" aria-hidden="true">
-            R
-          </text>
+          <circle cx={x} cy={y} r={2.1} fill="#b3261e" stroke="#000" strokeWidth={0.5} vectorEffect="non-scaling-stroke" />
+          <g transform={`translate(${x} ${y})`}>
+            <RoshanHead />
+          </g>
         </>
       )}
       <MapLabel x={x} y={y + 4.4} color="#ff7b72">

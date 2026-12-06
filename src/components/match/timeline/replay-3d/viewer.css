@@ -92,7 +92,6 @@ html.fd-replay-noscroll, html.fd-replay-noscroll body { overflow: hidden; }
 }
 .hud-bar button { display: inline-flex; align-items: center; justify-content: center; gap: .3em; }
 }
-.fd-replay-shell.is3d { position:relative; width:100%; aspect-ratio: 1 / 1; background:#090f17; border-radius:.5rem; overflow:hidden; }
+.fd-replay-shell.is3d { position:relative; width:100%; aspect-ratio: 16 / 9; background:#090f17; border-radius:.5rem; overflow:hidden; }
 .fd-replay-shell.is3d.full { position:fixed; }
-.fd-replay-shell .fd-replay-back { position:absolute; top:50px; left:10px; z-index:5; }
 .fd-replay-shell .tag3d .plate { padding:0; }

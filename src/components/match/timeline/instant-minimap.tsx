@@ -140,7 +140,7 @@ interface MinimapProps {
   className?: string;
   /** O Replay habilita os controles sem mudar o layout original dos outros mapas. */
   interactive?: boolean;
-  /** O que fica por cima do mapa, nas bordas escuras (o botão da tela cheia e o crédito). */
+  /** Os botões da barra abaixo do mapa (tela cheia, 3D): o mapa fica limpo, sem nada por cima dele. */
   children?: ReactNode;
 }
 
@@ -260,60 +260,64 @@ export function InstantMinimap({ data, t, selected, heroSize, className, interac
   }
 
   return (
-    <div className={cn("relative aspect-square w-full overflow-hidden rounded-sm bg-bg-deep", className)}>
-      <div
-        ref={studio}
-        className={cn("absolute inset-0 overflow-hidden", interactive && "focus-visible:z-10 focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-gold-bright", interactive && view.zoom > 1 && "cursor-grab active:cursor-grabbing")}
-        style={interactive ? { touchAction: view.zoom > 1 ? "none" : "pan-y" } : undefined}
-        role={interactive ? "group" : undefined}
-        aria-label={interactive ? tr("mapCameraLabel") : undefined}
-        aria-describedby={interactive ? helpId : undefined}
-        tabIndex={interactive ? 0 : undefined}
-        data-minimap-viewport={interactive ? "" : undefined}
-        data-minimap-zoom={interactive ? view.zoom.toFixed(2) : undefined}
-        data-minimap-center={interactive ? `${view.x.toFixed(2)},${view.y.toFixed(2)}` : undefined}
-        onPointerDown={interactive ? down : undefined}
-        onPointerMove={interactive ? move : undefined}
-        onPointerUp={interactive ? end : undefined}
-        onPointerCancel={interactive ? end : undefined}
-        onPointerLeave={interactive ? (event) => { if (!event.currentTarget.hasPointerCapture(event.pointerId)) end(event); } : undefined}
-        onDoubleClick={interactive ? reset : undefined}
-        onKeyDown={interactive ? key : undefined}
-      >
-        <div className="absolute inset-0 origin-center" style={transform ? { transform } : undefined}>
-          <Image src={data.minimap.src} alt="" fill unoptimized className="object-cover" />
-          <svg viewBox="0 0 100 100" className="absolute inset-0 size-full" role="img" aria-label={tr("minimapAria", { time: clock(t) })}>
-            <PortalMarks data={data} at={at} />
-            {fallen.map((b) => <BuildingMark key={b.id} b={b} fallen at={at} />)}
-            {standing.map((b) => <BuildingMark key={b.id} b={b} fallen={false} at={at} />)}
-            <RoshanMark data={data} t={t} at={at} />
-            {wardsAt(data, t).map((w) => (
-              <WardMark
-                key={`${w.owner}-${w.placed}-${w.pos.x}-${w.isObs}`}
-                w={w}
-                indice={data.wards.indexOf(w)}
-                dim={selected.length > 0 && !selected.includes(w.owner)}
-                at={at}
-              />
-            ))}
-            <FightRing data={data} t={t} at={at} />
-            <DeathMarks data={data} t={t} at={at} />
-            <HeroLayer data={data} t={t} selected={selected} at={at} size={heroSize} />
-          </svg>
+    <div className={cn("flex flex-col", className)}>
+      <div className="relative aspect-square w-full overflow-hidden rounded-sm bg-bg-deep">
+        <div
+          ref={studio}
+          className={cn("absolute inset-0 overflow-hidden", interactive && "focus-visible:z-10 focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-gold-bright", interactive && view.zoom > 1 && "cursor-grab active:cursor-grabbing")}
+          style={interactive ? { touchAction: view.zoom > 1 ? "none" : "pan-y" } : undefined}
+          role={interactive ? "group" : undefined}
+          aria-label={interactive ? tr("mapCameraLabel") : undefined}
+          aria-describedby={interactive ? helpId : undefined}
+          tabIndex={interactive ? 0 : undefined}
+          data-minimap-viewport={interactive ? "" : undefined}
+          data-minimap-zoom={interactive ? view.zoom.toFixed(2) : undefined}
+          data-minimap-center={interactive ? `${view.x.toFixed(2)},${view.y.toFixed(2)}` : undefined}
+          onPointerDown={interactive ? down : undefined}
+          onPointerMove={interactive ? move : undefined}
+          onPointerUp={interactive ? end : undefined}
+          onPointerCancel={interactive ? end : undefined}
+          onPointerLeave={interactive ? (event) => { if (!event.currentTarget.hasPointerCapture(event.pointerId)) end(event); } : undefined}
+          onDoubleClick={interactive ? reset : undefined}
+          onKeyDown={interactive ? key : undefined}
+        >
+          <div className="absolute inset-0 origin-center" style={transform ? { transform } : undefined}>
+            <Image src={data.minimap.src} alt="" fill unoptimized className="object-cover" />
+            <svg viewBox="0 0 100 100" className="absolute inset-0 size-full" role="img" aria-label={tr("minimapAria", { time: clock(t) })}>
+              <PortalMarks data={data} at={at} />
+              {fallen.map((b) => <BuildingMark key={b.id} b={b} fallen at={at} />)}
+              {standing.map((b) => <BuildingMark key={b.id} b={b} fallen={false} at={at} />)}
+              <RoshanMark data={data} t={t} at={at} />
+              {wardsAt(data, t).map((w) => (
+                <WardMark
+                  key={`${w.owner}-${w.placed}-${w.pos.x}-${w.isObs}`}
+                  w={w}
+                  indice={data.wards.indexOf(w)}
+                  dim={selected.length > 0 && !selected.includes(w.owner)}
+                  at={at}
+                />
+              ))}
+              <FightRing data={data} t={t} at={at} />
+              <DeathMarks data={data} t={t} at={at} />
+              <HeroLayer data={data} t={t} selected={selected} at={at} size={heroSize} />
+            </svg>
+          </div>
         </div>
       </div>
-      {children}
       {interactive && (
         <>
           <p id={helpId} className="sr-only">{tr("mapCameraHelp")}</p>
-          <div className="absolute left-1/2 top-1.5 z-10 flex -translate-x-1/2 gap-0.5 rounded-md border border-white/15 bg-bg-deep/90 p-0.5" role="group" aria-label={tr("mapCameraLabel")}>
-            <button className={CONTROL} type="button" aria-label={tr("mapZoomOut")} title={tr("mapZoomOut")} disabled={view.zoom <= 1} onClick={() => stepZoom(1 / 1.4)}><Minus size={16} aria-hidden="true" /></button>
-            <button className={CONTROL} type="button" aria-label={tr("mapZoomIn")} title={tr("mapZoomIn")} disabled={view.zoom >= MINIMAP_MAX_ZOOM} onClick={() => stepZoom(1.4)}><Plus size={16} aria-hidden="true" /></button>
-            <button className={CONTROL} type="button" aria-label={tr("mapReset")} title={tr("mapReset")} disabled={view.zoom <= 1 && !isFollowing} onClick={reset}><RotateCcw size={15} aria-hidden="true" /></button>
-            <button className={cn(CONTROL, isFollowing && "bg-gold-bright/20 text-gold-bright")} type="button" aria-label={tr("mapFollow")} title={tr("mapFollow")} aria-pressed={isFollowing} disabled={!canFollow} onClick={() => {
-              if (isFollowing) applyManual(view);
-              else { setCamera({ ...view, zoom: Math.max(2, view.zoom) }); setFollowing(true); }
-            }}><LocateFixed size={16} aria-hidden="true" /></button>
+          <div className="mt-2 flex flex-wrap items-center gap-1.5">
+            <div className="flex gap-0.5 rounded-md border border-white/15 bg-bg-deep/90 p-0.5" role="group" aria-label={tr("mapCameraLabel")}>
+              <button className={CONTROL} type="button" aria-label={tr("mapZoomOut")} title={tr("mapZoomOut")} disabled={view.zoom <= 1} onClick={() => stepZoom(1 / 1.4)}><Minus size={16} aria-hidden="true" /></button>
+              <button className={CONTROL} type="button" aria-label={tr("mapZoomIn")} title={tr("mapZoomIn")} disabled={view.zoom >= MINIMAP_MAX_ZOOM} onClick={() => stepZoom(1.4)}><Plus size={16} aria-hidden="true" /></button>
+              <button className={CONTROL} type="button" aria-label={tr("mapReset")} title={tr("mapReset")} disabled={view.zoom <= 1 && !isFollowing} onClick={reset}><RotateCcw size={15} aria-hidden="true" /></button>
+              <button className={cn(CONTROL, isFollowing && "bg-gold-bright/20 text-gold-bright")} type="button" aria-label={tr("mapFollow")} title={tr("mapFollow")} aria-pressed={isFollowing} disabled={!canFollow} onClick={() => {
+                if (isFollowing) applyManual(view);
+                else { setCamera({ ...view, zoom: Math.max(2, view.zoom) }); setFollowing(true); }
+              }}><LocateFixed size={16} aria-hidden="true" /></button>
+            </div>
+            {children}
           </div>
         </>
       )}
