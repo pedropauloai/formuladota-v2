@@ -1,0 +1,107 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 2240 1120" role="img" aria-label="Ilustração do FORMULADOTA Overlay">
+  <defs>
+    <radialGradient id="ouro" cx="72%" cy="18%" r="65%">
+      <stop offset="0%" stop-color="#E8B33C" stop-opacity="0.28"/>
+      <stop offset="55%" stop-color="#E8B33C" stop-opacity="0.06"/>
+      <stop offset="100%" stop-color="#E8B33C" stop-opacity="0"/>
+    </radialGradient>
+    <radialGradient id="verde" cx="18%" cy="85%" r="60%">
+      <stop offset="0%" stop-color="#00C466" stop-opacity="0.25"/>
+      <stop offset="55%" stop-color="#00C466" stop-opacity="0.06"/>
+      <stop offset="100%" stop-color="#00C466" stop-opacity="0"/>
+    </radialGradient>
+    <linearGradient id="lane" x1="0%" y1="100%" x2="100%" y2="0%">
+      <stop offset="0%" stop-color="#E8B33C" stop-opacity="0.05"/>
+      <stop offset="50%" stop-color="#E8B33C" stop-opacity="0.55"/>
+      <stop offset="100%" stop-color="#E8B33C" stop-opacity="0.9"/>
+    </linearGradient>
+    <linearGradient id="laneVerde" x1="0%" y1="100%" x2="100%" y2="0%">
+      <stop offset="0%" stop-color="#00C466" stop-opacity="0.7"/>
+      <stop offset="60%" stop-color="#00C466" stop-opacity="0.25"/>
+      <stop offset="100%" stop-color="#00C466" stop-opacity="0.05"/>
+    </linearGradient>
+    <filter id="brilho" x="-40%" y="-40%" width="180%" height="180%">
+      <feGaussianBlur stdDeviation="14" result="b"/>
+      <feMerge><feMergeNode in="b"/><feMergeNode in="SourceGraphic"/></feMerge>
+    </filter>
+  </defs>
+
+  <!-- Fundo escuro da arena -->
+  <rect width="2240" height="1120" fill="#0B0C0F"/>
+  <rect width="2240" height="1120" fill="url(#ouro)"/>
+  <rect width="2240" height="1120" fill="url(#verde)"/>
+
+  <!-- Hexágonos faint ao fundo -->
+  <g fill="none" stroke="#E8B33C" stroke-opacity="0.10" stroke-width="2">
+    <polygon points="180,180 240,145 300,180 300,250 240,285 180,250"/>
+    <polygon points="1960,820 2020,785 2080,820 2080,890 2020,925 1960,890"/>
+    <polygon points="320,880 360,857 400,880 400,926 360,949 320,926"/>
+    <polygon points="1820,180 1855,160 1890,180 1890,220 1855,240 1820,220"/>
+  </g>
+
+  <!-- Lanes: ouro (direita) e verde (esquerda) -->
+  <g filter="url(#brilho)">
+    <polygon points="560,1120 2240,180 2240,330 700,1120" fill="url(#lane)"/>
+    <polygon points="0,1120 1180,560 1300,640 240,1120" fill="url(#laneVerde)"/>
+  </g>
+  <g stroke="#E8B33C" stroke-opacity="0.5" stroke-width="2">
+    <line x1="560" y1="1120" x2="2240" y2="180"/>
+    <line x1="700" y1="1120" x2="2240" y2="330"/>
+  </g>
+  <g stroke="#00C466" stroke-opacity="0.5" stroke-width="2">
+    <line x1="0" y1="1120" x2="1180" y2="560"/>
+    <line x1="240" y1="1120" x2="1300" y2="640"/>
+  </g>
+
+  <!-- Torres: silhuetas ao longo da lane dourada -->
+  <g fill="#111317" stroke="#E8B33C" stroke-opacity="0.8" stroke-width="2.5">
+    <polygon points="1500,560 1540,470 1580,560 1568,640 1512,640"/>
+    <polygon points="1500,560 1522,500 1540,470 1558,500 1580,560"/>
+    <polygon points="1850,330 1890,240 1930,330 1918,410 1862,410"/>
+    <polygon points="1850,330 1872,270 1890,240 1908,270 1930,330"/>
+  </g>
+  <g fill="#E8B33C"><circle cx="1540" cy="520" r="5"/><circle cx="1890" cy="290" r="5"/></g>
+
+  <!-- Pontos de luz: a briga sobre a lane dourada, sem desenhar herói nenhum -->
+  <g filter="url(#brilho)">
+    <circle cx="1120" cy="856" r="26" fill="#E8B33C"/>
+    <circle cx="1120" cy="856" r="10" fill="#FFF3D6"/>
+    <circle cx="1000" cy="920" r="16" fill="#00C466"/>
+    <circle cx="1240" cy="791" r="16" fill="#00C466"/>
+    <circle cx="900" cy="973" r="12" fill="#00C466" opacity="0.8"/>
+    <circle cx="1350" cy="732" r="12" fill="#E8B33C" opacity="0.8"/>
+  </g>
+
+  <!-- Relógio dourado: o relógio é o juiz -->
+  <g transform="translate(2065 88)">
+    <circle r="46" fill="none" stroke="#E8B33C" stroke-width="3"/>
+    <circle r="38" fill="none" stroke="#E8B33C" stroke-opacity="0.35" stroke-width="1.5"/>
+    <line x1="0" y1="0" x2="0" y2="-26" stroke="#E8B33C" stroke-width="3.5" stroke-linecap="round"/>
+    <line x1="0" y1="0" x2="18" y2="6" stroke="#E8B33C" stroke-width="3.5" stroke-linecap="round"/>
+    <circle r="4" fill="#E8B33C"/>
+  </g>
+
+  <!-- Painel do overlay: uma linha + chips de cooldown -->
+  <g>
+    <rect x="620" y="120" width="1000" height="220" rx="4" fill="#111317" fill-opacity="0.94" stroke="#E8B33C" stroke-width="2.5"/>
+    <path d="M620 140 L600 120 M1620 140 L1640 120 M620 320 L600 340 M1620 320 L1640 340" stroke="#E8B33C" stroke-width="2.5" fill="none"/>
+    <text x="1120" y="205" text-anchor="middle" font-family="Barlow, 'Segoe UI', Arial, sans-serif" font-size="34" font-weight="700" letter-spacing="1.5" fill="#E8B33C">BOUNTY NA BUZINA. O RELÓGIO É O JUIZ.</text>
+    <g font-family="Barlow, 'Segoe UI', Arial, sans-serif" font-size="26" font-weight="700" fill="#00C466">
+      <g transform="translate(880 285)">
+        <rect x="-70" y="-34" width="140" height="46" rx="23" fill="none" stroke="#00C466" stroke-width="2"/>
+        <circle cx="-42" cy="-11" r="8" fill="#00C466"/><text x="8" y="-2" text-anchor="middle">12s</text>
+      </g>
+      <g transform="translate(1120 285)">
+        <rect x="-70" y="-34" width="140" height="46" rx="23" fill="none" stroke="#00C466" stroke-width="2"/>
+        <circle cx="-42" cy="-11" r="8" fill="#00C466"/><text x="8" y="-2" text-anchor="middle">24s</text>
+      </g>
+      <g transform="translate(1360 285)">
+        <rect x="-70" y="-34" width="140" height="46" rx="23" fill="none" stroke="#00C466" stroke-width="2"/>
+        <circle cx="-42" cy="-11" r="8" fill="#00C466"/><text x="8" y="-2" text-anchor="middle">30s</text>
+      </g>
+    </g>
+  </g>
+
+  <!-- Marca d'água: FORMULADOTA -->
+  <text x="1120" y="1050" text-anchor="middle" font-family="Barlow, 'Segoe UI', Arial, sans-serif" font-size="30" font-weight="800" letter-spacing="14" fill="#E8B33C" fill-opacity="0.55">FORMULADOTA</text>
+</svg>

@@ -32,6 +32,7 @@ import { BeneficioRelatorio } from "@/components/planos/relatorio";
 import { BeneficioLive } from "@/components/planos/live";
 import { BeneficioShards } from "@/components/planos/shards";
 import { BeneficioSelo } from "@/components/planos/selo";
+import { BeneficioOverlay } from "@/components/planos/overlay";
 import { RegrasEPerguntas } from "@/components/planos/regras";
 import { Fechamento } from "@/components/planos/fechamento";
 import { ShardsLoja } from "@/components/shards/shards-loja";
@@ -149,6 +150,7 @@ export default async function PlanosPage({ searchParams }: { searchParams: Searc
       <BeneficioLive />
       <BeneficioShards seatCents={seatCents} />
       <BeneficioSelo />
+      <BeneficioOverlay />
       <RegrasEPerguntas />
       {buying && onSale && <Fechamento />}
       {loja}

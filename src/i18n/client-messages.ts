@@ -8,6 +8,7 @@ export const SERVER_ONLY_NAMESPACES = [
   "liga",
   "manifesto",
   "metodologia",
+  "overlay",
   "pgMisc",
   "pgProfile",
 ] as const;
