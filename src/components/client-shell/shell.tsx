@@ -207,6 +207,16 @@ export async function ClientShell({
   const bottomReserveCls = hideBottomBar ? "bottom-0" : "bottom-[80px] xl:bottom-[96px]";
   const mainPbCls = hideBottomBar ? "" : "pb-[80px] xl:pb-[96px] 2xl:pb-[112px]";
 
+  // Os cards da lateral direita (últimas partidas do PPA, ranking/enquete,
+  // Mural, comunidade) só vivem na página inicial — nas demais rotas a coluna
+  // some e o conteúdo usa a largura toda (Pedro 2026-12-06). O botão
+  // "Jogar com o PPA" não mora aqui: ele é da bottom-bar, então continua em
+  // todas as páginas. Páginas com rightSidebar próprio (ex.: /meta) mantêm o
+  // widget delas. Sem currentRoute, mantém o comportamento antigo.
+  const hideRightSidebarEffective =
+    hideRightSidebar ||
+    (rightSidebar === undefined && currentRoute !== undefined && currentRoute !== "/");
+
   // Flags derivados — todos `false` pra visitante (sem acesso a admin/PRO).
   const realIsAdmin = !isVisitor && profile?.is_admin === true;
   // effectiveIsAdmin: false se admin ativou preview mode (ver como user comum)
@@ -311,7 +321,7 @@ export async function ClientShell({
 
         {/* Sem a coluna da direita (perfil, decisão do PPA de 01/12/2026): o conteúdo usa a largura até a
             margem do botão Jogar. */}
-        {hideRightSidebar ? null : rightSidebar !== undefined ? (
+        {hideRightSidebarEffective ? null : rightSidebar !== undefined ? (
           <div
             className={`hidden lg:flex absolute right-0 top-[96px] xl:top-[104px] ${bottomReserveCls} z-[var(--z-overlay)] ${
               wideRightSidebar
@@ -346,7 +356,7 @@ export async function ClientShell({
               porque o mini só ocupa o canto INFERIOR. */}
         <main
           className={`absolute inset-0 top-[64px] xl:top-[72px] ${bottomReserveCls} z-[var(--z-elevated)] overflow-x-hidden overflow-y-auto lg:pl-[320px] xl:pl-[360px] 2xl:pl-[380px] ${
-            hideRightSidebar ? "lg:pr-10" : "lg:pr-[320px] xl:pr-[360px] 2xl:pr-[380px]"
+            hideRightSidebarEffective ? "lg:pr-10" : "lg:pr-[320px] xl:pr-[360px] 2xl:pr-[380px]"
           }`}
         >
           {children}
@@ -459,7 +469,7 @@ export async function ClientShell({
           não coluna. Layout reduzido a main + right-sidebar. */}
       <div
         className={`grid flex-1 min-h-0 grid-cols-1 ${
-          hideRightSidebar
+          hideRightSidebarEffective
             ? "" // sem coluna lateral — main full-width, centraliza no centro real da tela
             : wideRightSidebar
               ? "lg:grid-cols-[1fr_480px] xl:grid-cols-[1fr_520px] 2xl:grid-cols-[1fr_560px]"
@@ -482,7 +492,7 @@ export async function ClientShell({
         </main>
 
         {/* Right-sidebar: omitida quando hideRightSidebar (páginas full-width). */}
-        {hideRightSidebar ? null : rightSidebar !== undefined ? (
+        {hideRightSidebarEffective ? null : rightSidebar !== undefined ? (
           <aside className="hidden lg:flex flex-col bg-gradient-to-l from-black/80 via-black/60 to-black/30 backdrop-blur-sm overflow-y-auto">
             {rightSidebar}
           </aside>
