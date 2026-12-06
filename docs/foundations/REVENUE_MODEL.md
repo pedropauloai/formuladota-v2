@@ -1,283 +1,185 @@
 # Revenue Model — FormulaDota
 
-> **Data:** 2026-05-23
-> **Status:** Locked V1 — Pedro aprovou modelo simplificado
+> **Data:** 2026-12-06 (reescrita V2)
+> **Status:** V2 vigente — Pedro confirmou em 06/12/2026
 > **Autor:** Pedro Paulo
-> **Relacao com outros docs:** PHILOSOPHY.md pilares 10 e 13. MULTIPLICATION_MODEL.md para
-> o modelo de geracao. PRO_PROMOTION.md para criterios de quem tem direito a participar do split.
+> **Relação com outros docs:** PHILOSOPHY.md pilares 10 e 13. `docs/loja/catalogo.md` (preços da loja). `docs/battlepass/spec.md` (Battle Pass). `docs/limpeza-ofertas-antigas.md` (inventário do V1 desligado).
 
 ---
 
-> **Status atual (05/12/2026):** este documento descreve o modelo V1 original — a economia
-> de fichas de R$ 10 com split PRO (95%/85% + sponsor fee one-time). Essas ofertas estão
-> **desligadas ou em retirada** (ver `docs/limpeza-ofertas-antigas.md`). A receita atual é
-> **vagas na PT com o Pedro + serviços da loja + Battle Pass** (preços em
-> `src/lib/battlepass/config.ts` e `docs/loja/`; resumo em `CLAUDE.md`, "Oferta e preço").
-> Os princípios R-1 a R-7 continuam válidos como filosofia. Os percentuais, exemplos e
-> tabelas abaixo são **referência histórica**, não a tabela de preços vigente.
+> **Status atual (06/12/2026):** este documento descreve o modelo V2, vigente. **Não há mais PROs no Fórmula Dota — é somente o Pedro.** A receita é **vagas para jogar com o Pedro (PT) + serviços da loja + Battle Pass**. O viewer 3D é **gratuito e aberto para todo mundo** (gancho de aquisição, decisão comercial 05/12/2026) e a Liga é **grátis**. Colaboradores com revenue share são uma possibilidade futura ("talvez um dia, quem sabe", Pedro, 06/12/2026) — não é o modelo atual. O modelo V1 (fichas de R$ 10, split 95%/85% + sponsor fee, PROs G1+) está **desligado/em retirada** e fica no apêndice como **referência histórica**, não como tabela vigente. Mudança de preço = aprovação do Pedro.
 
-## Principios Inegociaveis
+## Princípios Inegociáveis
 
-Antes do modelo em si, os principios filosoficos que o constrangem. Qualquer variacao futura
-do modelo precisa respeitar estes principios ou requer revisao explicita dos pilares filosoficos.
+Antes do modelo em si, os princípios filosóficos que o constrangem. Qualquer variação futura do modelo precisa respeitar estes princípios ou requer revisão explícita dos pilares filosóficos.
 
-**Principio R-1:** Pedro sustentavel (PHILOSOPHY Pilar 10 — nao cassino competitivo)
-O founder nao pode ser recompensado de forma que crie incentivo para comprometer a qualidade
-cultural da plataforma. Pedro ganha por fazer sua funcao — jogar com alunos e promover PROs
-com discernimento — nao por volume de transacoes.
+**Princípio R-1:** Pedro sustentável (PHILOSOPHY Pilar 10 — não cassino competitivo)
+O founder não pode ser recompensado de forma que crie incentivo para comprometer a qualidade cultural da plataforma. Pedro ganha por fazer sua função — jogar com alunos e ensinar a doutrina — não por volume de transações.
 
-**Principio R-2:** PROs incentivados a permanecer (PHILOSOPHY Pilar 13 — multiplicacao)
-Se PROs ficam com uma fatia pequena, o incentivo para manter a qualidade de conduta cai.
-O modelo deve recompensar generosamente quem carrega a doutrina.
+**Princípio R-2:** Colaboradores recompensados com generosidade (PHILOSOPHY Pilar 13 — multiplicação) — **futuro, não vigente**
+Hoje não há colaboradores nem PROs no Fórmula Dota: é somente o Pedro. Este princípio fica guardado para o dia em que houver colaboradores com revenue share: quem carrega a doutrina deve ser recompensado com generosidade, porque se quem carrega a doutrina fica com uma fatia pequena, o incentivo para manter a qualidade de conduta cai. Qualquer modelo futuro de share precisa respeitar isto.
 
-**Principio R-3:** Plataforma operacionalmente viavel
-Infraestrutura tem custo real. O split precisa cobrir Supabase, gateway de pagamento, dominio,
-bot Steam, emails transacionais. A plataforma nao pode ser subsidiada indefinidamente.
+**Princípio R-3:** Plataforma operacionalmente viável
+Infraestrutura tem custo real. A receita precisa cobrir Supabase, gateway de pagamento, domínio, bot Steam, emails transacionais. A plataforma não pode ser subsidiada indefinidamente.
 
-**Principio R-4:** Anti-MLM estrutural (PHILOSOPHY Pilar 13 — anti-padroes proibidos)
-Nenhum participante extrai percentual perpetuo de transacoes que nao gerou. O sponsor fee
-de Pedro sobre novos PROs e one-time, nao recorrente. Nao existe cadeia de comissoes por
-geracao que incentive recrutamento acima de qualidade.
+**Princípio R-4:** Anti-MLM estrutural (PHILOSOPHY Pilar 13 — anti-padrões proibidos)
+Nenhum participante extrai percentual perpétuo de transações que não gerou. Não existe cadeia de comissões por geração que incentive recrutamento acima de qualidade. Este princípio vale também para qualquer modelo futuro de revenue share com colaboradores: o share de um colaborador é pelo trabalho dele, não é perpétuo e não gera cadeia.
 
-**Principio R-5:** Transparencia para PROs
-Todo PRO tem acesso ao proprio historico de splits. A plataforma nao obscurece como o
-dinheiro flui. Cada ficha vendida gera um registro imutavel auditavel.
+**Princípio R-5:** Transparência
+Todo dinheiro que entra gera um registro auditável. A plataforma não obscurece como o dinheiro flui. Pedro vê toda a receita (loja e Battle Pass) no painel do admin. O aluno vê apenas as próprias compras — não vê a receita dos outros.
 
-**Principio R-6:** TAM finito da audiencia Dota 2 BR
-A audiencia mundial de Dota 2 em portugues brasileiro tem teto estimado de **~10.000 usuarios
-ativos** consumindo conteudo na internet (numero declarado por Pedro em transcript do canal).
-Isso significa que o modelo financeiro do FormulaDota nao pode assumir crescimento ilimitado
-de usuarios — nao existe TAM gigantesco a conquistar. Implicacoes:
+**Princípio R-6:** Público-alvo é a grande massa, TAM finito (atualizado 06/12/2026)
+O público do Fórmula Dota **não** são os jogadores acima de 8.500 MMR — muito pelo contrário. Existem mais de 8 milhões de contas calibradas e a gigantesca maioria está abaixo do Divine; o público-alvo é majoritariamente a grande massa, as medalhas mais baixas. Não se perde tempo com feature para medalha alta (esmagadora minoria; no Brasil, acima de 8.500 MMR não deve ter nem 200 players). Estimativa do Pedro: no máximo ~20 mil jogadores de Dota ativos mensais no Brasil — e dentro desses, considerar também quem joga Turbo, eventos e modos alternativos, não necessariamente ranked. Implicações:
 
-- Nao tentar premium prematuramente — preco baixo e estrategia, nao falta de ambicao
-- Nao construir features esperando viralizacao de massa
-- A receita por usuario deve ser planejada considerando que o universo total e finito
-- O moat e cultural (doutrina + filtro) e nao geografico ou tecnico
+- Preço baixo é estratégia, não falta de ambição
+- Não construir features esperando viralização de massa nem para a minoria de medalha alta
+- A receita por usuário deve ser planejada considerando que o universo total é finito
+- O moat é cultural (doutrina + filtro) e não geográfico ou técnico
 
-**Principio R-7:** Side project saudavel — sem pressao de monetizacao
-O FormulaDota v2 e declarado pelo Pedro como **"side project saudavel sem pressao de
-monetizacao — limite 1-2h/dia"** no contexto MAI/2026. A fonte de renda principal de Pedro
-esta em outra operacao (ver memoria `reference_mentos_semaforo`). Implicacao para o modelo
-de receita: o produto pode ser paciente, cerimonial, sem urgencia financeira. Decisoes de
-roadmap NAO podem assumir que Pedro precisa que a plataforma gere receita imediata para
-sobreviver. Isso libera espaco para qualidade sobre velocidade.
+**Princípio R-7:** Side project saudável — sem pressão de monetização
+O FormulaDota v2 é declarado pelo Pedro como **"side project saudável sem pressão de monetização — limite 1-2h/dia"** no contexto MAI/2026. A fonte de renda principal de Pedro está em outra operação (ver memória `reference_mentos_semaforo`). Implicação para o modelo de receita: o produto pode ser paciente, cerimonial, sem urgência financeira. Decisões de roadmap NÃO podem assumir que Pedro precisa que a plataforma gere receita imediata para sobreviver. Isso libera espaço para qualidade sobre velocidade.
 
 ---
 
-## Modelo Aprovado V1
+## Modelo vigente V2
 
-### Estrutura de participantes
+### Participantes
 
-| Participante | Descricao | Split padrao |
-|-------------|-----------|-------------|
-| Plataforma | Infraestrutura FormulaDota | 5% universal |
-| Pedro (Founder G0) | Criador e primeiro PRO | 95% das proprias fichas + sponsor fee one-time |
-| PRO G1+ | Promovido por Pedro ou Conselho | 85% das proprias fichas (95% apos 1a) |
+| Participante | Descrição | Papel na receita |
+|---|---|---|
+| Pedro | Criador, único vendedor e dono da plataforma | Recebe a receita das vendas, menos taxas do gateway e custos de infra |
+| Plataforma | Infraestrutura FormulaDota | Custo, não participante de split — não há split: o Pedro é a plataforma |
 
-### Detalhamento por participante
+Não há PROs, não há split, não há sponsor fee. A receita bruta de cada venda vai para o Pedro, descontadas apenas a taxa do gateway de pagamento (tipicamente 1,5–3% no Pix, conforme o provedor) e os custos de infraestrutura (Supabase, domínio, bot Steam, emails). O viewer 3D e a Liga são gratuitos e não geram receita direta — são aquisição e comunidade.
 
-#### Pedro — Founder G0
+### Fontes de receita
 
-Pedro e um caso especial. Ele nao e apenas PRO — e o fundador da plataforma e arquiteto
-da doutrina. Seu split reflete isso.
+#### Loja — serviços do Pedro (no ar desde 07/11/2026, migration 160)
 
-**Das proprias fichas:**
-- 95% para Pedro (plataforma retira 5%)
-- Pedro nao paga sponsor fee para ninguem — nao ha quem o promoveu
+| Produto | Preço | Onde acontece | Limite |
+|---|---|---|---|
+| Acompanhamento 30 dias (4 mentorias, até 8 partidas analisadas, WhatsApp direto) | R$ 897 | hora marcada | 3 vagas por mês |
+| Mentoria 1:1 (90 min ao vivo, 2 replays revisados antes) | R$ 247 | hora marcada | 8 vagas por mês |
+| Partidas na party da live (saldo que não expira) | R$ 15 por partida; a partir de 10, R$ 12 cada (10 por R$ 120) | na live | até 20 por pedido |
+| Seu replay ao vivo (hora marcada, na frente da fila de membros) | R$ 39 | na live | — |
+| Jogar junto (duo fora da live, voz no Discord) | R$ 49 por partida | fora da live | até 5 por pedido |
+| Análise gravada completa (30 min de vídeo) | R$ 97 | gravada | — |
+| Boost de MMR | R$ 99 a cada 100 MMR até 5.000; R$ 149 de 5.000 a 6.500 | fora da live | mínimo 100 MMR, teto 6.500 |
 
-**De cada novo PRO promovido:**
-- 10% da PRIMEIRA ficha vendida pelo novo PRO (sponsor fee one-time)
-- Esse 10% e deduzido da fatia do PRO na primeira transacao apenas
-- Da segunda ficha em diante do mesmo PRO, Pedro nao recebe nada
+Fonte: `docs/loja/catalogo.md`. Preços e vagas moram no banco (migration 160) e em `src/lib/loja/`. O Curso de Tinker (R$ 197) está em backlog — só entra quando o Pedro avisar que está produzido.
 
-**Racional do sponsor fee one-time:**
-Pedro investe tempo real em cada promocao: entrevista cultural, endosso formal, acompanhamento
-inicial. O sponsor fee compensa esse investimento sem criar dependencia financeira perpetua.
-O fee ser one-time e o que separa este modelo de uma estrutura MLM.
+#### Battle Pass FORMULADOTA — assinatura do site
 
-#### PRO G1+ — Promovido
+| Plano | Preço | Período |
+|---|---|---|
+| Mensal | R$ 89,90 | 30 dias (cartão que renova ou Pix) |
+| Anual | R$ 899 | 365 dias (10 vezes o mensal — 2 meses grátis) |
 
-PRO e qualquer jogador que alcancou Mistico (nivel 30) e foi promovido formalmente (ver PRO_PROMOTION.md).
-G1 significa promovido diretamente por Pedro. G2 seria promovido por um PRO G1, se o
-Conselho de PROs habilitar esse mecanismo no futuro (ver MULTIPLICATION_MODEL.md).
+Bônus: 1.500 Shards por mês pago. Garantia: 7 dias (desistiu em até 7 dias do pagamento que começou a assinatura, o dinheiro volta). Folga do cartão: 3 dias. Pix vence em 24 h. À venda desde 19/11/2026. Preços e bônus moram só em `src/lib/battlepass/config.ts` (spec em `docs/battlepass/spec.md`). Decisão de preço do PPA em 02/12/2026. A análise ao vivo por mês (benefício do Battle Pass) fica fora de venda até ficar pronta, pela flag `battlepass_venda`.
 
-**Das proprias fichas:**
-- Primeira ficha: 85% para o PRO (5% plataforma + 10% sponsor fee one-time para Pedro)
-- Segunda ficha em diante: 95% para o PRO (5% plataforma)
+#### Gratuito (aquisição e comunidade — sem receita direta)
 
-**Racional do split 95%:**
-A fatia de 95% pos-primeira-ficha e deliberadamente alta. O objetivo e que o PRO sinta
-que a plataforma e um instrumento a servico dele, nao uma extratora de valor. PROs que
-percebem o split como justo tem incentivo para recrutar alunos, manter qualidade de conduta,
-e permanecer ativos.
+| O quê | Preço | Papel |
+|---|---|---|
+| Viewer 3D (replay 3D) | Grátis, aberto para todo mundo | Gancho de aquisição; monetização pelo Battle Pass ao redor, com CTAs dentro do viewer levando para o pago (decisão comercial 05/12/2026) |
+| Liga | Grátis | Comunidade; porta na conduta |
 
-#### Plataforma
+### Exemplo numérico
 
-5% de TODAS as transacoes, sem excecao. Isso inclui fichas de Pedro e fichas de PROs.
+Não há split — o fluxo de uma venda é: preço cheio → taxa do gateway → Pedro.
 
-**O que o 5% cobre:**
-- Supabase (banco de dados + autenticacao + storage)
-- Gateway de pagamento (Mercado Pago / AbacatePay fees, tipicamente 1.5-3%)
-- Dominio + CDN
-- Bot Steam (infra de deteccao de partidas)
-- Resend (emails transacionais)
-- Custos operacionais imprevistos
+**Exemplo: Battle Pass mensal de R$ 89,90**
 
-**Nota sobre gateway:** O gateway de pagamento ja cobra uma taxa (normalmente 1.5-3% no PIX).
-Esse custo e absorvido dentro do 5% da plataforma — o PRO recebe o split calculado sobre o
-valor bruto da ficha, e a plataforma arca com os custos do gateway a partir do proprio 5%.
+| Destino | Valor |
+|---|---|
+| Preço pago pelo assinante | R$ 89,90 |
+| Taxa do gateway (Pix, tipicamente 1,5–3%) | ~R$ 1,35–2,70 |
+| Líquido para o Pedro (antes dos custos fixos de infra) | ~R$ 87,20–88,55 |
+
+Os custos fixos (Supabase, domínio, bot Steam, emails) saem da receita total do mês, não de cada venda. Não há percentual da plataforma sobre a venda.
 
 ---
 
-## Exemplo Numerico
+## Implementação técnica
 
-Ficha = R$ 10.00
+### Onde mora cada receita
 
-**Cenario A: Pedro vende sua propria ficha**
-
-| Destinatario | Valor | Percentual |
-|-------------|-------|-----------|
-| Plataforma | R$ 0.50 | 5% |
-| Pedro | R$ 9.50 | 95% |
-
-**Cenario B: Maria (PRO G1) vende sua primeira ficha**
-
-| Destinatario | Valor | Percentual | Natureza |
-|-------------|-------|-----------|---------|
-| Plataforma | R$ 0.50 | 5% | Universal |
-| Pedro | R$ 1.00 | 10% | Sponsor fee one-time |
-| Maria | R$ 8.50 | 85% | Receita PRO |
-
-**Cenario C: Maria vende sua segunda ficha (e todas as subsequentes)**
-
-| Destinatario | Valor | Percentual | Natureza |
-|-------------|-------|-----------|---------|
-| Plataforma | R$ 0.50 | 5% | Universal |
-| Pedro | R$ 0.00 | 0% | Sponsor fee ja liquidado |
-| Maria | R$ 9.50 | 95% | Receita PRO |
-
-**Por que esse modelo funciona:**
-Maria fica com 95% a partir da segunda ficha. Isso e melhor do que a maioria das plataformas
-de marketplace (que ficam com 20-30%). Maria tem incentivo estrutural enorme para: (a) manter
-qualidade para reter alunos, (b) permanecer na plataforma em vez de criar estrutura propria,
-(c) recomendar a plataforma para outros Misticos (nivel 30) e PROs.
-
----
-
-## Implementacao Tecnica
-
-### Estrutura de banco de dados
-
-```sql
--- Registro de splits por transacao de ficha
-CREATE TABLE revenue_splits (
-  id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
-
-  -- Transacao de origem
-  ficha_ledger_id UUID NOT NULL REFERENCES ficha_ledger(id),
-
-  -- Participante que recebe
-  recipient_type TEXT NOT NULL CHECK (recipient_type IN ('platform', 'pro', 'founder_sponsor')),
-  recipient_user_id UUID REFERENCES auth.users(id), -- NULL para platform
-
-  -- Valores
-  gross_amount_brl INTEGER NOT NULL, -- valor bruto da ficha em centavos
-  split_percentage NUMERIC(5,2) NOT NULL, -- ex: 5.00, 10.00, 85.00
-  split_amount_brl INTEGER NOT NULL, -- valor calculado em centavos
-
-  -- Contexto
-  is_sponsor_fee BOOLEAN NOT NULL DEFAULT FALSE, -- true apenas para 1a ficha
-  sponsor_fee_settled BOOLEAN, -- true = sponsor fee ja foi pago anteriormente
-
-  -- Auditoria
-  created_at TIMESTAMPTZ NOT NULL DEFAULT NOW(),
-
-  -- Imutabilidade: splits nao podem ser deletados ou atualizados
-  CONSTRAINT revenue_splits_immutable CHECK (TRUE) -- enforced via RLS + trigger
-);
-
--- Controle de sponsor fee (para saber se primeira ficha ja foi processada)
-CREATE TABLE pro_sponsor_fee_status (
-  id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
-  pro_user_id UUID NOT NULL REFERENCES auth.users(id) UNIQUE,
-  sponsor_user_id UUID NOT NULL REFERENCES auth.users(id), -- Pedro
-  first_ficha_id UUID REFERENCES ficha_ledger(id),
-  fee_settled_at TIMESTAMPTZ, -- NULL = ainda nao vendeu primeira ficha
-  created_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
-);
-```
-
-### Trigger de calculo automatico
-
-Um trigger PostgreSQL dispara em cada INSERT em `ficha_ledger` para calcular e inserir os
-splits automaticamente em `revenue_splits`. A logica e:
-
-1. Verificar `pro_sponsor_fee_status` para o PRO que vendeu a ficha
-2. Se `fee_settled_at IS NULL`: split = plataforma 5% + Pedro 10% + PRO 85%
-   Marcar `fee_settled_at = NOW()` em `pro_sponsor_fee_status`
-3. Se `fee_settled_at IS NOT NULL`: split = plataforma 5% + PRO 95%
-
-O trigger roda em `SECURITY DEFINER` para garantir que nenhum cliente pode bypassar o calculo.
+| Receita | Tabelas | Código |
+|---|---|---|
+| Loja (pedidos) | `store_products`, `store_product_variants`, `store_orders` (migration 158); preços em `160:181-186` | `src/lib/loja/` |
+| Fila da party (vagas) | `store_bookings`, `store_live_sessions` (migrations 174–179 e 192) | `src/lib/loja/` |
+| Battle Pass (assinaturas) | `subscriptions` (tier `battlepass`, provedor `pix`), `subscription_payments`, `party_participacoes` (migration 190) | `src/lib/battlepass/` |
+| Pagamento | Webhook do Mercado Pago (`src/app/api/webhooks/mercadopago/route.ts`) | — |
 
 ### Visibilidade na interface
 
-**Pedro — `/admin/users/[id]` → aba Revenue:**
-Exibe historico completo de splits gerados por esse PRO, incluindo sponsor fee recebido
-e splits recorrentes. Permite auditoria de qualquer transacao.
+**Pedro — `/admin/battlepass` e `/admin/loja`:**
+Receita das assinaturas e da loja, por período. O painel principal do admin (`/admin/dashboard`) ainda mede a receita com o preço antigo (R$ 27,90) e não soma a loja — ver `docs/limpeza-ofertas-antigas.md` §2.3; o número certo está em `/admin/battlepass` e `/admin/loja`.
 
-**PRO — `/pro` → secao Revenue:**
-Exibe propria receita acumulada, split de cada ficha vendida, e data de liquidacao do
-sponsor fee (para que o PRO saiba que a partir de quando ficou com 95%).
+**Aluno — compras dele:**
+O aluno vê apenas as próprias compras e assinaturas. Não vê a receita da plataforma nem as compras de outros.
 
-**Nota:** PROs nao veem splits de outros PROs. Pedro ve tudo (admin role).
+### O que saiu com o V1
 
----
-
-## Politica de Privacidade Financeira
-
-- PRO ve apenas o proprio historico de splits
-- Pedro ve todos os splits (founder authority + admin role)
-- Alunos (usuarios comuns) nao veem splits — apenas o preco da ficha
-- Splits sao imutaveis no banco (append-only, sem UPDATE ou DELETE via RLS)
-- Disputas de split sao resolvidas via Discord com Pedro, com log publico da resolucao
+O modelo V1 tinha `revenue_splits` e `pro_sponsor_fee_status` (migration 031) com trigger de cálculo automático por ficha. Com o V1 desligado, essas tabelas e o trigger são legado — não há split para calcular. Aposentar o código e as rotas do Ranked com PRO e das fichas fica para depois do teste da fila (`docs/loja/plano-v3.md:34`; plano em `docs/limpeza-ofertas-antigas.md` Etapa 5). No banco, só desativar, sem apagar.
 
 ---
 
-## Perguntas Frequentes Antecipadas
+## Política de privacidade financeira
 
-**"Por que Pedro ganha 10% da primeira ficha se nao jogou naquela partida?"**
-Pedro nao e recompensado pela partida em si — e recompensado pelo trabalho de formacao e
-promocao do PRO, que representa investimento real de tempo e criterio. O fee one-time
-e o equivalente a honorario de mentoria, nao comissao de vendas.
-
-**"E se o PRO sair da plataforma e criar estrutura propria?"**
-O modelo nao cria lock-in financeiro — PRO pode sair a qualquer momento. O incentivo de
-permanencia e a base de alunos construida dentro da plataforma e a reputacao HONOR acumulada
-que nao e transferivel para fora. Nao usamos contratos de exclusividade.
-
-**"Como garantir que a plataforma nao aumenta o proprio percentual no futuro?"**
-Esta especificacao e um compromisso publico de Pedro com os PROs. Alteracoes no split
-requerem: (a) aprovacao do Conselho de PROs (quando existir), (b) notificacao com 60 dias
-de antecedencia, (c) nao se aplicam retroativamente a contratos firmados.
-
-**"Existe split para conteudo produzido por PROs (streams, tutoriais)?"**
-Nao. V1 cobre apenas fichas de partida. Monetizacao de conteudo e scope de V2.
+- Pedro vê toda a receita (founder authority + admin role).
+- Alunos (usuários comuns) veem apenas as próprias compras e assinaturas.
+- Não há split nem participante terceiro — não há o que esconder de ninguém.
+- Disputas de cobrança são resolvidas via Discord com o Pedro, com log público da resolução.
 
 ---
 
-## Versionamento do Modelo
+## Perguntas frequentes antecipadas
 
-**V1 (atual):** Pedro Founder + PROs G1. Modelo aprovado por Pedro 2026-05-23.
+**"Por que não há mais PROs?"**
+Porque o Pedro decidiu que o Fórmula Dota agora é somente ele. O modelo de PROs com split (V1) foi desligado. Colaboradores com revenue share são uma possibilidade futura ("talvez um dia, quem sabe") — não é o modelo atual.
 
-**V2 (5+ PROs ativos):** Conselho de PROs pode propor ajustes (voto qualificado 2/3).
-Mudancas precisam respeitar Principios R-1 a R-5.
+**"O viewer 3D é grátis mesmo?"**
+Sim. Gratuito e aberto para todo mundo, sem login. É o gancho de aquisição: quem assiste ao replay em 3D vê os CTAs para o Battle Pass, a Liga, o Relatório e o Study. A defesa é jurídica (arte da Valve, projeto de fã não comercial) e de mercado (o D2Edge oferece o mesmo viewer de graça) — o fosso é a metodologia, não o renderizador.
 
-**V3+ (escala):** Possivel introducao de tiers PRO (Junior/Senior/Master) com splits
-diferenciados por tier. Decisao futura — requer dados reais de operacao.
+**"E se um colaborador entrar um dia?"**
+O modelo de share seria desenhado na hora, respeitando R-2 (recompensar com generosidade quem carrega a doutrina) e R-4 (nada perpétuo, nada de cadeia de comissões). Decisão do Pedro, com os termos escritos antes de começar.
+
+**"O preço pode mudar?"**
+Sim, mas mudança de preço é decisão do Pedro. Os preços moram no banco (loja) e em `src/lib/battlepass/config.ts` (Battle Pass) — nunca em texto solto no site.
 
 ---
 
-*Este documento e um compromisso operacional de Pedro com os participantes do ecossistema.
-A estrutura filosofica (Principios R-1 a R-5) e intocavel sem revisao dos pilares de
-PHILOSOPHY.md. Os percentuais especificos podem ser revisados conforme V2+, sempre com
-processo participativo. Versao 1.0 — 2026-05-23.*
+## Versionamento do modelo
+
+**V1 (2026-05-23 a 2026-12-05):** Pedro Founder + PROs G1. Fichas de R$ 10, split 95%/85% + sponsor fee one-time. **DESLIGADO.** Ver o apêndice (referência histórica).
+
+**V2 (2026-12-06, vigente):** Somente o Pedro. Receita: loja + Battle Pass. Viewer 3D gratuito (aquisição), Liga grátis. Sem split, sem PROs, sem sponsor fee. Confirmado pelo Pedro em 06/12/2026.
+
+**V3 (futuro, não vigente):** Colaboradores com revenue share — "talvez um dia, quem sabe" (Pedro, 06/12/2026). Quando e se acontecer, respeita R-2 e R-4, com os termos escritos antes de começar. Não é o modelo atual e não há prazo.
+
+---
+
+## Apêndice — V1 como referência histórica
+
+*Esta seção é história, não a tabela vigente. Os percentuais, exemplos e o SQL abaixo descreviam o modelo V1, desligado em 05–06/12/2026. Mantidos para não perder o registro.*
+
+### V1 — estrutura de participantes
+
+| Participante | Descrição | Split padrão |
+|---|---|---|
+| Plataforma | Infraestrutura FormulaDota | 5% universal |
+| Pedro (Founder G0) | Criador e primeiro PRO | 95% das próprias fichas + sponsor fee one-time |
+| PRO G1+ | Promovido por Pedro ou Conselho | 85% das próprias fichas (95% após a 1ª) |
+
+### V1 — exemplo numérico
+
+Ficha = R$ 10,00. Pedro vendendo a própria ficha: plataforma R$ 0,50 (5%), Pedro R$ 9,50 (95%). PRO G1 vendendo a primeira ficha: plataforma R$ 0,50, Pedro R$ 1,00 (sponsor fee one-time, 10%), PRO R$ 8,50 (85%). Da segunda ficha em diante: plataforma R$ 0,50, PRO R$ 9,50 (95%).
+
+### V1 — implementação (migration 031)
+
+Tabelas `revenue_splits` (registro por transação de ficha, imutável) e `pro_sponsor_fee_status` (controle do sponsor fee da primeira ficha), com trigger PostgreSQL em cada INSERT em `ficha_ledger` calculando o split automaticamente. Visibilidade: Pedro via `/admin/users/[id]` → aba Revenue; PRO via `/pro` → seção Revenue. Detalhes e SQL completo: ver o histórico do arquivo (git log) e `docs/foundations/PRO_PROMOTION.md` / `MULTIPLICATION_MODEL.md`.
+
+---
+
+*Este documento é o compromisso operacional de Pedro com os participantes do ecossistema. A estrutura filosófica (Princípios R-1 a R-7) é intocável sem revisão dos pilares de PHILOSOPHY.md. Os preços específicos mudam só com decisão do Pedro. Versão 2.0 — 2026-12-06.*
