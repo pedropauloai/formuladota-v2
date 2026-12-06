@@ -1,7 +1,8 @@
 import type { Metadata } from "next";
 import Image from "next/image";
-import { ArrowDown, ArrowDownToLine, ArrowRight, ChevronDown, CircleHelp, Clock3, Crosshair, LockKeyhole, Monitor, Play, ShieldCheck, Swords } from "lucide-react";
-import { getTranslations } from "next-intl/server";
+import { ArrowDownToLine, ArrowRight, ChevronDown, CircleHelp, Clock3, Crosshair, LockKeyhole, Monitor, Swords } from "lucide-react";
+import { getMessages, getTranslations } from "next-intl/server";
+import { redirect } from "next/navigation";
 import { signInWithDiscordReturning } from "@/app/login/actions";
 import { ClientShell } from "@/components/client-shell/shell";
 import { Link } from "@/i18n/navigation";
@@ -14,6 +15,7 @@ import { CAPTION, CARD_TITLE, SECTION_LEAD, SECTION_TITLE, WRAP } from "@/compon
 import { CtaWarp, Panel, plate, textLink, v2Page } from "@/components/v2";
 import { cn } from "@/lib/utils";
 import styles from "./overlay.module.css";
+import { OverlayDemo } from "./overlay-demo";
 
 const KICKER = "font-display text-xs font-bold uppercase tracking-[0.16em] text-text-muted";
 const WRAPPING_CTA = "min-h-11 max-w-full whitespace-normal text-center normal-case leading-snug sm:uppercase";
@@ -25,7 +27,7 @@ export async function generateMetadata(): Promise<Metadata> {
   return pagePreview({ title: "FORMULADOTA Overlay", description: t("summary"), path: "/overlay", alternates: languageAlternates("/overlay") });
 }
 
-export default async function OverlayPage() {
+export default async function OverlayPage({ searchParams }: { searchParams: Promise<{ baixar?: string }> }) {
   const t = await getTranslations("overlay.landing");
   const user = await getCurrentUser();
   let assinante = false;
@@ -37,6 +39,9 @@ export default async function OverlayPage() {
     }
   }
   const access = estadoOverlay({ logado: !!user, assinante });
+  if ((await searchParams).baixar === "1" && access === "assinante") redirect("/api/overlay/download");
+  // O restante de overlay.* fica no servidor. Só as mensagens do simulador vão para o navegador.
+  const { demo } = (await getMessages()).overlay as { demo: Record<string, string> };
   const features = [
     { id: "timers", icon: Clock3, code: "00:14", label: t("timerLabel"), name: t("timerTitle"), desc: t("timerText") },
     { id: "threats", icon: Crosshair, code: "00:38", label: t("threatLabel"), name: t("threatTitle"), desc: t("threatText") },
@@ -53,54 +58,40 @@ export default async function OverlayPage() {
       <div className={cn(v2Page, "relative overflow-x-clip pb-[clamp(120px,12vw,160px)]")}>
         <div aria-hidden="true" className="pointer-events-none absolute inset-x-0 top-0 h-[640px] bg-[radial-gradient(55%_65%_at_35%_0%,var(--color-brand-primary-glow),transparent_72%)]" />
         <div className={cn(WRAP, "relative space-y-12 pt-6 md:space-y-16 md:pt-8")}>
-          <header aria-labelledby="overlay-title" className="grid grid-cols-[minmax(0,1fr)] items-center gap-6 lg:grid-cols-[minmax(0,0.9fr)_minmax(0,1.35fr)] xl:gap-10">
-            <div className="min-w-0 space-y-5">
-              <div className="flex flex-wrap items-center gap-3">
-                <p className="flex min-w-0 items-center gap-2 font-display text-xs font-bold uppercase tracking-wider text-text-display">
-                  <Image src="/brand/formuladota-mark.png" width={26} height={26} alt="" className="shrink-0" />
-                  FORMULADOTA OVERLAY
-                </p>
+          <header aria-labelledby="overlay-title" className="flex flex-wrap items-end justify-between gap-4">
+            <div className="min-w-0 space-y-2">
+              <div className="flex flex-wrap items-center gap-2">
+                <Image src="/brand/formuladota-mark.png" width={26} height={26} alt="" className="shrink-0" />
+                <p className={KICKER}>{t("eyebrow")}</p>
                 <span className={cn(plate({ kind: "tag" }), "gap-1.5")}><Monitor size={13} aria-hidden="true" /> Windows · x64</span>
               </div>
-              <div className="space-y-3">
-                <p className={KICKER}>{t("eyebrow")}</p>
-                <h1 id="overlay-title" className="text-balance font-display-condensed text-[clamp(2.6rem,6vw,4.25rem)] uppercase leading-[0.86] text-text-display">
-                  {t("titleOne")} <span className="block text-gold">{t("titleTwo")}</span>
-                </h1>
-                <p className={SECTION_LEAD}>{t("summary")}</p>
-              </div>
-              <div className="flex flex-wrap items-center gap-3">
-                <a className={cn(plate({ kind: "brand" }), WRAPPING_CTA)} href="/overlay/preview.html">
-                  <CtaWarp /><Play size={16} aria-hidden="true" /><span>{t("previewAction")}</span>
-                </a>
-                <a className={cn(plate({ kind: "ghost" }), WRAPPING_CTA, "tracking-wider")} href="#acesso-overlay">
-                  <span>{t("downloadAction")}</span><ArrowDown size={16} aria-hidden="true" />
-                </a>
-              </div>
-              <p className={CAPTION}>{t("heroMeta")}</p>
+              <h1 id="overlay-title" className="font-display-condensed text-[clamp(2.6rem,6vw,3.9rem)] leading-none uppercase text-text-display">
+                FORMULADOTA <span className="text-gold">Overlay</span>
+              </h1>
+              <p className={SECTION_LEAD}>{t("summary")}</p>
             </div>
-            <figure className="min-w-0 space-y-2">
-              <Panel className={cn(styles.scene, "relative aspect-video overflow-hidden bg-bg-deep")}>
-                <Image src="/overlay/match-backdrop.webp" className="object-contain" alt="" fill priority sizes="(min-width: 2600px) 40vw, (min-width: 1024px) 55vw, 100vw" />
-                <div className="absolute inset-0 bg-linear-to-b from-bg-deep/55 via-transparent to-bg-deep/40" aria-hidden="true" />
-                <div className={styles.hud} aria-hidden="true">
-                  <div className={cn(styles.objective, "flex items-center gap-2 border-l-2 border-gold bg-bg-deep/90 px-2 py-1 text-text-display")}>
-                    <Clock3 aria-hidden="true" className="hidden size-4 shrink-0 text-gold sm:block" />
-                    <div><span className="block font-display uppercase tracking-wide text-text-muted">{t("objective")}</span><b>{t("powerRune")}</b></div>
-                    <strong className="text-gold tabular-nums">00:14</strong>
-                  </div>
-                  <div className={cn(styles.threats, "border-t-2 border-gold bg-bg-deep/90 text-text-display")}>
-                    <div className="px-2 py-1 font-display uppercase tracking-wide text-text-muted">{t("enemy")}</div>
-                    {[["Axe", "00:38"], ["Lion", "00:22"], ["Puck", "00:09"]].map(([name, timing]) => (
-                      <div className="flex justify-between gap-2 border-t border-border-subtle px-2 py-1" key={name}><span>{name}</span><b className="text-gold tabular-nums">{timing}</b></div>
-                    ))}
-                  </div>
-                  <span className="absolute bottom-2 left-2 bg-bg-deep/90 px-2 py-1 font-display uppercase tracking-wider text-text-display">{t("simLabel")}</span>
-                </div>
-              </Panel>
-              <figcaption className={CAPTION}>{t("sceneCaption")}</figcaption>
-            </figure>
+            <div className="space-y-1">
+              {access === "assinante" ? (
+                <a href="/api/overlay/download" className={cn(plate({ kind: "brand" }), WRAPPING_CTA)}>
+                  <CtaWarp /><ArrowDownToLine size={17} aria-hidden="true" /><span>{t("downloadAction")}</span>
+                </a>
+              ) : access === "semAssinatura" ? (
+                <Link href="/planos" className={cn(plate({ kind: "brand" }), WRAPPING_CTA)}>
+                  <CtaWarp /><span>{t("plansAction")}</span><ArrowRight size={17} aria-hidden="true" />
+                </Link>
+              ) : (
+                <form action={signInWithDiscordReturning} className="max-w-full">
+                  <input type="hidden" name="next" value="/overlay?baixar=1" />
+                  <button className={cn(plate({ kind: "brand" }), WRAPPING_CTA)} type="submit" aria-describedby="overlay-download-requirement">
+                    <CtaWarp /><ArrowDownToLine size={17} aria-hidden="true" /><span>{t("downloadAction")}</span>
+                  </button>
+                </form>
+              )}
+              <p id="overlay-download-requirement" className={CAPTION}>{t("memberOnly")}</p>
+            </div>
           </header>
+
+          <div className="!mt-5 md:!mt-6"><OverlayDemo copy={demo} /></div>
 
           <section aria-labelledby="overlay-tools" className="min-w-0 space-y-5">
             <div className="space-y-2">
@@ -122,7 +113,7 @@ export default async function OverlayPage() {
           </section>
 
           <Panel id="acesso-overlay" as="section" tone="gold" shadow="gold" aria-labelledby="overlay-access-title"
-            className="grid scroll-mt-6 grid-cols-[minmax(0,1fr)] items-center gap-5 p-5 sm:p-6 lg:grid-cols-[minmax(0,1fr)_auto] lg:gap-8">
+            className="scroll-mt-6 space-y-3 p-5 sm:p-6">
             <div className="min-w-0 space-y-3">
               <div className="flex flex-wrap items-center gap-2">
                 <span className={cn(plate({ kind: "tag", tone: "gold" }), "gap-1.5")}><LockKeyhole size={13} aria-hidden="true" /> Battle Pass</span>
@@ -139,25 +130,6 @@ export default async function OverlayPage() {
                   <code className="wrap-anywhere text-xs">SHA-256: {OVERLAY_SHA256}</code>
                 </details>
               )}
-            </div>
-            <div className="grid min-w-0 justify-items-start gap-2">
-              {access === "assinante" ? (
-                <a href="/api/overlay/download" className={cn(plate({ kind: "cta" }), WRAPPING_CTA)}>
-                  <CtaWarp /><ArrowDownToLine size={17} aria-hidden="true" /><span>{t("downloadAction")}</span>
-                </a>
-              ) : access === "semAssinatura" ? (
-                <Link href="/planos" className={cn(plate({ kind: "cta" }), WRAPPING_CTA)}>
-                  <CtaWarp /><span>{t("plansAction")}</span><ArrowRight size={17} aria-hidden="true" />
-                </Link>
-              ) : (
-                <form action={signInWithDiscordReturning} className="max-w-full">
-                  <input type="hidden" name="next" value="/overlay" />
-                  <button className={cn(plate({ kind: "cta" }), WRAPPING_CTA)} type="submit">
-                    <CtaWarp /><span>{t("loginAction")}</span><ArrowRight size={17} aria-hidden="true" />
-                  </button>
-                </form>
-              )}
-              <span className={cn(CAPTION, "flex items-center gap-1.5")}><ShieldCheck size={14} className="shrink-0" aria-hidden="true" /> {t("memberOnly")}</span>
             </div>
           </Panel>
 
