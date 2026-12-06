@@ -130,7 +130,10 @@ export function ReplayView({ showReplay3D = false }: { showReplay3D?: boolean })
         </button>
       </div>
 
-      <div className="mx-auto w-full max-w-[46rem]">
+      {/* O mapa é o protagonista da página: 72rem de largura máxima (Pedro 2026-12-06 —
+          antes 46rem, pequeno demais). O teto é o MatchFrame (84rem); 2D segue quadrado
+          e 3D segue 16:9, só maiores. */}
+      <div className="mx-auto w-full max-w-[72rem]">
         {has3d && use3d ? (
           <ReplayImportBoundary onFailure={fail3D}>
             <Suspense fallback={<p role="status" className="p-4 text-sm">{t("loading3D")} <button type="button" onClick={close3D}>{t("back2D")}</button></p>}>
