@@ -100,7 +100,7 @@ export default async function ReplayPartidaPage({ params, searchParams }: {
 
   const ranked = await loadRankedScoreboard(id);
   if (!ranked) notFound();
-  if (ranked.kind !== "placar") return <SemReplay id={id} backHref="/minhas-partidas" />;
+  if (ranked.kind !== "placar") return <SemReplay id={id} backHref="/me?tab=conta" />;
   const s = ranked.scoreboard;
   const data: MatchData = {
     players: s.players,
@@ -118,7 +118,7 @@ export default async function ReplayPartidaPage({ params, searchParams }: {
     tabs: s.tabs,
     showMmr: false,
   };
-  return <ReplayFor id={id} data={data} sp={sp} backHref="/minhas-partidas" />;
+  return <ReplayFor id={id} data={data} sp={sp} backHref="/me?tab=conta" />;
 }
 
 async function ReplayFor({ id, data, sp, backHref }: {

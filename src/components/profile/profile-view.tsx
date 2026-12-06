@@ -10,7 +10,7 @@ import { battlepassMembers } from "@/lib/battlepass/server";
 import { getEquippedForUser } from "@/lib/queries/cosmetics";
 import { ClientShell } from "@/components/client-shell/shell";
 import { ProfilePage } from "@/components/profile/profile-page";
-import { VALID_TABS, type ProfileTab } from "@/components/profile/profile-tabs";
+import { PUBLIC_TABS, resolveProfileTab } from "@/components/profile/profile-tabs";
 import { getPublicProfile } from "@/lib/queries/profile";
 import { getCareerStats } from "@/lib/queries/career";
 import { getFormulaDotaProfileStats } from "@/lib/queries/formuladota-stats";
@@ -36,10 +36,8 @@ export async function ProfileView({
   const profile = await getPublicProfile(userId);
   if (!profile) notFound();
 
-  const activeTab: ProfileTab =
-    rawTab && (VALID_TABS as string[]).includes(rawTab)
-      ? (rawTab as ProfileTab)
-      : "perfil";
+  // Só as abas públicas valem aqui: "conta" é só do dono e cai em "perfil".
+  const activeTab = resolveProfileTab(rawTab, PUBLIC_TABS);
 
   // amizade + carreira + nível + stats + fundo em PARALELO (só dependem dos ids).
   const [friendship, career, levelRow, ext, fdotaStats, equippedForBg] =

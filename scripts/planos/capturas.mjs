@@ -251,7 +251,7 @@ async function fotografar() {
     const acertos = painelDe(rel.locator("[data-resumo='acertos']"));
     await paraWebp(browser, await recorte(rel, acertos, rel.locator("[data-tarefa]"), { folga: 10 }), "relatorio-acertos-e-tarefa", 1520);
     const largo = await sessao(browser, assinante, 1600);
-    const lista = await abrir(largo, "/minhas-partidas", "[data-lista-partidas]");
+    const lista = await abrir(largo, "/me?tab=conta", "[data-lista-partidas]");
     await paraWebp(browser, await recorte(lista, lista.locator("#mp-tendencia"), lista.locator("[data-lista-partidas]"), { folga: 16, altura: 1100 }), "minhas-partidas");
     const doSelo = await sessao(browser, selo, 1600);
     const perfil = await abrir(doSelo, `/perfil/u/${selo.id}`, "[data-selo-battlepass]");

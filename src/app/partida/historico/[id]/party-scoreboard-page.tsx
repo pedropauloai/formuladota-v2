@@ -17,7 +17,7 @@ const DATE_LOCALES: Record<string, string> = { pt: "pt-BR", en: "en-US", es: "es
 /** A partida com a galera ou a ranked importada (Minhas partidas): muda o título e a volta. */
 export type VariantePlacar = "galera" | "ranked";
 
-const VOLTA: Record<VariantePlacar, string> = { galera: "/partidas", ranked: "/minhas-partidas" };
+const VOLTA: Record<VariantePlacar, string> = { galera: "/partidas", ranked: "/me?tab=conta" };
 
 async function Scoreboard({ s, variante }: { s: PartyScoreboard; variante: VariantePlacar }) {
   const t = await getTranslations("scoreboard");

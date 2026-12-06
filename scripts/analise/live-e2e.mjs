@@ -26,7 +26,7 @@ const VOD = `https://www.youtube.com/watch?v=e2e${RUN}&t=3600s`;
 const { results, check } = checker();
 
 async function importar(page) {
-  await page.goto(`${BASE}/minhas-partidas`);
+  await page.goto(`${BASE}/me?tab=conta`);
   await page.locator("[data-minhas-partidas='assinante']").waitFor({ timeout: 180_000 });
   await page.locator("[data-atualizacao='pronto']").waitFor({ state: "attached", timeout: 180_000 });
   await page.reload();
@@ -90,7 +90,7 @@ async function recusar(admin, page, assinante, pedido) {
   await decidir(admin, pedido, "recusar", `  Partida sem   replay (e2e ${RUN})  `);
   const [p] = await pedidosDe(assinante.id);
   check("o admin recusa com o motivo numa linha", p?.status === "recusada" && p.motivo === `Partida sem replay (e2e ${RUN})` && !!p.decidido_em);
-  await page.goto(`${BASE}/minhas-partidas`);
+  await page.goto(`${BASE}/me?tab=conta`);
   await page.locator("[data-live-ultimo='recusada']").waitFor({ timeout: 120_000 });
   check(
     "a recusa aparece com o motivo e devolve o direito do mês",
@@ -114,7 +114,7 @@ async function pedirPeloRelatorio(page, assinante, id) {
 async function analisada(page, assinante, pedido, outroId) {
   const [p] = await pedidosDe(assinante.id);
   check("o admin marca analisada com o link do VOD", p?.id === pedido.id && p.status === "analisada" && p.vod_url === VOD && !!p.decidido_em);
-  await page.goto(`${BASE}/minhas-partidas`);
+  await page.goto(`${BASE}/me?tab=conta`);
   await page.locator("[data-live-ultimo='analisada']").waitFor({ timeout: 120_000 });
   const estado = await page.locator("[data-live-estado]").innerText();
   check(
@@ -133,7 +133,7 @@ async function pedidoAbertoBloqueia(assinante, outroId) {
 
 async function semBotaoPelasBeiradas(browser, outro, id) {
   const page = await (await buyerContext(browser, outro, { desktop: true })).newPage();
-  await page.goto(`${BASE}/minhas-partidas`);
+  await page.goto(`${BASE}/me?tab=conta`);
   await page.locator("[data-explicacao='sem_assinatura']").waitFor({ timeout: 180_000 });
   const beneficios = await page.locator("[data-beneficio]").allInnerTexts();
   check("quem não assina vê a frase do benefício e nenhum botão de pedir", beneficios.some((b) => /live do PPA/.test(b)) && (await page.locator("[data-pedir-live], [data-live-estado]").count()) === 0);
@@ -183,11 +183,11 @@ async function run() {
     const page = await (await buyerContext(browser, assinante, { desktop: true })).newPage();
     const adminPage = await (await buyerContext(browser, admin, { desktop: true })).newPage();
     const [id1, id2, id3 = id1] = await importar(page);
-    await capturar(browser, assinante, "/minhas-partidas", "live-disponivel", CAPTURAS, "[data-live-estado]");
+    await capturar(browser, assinante, "/me?tab=conta", "live-disponivel", CAPTURAS, "[data-live-estado]");
     await capturarDialogo(browser, assinante, id1, CAPTURAS);
     const pedido1 = await pedirPelaLista(page, assinante, id1);
     await pedidoAbertoBloqueia(assinante, id2);
-    await capturar(browser, assinante, "/minhas-partidas", "live-na-fila", CAPTURAS, "[data-live-estado]");
+    await capturar(browser, assinante, "/me?tab=conta", "live-na-fila", CAPTURAS, "[data-live-estado]");
     await filaDoAdmin(adminPage, pedido1);
     await capturar(browser, admin, "/admin/loja/analises", "admin-na-fila", CAPTURAS, "[data-analises-live]");
     await recusar(adminPage, page, assinante, pedido1);
@@ -197,9 +197,9 @@ async function run() {
     await analisada(page, assinante, pedido2, id3);
     for (const [user, rota, nome, marca] of [
       [admin, "/admin/loja/analises", "admin-decididas", "[data-lista='decididas']"],
-      [assinante, "/minhas-partidas", "live-analisada", "[data-live-vod]"],
+      [assinante, "/me?tab=conta", "live-analisada", "[data-live-vod]"],
       [admin, "/admin/loja/fila", "mesa-com-link", "[data-analises-link]"],
-      [outro, "/minhas-partidas", "explicacao-beneficio", "[data-beneficio]"],
+      [outro, "/me?tab=conta", "explicacao-beneficio", "[data-beneficio]"],
     ]) {
       await capturar(browser, user, rota, nome, CAPTURAS, marca);
     }

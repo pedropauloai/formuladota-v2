@@ -62,7 +62,7 @@ export async function ExplicacaoMinhasPartidas({ estado, gratisId }: { estado: E
       <div className="flex flex-wrap items-start gap-3">
         {estado.tipo === "visitante" && (
           <form action={signInWithDiscordReturning}>
-            <input type="hidden" name="next" value="/minhas-partidas" />
+            <input type="hidden" name="next" value="/me?tab=conta" />
             <button type="submit" className={plate({ kind: "brand" })}>
               {t("entrar")}
             </button>

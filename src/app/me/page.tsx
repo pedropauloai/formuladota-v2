@@ -10,7 +10,7 @@ import { redirect } from "next/navigation";
 import { getTranslations } from "next-intl/server";
 import { ClientShell } from "@/components/client-shell/shell";
 import { ProfilePage } from "@/components/profile/profile-page";
-import { VALID_TABS, type ProfileTab } from "@/components/profile/profile-tabs";
+import { resolveProfileTab } from "@/components/profile/profile-tabs";
 import { getProfileForMe } from "@/lib/queries/profile";
 import { getCareerStats } from "@/lib/queries/career";
 import { getFormulaDotaProfileStats } from "@/lib/queries/formuladota-stats";
@@ -43,12 +43,10 @@ export default async function MePage({ searchParams }: PageProps) {
   // perfil mantém a identidade fresca pra próxima renderização.
   void refreshSteamIdentity(profile.userId);
 
-  // Resolve tab ativa: default "perfil", fallback pra qualquer tab inválida
+  // Resolve tab ativa: default "perfil", fallback pra qualquer tab inválida.
+  // "historico" é apelido antigo de "formuladota" (resolveProfileTab traduz).
   const { tab: rawTab, edit } = await searchParams;
-  const activeTab: ProfileTab =
-    rawTab && (VALID_TABS as readonly string[]).includes(rawTab)
-      ? (rawTab as ProfileTab)
-      : "perfil";
+  const activeTab = resolveProfileTab(rawTab);
   // Edit mode via searchParams — ?edit=1 ativa edição inline
   const editing = edit === "1";
 

@@ -2,7 +2,7 @@
 //
 // LAYOUT (Pedro 2026-05-26 — drag completo confirmado):
 //   ┌─────────────────────────────────────────────────────────────────┐
-//   │ [○ PERFIL / HISTÓRICO / CONDUTA / PROGRESSO]                    │ ← submenu fixed
+//   │ [○ PERFIL / FORMULADOTA / CONTA / CONDUTA / PROGRESSO]           │ ← submenu fixed
 //   ├─────────────────────────────────────────────────────────────────┤
 //   │ [Avatar] NOME (28px)                          [EDITAR PERFIL]   │ ← header âncora
 //   │   XL     [ícones sociais]                                       │   (NÃO arrastável)
@@ -33,13 +33,14 @@ import { useTranslations } from "next-intl";
 import { Pencil, Check } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { MedalPair } from "@/components/ui/medal-pair";
-import { ProfileTabs, type ProfileTab } from "./profile-tabs";
+import { ProfileTabs, PUBLIC_TABS, type ProfileTab } from "./profile-tabs";
 import { SocialIconsRow } from "./social-icons-row";
 import { ValveCredential } from "./valve-credential";
 import { SyncSteamButton } from "./sync-steam-button";
 import { steam64To32 } from "@/lib/dota/opendota";
 import { DashboardGrid } from "./dashboard-grid";
 import { TabHistorico } from "./tab-historico";
+import { TabConta } from "./tab-conta";
 import { TabConduta } from "./tab-conduta";
 import { TabProgresso } from "./tab-progresso";
 import { AvatarPortraitEdit } from "./avatar-portrait-edit";
@@ -142,6 +143,7 @@ export function ProfilePage({
           activeTab={activeTab}
           avatarUrl={profile.avatarUrl}
           basePath={basePath}
+          tabs={isOwn ? undefined : PUBLIC_TABS}
         />
       </div>
 
@@ -290,9 +292,15 @@ export function ProfilePage({
         </div>
       )}
 
-      {activeTab === "historico" && (
+      {activeTab === "formuladota" && (
         <div className="flex-1 min-h-0 overflow-y-auto p-6">
           <TabHistorico userId={profile.userId} isOwn={isOwn} />
+        </div>
+      )}
+
+      {activeTab === "conta" && isOwn && (
+        <div className="flex-1 min-h-0 overflow-y-auto p-6">
+          <TabConta userId={profile.userId} />
         </div>
       )}
 

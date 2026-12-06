@@ -69,8 +69,14 @@ describe("páginas da busca: filtro por chave e por admin", () => {
 
   it("cada endereço é uma página que existe no site", () => {
     for (const p of TODAS_AS_PAGINAS) {
-      if (p.href) expect(existsSync(join(APP, ...p.href.split("/").filter(Boolean), "page.tsx")), p.href).toBe(true);
+      // A query string não é caminho: /me?tab=conta é a página /me.
+      const caminho = p.href?.split("?")[0] ?? null;
+      if (caminho) expect(existsSync(join(APP, ...caminho.split("/").filter(Boolean), "page.tsx")), caminho).toBe(true);
     }
+  });
+
+  it("Minhas partidas leva direto à aba Conta do perfil", () => {
+    expect(TODAS_AS_PAGINAS.find((p) => p.chave === "minhasPartidas")?.href).toBe("/me?tab=conta");
   });
 
   it("o menu inteiro da coluna do admin está na busca, na mesma ordem", () => {
