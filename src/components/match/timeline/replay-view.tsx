@@ -118,7 +118,6 @@ export function ReplayView({ showReplay3D = false }: { showReplay3D?: boolean })
           <select className="rounded border border-border-subtle bg-bg-elevated px-2 py-1.5 text-sm" aria-label={t("replaySpeed")} value={api.speed} onChange={(event) => api.setSpeed(Number(event.target.value))}>
             {[0.5, 1, 2, 4, 8, 16, 60].map((speed) => <option key={speed} value={speed}>{speed}×</option>)}
           </select>
-          {hasOverlay && <button type="button" aria-pressed={showOverlay} onClick={() => setShowOverlay(!showOverlay)} className={cn(plate({ kind: "ghost", small: true }), "min-h-9")}>{t("replayOverlay")}</button>}
           {nextFight !== null && <button type="button" onClick={() => api.pin(nextFight)} className={cn(plate({ kind: "ghost", small: true }), "min-h-9")}>{t("nextFight")}</button>}
           <button type="button" onClick={() => jump("morte", -1)} aria-label={t("replayPrevDeath")} title={t("replayPrevDeath")} className={cn(plate({ kind: "ghost", small: true }), "min-h-9 min-w-9 px-0")}>
             <ChevronLeft size={16} aria-hidden="true" />
@@ -171,6 +170,13 @@ export function ReplayView({ showReplay3D = false }: { showReplay3D?: boolean })
 
       <div className="grid grid-cols-1 gap-4 xl:grid-cols-[minmax(0,1fr)_20rem]">
         <div className="flex min-w-0 flex-col gap-3">
+          {/* O botão do gráfico fica aqui, abaixo do mapa e junto do gráfico e das faixas (Pedro, 06/12/2026) —
+              antes ele estava na barra de cima, acima do mapa. O comportamento é o mesmo: mostrar/ocultar o gráfico. */}
+          {hasOverlay && (
+            <div className="flex flex-wrap items-center gap-2">
+              <button type="button" aria-pressed={showOverlay} onClick={() => setShowOverlay(!showOverlay)} className={cn(plate({ kind: "ghost", small: true }), "min-h-9")}>{t("replayOverlay")}</button>
+            </div>
+          )}
           <input type="range" min={api.start} max={api.end} value={Math.round(api.t)} onChange={(event) => api.pin(Number(event.target.value))} aria-label={t("sliderAria")} aria-valuetext={clock(api.t)} className="w-full accent-gold-bright" />
           <TimeFrame api={api} left={48} right={10} label={t("sliderAria")} hideSlider className="mt-6">
             <FightLane data={data} api={api} className="mt-2" />

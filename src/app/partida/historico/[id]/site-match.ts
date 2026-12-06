@@ -12,6 +12,7 @@ import { parseObjectives, parseTeamfights, parseDraft } from "@/lib/dota/match-o
 import { parsePlayerHeatmap, type PlayerHeatmap } from "@/lib/dota/match-heatmap";
 import { getHeroById } from "@/lib/queries/heroes";
 import { minimapSrc } from "@/lib/dota/match-vision";
+import { replayUrlFor } from "@/lib/dota/stratz-replay-view-server";
 import { buildTimeline, namesFromPlayers, sourceFromRows } from "@/lib/dota/timeline/build";
 import type { TimelineData } from "@/lib/dota/timeline/types";
 import type { MatchData } from "@/components/match/match-panels";
@@ -162,6 +163,10 @@ export async function loadSiteMatch(matchUuid: string, urlId: string, playerFall
     data: {
       players, wards,
       timeline: timelineOf(rows, details, players, dotaMatchId ?? urlId),
+      // A reprodução do STRATZ (posições, níveis e chance de vitória): sem o arquivo guardado, null — o replay 2D
+      // segue com o .detl do 3D e o gráfico só com ouro e XP. O cron só guarda a partida com a galera; a do site
+      // ganha o endereço quando alguém guarda a reprodução dela.
+      replay: dotaMatchId ? await replayUrlFor(supabase, dotaMatchId) : null,
       minimap: minimapSrc(typeof patch === "number" ? patch : null),
       objectives: parseObjectives(details?.objectives),
       teamfights: parseTeamfights(details?.teamfights),
