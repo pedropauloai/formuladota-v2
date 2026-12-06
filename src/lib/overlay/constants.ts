@@ -1,27 +1,22 @@
-// O FORMULADOTA Overlay (Windows): o que o site precisa saber para oferecer o download.
-// O zip é o build do fork pedropauloai/dota-edge-replay, compilado e validado em 06/12/2026:
-// 119.125.288 bytes, SHA256 conferido no arquivo, versão 0.1.0, executável
-// "FORMULADOTA Overlay.exe" dentro da pasta FORMULADOTA Overlay-win32-x64/.
-// O objeto vive no bucket privado overlay-downloads e só sai por link assinado
-// (GET /api/overlay/download) — a página pública nunca recebe a URL do R2.
+// Pacote Windows 0.2.0: download privado e ativação do Battle Pass pelo app.
 
 /** Versão do overlay empacotada no zip. */
-export const OVERLAY_VERSION = "0.1.0";
+export const OVERLAY_VERSION = "0.2.0";
 
 /** Nome do arquivo que o assinante baixa. */
-export const OVERLAY_FILENAME = "DOTA-EDGE-Overlay-win64.zip";
+export const OVERLAY_FILENAME = "FORMULADOTA-Overlay-win64.zip";
 
-/** Tamanho do zip em bytes (conferido no build: 119.125.288). */
-export const OVERLAY_SIZE_BYTES = 119_125_288;
+/** Tamanho do zip em bytes (conferido no build: 123.089.538). */
+export const OVERLAY_SIZE_BYTES = 123_089_538;
 
 /** SHA256 do zip (conferido no build). Quem baixa confere a integridade com ele. */
-export const OVERLAY_SHA256 = "292cce2cabd0a9143206fe3b9793e3ea572c78fe1d07f6e44c5e3a71b1cee9d9";
+export const OVERLAY_SHA256 = "1e44b163f41b94c034b4abeb5e5993ba5092e78cf02a52336a407f3d636bee3e";
 
 /** Bucket privado do R2 onde o zip mora. */
 export const OVERLAY_BUCKET = "overlay-downloads";
 
-/** Caminho do objeto dentro do bucket (raiz). */
-export const OVERLAY_STORAGE_PATH = "DOTA-EDGE-Overlay-win64.zip";
+/** Caminho versionado do objeto dentro do bucket. */
+export const OVERLAY_STORAGE_PATH = "releases/1e44b163f41b/FORMULADOTA-Overlay-win64.zip";
 
 /** O que o computador precisa para rodar o overlay. */
 export const OVERLAY_REQUIREMENTS = [
@@ -30,7 +25,7 @@ export const OVERLAY_REQUIREMENTS = [
   "Battle Pass ativo",
 ] as const;
 
-/** Tamanho legível para a tela: "114 MB" (119.125.288 bytes). */
+/** Tamanho legível para a tela: "117 MB" (123.089.538 bytes). */
 export function overlaySizeLabel(): string {
   return `${Math.round(OVERLAY_SIZE_BYTES / (1024 * 1024))} MB`;
 }
