@@ -1,7 +1,8 @@
 import type { Metadata } from "next";
 import Image from "next/image";
-import { ArrowDown, ArrowDownToLine, ArrowRight, ChevronDown, CircleHelp, Clock3, Crosshair, LockKeyhole, Monitor, ShieldCheck, Swords } from "lucide-react";
-import { getTranslations } from "next-intl/server";
+import { ArrowDownToLine, ArrowRight, ChevronDown, CircleHelp, Clock3, Crosshair, LockKeyhole, Monitor, Swords } from "lucide-react";
+import { getMessages, getTranslations } from "next-intl/server";
+import { redirect } from "next/navigation";
 import { signInWithDiscordReturning } from "@/app/login/actions";
 import { ClientShell } from "@/components/client-shell/shell";
 import { Link } from "@/i18n/navigation";
@@ -26,7 +27,7 @@ export async function generateMetadata(): Promise<Metadata> {
   return pagePreview({ title: "FORMULADOTA Overlay", description: t("summary"), path: "/overlay", alternates: languageAlternates("/overlay") });
 }
 
-export default async function OverlayPage() {
+export default async function OverlayPage({ searchParams }: { searchParams: Promise<{ baixar?: string }> }) {
   const t = await getTranslations("overlay.landing");
   const user = await getCurrentUser();
   let assinante = false;
@@ -38,6 +39,9 @@ export default async function OverlayPage() {
     }
   }
   const access = estadoOverlay({ logado: !!user, assinante });
+  if ((await searchParams).baixar === "1" && access === "assinante") redirect("/api/overlay/download");
+  // O restante de overlay.* fica no servidor. Só as mensagens do simulador vão para o navegador.
+  const { demo } = (await getMessages()).overlay as { demo: Record<string, string> };
   const features = [
     { id: "timers", icon: Clock3, code: "00:14", label: t("timerLabel"), name: t("timerTitle"), desc: t("timerText") },
     { id: "threats", icon: Crosshair, code: "00:38", label: t("threatLabel"), name: t("threatTitle"), desc: t("threatText") },
@@ -66,12 +70,28 @@ export default async function OverlayPage() {
               </h1>
               <p className={SECTION_LEAD}>{t("summary")}</p>
             </div>
-            <a className={cn(plate({ kind: "brand" }), WRAPPING_CTA)} href="#acesso-overlay">
-              <CtaWarp /><span>{t("downloadAction")}</span><ArrowDown size={16} aria-hidden="true" />
-            </a>
+            <div className="space-y-1">
+              {access === "assinante" ? (
+                <a href="/api/overlay/download" className={cn(plate({ kind: "brand" }), WRAPPING_CTA)}>
+                  <CtaWarp /><ArrowDownToLine size={17} aria-hidden="true" /><span>{t("downloadAction")}</span>
+                </a>
+              ) : access === "semAssinatura" ? (
+                <Link href="/planos" className={cn(plate({ kind: "brand" }), WRAPPING_CTA)}>
+                  <CtaWarp /><span>{t("plansAction")}</span><ArrowRight size={17} aria-hidden="true" />
+                </Link>
+              ) : (
+                <form action={signInWithDiscordReturning} className="max-w-full">
+                  <input type="hidden" name="next" value="/overlay?baixar=1" />
+                  <button className={cn(plate({ kind: "brand" }), WRAPPING_CTA)} type="submit" aria-describedby="overlay-download-requirement">
+                    <CtaWarp /><ArrowDownToLine size={17} aria-hidden="true" /><span>{t("downloadAction")}</span>
+                  </button>
+                </form>
+              )}
+              <p id="overlay-download-requirement" className={CAPTION}>{t("memberOnly")}</p>
+            </div>
           </header>
 
-          <div className="!mt-5 md:!mt-6"><OverlayDemo /></div>
+          <div className="!mt-5 md:!mt-6"><OverlayDemo copy={demo} /></div>
 
           <section aria-labelledby="overlay-tools" className="min-w-0 space-y-5">
             <div className="space-y-2">
@@ -93,7 +113,7 @@ export default async function OverlayPage() {
           </section>
 
           <Panel id="acesso-overlay" as="section" tone="gold" shadow="gold" aria-labelledby="overlay-access-title"
-            className="grid scroll-mt-6 grid-cols-[minmax(0,1fr)] items-center gap-5 p-5 sm:p-6 lg:grid-cols-[minmax(0,1fr)_auto] lg:gap-8">
+            className="scroll-mt-6 space-y-3 p-5 sm:p-6">
             <div className="min-w-0 space-y-3">
               <div className="flex flex-wrap items-center gap-2">
                 <span className={cn(plate({ kind: "tag", tone: "gold" }), "gap-1.5")}><LockKeyhole size={13} aria-hidden="true" /> Battle Pass</span>
@@ -110,25 +130,6 @@ export default async function OverlayPage() {
                   <code className="wrap-anywhere text-xs">SHA-256: {OVERLAY_SHA256}</code>
                 </details>
               )}
-            </div>
-            <div className="grid min-w-0 justify-items-start gap-2">
-              {access === "assinante" ? (
-                <a href="/api/overlay/download" className={cn(plate({ kind: "cta" }), WRAPPING_CTA)}>
-                  <CtaWarp /><ArrowDownToLine size={17} aria-hidden="true" /><span>{t("downloadAction")}</span>
-                </a>
-              ) : access === "semAssinatura" ? (
-                <Link href="/planos" className={cn(plate({ kind: "cta" }), WRAPPING_CTA)}>
-                  <CtaWarp /><span>{t("plansAction")}</span><ArrowRight size={17} aria-hidden="true" />
-                </Link>
-              ) : (
-                <form action={signInWithDiscordReturning} className="max-w-full">
-                  <input type="hidden" name="next" value="/overlay" />
-                  <button className={cn(plate({ kind: "cta" }), WRAPPING_CTA)} type="submit">
-                    <CtaWarp /><span>{t("loginAction")}</span><ArrowRight size={17} aria-hidden="true" />
-                  </button>
-                </form>
-              )}
-              <span className={cn(CAPTION, "flex items-center gap-1.5")}><ShieldCheck size={14} className="shrink-0" aria-hidden="true" /> {t("memberOnly")}</span>
             </div>
           </Panel>
 

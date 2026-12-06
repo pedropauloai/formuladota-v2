@@ -3,7 +3,6 @@
 import { useEffect, useRef, useState, type KeyboardEvent, type ReactNode, type TouchEvent } from "react";
 import Image from "next/image";
 import { ChevronLeft, ChevronRight, Pause, Play, RotateCcw } from "lucide-react";
-import { useTranslations } from "next-intl";
 import { Panel, plate } from "@/components/v2";
 import { cn } from "@/lib/utils";
 
@@ -22,8 +21,8 @@ function DemoLine({ children, value }: { children: ReactNode; value: string }) {
   return <div className="flex min-w-0 items-center justify-between gap-2 border-b border-border-subtle py-2 last:border-0"><span>{children}</span><strong className="shrink-0 font-display text-gold tabular-nums">{value}</strong></div>;
 }
 
-export function OverlayDemo() {
-  const t = useTranslations("overlay.demo");
+export function OverlayDemo({ copy }: { copy: Record<string, string> }) {
+  const t = (key: string) => copy[key] ?? key;
   const [index, setIndex] = useState(0);
   const [clock, setClock] = useState(INITIAL_TIME);
   const [playing, setPlaying] = useState(false);
@@ -97,12 +96,12 @@ export function OverlayDemo() {
   }
 
   const quiet = plate({ kind: "ghost" });
-  const selected = plate({ kind: "brand" });
+  const tabPlate = plate({ kind: "tab" });
   const action = "min-h-9 min-w-0 max-w-full whitespace-normal px-3 py-1 text-center leading-tight";
   const roleButtons = (
     <div className="flex flex-wrap items-center gap-1.5" role="group" aria-label={t("role")}>
       <span className="mr-1 text-xs text-text-muted">{t("role")}</span>
-      {[1, 2, 3, 4, 5].map((position) => <button key={position} type="button" aria-pressed={role === position} onClick={() => setRole(position)} className={cn(role === position ? selected : quiet, "min-h-8 min-w-8 p-1")}>{position}</button>)}
+      {[1, 2, 3, 4, 5].map((position) => <button key={position} type="button" aria-pressed={role === position} onClick={() => setRole(position)} className={cn(tabPlate, "min-h-8 min-w-8 p-1")}>{position}</button>)}
     </div>
   );
 
@@ -112,7 +111,7 @@ export function OverlayDemo() {
         <button type="button" aria-label={t("previous")} onClick={() => select(index - 1)} className={cn(quiet, "size-9 p-1")}><ChevronLeft size={18} aria-hidden /></button>
         <div role="tablist" aria-label={t("title")} className="order-3 flex w-full min-w-0 flex-wrap gap-1.5 sm:order-none sm:w-auto sm:flex-1" onKeyDown={keyboard}>
           {VIEWS.map((name, i) => (
-            <button key={name} id={"demo-tab-" + name} ref={(node) => { tabs.current[i] = node; }} type="button" role="tab" aria-selected={index === i} aria-controls="overlay-demo-stage" tabIndex={index === i ? 0 : -1} onClick={() => select(i)} className={cn(index === i ? selected : quiet, action)}>{t(name)}</button>
+            <button key={name} id={"demo-tab-" + name} ref={(node) => { tabs.current[i] = node; }} type="button" role="tab" aria-selected={index === i} aria-controls="overlay-demo-stage" tabIndex={index === i ? 0 : -1} onClick={() => select(i)} className={cn(tabPlate, action)}>{t(name)}</button>
           ))}
         </div>
         <button type="button" aria-label={t("next")} onClick={() => select(index + 1)} className={cn(quiet, "size-9 p-1")}><ChevronRight size={18} aria-hidden /></button>
@@ -166,10 +165,10 @@ export function OverlayDemo() {
               </>}
               {view === "draft" && <>
                 <div className="my-2 flex flex-wrap gap-1.5" role="group" aria-label={t("draft")}>
-                  {DRAFT_MODES.map((mode) => <button key={mode} type="button" aria-pressed={draftMode === mode} onClick={() => setDraftMode(mode)} className={cn(draftMode === mode ? selected : quiet, action)}>{t(mode)} · {draft[mode].length}</button>)}
+                  {DRAFT_MODES.map((mode) => <button key={mode} type="button" aria-pressed={draftMode === mode} onClick={() => setDraftMode(mode)} className={cn(tabPlate, action)}>{t(mode)} · {draft[mode].length}</button>)}
                 </div>
                 <div className="mb-2 flex flex-wrap gap-1.5">
-                  {HEROES.map((hero) => <button key={hero} type="button" aria-pressed={draft[draftMode].includes(hero)} onClick={() => pick(hero)} className={cn(draft[draftMode].includes(hero) ? selected : quiet, action)}>{hero}</button>)}
+                  {HEROES.map((hero) => <button key={hero} type="button" aria-pressed={draft[draftMode].includes(hero)} onClick={() => pick(hero)} className={cn(tabPlate, action)}>{hero}</button>)}
                 </div>
                 <p className="text-xs text-text-muted">{t("suggestion")}: {draft.enemies.includes("Puck") ? "Lion" : "Earthshaker"}</p>
               </>}
