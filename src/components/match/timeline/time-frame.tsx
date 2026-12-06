@@ -44,7 +44,7 @@ interface TimeFrameProps {
 export function TimeFrame({ api, left, right, label, hideSlider = false, className, children }: TimeFrameProps) {
   const ref = useRef<HTMLDivElement>(null);
   const width = useWidth(ref);
-  const scale = useMemo(() => timeScale(width, api.end, left, right), [width, api.end, left, right]);
+  const scale = useMemo(() => timeScale(width, api.start, api.end, left, right), [width, api.start, api.end, left, right]);
   const dragging = useRef(false);
   const tAt = (e: PointerEvent<HTMLDivElement>) => {
     const rect = e.currentTarget.getBoundingClientRect();
@@ -73,7 +73,7 @@ export function TimeFrame({ api, left, right, label, hideSlider = false, classNa
     >
       {!hideSlider && <input
         type="range"
-        min={0}
+        min={api.start}
         max={api.end}
         step={10}
         value={Math.round(api.pinned)}
@@ -124,12 +124,14 @@ function TenMinuteLines({ scale }: { scale: TimeScale }) {
   );
 }
 
-/** Os minutos embaixo do gráfico, de 10 em 10, na escala da moldura: clicar num deles pausa exatamente ali. */
+/** Os minutos embaixo do gráfico, de 10 em 10, na escala da moldura: clicar num deles pausa exatamente ali.
+ *  Com pré-jogo, o começo (-1:30) entra no eixo, para a contagem regressiva até o 0:00 ficar visível. */
 export function TimeAxis({ api }: { api: TimelineApi }) {
   const scale = useFrame();
+  const ticks = scale.start < 0 ? [scale.start, 0, ...tenMinuteMarks(scale.end)] : [0, ...tenMinuteMarks(scale.end)];
   return (
     <div aria-hidden="true" className="relative h-6 font-display text-[0.78rem] font-semibold tabular-nums text-text-muted">
-      {[0, ...tenMinuteMarks(scale.end)].map((t) => (
+      {ticks.map((t) => (
         <button
           key={t}
           type="button"

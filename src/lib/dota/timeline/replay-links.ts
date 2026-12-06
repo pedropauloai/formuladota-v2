@@ -9,7 +9,7 @@
 // 0–9 são descartados na página, antes de chegarem ao viewer.
 
 export interface ReplayParams {
-  /** Segundo inicial do viewer; null = do começo (modo replay começa em 0). */
+  /** Segundo inicial do viewer; null = do começo (o modo replay começa no pré-jogo, quando há). */
   t: number | null;
   /** Índice do jogador no placar (0–9); null = sem foco. */
   heroi: number | null;
@@ -23,12 +23,12 @@ function inteiro(v: string | string[] | undefined): number | null {
   return Number.isSafeInteger(n) ? n : null;
 }
 
-/** Lê ?t= e ?heroi= da query. Não conhece a duração: o clamp é da página. */
+/** Lê ?t= e ?heroi= da query. Não conhece a duração: o clamp é da página. O t pode ser negativo (o pré-jogo). */
 export function parseReplayParams(sp: { t?: string | string[]; heroi?: string | string[] }): ReplayParams {
   const t = inteiro(sp.t);
   const heroi = inteiro(sp.heroi);
   return {
-    t: t !== null && t >= 0 ? t : null,
+    t: t !== null ? t : null,
     heroi: heroi !== null && heroi >= 0 && heroi <= 9 ? heroi : null,
   };
 }

@@ -171,7 +171,7 @@ export function ReplayView({ showReplay3D = false }: { showReplay3D?: boolean })
 
       <div className="grid grid-cols-1 gap-4 xl:grid-cols-[minmax(0,1fr)_20rem]">
         <div className="flex min-w-0 flex-col gap-3">
-          <input type="range" min={0} max={api.end} value={Math.round(api.t)} onChange={(event) => api.pin(Number(event.target.value))} aria-label={t("sliderAria")} aria-valuetext={clock(api.t)} className="w-full accent-gold-bright" />
+          <input type="range" min={api.start} max={api.end} value={Math.round(api.t)} onChange={(event) => api.pin(Number(event.target.value))} aria-label={t("sliderAria")} aria-valuetext={clock(api.t)} className="w-full accent-gold-bright" />
           <TimeFrame api={api} left={48} right={10} label={t("sliderAria")} hideSlider className="mt-6">
             <FightLane data={data} api={api} className="mt-2" />
             <ObjectiveLane data={data} api={api} className="mt-1" />

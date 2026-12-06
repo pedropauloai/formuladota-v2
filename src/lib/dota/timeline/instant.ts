@@ -17,6 +17,13 @@ export function endOf(data: TimelineData): number {
   return Math.max(data.durationSec, (data.minutes - 1) * 60);
 }
 
+/** O primeiro segundo da linha do tempo: o começo do pré-jogo quando a reprodução o cobre (o .detl começa
+ *  ~90 s antes do 0:00, na fonte), senão 0. Em segundos inteiros, para o slider andar de 1 em 1. */
+export function startOf(data: TimelineData): number {
+  const firsts = (data.replay?.players ?? []).flatMap((p) => (p && p.t.length > 0 ? [p.t[0] ?? 0] : []));
+  return firsts.length > 0 ? Math.min(0, ...firsts.map((t) => Math.floor(t))) : 0;
+}
+
 /** 754 → "12:34"; negativo no pré-jogo. */
 export function clock(seconds: number): string {
   const s = Math.abs(Math.round(seconds));

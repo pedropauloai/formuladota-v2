@@ -6,7 +6,7 @@
 
 import { useCallback, useEffect, useRef, useState, type KeyboardEvent } from "react";
 import { hoverMode } from "@/lib/dota/timeline/clock-mode";
-import { endOf } from "@/lib/dota/timeline/instant";
+import { endOf, startOf } from "@/lib/dota/timeline/instant";
 import { nextSelection } from "@/lib/dota/timeline/selection";
 import type { MetricId, TimelineData } from "@/lib/dota/timeline/types";
 import { useSound } from "@/lib/sound/hooks";
@@ -25,6 +25,8 @@ export interface TimelineApi {
   /** O clique travou o instante: o mouse não mexe mais no mapa e no cartão. */
   locked: boolean;
   release: () => void;
+  /** O primeiro segundo: o começo do pré-jogo quando a reprodução o cobre, senão 0. */
+  start: number;
   end: number;
   playing: boolean;
   speed: number;
@@ -101,9 +103,9 @@ function useMetric(data: TimelineData, initial: MetricId) {
   return { metric, setMetric };
 }
 
-function useClock(end: number, replayMode: boolean, active: boolean, initialT?: number) {
+function useClock(start: number, end: number, replayMode: boolean, active: boolean, initialT?: number) {
   const play = useSound();
-  const initialTime = initialT !== undefined ? Math.max(0, Math.min(end, initialT)) : replayMode ? 0 : end;
+  const initialTime = initialT !== undefined ? Math.max(start, Math.min(end, initialT)) : replayMode ? start : end;
   const [pinned, setPinnedState] = useState(initialTime);
   const [hover, setHover] = useState<number | null>(null);
   const [ghost, setGhost] = useState<number | null>(null);
@@ -126,8 +128,8 @@ function useClock(end: number, replayMode: boolean, active: boolean, initialT?: 
     setPlaying(false);
     setHover(null);
     setLocked(true);
-    setPinned(Math.max(0, Math.min(end, t)));
-  }, [end, setPinned]);
+    setPinned(Math.max(start, Math.min(end, t)));
+  }, [start, end, setPinned]);
   const step = useCallback((delta: number) => pin(Math.round(pinnedRef.current) + delta), [pin]);
   const release = useCallback(() => {
     setLocked(false);
@@ -137,11 +139,11 @@ function useClock(end: number, replayMode: boolean, active: boolean, initialT?: 
     play("click");
     setHover(null);
     setGhost(null);
-    if (!playing && pinnedRef.current >= end) setPinned(0);
+    if (!playing && pinnedRef.current >= end) setPinned(start);
     // Pausar pelo botão também trava: o tempo fica onde parou, e o play continua dali.
     if (playing) setLocked(true);
     setPlaying((p) => !p);
-  }, [play, playing, end, setPinned]);
+  }, [play, playing, end, start, setPinned]);
   const preview = useCallback((t: number | null) => {
     const mode = hoverMode(playing, locked);
     setHover(mode === "previa" ? t : null);
@@ -151,8 +153,9 @@ function useClock(end: number, replayMode: boolean, active: boolean, initialT?: 
 }
 
 export function useTimeline(data: TimelineData, initialMetric: MetricId, replayMode = false, active = true, opts?: { initialT?: number; initialSelected?: number[] }): TimelineApi {
+  const start = startOf(data);
   const end = endOf(data);
-  const clock = useClock(end, replayMode, active, opts?.initialT);
+  const clock = useClock(start, end, replayMode, active, opts?.initialT);
   const { selected, toggle, focus } = useSelection(opts?.initialSelected);
   const { metric, setMetric } = useMetric(data, initialMetric);
   useArrowKeys(clock.step, active);
@@ -164,14 +167,14 @@ export function useTimeline(data: TimelineData, initialMetric: MetricId, replayM
       togglePlay();
     } else if (event.key === "Home" || event.key === "End") {
       event.preventDefault();
-      pin(event.key === "Home" ? 0 : end);
+      pin(event.key === "Home" ? start : end);
     } else if (event.key === "Escape" && locked) {
       event.preventDefault();
       release();
     }
-  }, [togglePlay, pin, end, locked, release]);
+  }, [togglePlay, pin, start, end, locked, release]);
   return {
     t: clock.hover ?? clock.pinned, pinned: clock.pinned, hovering: clock.hover !== null, ghost: clock.ghost, locked, release,
-    end, playing: clock.playing, speed: clock.speed, setSpeed: clock.setSpeed, metric, selected, setMetric, pin, preview: clock.preview, togglePlay, step: clock.step, toggle, focus, onKeyDown,
+    start, end, playing: clock.playing, speed: clock.speed, setSpeed: clock.setSpeed, metric, selected, setMetric, pin, preview: clock.preview, togglePlay, step: clock.step, toggle, focus, onKeyDown,
   };
 }

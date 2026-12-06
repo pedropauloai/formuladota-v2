@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { heroAt, isDeadAt, levelAt } from "./positions";
+import { heroAt, isDeadAt, levelAt, trailOf } from "./positions";
 import { REPLAY_VIEW_VERSION } from "./replay";
 import { detlToReplayView, type DetlFrames } from "./replay-detl";
 
@@ -33,13 +33,23 @@ describe("detlToReplayView: o .detl do 3D como reprodução do mapa 2D", () => {
     expect(view.winRates).toBeNull();
   });
 
-  it("as posições em células desde a última antes do 0:00, sem os segundos de morto", () => {
+  it("as posições em células desde o primeiro quadro do pré-jogo, sem os segundos de morto", () => {
     const h0 = view.players[0];
-    // O mundo (-6200, -6200) vira a célula (79.6, 79.6); o morto some.
-    expect(h0?.t).toEqual([0, 1, 2, 20]);
-    expect(h0?.x[0]).toBeCloseTo(79.5625, 4);
-    expect(h0?.y[0]).toBeCloseTo(79.5625, 4);
-    expect(view.players[1]?.t).toEqual([0, 1, 2, 10, 11, 20]);
+    // O mundo (-6400, -6400) vira a célula (78, 78); o morto some.
+    expect(h0?.t).toEqual([-90, -89, 0, 1, 2, 20]);
+    expect(h0?.x[0]).toBeCloseTo(78, 4);
+    expect(h0?.y[0]).toBeCloseTo(78, 4);
+    expect(view.players[1]?.t).toEqual([-90, -89, 0, 1, 2, 10, 11, 20]);
+  });
+
+  it("no pré-jogo o herói fica no último registro (sem deslize pelo vão até o 0:00)", () => {
+    const h0 = view.players[0];
+    // Entre -89 e 0 não há registro: o herói fica onde estava (-6300 → célula 78,78), não desliza até a runa.
+    expect(h0 && heroAt(h0, -45)).toEqual({ x: 78.78125, y: 78.78125 });
+    // O rastro do pré-jogo existe, até o primeiro registro.
+    const trail = h0 ? trailOf(h0, -45) : [];
+    expect(trail).toHaveLength(9);
+    expect(trail[0]).toMatchObject({ x: 78.78125, y: 78.78125 });
   });
 
   it("a morte como intervalo e o herói sumido nela, de volta na fonte", () => {

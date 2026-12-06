@@ -68,8 +68,10 @@ export interface TrailPoint extends MapPoint {
 /** O rastro dos últimos segundos, do mais antigo ao de agora; a morte e o pulo grande cortam o rastro. */
 export function trailOf(p: ReplayPlayer, t: number, seconds = TRAIL_SECONDS): TrailPoint[] {
   const out: TrailPoint[] = [];
+  // Antes do primeiro registro não há rastro: no pré-jogo o primeiro é ~-90 s, sem ele é o 0:00.
+  const first = p.t[0] ?? 0;
   for (let age = seconds; age >= 0; age--) {
-    const pos = t - age < 0 ? null : heroAt(p, t - age);
+    const pos = t - age < first ? null : heroAt(p, t - age);
     const prev = out[out.length - 1];
     if (!pos || (prev && Math.hypot(pos.x - prev.x, pos.y - prev.y) > MAX_SPEED)) out.length = 0;
     if (pos) out.push({ ...pos, age });
