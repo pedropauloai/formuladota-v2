@@ -3,11 +3,14 @@
 // placar do site. Funciona para qualquer pessoa (perfil próprio e público).
 
 import { getTranslations } from "next-intl/server";
+import { ArrowRight } from "lucide-react";
+import { Link } from "@/i18n/navigation";
 import { createClient } from "@/lib/supabase/server";
 import { gameModeName } from "@/lib/dota/game-mode";
 import { partyMatchHref } from "@/lib/dota/match-href";
 import { getProfilePartyHistory } from "@/lib/loja/fila/profile-history-server";
 import { mergeHistory, type PartyHistoryRow } from "@/lib/loja/fila/profile-history";
+import { textLink } from "@/components/v2";
 import { EmptyState } from "@/components/ui/empty-state";
 import { HistoryRow, type HistoryItem } from "./history-row";
 
@@ -93,25 +96,31 @@ async function partyItems(userId: string, mode: string, otherAccount: string): P
   }
 }
 
-export async function TabHistorico({ userId }: { userId: string }) {
+export async function TabHistorico({ userId, isOwn = false }: { userId: string; isOwn?: boolean }) {
   const t = await getTranslations("perfil");
   const [lobby, party] = await Promise.all([lobbyItems(userId), partyItems(userId, t("matchParty"), t("matchOtherAccount"))]);
   const items = mergeHistory(lobby, party, LIMIT);
 
-  if (items.length === 0) {
-    return (
-      <div className="pt-6">
-        <EmptyState title={t("historicoEmptyTitle")} description={t("historicoEmptyDesc")} />
-      </div>
-    );
-  }
-
   const labels = { win: t("matchWin"), loss: t("matchLoss"), noResult: t("matchNoResult"), kda: (kda: string) => t("matchKda", { kda }) };
   return (
-    <ul className="space-y-2 pt-6">
-      {items.map((item) => (
-        <HistoryRow key={item.key} item={item} labels={labels} />
-      ))}
-    </ul>
+    <div className="space-y-4 pt-6">
+      {isOwn && (
+        <p>
+          <Link href="/minhas-partidas" className={textLink}>
+            {t("historicoMinhasPartidas")}
+            <ArrowRight size={14} aria-hidden="true" />
+          </Link>
+        </p>
+      )}
+      {items.length === 0 ? (
+        <EmptyState title={t("historicoEmptyTitle")} description={t("historicoEmptyDesc")} />
+      ) : (
+        <ul className="space-y-2">
+          {items.map((item) => (
+            <HistoryRow key={item.key} item={item} labels={labels} />
+          ))}
+        </ul>
+      )}
+    </div>
   );
 }
