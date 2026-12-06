@@ -4,12 +4,12 @@ import { estadoOverlay, podeBaixarOverlay } from "./acesso";
 
 describe("overlay: constantes do download", () => {
   it("o zip é o build validado em 06/12/2026", () => {
-    expect(OVERLAY_VERSION).toBe("0.2.0");
+    expect(OVERLAY_VERSION).toBe("0.2.1");
     expect(OVERLAY_FILENAME).toBe("FORMULADOTA-Overlay-win64.zip");
-    expect(OVERLAY_SIZE_BYTES).toBe(123_089_538);
-    expect(OVERLAY_SHA256).toBe("1e44b163f41b94c034b4abeb5e5993ba5092e78cf02a52336a407f3d636bee3e");
+    expect(OVERLAY_SIZE_BYTES).toBe(123_088_826);
+    expect(OVERLAY_SHA256).toBe("6730ed5b62e407c597b9ec12f54c976a8c13178a9e34cb31988b01398afc794c");
     expect(OVERLAY_BUCKET).toBe("overlay-downloads");
-    expect(OVERLAY_STORAGE_PATH).toBe("releases/1e44b163f41b/FORMULADOTA-Overlay-win64.zip");
+    expect(OVERLAY_STORAGE_PATH).toBe("releases/6730ed5b62e4/FORMULADOTA-Overlay-win64.zip");
     expect(overlaySizeLabel()).toBe("117 MB");
     expect(OVERLAY_REQUIREMENTS).toContain("Battle Pass ativo");
   });
