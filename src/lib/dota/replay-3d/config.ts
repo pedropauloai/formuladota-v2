@@ -18,14 +18,19 @@ export interface Backdrop {
   hd: { src: string; tiles: string; relief: string };
 }
 
-// Calibrated D2Edge backdrop for 7.42a-v2, not the 2D minimap's crop.
+// Calibrated D2Edge backdrops, not the 2D minimap's crop. 7.41 and 7.42a share the
+// same world rectangle (verified: the 7.41 Oldgrowth render aligns with the 7.42
+// calibration to <1 px); only the art differs — 7.42 moved Twin Gates, towers,
+// the mid river and the Dire fountain. Each patch gets its own art directory.
+const BACKDROP_CAL = { x0: -9990, y0: 10127 - 4096 * 5.1015, w: 4096 * 4.878, h: 4096 * 5.1015 };
+const BACKDROP_ATTRIBUTION = "Mapa e modelos © Valve. Imagem do mapa: Oldgrowth. Visualizador: D2Edge (MIT).";
 export function backdrop3D(patch: string): Backdrop | null {
-  if (patch !== "7.42a") return null;
-  const root = `${REPLAY_ASSETS}/maps/7.42a-v2`;
+  const dir = patch === "7.42a" ? { map: "7.42", hd: "7.42a-v2" } : patch === "7.41" ? { map: "7.41", hd: "7.41f-v2" } : null;
+  if (!dir) return null;
+  const root = `${REPLAY_ASSETS}/maps/${dir.hd}`;
   return {
-    id: patch, src: `${REPLAY_ASSETS}/maps/7.42/map.webp`,
-    x0: -9990, y0: 10127 - 4096 * 5.1015, w: 4096 * 4.878, h: 4096 * 5.1015,
-    attribution: "Mapa e modelos © Valve. Imagem do mapa: Oldgrowth. Visualizador: D2Edge (MIT).",
+    id: patch, src: `${REPLAY_ASSETS}/maps/${dir.map}/map.webp`,
+    ...BACKDROP_CAL, attribution: BACKDROP_ATTRIBUTION,
     hd: { src: `${root}/hd4096.webp`, tiles: `${root}/t/`, relief: `${root}/r4/3d/` },
   };
 }

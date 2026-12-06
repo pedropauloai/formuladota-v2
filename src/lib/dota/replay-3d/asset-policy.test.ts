@@ -18,5 +18,13 @@ describe("private replay assets", () => {
     expect(replayAssetType(["data","models-v3.json"])).toBe("application/json");
     expect(replayAssetType(["maps","7.42a-v2","r4","3d","tex","tree_01.webp"])).toBe("image/webp");
     expect(replayAssetType(["models","v3","tinker.glbz"])).toBe("application/octet-stream");
+    // 7.41 map assets (own world, own art, own relief).
+    expect(replayAssetType(["maps","7.41","world.json"])).toBe("application/json");
+    expect(replayAssetType(["maps","7.41f-v2","r4","3d","index.json"])).toBe("application/json");
+    expect(replayAssetType(["maps","7.41f-v2","r4","3d","height.bin.gz"])).toBe("application/octet-stream");
+    expect(replayAssetType(["maps","7.41f-v2","r4","3d","tiles","5_9.glbz"])).toBe("application/octet-stream");
+    expect(replayAssetType(["maps","7.41","map.webp"])).toBe("image/webp");
+    expect(replayAssetType(["maps","7.41f-v2","hd4096.webp"])).toBe("image/webp");
+    expect(replayAssetType(["maps","7.41f-v2","t","3_5.webp"])).toBe("image/webp");
   });
 });
