@@ -67,7 +67,7 @@ const LOGIN_PATHS = ["/login"];
 // /api/overlay/download: download do overlay; a rota confere login e Battle Pass e
 // responde 401/403 em JSON (como /api/sala) — sem isso o middleware redirecionava (307) e o visitante nunca via o erro certo.
 // /api/busca: a busca do site (Ctrl+K) lê só identidade pública, também para o visitante, a cada tecla.
-const AUTH_FLOW_PATHS = ["/auth", "/api/auth", "/api/webhooks", "/api/cron", "/api/visita", "/api/party", "/api/sala", "/api/busca", "/api/overlay/download"];
+const AUTH_FLOW_PATHS = ["/auth", "/api/auth", "/api/webhooks", "/api/cron", "/api/visita", "/api/party", "/api/sala", "/api/busca", "/api/overlay/download", "/api/overlay/license"];
 
 // Pedro 2026-06-03: o gate de "jogar" deixou de ser "doutrina 100% completa" e virou
 // PERMISSAO (5 acertos = 1 permissao), aplicada na RLS + pop-up de perguntas no fluxo de
