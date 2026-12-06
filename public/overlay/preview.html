@@ -1,0 +1,693 @@
+<!doctype html>
+<html lang="pt-BR">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>FORMULADOTA Overlay</title>
+<style>
+  /* Transparent heads-up display: nothing but text over the game. Shown only while a match is live. */
+  html, body { margin: 0; height: 100%; background: transparent; overflow: hidden; }
+  /* Dota's own font (Radiance) is used if it is installed; otherwise the bundled open look-alike */
+  @font-face { font-family: "Formula Sans"; font-weight: 400 500; src: local("Radiance"), url(./web/fonts/alegreya-sans-500.woff2) format("woff2"); }
+  @font-face { font-family: "Formula Sans"; font-weight: 600 800; src: local("Radiance Bold"), local("Radiance-Bold"), url(./web/fonts/alegreya-sans-700.woff2) format("woff2"); }
+  body { font: 600 15px/1.3 "Formula Sans", "Segoe UI", system-ui, -apple-system, Roboto, sans-serif; color: #f3efe8; -webkit-font-smoothing: antialiased; user-select: none; }
+  body.preview { background: #1b2a22 linear-gradient(135deg, #1d3324, #2a1c1a); }
+  #hud { position: fixed; inset: 0; opacity: 0; transition: opacity .4s; pointer-events: none; }
+  #hud.live { opacity: var(--op, 1); }
+  #hud.draft { opacity: 1; }
+  #hud.draft #strip, #hud.draft #enemies { display: none; }
+  /* guide panel: data-backed lines for playing as your hero, against each enemy and with each ally */
+  #guide { position: absolute; left: 50%; top: 8%; transform: translateX(-50%); width: min(720px, 92vw); max-height: 84%; overflow: auto; padding: 14px 16px; display: none;
+    font-weight: 500; font-size: 13px; background: rgba(10,12,15,.95); border: 1px solid #2f3843; border-radius: 14px; box-shadow: 0 20px 60px rgba(0,0,0,.6); }
+  #guide.open { display: block; }
+  #guide h2 { margin: 0 0 10px; font-size: 14px; display: flex; justify-content: space-between; align-items: center; } #guide h2 small { font-weight: 500; color: #8b939d; font-size: 11px; }
+  #gclose { padding: 4px 12px; font: inherit; color: #0B0C0F; background: #E8B33C; border: 0; border-radius: 7px; cursor: pointer; }
+  #gtabs { display: flex; flex-wrap: wrap; gap: 4px; margin-bottom: 10px; }
+  #gtabs button { display: flex; align-items: center; gap: 6px; padding: 3px 9px 3px 4px; font: 600 12px "Formula Sans", "Segoe UI", system-ui, sans-serif; color: #cfd3d8; background: #181d24; border: 1px solid #2f3843; border-radius: 8px; cursor: pointer; }
+  #gtabs button.on { border-color: #E8B33C; color: #f3efe8; } #gtabs img { width: 22px; height: 22px; }
+  #gtabs .against { box-shadow: inset 3px 0 #ff5a47; } #gtabs .with { box-shadow: inset 3px 0 #00C466; } #gtabs .playing { box-shadow: inset 3px 0 #E8B33C; }
+  #glines { margin: 0; padding-left: 18px; line-height: 1.5; } #glines li { margin: 5px 0; } #glines li b { color: #E8B33C; font-weight: 700; }
+  /* draft panel: shown during hero selection, always clickable (you are not in a fight yet) */
+  #draft { position: absolute; right: 14px; top: 6%; width: 500px; max-height: 90%; overflow: auto; padding: 12px; display: none; font-weight: 500; font-size: 12px;
+    background: rgba(10,12,15,.93); border: 1px solid #2f3843; border-radius: 14px; box-shadow: 0 20px 60px rgba(0,0,0,.6); }
+  #hud.draft #draft { display: block; }
+  #dstep { margin: 0 0 8px; padding: 7px 10px; border-left: 3px solid #E8B33C; background: rgba(232,179,60,.1); border-radius: 0 6px 6px 0; font-size: 14px; font-weight: 600; } #dstep:empty { display: none; }
+  #dstep small { display: block; font-weight: 500; font-size: 11.5px; color: #aab4c0; }
+  #draft h2 { margin: 0 0 8px; font-size: 14px; display: flex; justify-content: space-between; align-items: center; }
+  #draft h2 small { font-weight: 500; color: #8b939d; font-size: 11px; }
+  #dtabs { display: flex; gap: 4px; margin-bottom: 6px; }
+  #dtabs button, #dreset, #dguide { flex: 1; padding: 4px 0; font: 600 12px "Formula Sans", "Segoe UI", system-ui, sans-serif; color: #cfd3d8; background: #181d24; border: 1px solid #2f3843; border-radius: 7px; cursor: pointer; }
+  #dtabs button.on { color: #0B0C0F; background: #E8B33C; border-color: #E8B33C; } #dreset { flex: 0 0 54px; }
+  #dgrid { display: grid; grid-template-columns: repeat(16, 1fr); gap: 1px; }
+  #dgrid button { aspect-ratio: 1; padding: 1px; background: none; border: 2px solid transparent; border-radius: 6px; cursor: pointer; overflow: hidden; color: #cfd3d8; font: 600 7px/1 system-ui; }
+  #dgrid img { width: 100%; height: 100%; object-fit: contain; display: block; }
+  #dgrid button.enemy { border-color: #ff5a47; background: rgba(255,90,71,.25); } #dgrid button.ally { border-color: #00C466; background: rgba(62,196,109,.22); }
+  #dgrid button.ban { opacity: .28; filter: grayscale(1); border-color: #555; } #dgrid button.want { border-color: #E8B33C; background: rgba(232,179,60,.3); }
+  .dcols { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin-top: 8px; }
+  .dcols h3 { margin: 0 0 4px; font-size: 11px; letter-spacing: .08em; text-transform: uppercase; color: #8b939d; }
+  .sug { display: grid; grid-template-columns: 26px 1fr; gap: 6px; align-items: center; width: 100%; padding: 2px 4px; margin-bottom: 2px; text-align: left; color: #f3efe8; background: none; border: 1px solid transparent; border-radius: 6px; cursor: pointer; font: inherit; }
+  .sug:hover { border-color: #E8B33C; } .sug img { width: 26px; height: 26px; } .sug b { display: block; font-size: 12px; } .sug span { color: #8b939d; font-size: 10.5px; line-height: 1.2; display: block; }
+  body:not(.interact):not(.unlock) .clickable.always { pointer-events: auto !important; cursor: auto; }
+  body.interact #hud.live { opacity: 1; }
+  /* Locked (default): nothing on the overlay takes a click. Interact mode (hotkey) or the "always clickable" setting enables the buttons. */
+  body:not(.interact):not(.unlock) .clickable:not(.always) { pointer-events: none !important; cursor: default; }
+  body.interact #enemies, body.interact #strip { outline: 1px dashed rgba(232,179,60,.6); outline-offset: 6px; border-radius: 8px; }
+  #panel { position: absolute; left: 50%; bottom: 8%; transform: translateX(-50%); width: 470px; max-height: 86%; overflow: auto; padding: 14px 16px; display: none; font-weight: 500; font-size: 13px;
+    background: rgba(10,12,15,.95); border: 1px solid #E8B33C; border-radius: 14px; box-shadow: 0 20px 60px rgba(0,0,0,.6); }
+  body.interact #panel { display: block; }
+  #panel h2 { margin: 0 0 10px; font-size: 14px; display: flex; justify-content: space-between; align-items: center; }
+  #panel h2 button { padding: 4px 12px; font: inherit; color: #0B0C0F; background: #E8B33C; border: 0; border-radius: 7px; cursor: pointer; }
+  #panel label { display: grid; grid-template-columns: 90px 1fr 44px; gap: 8px; align-items: center; margin: 6px 0; }
+  #panel label.check { grid-template-columns: 18px 1fr; } #panel input[type=range] { width: 100%; accent-color: #E8B33C; } #panel input[type=checkbox] { accent-color: #E8B33C; }
+  #cats { display: none; grid-template-columns: 1fr 1fr; gap: 2px 12px; margin: 4px 0 8px; font-size: 12px; } #cats.on { display: grid; }
+  #cats label { display: flex; gap: 6px; align-items: baseline; margin: 0; grid-template-columns: none; }
+  #panel table { width: 100%; margin-top: 10px; border-top: 1px solid #2f3843; padding-top: 8px; border-spacing: 0 2px; font-size: 12px; color: #cfd3d8; }
+  #panel td:first-child { white-space: nowrap; padding-right: 12px; color: #E8B33C; font-weight: 700; }
+  /* tips: one small line of text in the lower right, above the shop button, that fades by itself */
+  #toast {
+    position: absolute; right: 14px; bottom: 27%; max-width: 300px; padding: 0 9px; border: solid transparent; border-width: 3px 0; text-align: right;
+    font-size: 15px; font-weight: 500; line-height: 1.25; text-wrap: balance; color: #e8e6e0; background: rgba(12,16,34,.5); border-radius: 5px;
+    text-shadow: 0 1px 2px #000; opacity: 0; transition: opacity .8s; pointer-events: none;
+    display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden;
+  }
+  #toast.on { opacity: .92; transition: opacity .25s; }
+  #strip { position: absolute; top: 9%; right: 14px; display: grid; gap: 4px; justify-items: end; }
+  .chip { display: flex; gap: 8px; align-items: baseline; padding: 3px 10px; font-size: 13px; background: rgba(10,12,15,.62); border-radius: 8px; text-shadow: 0 1px 2px #000; }
+  .chip b { font-variant-numeric: tabular-nums; color: #E8B33C; min-width: 34px; text-align: right; }
+  .chip.ult { border-left: 3px solid #E8B33C; } .chip.ready b { color: #00C466; }
+  .chip.soon { background: rgba(232,179,60,.22); }
+  .sep { height: 4px; }
+  /* guide feed: the next hero notes, one line each, soonest first; lower right, just above the tip line */
+  #feed { position: absolute; right: 14px; bottom: calc(27% + 56px); display: grid; gap: 3px; justify-items: end; max-width: 34%; }
+  #hud.draft #feed { display: none; }
+  .fline { display: flex; gap: 8px; align-items: baseline; padding: 2px 9px; font-size: 12.5px; font-weight: 600; background: rgba(10,12,15,.6); border-radius: 7px; text-shadow: 0 1px 2px #000;
+    white-space: nowrap; overflow: hidden; text-overflow: ellipsis; max-width: 100%; border-right: 3px solid #ff5a47; }
+  .fline.own { border-right-color: #E8B33C; } .fline.ally { border-right-color: #00C466; }
+  .fline b { font-variant-numeric: tabular-nums; color: #E8B33C; min-width: 30px; } .fline.now { background: rgba(232,179,60,.22); }
+  #build { display: flex; gap: 3px; margin: 4px 0; padding: 4px; background: rgba(10,12,15,.55); border-radius: 8px; }
+  .bitem { position: relative; width: 34px; text-align: center; font: 600 10px/1.2 "Segoe UI", system-ui, sans-serif; color: #cfd3d8; text-shadow: 0 1px 2px #000; }
+  .bitem img { width: 34px; height: 25px; border-radius: 4px; display: block; object-fit: cover; }
+  .bitem.done { opacity: .45; } .bitem.done span { color: #00C466; }
+  .bitem.next img { outline: 2px solid #E8B33C; } .bitem.next span { color: #E8B33C; font-weight: 800; }
+  .chip img { width: 20px; height: 20px; border-radius: 4px; object-fit: cover; align-self: center; }
+  /* enemy big skills: the only clickable part of the overlay */
+  .clickable { pointer-events: auto; }
+  #enemies { position: absolute; left: 10px; top: 30%; display: grid; gap: 5px; }
+  .erow { display: flex; gap: 4px; align-items: center; }
+  .who { position: relative; width: 28px; height: 28px; padding: 0; border: 0; background: none; cursor: pointer; }
+  .who img { width: 26px; height: 26px; border-radius: 50%; background: rgba(10,12,15,.6); display: block; }
+  .who b { position: absolute; right: -3px; bottom: -3px; min-width: 13px; height: 13px; border-radius: 7px; background: #E8B33C; color: #0B0C0F; font: 800 9px/13px "Segoe UI", system-ui, sans-serif; text-align: center; }
+  #myrole { display: flex; gap: 4px; align-items: center; font: 600 11px "Segoe UI", system-ui, sans-serif; color: rgba(243,239,232,.75); text-shadow: 0 1px 2px #000; }
+  #myrole button { width: 22px; height: 20px; padding: 0; font: 700 11px "Segoe UI", system-ui, sans-serif; color: #f3efe8; background: rgba(10,12,15,.7); border: 1px solid rgba(255,255,255,.25); border-radius: 5px; cursor: pointer; }
+  #myrole button.on { background: #E8B33C; border-color: #E8B33C; color: #0B0C0F; }
+  .skill { position: relative; width: 40px; height: 40px; padding: 0; border: 1px solid rgba(255,255,255,.25); border-radius: 7px; overflow: hidden; background: #111; cursor: pointer; opacity: .8; }
+  .skill:hover { opacity: 1; border-color: #E8B33C; }
+  .skill img { width: 100%; height: 100%; display: block; }
+  .skill span { position: absolute; inset: 0; display: grid; place-items: center; font: 700 14px/1 "Segoe UI", system-ui, sans-serif; color: #fff; text-shadow: 0 1px 3px #000; font-variant-numeric: tabular-nums; }
+  .skill.run { opacity: 1; border-color: #ff5a47; } .skill.run img { filter: grayscale(1) brightness(.45); }
+  .skill.soon { border-color: #E8B33C; box-shadow: 0 0 10px rgba(232,179,60,.8); }
+  .skill .fill { position: absolute; left: 0; right: 0; bottom: 0; background: rgba(255,90,71,.35); }
+  .skill.item { width: 34px; height: 26px; border-radius: 5px; } .skill.item span { font-size: 12px; }
+  .skill.bb { width: 30px; height: 26px; border-radius: 5px; background: rgba(10,12,15,.75); color: #E8B33C; font: 800 11px/1 "Segoe UI", system-ui, sans-serif; }
+  .skill.bb.run { color: #fff; } .skill.bb span { font-size: 12px; }
+  .add { width: 22px; height: 26px; padding: 0; border: 1px dashed rgba(255,255,255,.3); border-radius: 5px; background: rgba(10,12,15,.5); color: #cfd3d8; cursor: pointer; opacity: .6; font: 700 14px/1 system-ui; }
+  .add:hover { opacity: 1; border-color: #E8B33C; }
+  #tools { display: flex; gap: 5px; }
+  #datainfo { font: 500 11px "Segoe UI", system-ui, sans-serif; color: rgba(243,239,232,.6); text-shadow: 0 1px 2px #000; }
+  #tools button, #pickbtn { padding: 3px 9px; font: 600 12px "Formula Sans", "Segoe UI", system-ui, sans-serif; color: #f3efe8; background: rgba(10,12,15,.7); border: 1px solid rgba(255,255,255,.25); border-radius: 7px; cursor: pointer; }
+  #tools button:hover { border-color: #E8B33C; } #tools button.run { border-color: #ff5a47; }
+  #itemmenu { position: absolute; left: 230px; top: 30%; width: 232px; padding: 8px; display: none; background: rgba(10,12,15,.94); border: 1px solid #2f3843; border-radius: 10px; }
+  #itemmenu.open { display: block; } #itemmenu b { display: block; font-size: 12px; margin-bottom: 6px; }
+  #itemmenu div { display: grid; grid-template-columns: repeat(5, 1fr); gap: 4px; }
+  #itemmenu button { padding: 0; height: 30px; border: 2px solid transparent; border-radius: 5px; background: #111; overflow: hidden; cursor: pointer; color: #cfd3d8; font: 600 8px/1 system-ui; }
+  #itemmenu button.on { border-color: #E8B33C; } #itemmenu img { width: 100%; height: 100%; object-fit: cover; display: block; }
+  #picker { position: absolute; left: 50%; top: 50%; transform: translate(-50%, -50%); width: min(760px, 92vw); max-height: 80vh; overflow: auto; padding: 14px; display: none;
+    background: rgba(10,12,15,.94); border: 1px solid #2f3843; border-radius: 14px; box-shadow: 0 20px 60px rgba(0,0,0,.6); }
+  #picker.open { display: block; }
+  #picker h2 { margin: 0 0 10px; font-size: 14px; display: flex; justify-content: space-between; align-items: center; }
+  #picker h2 button { padding: 4px 14px; font: inherit; color: #0B0C0F; background: #E8B33C; border: 0; border-radius: 7px; cursor: pointer; }
+  #grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(44px, 1fr)); gap: 5px; }
+  #grid button { aspect-ratio: 1; overflow: hidden; color: #cfd3d8; font: 600 9px/1.1 "Segoe UI", system-ui, sans-serif; padding: 2px; background: none; border: 2px solid transparent; border-radius: 8px; cursor: pointer; opacity: .75; }
+  #grid button:hover { opacity: 1; } #grid button.on { border-color: #ff5a47; opacity: 1; background: rgba(255,90,71,.2); }
+  #grid img { width: 100%; height: 100%; object-fit: contain; display: block; }
+
+  /* FORMULADOTA: compact edge modules keep the centre of the game clear. */
+  :root { --fd-ink: #f7f2ef; --fd-muted: #bcb2b1; --fd-red: #f16168; --fd-line: #654148; --fd-frame: #181318; --fd-gold: #f3c46c; --fd-green: #6be4a5; }
+  body { color: var(--fd-ink); font-family: "Segoe UI", system-ui, sans-serif; }
+  .fd-heading { display:flex; width:100%; align-items:center; gap:7px; min-height:22px; box-sizing:border-box; color:var(--fd-ink); font-size:10px; font-weight:800; letter-spacing:.07em; text-transform:uppercase; }
+  .fd-heading img { width:17px; height:17px; object-fit:contain; }
+  .fd-heading small { color:var(--fd-muted); font-size:9px; font-weight:700; letter-spacing:.12em; margin-left:auto; }
+  #strip,#enemies { width: max-content; max-width:min(304px,36vw); border:1px solid var(--fd-line); border-top:2px solid var(--fd-red); border-radius:7px; padding:7px 9px 9px; background:linear-gradient(135deg,rgba(26,17,22,.96),rgba(14,15,18,.94)); box-shadow:0 5px 17px #0007; }
+  #strip { min-width:min(250px,34vw); justify-items:stretch; }
+  #enemies { min-width:min(212px,30vw); }
+  .chip { background:#100d12aa; border-radius:4px; text-shadow:none; padding:4px 7px; min-height:22px; align-items:center; font-size:12px; }
+  .chip b { margin-left:auto; color:var(--fd-gold); white-space:nowrap; }
+  .chip.ready b { color:var(--fd-green); }
+  .chip.ult { border-left-color:var(--fd-red); }
+  .chip.soon { background:#63323b69; }
+  .fd-label { color:var(--fd-muted); font-size:9px; font-weight:800; text-transform:uppercase; letter-spacing:.15em; padding:3px 0 1px; }
+  .erow { padding:2px 3px; border-radius:4px; background:#100d127a; }
+  .who img { border-radius:4px; }
+  .skill,.skill.item,.skill.bb { border-radius:4px; }
+  .skill { width:33px; height:33px; }
+  #tools { flex-wrap:wrap; }
+  #tools button, #pickbtn, #dtabs button, #dreset, #dguide, #gtabs button { border-color:var(--fd-line); background:#20191e; }
+  #datainfo { color:var(--fd-muted); font-size:9px; }
+  #toast { background:#1a1318ee; border:1px solid var(--fd-line); border-left:3px solid var(--fd-red); padding:8px 12px; color:var(--fd-ink); text-align:left; border-radius:6px; }
+  #toast.on { opacity:1; }
+  #feed { max-width:min(340px,37vw); }
+  .fline { background:#1a1318eb; color:var(--fd-ink); border-radius:5px; padding:4px 9px; }
+  .fline b { color:var(--fd-gold); }
+  #draft,#guide,#panel,#picker,#itemmenu { background:linear-gradient(145deg,#24181fee,#131217fc); border-color:var(--fd-line); border-top:2px solid var(--fd-red); border-radius:8px; box-sizing:border-box; }
+  #draft { width:min(500px,92vw); padding:14px; }
+  #draft h2, #guide h2, #panel h2 { font-size:15px; }
+  #panel { width:min(490px,92vw); }
+  #dstep { border-left-color:var(--fd-red); background:#5227306e; }
+  #dtabs button.on,#gclose,#panel h2 button,#picker h2 button,#myrole button.on { color:#160d12; background:#f48485; border-color:#f48485; }
+  #dtabs button { min-width:0; padding:4px; }
+  #gtabs button.on,.sug:hover { border-color:var(--fd-red); }
+  #dgrid { grid-template-columns:repeat(16,minmax(0,1fr)); }
+  #hud.draft #toast { display:none; }
+  #demo-ui { display:none; }
+  body.fd-demo { background:#101013; }
+  body.fd-demo #demo-ui { display:block; }
+  .fd-demo #hud { inset:71px 0 44px; }
+  .fd-demo #strip { top:5%; right:clamp(10px,2vw,28px); }
+  .fd-demo #enemies { top:23%; left:clamp(10px,2vw,28px); }
+  .fd-demo #feed,.fd-demo #toast { right:clamp(10px,2vw,28px); }
+  .fd-demo.fd-settings #panel { display:block; pointer-events:auto; z-index:5; }
+  .fd-demo #draft { top:4%; right:clamp(10px,3vw,40px); }
+  .fd-demo #itemmenu { z-index:3; }
+  .demo-bar { position:fixed; inset:0 0 auto; min-height:70px; box-sizing:border-box; z-index:6; display:flex; align-items:center; justify-content:space-between; gap:10px; padding:12px clamp(10px,3vw,36px); background:#151117; border-bottom:1px solid #47323a; }
+  .demo-title { display:flex; align-items:center; gap:10px; }
+  .demo-title img { width:35px; height:35px; object-fit:contain; }
+  .demo-title strong,.demo-title small { display:block; }
+  .demo-title strong { font-size:17px; line-height:1.07; letter-spacing:.05em; }
+  .demo-title small,.demo-foot { color:#c0b5bb; font-size:11px; }
+  .demo-actions { display:flex; gap:6px; flex-wrap:wrap; justify-content:flex-end; }
+  .demo-actions button { background:#2a2029; color:#f7efef; border:1px solid #654148; border-radius:5px; padding:7px 11px; font:700 12px "Segoe UI",sans-serif; cursor:pointer; }
+  .demo-actions button[aria-pressed="true"], .demo-actions button:hover { background:#69303d; border-color:#ec6873; }
+  .demo-actions button:focus-visible { outline:2px solid #ff9ca0; outline-offset:2px; }
+  .demo-field { position:fixed; inset:71px 0 44px; background:#182022; overflow:hidden; }
+  .demo-field::after { content:""; position:absolute; inset:0; background:radial-gradient(ellipse at center,transparent 32%,#0c0d10a8 98%); pointer-events:none; }
+  .demo-field svg { width:100%; height:100%; }
+  .demo-clock { position:absolute; left:50%; top:7%; transform:translateX(-50%); text-align:center; color:#eee8e8; z-index:1; border:1px solid #69575c; border-radius:7px; background:#18141be8; padding:6px 15px; font-size:20px; font-variant-numeric:tabular-nums; }
+  .demo-clock small { display:block; font-size:9px; color:#c4b4bc; letter-spacing:.14em; text-transform:uppercase; }
+  .demo-foot { position:fixed; inset:auto 0 0; min-height:44px; box-sizing:border-box; padding:12px clamp(10px,3vw,36px); background:#151117; border-top:1px solid #47323a; }
+  @media(max-width:650px) { .demo-bar{min-height:92px}.demo-field,.fd-demo #hud{top:92px}.demo-title strong{font-size:13px}.demo-title img{width:25px;height:25px}.demo-actions button{padding:6px;font-size:11px} .fd-demo #enemies{top:26%;max-width:44vw}.fd-demo #strip{max-width:42vw;min-width:37vw;top:14%}.fd-demo #strip .chip{font-size:10px}.fd-demo #strip img{display:none}.fd-demo .fd-heading small{display:none}.fd-demo #tools button{font-size:10px}.fd-demo #feed{max-width:48vw}.fd-demo #toast{bottom:16%;max-width:45vw}.fd-demo #feed{bottom:calc(16% + 66px)} }
+
+
+  .fd-demo { background:#0a0b0d !important; }
+  .fd-demo #hud, .demo-field { inset:58px 0 35px; }
+  .fd-demo #hud { z-index:3; }
+  .demo-bar { min-height:58px; padding:8px clamp(12px,2.5vw,34px); color:#faf5f4; background:#101013; border-bottom:1px solid #303035; }
+  .demo-title strong { font-size:clamp(13px,1.5vw,19px); font-weight:900; letter-spacing:.035em; }
+  .demo-title strong span { display:inline-block; color:#ff777a; padding-left:4px; }
+  .demo-title small { font-size:8px; margin-top:4px; letter-spacing:.19em; font-weight:750; }
+  .demo-title img { width:30px;height:30px; }
+  .demo-actions button { background:#18181d; border-color:#45454c; padding:7px 11px; }
+  .demo-actions button[aria-pressed="true"] { background:#63252e; border-color:#ff737a; }
+  .demo-field { background:#1e2824 url(./match-backdrop.webp) center 54% / cover no-repeat; }
+  .demo-field::after { z-index:0; background:linear-gradient(180deg,#07080ad6,transparent 22%,transparent 64%,#06070be0),radial-gradient(ellipse at center,transparent 45%,#08080a6c 100%); }
+  .match-top { position:absolute;z-index:1;top:15px;left:50%;transform:translateX(-50%);display:flex;align-items:center;gap:14px;color:#cecac4;font-weight:900;font-size:8px;letter-spacing:.11em;white-space:nowrap; }
+  .team-color { display:flex;align-items:center;gap:7px; }
+  .team-color strong { font-size:18px;letter-spacing:-.025em; }
+  .team-color.radiant strong {color:#b2e3bb}.team-color.dire strong {color:#ff8a90}.versus{color:#8e8790}
+  .demo-clock { top:48px; font-size:18px; padding:3px 11px; border-color:#42434a; background:#101114d9; font-weight:800; border-radius:4px; }
+  .demo-clock small { font-size:7px; }
+  .game-hud { display:flex; align-items:stretch; gap:8px; position:absolute; left:50%; bottom:13px; transform:translateX(-50%); width:min(380px,62%); z-index:1; background:#0d0e12ee; padding:7px; border:1px solid #50524a; border-radius:5px; box-shadow:0 8px 30px #000a; }
+  .game-portrait { position:relative; width:28%; overflow:hidden; background:#453322; }
+  .game-portrait img { height:100%; width:100%; object-fit:cover; object-position:55%; }
+  .game-portrait span { position:absolute; bottom:2px;left:3px; color:#f8edc6; background:#191812; padding:1px 4px; font-weight:800; }
+  .game-rack { flex:1; min-width:0; }
+  .game-name { display:flex; justify-content:space-between; color:#f4ece0; font-size:10px; font-weight:900; letter-spacing:.08em; }
+  .game-name span { color:#c3b9ae; font-size:8px; }
+  .bars { display:grid; gap:2px; margin:4px 0; }
+  .bars div { height:9px; text-align:center; color:#fff; font:800 8px/9px "Segoe UI",sans-serif; text-shadow:0 1px 2px #000; }
+  .hp {background:linear-gradient(90deg,#407d42 84%,#25362f 84%)} .mp{background:linear-gradient(90deg,#375f8f 68%,#223044 68%)}
+  .game-abilities {display:flex;gap:3px;}
+  .game-abilities img {width:29px;height:29px;object-fit:cover;border:1px solid #74716b;border-radius:3px;background:#242326;}
+  .demo-foot { min-height:35px; padding:8px 14px; color:#d5cccf; background:#111115; font-size:10px; }
+  .demo-signal { display:inline-block; width:7px;height:7px;border-radius:50%;background:#ff777a;margin-right:4px; }
+  .demo-muted {float:right;color:#bab2b7;}
+  .fd-demo:has(#hud.draft) .game-hud {display:none}
+  @media(max-width:650px){.demo-bar{min-height:82px}.fd-demo #hud,.demo-field{top:82px}.demo-title img{width:23px;height:23px}.demo-title strong{font-size:13px}.demo-actions button{padding:5px 7px}.demo-muted{display:none}.match-top{top:9px}.demo-clock{top:35px}.game-abilities img{height:23px;width:23px}.game-hud{bottom:8px}}
+  @media(prefers-reduced-motion:reduce){#hud,#toast{transition:none !important}}
+</style>
+<div id="hud"><div id="toast"></div><div id="strip"></div><div id="feed"></div><div id="enemies"></div>
+  <div id="panel" class="clickable">
+    <h2><span>FORMULADOTA Overlay</span><button id="lock">Pronto</button></h2>
+    <label style="grid-template-columns:90px 1fr">Orientação <select id="level" style="background:#181d24;color:#f3efe8;border:1px solid #2f3843;border-radius:7px;padding:4px 8px;font:inherit">
+      <option value="full">Guiado total: todos os lembretes, dicas e notas</option>
+      <option value="some">Alguma orientação: timers, meu status, ameaças inimigas</option>
+      <option value="custom">Eu escolho o que quero</option>
+      <option value="notes">Só as notas: silencioso, só a lista do que vem aí</option></select></label>
+    <div id="cats"></div>
+    <label>Tamanho <input type="range" id="scale" min="0.6" max="1.8" step="0.05"><span id="scalev"></span></label>
+    <label>Opacidade <input type="range" id="opacity" min="0.25" max="1" step="0.05"><span id="opv"></span></label>
+    <label class="check"><input type="checkbox" id="unlock"><span>Botões sempre clicáveis (desligado: só com este painel aberto)</span></label>
+    <label class="check"><input type="checkbox" id="scanon"><span>Detectar os heróis pela tela quando a partida começar (dá pra corrigir clicando)</span></label>
+    <label class="check"><input type="checkbox" id="feedon"><span>Notas do que vem aí, uma linha cada (canto inferior direito)</span></label>
+    <table id="keys"></table>
+    <button id="rebind" style="margin-top:8px;padding:4px 12px;font:inherit;color:#f3efe8;background:#181d24;border:1px solid #2f3843;border-radius:7px;cursor:pointer">Mudar atalhos…</button>
+  </div>
+  <div id="draft" class="clickable always">
+    <h2><span>Draft <small id="dsub"></small></span><span id="drole"></span></h2>
+    <div id="dstep"></div>
+    <div id="dtabs"><button data-m="enemy">Escolha inimiga</button><button data-m="ally">Escolha aliada</button><button data-m="ban">Banido</button><button data-m="want">Meu herói</button><button id="dreset">Limpar</button><button id="dguide" style="flex:0 0 58px">Guia</button></div>
+    <div id="dgrid"></div>
+    <div class="dcols"><div><h3>Bans sugeridos</h3><div id="sbans"></div></div><div><h3 id="spt">Picks sugeridos</h3><div id="spicks"></div></div></div>
+  </div>
+  <div id="guide" class="clickable">
+    <h2><span>Guias de herói <small id="gsub"></small></span><button id="gclose">Fechar</button></h2>
+    <div id="gtabs"></div>
+    <ul id="glines"></ul>
+  </div>
+  <div id="itemmenu" class="clickable"><b id="itemtitle"></b><div id="itemgrid"></div></div>
+  <div id="picker" class="clickable"><h2><span id="picktitle">Escolha os cinco heróis inimigos</span><button id="pickdone">Pronto</button></h2><div id="grid"></div></div>
+</div>
+
+<section id="demo-ui" aria-label="Simulação do overlay sem Dota 2">
+  <header class="demo-bar"><div class="demo-title"><img src="./web/formuladota-mark.png" alt=""><div><strong>FORMULADOTA <span>OVERLAY</span></strong><small>DEMONSTRAÇÃO INTERATIVA</small></div></div>
+  <div class="demo-actions"><button type="button" id="demo-game" aria-pressed="true">Partida</button><button type="button" id="demo-draft" aria-pressed="false">Draft</button><button type="button" id="demo-settings" aria-pressed="false">Ajustes</button><button type="button" id="demo-play" aria-pressed="false">Rodar relógio</button></div></header>
+  <div class="demo-field" aria-hidden="true">
+<div class="match-top" aria-hidden="true"><span class="team-color radiant">ILUMINADOS <strong>14</strong></span><div class="versus">•</div><span class="team-color dire"><strong>11</strong> TEMIDOS</span></div>
+    <div class="game-hud" aria-hidden="true">
+      <div class="game-portrait"><img alt="" src="https://cdn.cloudflare.steamstatic.com/apps/dota2/images/dota_react/heroes/tinker.png"><span>11</span></div>
+      <div class="game-rack">
+        <div class="game-name">TINKER <span>MEIO · POSIÇÃO 2</span></div>
+        <div class="bars"><div class="hp">982 / 1.180</div><div class="mp">624 / 924</div></div>
+        <div class="game-abilities">
+          <img alt="" src="https://cdn.cloudflare.steamstatic.com/apps/dota2/images/dota_react/abilities/tinker_laser.png">
+          <img alt="" src="https://cdn.cloudflare.steamstatic.com/apps/dota2/images/dota_react/abilities/tinker_march_of_the_machines.png">
+          <img alt="" src="https://cdn.cloudflare.steamstatic.com/apps/dota2/images/dota_react/abilities/tinker_defense_matrix.png">
+          <img alt="" src="https://cdn.cloudflare.steamstatic.com/apps/dota2/images/dota_react/abilities/tinker_rearm.png">
+        </div>
+      </div>
+    </div><div class="demo-clock"><small id="demo-stage">Partida simulada</small><b id="demo-clock">12:42</b></div>
+  </div>
+  <footer class="demo-foot"><span class="demo-signal"></span> <strong>SIMULAÇÃO</strong> · Cenário ilustrativo. Painéis reais do overlay com dados de exemplo. <span class="demo-muted">Sem voz · Sem abrir o Dota</span></footer>
+</section>
+
+<script>
+const q = new URLSearchParams(location.search);
+const isDemo = true;
+let demoPost, demoGuide;
+let rules = [], st = { clock: 0, role: 5, connected: false, state: "", cooldowns: [] }, hideAt = 0;
+const fmt = (t) => Math.floor(t / 60) + ":" + String(t % 60).padStart(2, "0");
+const nextAt = (r, c) => { let at = r.first; if (c > r.first) { if (!r.every) return null; at = r.first + Math.ceil((c - r.first) / r.every) * r.every; } return r.until && at > r.until ? null : at; };
+const CDN = "https://cdn.cloudflare.steamstatic.com/apps/dota2/images/dota_react";
+// Real ability / item / hero art from Valve's CDN; a broken image just disappears and the text stays.
+const icon = (src) => { const i = document.createElement("img"); i.src = src; i.alt = ""; i.onerror = () => i.remove(); return i; };
+const skillIcon = (id) => icon(`${CDN}/${id.startsWith("item_") ? "items/" + id.slice(5) : "abilities/" + id}.png`);
+const heroIcon = (key) => icon(`${CDN}/heroes/icons/${key}.png`);
+const post = (url, body) => isDemo ? demoPost(url, body) : fetch(url, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(body) });
+const chip = (cls, text, val, img) => { const d = document.createElement("div"), b = document.createElement("b"); d.className = "chip " + cls; d.textContent = text; if (img) d.prepend(img); b.textContent = val; d.append(b); return d; };
+
+const ROLE = { 1: "carry", 2: "mid", 3: "offlane", 4: "suporte 4", 5: "suporte 5" };
+let heroes = null, itemsData = null, picked = [], menuHero = null;
+async function loadData() { if (!heroes) { const j = await (await fetch("/api/heroes")).json(); heroes = j.heroes; itemsData = j.items; } }
+function renderEnemies(live) {
+  const box = document.getElementById("enemies"); box.innerHTML = "";
+  if (!live) { document.getElementById("picker").classList.remove("open"); closeItemMenu(); return; }
+  box.append(fdHeading("Ameaças", "Inimigos"));
+  for (const e of st.enemies || []) {
+    const row = document.createElement("div"); row.className = "erow";
+    // hero icon with its guessed position; click to step through positions 1-5
+    const who = document.createElement("button"); who.className = "who clickable"; who.title = `${e.name} está marcado como posição ${e.role} (${ROLE[e.role]}). Clique pra mudar.`;
+    const badge = document.createElement("b"); badge.textContent = e.role; who.append(heroIcon(e.hero), badge);
+    who.onclick = () => post("/api/enemy_role", { hero: e.hero, role: e.role % 5 + 1 });
+    row.append(who);
+    for (const k of e.skills) {
+      const b = document.createElement("button"), run = k.left > 0;
+      b.className = "skill clickable " + (k.kind === "item" ? "item" : k.kind === "buyback" ? "bb" : "") + (run ? " run" : "") + (run && k.left <= 15 ? " soon" : "");
+      b.title = `${e.name}: ${k.name} (${k.cd}s). Clique quando vir usar; clique de novo pra cancelar.`;
+      if (k.kind === "buyback") { if (!run) b.textContent = "BB"; } else b.append(skillIcon(k.icon));
+      if (run) { const f = document.createElement("i"), s = document.createElement("span"); f.className = "fill"; f.style.height = (100 * k.left / k.total) + "%"; s.textContent = k.left > 99 ? fmt(k.left) : k.left; b.append(f, s); }
+      b.onclick = () => post("/api/cast", { id: k.id });
+      row.append(b);
+    }
+    const add = document.createElement("button"); add.className = "add clickable"; add.textContent = "+"; add.title = `Adicionar um item que ${e.name} carrega (BKB, Aeon Disk, Refresher…)`;
+    add.onclick = () => openItemMenu(e.hero);
+    row.append(add);
+    box.append(row);
+  }
+  const tools = document.createElement("div"); tools.id = "tools";
+  const pb = document.createElement("button"); pb.className = "clickable";
+  pb.textContent = (st.enemies || []).length ? "Inimigos" : "Definir heróis inimigos"; pb.onclick = openPicker;
+  const rosh = document.createElement("button"), roshRun = (st.timers || []).some((g) => g.id === "rosh_max"); rosh.className = "clickable" + (roshRun ? " run" : "");
+  rosh.textContent = roshRun ? "Roshan ✕" : "Roshan morreu"; rosh.title = "Iniciar os timers de Aegis e renascimento do Roshan (Ctrl+Alt+R)";
+  rosh.onclick = () => post("/api/cast", { roshan: true, id: "toggle" });
+  const torm = document.createElement("button"), tormRun = (st.timers || []).some((g) => g.id === "tormentor"); torm.className = "clickable" + (tormRun ? " run" : "");
+  torm.textContent = tormRun ? "Tormentor ✕" : "Tormentor morreu"; torm.title = "Iniciar o timer de renascimento do Tormentor de 10:00 (Ctrl+Alt+T)";
+  torm.onclick = () => post("/api/cast", { tormentor: true, id: "toggle" });
+  const gb = document.createElement("button"); gb.className = "clickable"; gb.textContent = "Guias completos"; gb.title = "Abrir o guia completo do seu herói, de cada inimigo e de cada aliado"; gb.onclick = () => openGuide();
+  tools.append(pb, rosh, torm, gb); box.append(tools);
+  const mine = document.createElement("div"); mine.id = "myrole"; mine.append("Minha função");
+  for (let r = 1; r <= 5; r++) { const b = document.createElement("button"); b.className = "clickable" + (st.role === r ? " on" : ""); b.textContent = r; b.title = ROLE[r]; b.onclick = () => post("/api/role", { role: r }); mine.append(b); }
+  box.append(mine);
+  if (st.data && st.data.heroes) { const info = document.createElement("div"); info.id = "datainfo"; info.textContent = `Notas de herói: ${st.data.heroes} heróis · ${st.data.matches} replays analisados`; box.append(info); }
+  if (menuHero) drawItemMenu();
+}
+async function openItemMenu(hero) { await loadData(); menuHero = menuHero === hero ? null : hero; drawItemMenu(); }
+function closeItemMenu() { menuHero = null; document.getElementById("itemmenu").classList.remove("open"); }
+function drawItemMenu() {
+  const e = (st.enemies || []).find((x) => x.hero === menuHero), menu = document.getElementById("itemmenu");
+  if (!e || !itemsData) return closeItemMenu();
+  document.getElementById("itemtitle").textContent = `Itens de ${e.name} (até 4)`;
+  const grid = document.getElementById("itemgrid"); grid.innerHTML = "";
+  for (const [key, it] of Object.entries(itemsData)) {
+    const b = document.createElement("button"); b.title = `${it.name} (${it.cd}s)`; b.className = (e.items || []).includes(key) ? "on" : "";
+    const im = skillIcon("item_" + key); im.onerror = () => { im.remove(); b.textContent = it.name; }; b.append(im);
+    b.onclick = () => post("/api/enemy_item", { hero: menuHero, item: key });
+    grid.append(b);
+  }
+  const done = document.createElement("button"); done.textContent = "Fechar"; done.style.cssText = "grid-column: span 5; height: 24px; font-size: 12px; background: #E8B33C; color: #0B0C0F;";
+  done.onclick = () => { closeItemMenu(); setClickable(false); }; grid.append(done);
+  menu.classList.add("open");
+}
+async function openPicker() {
+  if (inShell && !interact) { window.overlayShell.setInteract(true); window.setInteract(true); }
+  await loadData(); closeItemMenu();
+  picked = (st.enemies || []).map((e) => e.hero);
+  const grid = document.getElementById("grid"); grid.innerHTML = "";
+  for (const [key, h] of Object.entries(heroes)) {
+    const b = document.createElement("button"); b.title = h.name; b.className = picked.includes(key) ? "on" : "";
+    const im = heroIcon(key); im.onerror = () => { im.remove(); b.textContent = h.name; };   // no icon yet (new hero): show the name
+    b.append(im);
+    b.onclick = () => {
+      if (picked.includes(key)) picked = picked.filter((x) => x !== key); else if (picked.length < 5) picked.push(key);
+      b.className = picked.includes(key) ? "on" : "";
+      document.getElementById("picktitle").textContent = `${autoPick ? "Partida começou: clique" : "Escolha"} os cinco heróis inimigos (${picked.length}/5)`;
+      if (autoPick && picked.length === 5) finishPicker();   // all five entered: save and lock by itself
+    };
+    grid.append(b);
+  }
+  document.getElementById("picktitle").textContent = `${autoPick ? "Partida começou: clique" : "Escolha"} os cinco heróis inimigos (${picked.length}/5)`;
+  document.getElementById("pickdone").textContent = autoPick ? "Pular" : "Pronto";
+  document.getElementById("picker").classList.add("open");
+}
+window.openPicker = openPicker;
+// Compatibility with an older native shell: no voice actions in this release.
+window.toggleMute = () => {};
+// ---- automatic lineups: read the ten portraits at the top of the screen, so nobody has to click the enemies in ----
+const SCAN_TRIES = 4, SCAN_EVERY = 3500;
+let scan = { match: "", tries: 0, last: 0, busy: false, done: false };
+const canScan = () => inShell && !!window.overlayShell.scanHeroes && !(st.settings && st.settings.scan === false);
+async function autoDetect(live) {
+  if (!canScan() || !st.match) return;
+  if (scan.match !== st.match) scan = { match: st.match, tries: 0, last: 0, busy: false, done: false };
+  const own = (st.hero || "").replace("npc_dota_hero_", ""), strategy = /STRATEGY_TIME/.test(st.state || "");
+  if (scan.done || scan.busy || !own || !(strategy || live) || (st.enemies || []).length >= 5 || scan.tries >= SCAN_TRIES || Date.now() - scan.last < SCAN_EVERY) return;
+  if (live && st.clock > 120) { scan.tries = SCAN_TRIES; return; }   // only at the start: portraits of dead heroes go grey later
+  scan.busy = true; scan.last = Date.now();
+  let r = null; try { r = await window.overlayShell.scanHeroes(own); } catch { /* treated as nothing found */ }
+  scan.busy = false; scan.last = Date.now();
+  if (!live && !strategy) return;
+  if (!live) { if (!r || !r.ok) return; } else scan.tries++;          // waiting in strategy time costs nothing
+  const mine = r && r.ok && r.slots.find((x) => x.hero === own);
+  if (!mine) return;
+  const enemies = r.slots.filter((x) => x.side !== mine.side).map((x) => x.hero), allies = r.slots.filter((x) => x.side === mine.side && x.hero !== own).map((x) => x.hero);
+  if (enemies.length <= (st.enemies || []).length) return;             // never replace what is already known with less
+  await loadData();
+  post("/api/enemies", { heroes: enemies, allies });
+  if (enemies.length === 5) { scan.done = true; show("Inimigos detectados: " + enemies.map((k) => (heroes[k] || {}).name || k).join(", ")); }
+}
+
+// Save the enemy picks and close. If the picker opened by itself at game start, the overlay locks again.
+let autoPick = false, askedFor = "";
+function finishPicker() {
+  document.getElementById("picker").classList.remove("open"); post("/api/enemies", { heroes: picked }); setClickable(false);
+  if (autoPick) { autoPick = false; if (window.overlayShell) window.overlayShell.setInteract(false); window.setInteract(false); }
+}
+document.getElementById("pickdone").onclick = finishPicker;
+// In the desktop overlay the window ignores the mouse except while the cursor is over a .clickable element.
+const setClickable = (on) => window.overlayShell && window.overlayShell.setClickable(on);
+addEventListener("mousemove", (e) => {
+  // locked: never take the mouse from the game, except on the draft panel, which is always clickable
+  const allowed = interact || (st.settings && st.settings.unlock) || (e.target.closest && e.target.closest(".always"));
+  setClickable(!!(allowed && e.target.closest && e.target.closest(".clickable")));
+});
+
+// ---- hero guides ----
+let guideData = [], guideIdx = 0;
+const KIND = { playing: "Jogando de", against: "Contra", with: "Com" };
+function drawGuide() {
+  const tabs = document.getElementById("gtabs"), lines = document.getElementById("glines"); tabs.innerHTML = ""; lines.innerHTML = "";
+  if (!guideData.length) { lines.innerHTML = "<li>Sem heróis ainda. Escolha seu herói, ou clique nos picks inimigos e aliados no painel de draft.</li>"; return; }
+  guideIdx = Math.min(guideIdx, guideData.length - 1);
+  guideData.forEach((g, i) => {
+    const b = document.createElement("button"); b.className = g.kind + (i === guideIdx ? " on" : ""); b.append(heroIcon(g.hero), `${KIND[g.kind]} ${g.name}`);
+    b.onclick = () => { guideIdx = i; drawGuide(); }; tabs.append(b);
+  });
+  const g = guideData[guideIdx];
+  document.getElementById("gsub").textContent = `${KIND[g.kind].toLowerCase()} ${g.name} como ${ROLE[g.role]}`;
+  for (const text of g.lines || []) {
+    const li = document.createElement("li"), cut = text.indexOf(": ");
+    if (cut > 0 && cut < 28) { const b = document.createElement("b"); b.textContent = text.slice(0, cut + 1); li.append(b, text.slice(cut + 1)); } else li.textContent = text;
+    lines.append(li);
+  }
+}
+window.toggleFeed = () => saveSetting({ feed: !(st.settings && st.settings.feed !== false) });
+window.openGuide = async (force) => {
+  const el = document.getElementById("guide"), open = force === true ? true : !el.classList.contains("open");
+  el.classList.toggle("open", open);
+  if (!open) return;
+  if (inShell && !interact) { window.overlayShell.setInteract(true); window.setInteract(true); }
+  guideData = isDemo ? demoGuide : await (await fetch("/api/guide")).json(); drawGuide();
+};
+document.getElementById("gclose").onclick = () => document.getElementById("guide").classList.remove("open");
+
+// ---- draft mode: click in picks and bans, get ban and pick suggestions; hides itself when the match starts ----
+let draftMode = "enemy", draftBuilt = false, stepSeen = "";
+const BAN_SECONDS = 15;   // ranked All Pick opens with a short ban phase; the tabs still work at any time
+// Which step of ranked All Pick the draft is in, from the game's own state and the time since hero selection began.
+function draftStep(d) {
+  if (d.phase === "STRATEGY_TIME") return "last";
+  if (d.phase === "HERO_SELECTION") return d.elapsed < BAN_SECONDS ? "ban" : "pick";
+  return "";
+}
+async function renderDraft() {
+  const d = st.draft, hud = document.getElementById("hud");
+  hud.classList.toggle("draft", !!(d && d.active));
+  if (!d || !d.active) return;
+  await loadData();
+  const grid = document.getElementById("dgrid");
+  if (!draftBuilt) {
+    draftBuilt = true;
+    for (const [key, h] of Object.entries(heroes)) {
+      const b = document.createElement("button"); b.dataset.hero = key; b.title = h.name;
+      const im = heroIcon(key); im.onerror = () => { im.remove(); b.textContent = h.name; }; b.append(im);
+      b.onclick = () => post("/api/draft", { list: draftMode, hero: key });
+      grid.append(b);
+    }
+    for (const t of document.querySelectorAll("#dtabs button[data-m]")) t.onclick = () => { draftMode = t.dataset.m; renderDraft(); };
+    document.getElementById("dreset").onclick = () => post("/api/draft", { reset: true });
+    document.getElementById("dguide").onclick = () => openGuide(true);
+  }
+  const step = draftStep(d), nEnemy = (d.enemies || []).length;
+  if (step !== stepSeen) { stepSeen = step; if (step === "ban") draftMode = "ban"; else if (step) draftMode = "enemy"; }   // switch tab once per step
+  const head = document.getElementById("dstep"); head.innerHTML = "";
+  const [title, sub] = { ban: ["Passo 1 de 3 · Bans", "Clique nos heróis banidos. Sugestões abaixo."],
+    pick: [`Passo 2 de 3 · Heróis inimigos (${nEnemy}/5)`, "Clique em cada herói inimigo quando aparecer. Use a aba Escolha aliada pro seu time."],
+    last: [nEnemy < 5 ? `Passo 3 de 3 · Heróis inimigos (${nEnemy}/5)` : "Passo 3 de 3 · Os cinco inimigos estão aí", canScan() ? "Os heróis são lidos da tela sozinhos. Clique num herói pra corrigir. O overlay trava quando a partida começa." : "O overlay trava sozinho quando a partida começa."] }[step] || [];
+  if (title) { const sm = document.createElement("small"); sm.textContent = sub; head.append(title, sm); }
+  for (const t of document.querySelectorAll("#dtabs button[data-m]")) t.className = t.dataset.m === draftMode ? "on" : "";
+  const cls = {}; for (const h of d.enemies || []) cls[h] = "enemy"; for (const h of d.allies || []) cls[h] = "ally"; for (const h of d.bans || []) cls[h] = "ban"; if (d.want) cls[d.want] = "want";
+  for (const b of grid.children) b.className = cls[b.dataset.hero] || "";
+  document.getElementById("dsub").textContent = `All Pick ranqueado · ${(d.matches || 0).toLocaleString("pt-BR")} partidas de alto nível`;
+  const role = document.getElementById("drole"); role.innerHTML = ""; role.id = "drole"; role.className = "";
+  const wrap = document.createElement("div"); wrap.id = "myrole"; wrap.append("Minha função");
+  for (let r = 1; r <= 5; r++) { const b = document.createElement("button"); b.className = st.role === r ? "on" : ""; b.textContent = r; b.title = ROLE[r]; b.onclick = () => post("/api/role", { role: r }); wrap.append(b); }
+  role.append(wrap);
+  document.getElementById("spt").textContent = `Picks sugeridos · ${ROLE[st.role]}`;
+  for (const [id, list, mode] of [["sbans", d.suggest.bans, "ban"], ["spicks", d.suggest.picks, "want"]]) {
+    const box = document.getElementById(id); box.innerHTML = "";
+    for (const x of list.slice(0, 5)) {
+      const b = document.createElement("button"), t = document.createElement("div"), n = document.createElement("b"), r = document.createElement("span");
+      b.className = "sug"; b.title = mode === "ban" ? "Clique pra marcar como banido" : "Clique pra marcar como seu herói"; n.textContent = x.name; r.textContent = x.reason; t.append(n, r); b.append(heroIcon(x.hero), t);
+      b.onclick = () => post("/api/draft", { list: mode, hero: x.hero });
+      box.append(b);
+    }
+  }
+}
+
+// ---- settings: size, opacity, click lock, interact mode ----
+const inShell = !!window.overlayShell;
+let interact = !inShell;            // in a plain browser everything is clickable; in the desktop overlay it starts locked
+const KEY_LABELS = [["settings", "Abrir ou fechar este painel (deixa o overlay clicável)"], ["ult", "Inimigo 1–5 usou a ultimate", " + 1 … 5"],
+  ["buyback", "Inimigo 1–5 deu buyback", " + 1 … 5"], ["roshan", "Roshan morreu"], ["tormentor", "Tormentor morreu"], ["enemies", "Escolher os heróis inimigos"],
+  ["draft", "Mostrar ou esconder o painel de draft"], ["guide", "Mostrar ou esconder as notas do que vem aí"], ["toggle", "Esconder ou mostrar o overlay"]];
+let keysSent = "";
+function applyHotkeys(keys) {
+  if (!keys) return;
+  const sig = JSON.stringify(keys);
+  if (sig === keysSent) return;
+  keysSent = sig;
+  if (window.overlayShell && window.overlayShell.setHotkeys) window.overlayShell.setHotkeys(keys);   // the window re-registers them
+  const t = document.getElementById("keys"); t.innerHTML = "";
+  for (const [action, label, suffix] of KEY_LABELS) {
+    const tr = document.createElement("tr"), a = document.createElement("td"), b = document.createElement("td");
+    a.textContent = (keys[action] || "").replace(/Control/g, "Ctrl") + (suffix || ""); b.textContent = label; tr.append(a, b); t.append(tr);
+  }
+}
+function applySettings() {
+  const set = st.settings || {};
+  applyHotkeys(set.hotkeys);
+  document.getElementById("hud").style.zoom = set.scale || 1;
+  document.body.style.setProperty("--op", set.opacity || 1);
+  document.body.classList.toggle("unlock", !!set.unlock || !inShell);
+  document.body.classList.toggle("interact", interact && inShell);
+  for (const [id, v, out] of [["scale", set.scale || 1, "scalev"], ["opacity", set.opacity || 1, "opv"]]) {
+    const el = document.getElementById(id); if (document.activeElement !== el) el.value = v;
+    document.getElementById(out).textContent = Math.round(v * 100) + "%";
+  }
+  document.getElementById("unlock").checked = !!set.unlock; document.getElementById("feedon").checked = set.feed !== false; document.getElementById("scanon").checked = set.scan !== false;
+  // guidance level, and the category checkboxes when the player chooses for themselves
+  const g = st.guidance;
+  if (g) {
+    const sel = document.getElementById("level"); if (document.activeElement !== sel) sel.value = g.level;
+    const box = document.getElementById("cats"); box.classList.toggle("on", g.level === "custom");
+    if (!box.children.length) for (const [id, label] of g.categories) {
+      const l = document.createElement("label"), c = document.createElement("input"), t = document.createElement("span");
+      c.type = "checkbox"; c.dataset.cat = id; c.onchange = () => saveSetting({ cats: { [id]: c.checked } }); t.textContent = label; l.append(c, t); box.append(l);
+    }
+    for (const c of box.querySelectorAll("input")) c.checked = !!g.cats[c.dataset.cat];
+  }
+}
+window.setInteract = (on) => { interact = !!on; applySettings(); if (!interact) { closeItemMenu(); document.getElementById("picker").classList.remove("open"); document.getElementById("guide").classList.remove("open"); setClickable(false); } };
+const saveSetting = (body) => post("/api/settings", body);
+document.getElementById("level").onchange = (e) => saveSetting({ level: e.target.value });
+document.getElementById("scale").oninput = (e) => saveSetting({ scale: Number(e.target.value) });
+document.getElementById("opacity").oninput = (e) => saveSetting({ opacity: Number(e.target.value) });
+document.getElementById("unlock").onchange = (e) => saveSetting({ unlock: e.target.checked });
+document.getElementById("feedon").onchange = (e) => saveSetting({ feed: e.target.checked });
+document.getElementById("scanon").onchange = (e) => saveSetting({ scan: e.target.checked });
+document.getElementById("rebind").onclick = () => window.overlayShell && window.overlayShell.openSettings && window.overlayShell.openSettings();
+document.getElementById("lock").onclick = () => { if (window.overlayShell) window.overlayShell.setInteract(false); window.setInteract(false); };
+
+function render() {
+  applySettings();
+  renderDraft();
+  const live = st.connected && /IN_PROGRESS|PRE_GAME/.test(st.state);
+  autoDetect(live);
+  // Game started without all five enemies known: ask once per match (after the screen has been read, if that is on),
+  // then lock again when they are in (or skipped).
+  if (inShell && live && st.match && askedFor !== st.match && !(st.draft && st.draft.active) && (!canScan() || scan.tries >= SCAN_TRIES || scan.done)) {
+    askedFor = st.match;
+    if ((st.enemies || []).length < 5) { autoPick = true; openPicker(); }
+  }
+  document.getElementById("hud").classList.toggle("live", live);
+  const strip = document.getElementById("strip"); strip.innerHTML = "";
+  renderEnemies(live);
+  if (!live) return;
+  strip.append(fdHeading("FORMULADOTA", "HUD"));
+  if ((st.cooldowns || []).length || st.buyback != null) strip.append(fdLabel("Meu herói"));
+  for (const c of (st.cooldowns || []).slice(0, 4)) strip.append(chip((c.ult ? "ult " : "") + (c.seconds ? "" : "ready"), c.label, c.seconds ? fmt(c.seconds) : "pronto", skillIcon(c.name)));
+  if (st.buyback != null) strip.append(chip(st.buyback <= 0 ? "ready" : "soon", "Buyback", st.buyback <= 0 ? "pronto" : st.buyback + " faltando"));
+  const feed = document.getElementById("feed"); feed.innerHTML = "";
+  if (!st.settings || st.settings.feed !== false) for (const u of st.upcoming || []) {
+    const d = document.createElement("div"), b = document.createElement("b"); d.className = "fline " + u.kind + (u.said ? " now" : "");
+    b.textContent = fmt(u.t); d.append(b, u.short); d.title = u.short; feed.append(d);
+  }
+  if ((st.timers || []).length) strip.append(fdLabel("Objetivos"));
+  for (const g of st.timers || []) strip.append(chip(g.left <= 30 ? "soon" : "", g.label, fmt(g.left)));
+  if (st.build && st.build.items.length) {     // usual build for this hero and role; the next item shows the gold still needed
+    const row = document.createElement("div"); row.id = "build"; row.title = `Build usual em ${st.build.games} partidas de alto nível`;
+    for (const it of st.build.items) {
+      const d = document.createElement("div"), isNext = st.build.next && st.build.next.item === it.item;
+      d.className = "bitem" + (it.done ? " done" : "") + (isNext ? " next" : ""); d.append(skillIcon("item_" + it.item));
+      const l = document.createElement("span"); l.textContent = it.done ? "✓" : isNext ? (st.build.next.need ? st.build.next.need : "comprar") : fmt(it.t).replace(/:\d\d$/, "m"); d.append(l);
+      row.append(d);
+    }
+    strip.append(row);
+  }
+  const up = rules.filter((r) => !r.off && (!r.roles || !r.roles.length || r.roles.includes(st.role)))
+    .map((r) => ({ r, at: nextAt(r, st.clock) })).filter((x) => x.at !== null && x.at - st.clock <= 300).sort((a, b) => a.at - b.at).slice(0, 3);
+  if (up.length && strip.children.length) { const s = document.createElement("div"); s.className = "sep"; strip.append(s); }
+  for (const { r, at } of up) strip.append(chip(at - st.clock <= r.lead ? "soon" : "", r.text.split(". ")[0].replace(" at {at}", "").replace("{at}", fmt(at)), fmt(at - st.clock)));
+}
+const SHOW_MS = 6000;   // how long a tip stays before it fades
+function show(text) { const t = document.getElementById("toast"); t.textContent = text; t.classList.add("on"); hideAt = Date.now() + SHOW_MS; setTimeout(() => { if (Date.now() >= hideAt) t.classList.remove("on"); }, SHOW_MS + 50); }
+function toast(text, kind, short) {
+  show(short || text);   // only the visual alert; never speak during the match
+}
+function load() { fetch("/api/state").then((r) => r.json()).then((j) => { rules = j.rules; st = j.status; render(); }).catch(() => setTimeout(load, 2000)); }
+function connect() {
+  const es = new EventSource("/events");
+  es.onmessage = (m) => { const j = JSON.parse(m.data); if (j.type === "status") { st = j.data; render(); } else if (j.type === "alert") toast(j.data.text, j.data.kind, j.data.short); };
+  es.onerror = () => { st.connected = false; render(); };
+}
+
+function fdHeading(label, sub) {
+  const el = document.createElement("div"), img = document.createElement("img"), title = document.createElement("span"), tag = document.createElement("small");
+  el.className = "fd-heading"; img.src = "./web/formuladota-mark.png"; img.alt = ""; title.textContent = label; tag.textContent = sub;
+  el.append(img, title, tag); return el;
+}
+function fdLabel(label) {
+  const el = document.createElement("div"); el.className = "fd-label"; el.textContent = label; return el;
+}
+function startDemo() {
+  document.body.classList.add("fd-demo");
+  const byId = (id) => document.getElementById(id);
+  let screen = "game", playing = false, clock = 762;
+  heroes = Object.fromEntries(Object.entries({ tinker:"Tinker",axe:"Axe",puck:"Puck",juggernaut:"Juggernaut",lina:"Lina",crystal_maiden:"Crystal Maiden",lion:"Lion",earthshaker:"Earthshaker",phantom_assassin:"Phantom Assassin",jakiro:"Jakiro",rubick:"Rubick",centaur:"Centaur" }).map(([k,name]) => [k,{name}]));
+  itemsData = { black_king_bar:{name:"BKB",cd:90}, blink:{name:"Blink",cd:15} };
+  const sk = (id,name,icon,cd,left,kind="ult") => ({id,name,icon,cd,left,total:cd,kind});
+  st = { clock, role:2, connected:true, state:"IN_PROGRESS", cooldowns:[], enemies:[
+    {hero:"axe",name:"Axe",role:3,skills:[sk("axe","Culling Blade","axe_culling_blade",75,28),sk("bkb","BKB","item_black_king_bar",90,0,"item")]},
+    {hero:"puck",name:"Puck",role:2,skills:[sk("puck","Dream Coil","puck_dream_coil",75,12)]},
+    {hero:"juggernaut",name:"Juggernaut",role:1,skills:[sk("jug","Omnislash","juggernaut_omni_slash",120,70)]},
+    {hero:"lion",name:"Lion",role:4,skills:[sk("lion","Finger of Death","lion_finger_of_death",100,0)]}
+  ], settings:{ voice:false, scan:false, feed:true, scale:1, opacity:1 },
+  draft:{ active:false,phase:"HERO_SELECTION",elapsed:20,enemies:["axe","puck"],allies:["jakiro"],bans:["lina"],want:"tinker",suggest:{
+    bans:[{hero:"lina",name:"Lina",reason:"Exemplo de opção a remover da partida"}],
+    picks:[{hero:"tinker",name:"Tinker",reason:"Exemplo de pick para a rota do meio"},{hero:"earthshaker",name:"Earthshaker",reason:"Exemplo de controle em área"}]} } };
+  demoGuide = [{kind:"playing",hero:"tinker",name:"Tinker",role:2,lines:["Rota: olhe o relógio antes de sair da linha.", "Próxima janela: rune aos 14:00."]}];
+  const paint = () => {
+    const elapsed = clock - 762;
+    st.clock = clock;
+    st.state = screen === "game" ? "IN_PROGRESS" : "HERO_SELECTION";
+    st.draft.active = screen === "draft";
+    st.cooldowns = [{ name:"tinker_rearm",label:"Rearmar",ult:true,seconds:Math.max(0,12-elapsed) }, {name:"item_blink",label:"Adaga de Translocação",seconds:0}];
+    st.timers = [{id:"rosh_max",label:"Roshan · janela",left:Math.max(0,92-elapsed)},{id:"tormentor",label:"Tormentor",left:Math.max(0,438-elapsed)}];
+    st.upcoming = [{kind:"own",t:840,short:"Runa de poder"},{kind:"ally",t:900,short:"Prepare a próxima janela de farm"}].filter(u => u.t >= clock);
+    byId("demo-clock").textContent = screen === "game" ? fmt(clock) : "ALL PICK";
+    byId("demo-stage").textContent = screen === "game" ? "Partida simulada" : "Draft simulado";
+    byId("demo-game").setAttribute("aria-pressed",screen === "game");
+    byId("demo-draft").setAttribute("aria-pressed",screen === "draft");
+    render();
+  };
+  demoPost = (url, body) => {
+    if (url === "/api/settings") Object.assign(st.settings, body);
+    if (url === "/api/role") st.role = body.role;
+    if (url === "/api/enemy_role") { const e = st.enemies.find(x => x.hero === body.hero); if (e) e.role = body.role; }
+    if (url === "/api/draft") {
+      const d = st.draft;
+      if (body.reset) { d.enemies=[];d.allies=[];d.bans=[];d.want=""; }
+      else if (body.list === "want") d.want = body.hero;
+      else { const k = {enemy:"enemies",ally:"allies",ban:"bans"}[body.list]; if (k) d[k] = d[k].includes(body.hero) ? d[k].filter(x => x !== body.hero) : [...d[k],body.hero]; }
+    }
+    if (url === "/api/cast") { const skill = st.enemies.flatMap(e=>e.skills).find(k=>k.id===body.id); if (skill) skill.left = skill.left ? 0 : skill.total; else show("Na partida, este botão marca o temporizador."); }
+    if (url === "/api/enemy_item") {
+      const e=st.enemies.find(x=>x.hero===body.hero), it=itemsData[body.item];
+      if(e && it) { const id=e.hero+"_"+body.item; e.skills=e.skills.some(s=>s.id===id) ? e.skills.filter(s=>s.id!==id) : [...e.skills,sk(id,it.name,"item_"+body.item,it.cd,0,"item")]; }
+    }
+    if (url === "/api/enemies" && Array.isArray(body.heroes)) st.enemies=body.heroes.map((h,i)=>st.enemies.find(e=>e.hero===h)||{hero:h,name:heroes[h]?.name||h,role:Math.min(i+1,5),skills:[]});
+    paint();
+    return Promise.resolve();
+  };
+  const setPanel = (value) => { document.body.classList.toggle("fd-settings",value); byId("demo-settings").setAttribute("aria-pressed",value); };
+  byId("demo-settings").onclick = () => setPanel(!document.body.classList.contains("fd-settings"));
+  byId("lock").onclick = () => setPanel(false);
+  byId("rebind").hidden = true;
+  byId("demo-game").onclick = () => { screen="game"; byId("guide").classList.remove("open"); closeItemMenu(); paint(); show("Runa de poder em 14:00 · veja o relógio."); };
+  byId("demo-draft").onclick = () => { screen="draft"; byId("guide").classList.remove("open"); closeItemMenu(); paint(); };
+  byId("demo-play").onclick = () => { playing=!playing; byId("demo-play").setAttribute("aria-pressed",playing); byId("demo-play").textContent=playing?"Pausar relógio":"Rodar relógio"; };
+  paint();
+  setInterval(() => { if (playing && screen === "game") { clock++; for (const e of st.enemies) for (const k of e.skills) if (k.left>0) k.left--; paint(); } },1000);
+}
+
+if (isDemo) startDemo(); else { byDemoHidden(); load(); connect(); }
+function byDemoHidden() { document.getElementById("demo-ui").remove(); }
+</script>
+</html>
