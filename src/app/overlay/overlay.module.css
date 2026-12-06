@@ -10,7 +10,10 @@
     radial-gradient(ellipse at 52% -18%, #392026 0%, transparent 47%),
     linear-gradient(165deg, #141418 0%, #0b0c0f 47%, #101015 100%);
 }
-.wrap { max-width: 1390px; padding: 0 clamp(18px, 4vw, 64px) clamp(64px, 9vw, 128px); margin-inline: auto; }
+/* Folga inferior de 120 px no mínimo: o cartão flutuante "Visitante" (fixo no canto inferior
+   esquerdo, ~110 px de altura) cobria o início da última seção quando a página estava rolada
+   até o fim — em 872 px a folga antiga (9vw ≈ 78 px) era curta demais. */
+.wrap { max-width: 1390px; padding: 0 clamp(18px, 4vw, 64px) clamp(120px, 12vw, 160px); margin-inline: auto; }
 .masthead { display: flex; justify-content: space-between; align-items: center; gap: 12px; border-bottom: 1px solid #ffffff24; padding-block: 18px; }
 .brand, .platform { display: inline-flex; align-items: center; gap: 8px; font: 700 12px/1.2 var(--font-body, Arial, sans-serif); letter-spacing: .11em; }
 .brand img { border-radius: 5px; }
