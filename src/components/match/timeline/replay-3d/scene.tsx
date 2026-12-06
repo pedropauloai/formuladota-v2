@@ -21,7 +21,12 @@ async function loadScene(matchId: string, signal: AbortSignal): Promise<Scene> {
   const match = await loadMatch(summary, signal);
   if (match.meta.match_id !== matchId || match.heroes.length !== 10 || match.frames.t.length < 2 || match.heroes.some((h, i) => h.slot !== i || !/^npc_dota_hero_[a-z0-9_]+$/.test(h.name))) throw new Error("Replay não confere");
   const backdrop = backdrop3D(match.meta.patch);
-  if (!backdrop) throw new Error("Patch sem mapa 3D");
+  if (!backdrop) {
+    // Sinal explícito de que falta medir o mapa deste patch base (ex.: 7.43):
+    // o viewer cai para o 2D, mas o aviso fica no log do navegador.
+    console.warn("[replay-3d] Patch sem mapa 3D medido — falta gerar o mapa:", match.meta.patch);
+    throw new Error(`Patch sem mapa 3D: ${match.meta.patch}`);
+  }
   const [world, creeps] = await Promise.all([loadWorld(match.meta.patch), loadCreeps(summary, signal)]);
   if (!world || !creeps?.t.length) throw new Error("Dados 3D indisponíveis");
   return { match: { ...match, creeps }, world, backdrop, smokes: findSmokes(match) };
