@@ -45,6 +45,7 @@ const PUBLIC_PATHS = [
   "/partida/historico", // placar pós-jogo PÚBLICO (dados públicos, anti-anonimato) —
   //                        precisa ser aberto pro Discord/redes desdobrarem o og:image do link
   "/planos", // vitrine dos planos de assinatura (Compendium) — conversão
+  "/overlay", // página do FORMULADOTA Overlay (benefício do Battle Pass): visitante vê a explicação e o gate de login; o download pede login + assinatura
   "/minhas-partidas", // Minhas partidas (02/12/2026): visitante vê o que é e entra; o conteúdo é do dono e do assinante
   "/assinatura", // redirect legado → /planos; público pra back_urls antigos do MP chegarem lá
   "/loja", // loja (06/11/2026): vitrine, produto e página do pedido abertos; serviço compra sem login
@@ -63,8 +64,10 @@ const LOGIN_PATHS = ["/login"];
 // /api/party: fila da party para os overlays da live (sem sessão) e a vez de quem está logado (401 sem login).
 // /api/sala: sala de voz; cada rota confere login, banimento e acesso (src/lib/sala/contexto.ts) e
 // responde 401 em JSON, e o batimento de 2 s não paga as consultas de perfil daqui.
+// /api/overlay/download: download do overlay; a rota confere login e Battle Pass e
+// responde 401/403 em JSON (como /api/sala) — sem isso o middleware redirecionava (307) e o visitante nunca via o erro certo.
 // /api/busca: a busca do site (Ctrl+K) lê só identidade pública, também para o visitante, a cada tecla.
-const AUTH_FLOW_PATHS = ["/auth", "/api/auth", "/api/webhooks", "/api/cron", "/api/visita", "/api/party", "/api/sala", "/api/busca"];
+const AUTH_FLOW_PATHS = ["/auth", "/api/auth", "/api/webhooks", "/api/cron", "/api/visita", "/api/party", "/api/sala", "/api/busca", "/api/overlay/download"];
 
 // Pedro 2026-06-03: o gate de "jogar" deixou de ser "doutrina 100% completa" e virou
 // PERMISSAO (5 acertos = 1 permissao), aplicada na RLS + pop-up de perguntas no fluxo de
