@@ -1,6 +1,6 @@
 // O bloco de download da /overlay: três estados, decididos no servidor.
-// Assinante: botão verde que aponta para /api/overlay/download (a rota redireciona para o
-// link assinado de 60 s — a página nunca vê a URL do Storage). Sem assinar: paywall com o
+// Assinante: botão verde que aponta para /api/overlay/download (a rota serve o arquivo direto
+// do R2 — a página nunca vê a URL do bucket). Sem assinar: paywall com o
 // CTA para /planos. Visitante: entrar com o Discord e voltar para cá (next=/overlay).
 
 import { getTranslations } from "next-intl/server";

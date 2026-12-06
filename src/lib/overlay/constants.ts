@@ -3,7 +3,7 @@
 // 119.125.288 bytes, SHA256 conferido no arquivo, versão 0.1.0, executável
 // "FORMULADOTA Overlay.exe" dentro da pasta FORMULADOTA Overlay-win32-x64/.
 // O objeto vive no bucket privado overlay-downloads e só sai por link assinado
-// (GET /api/overlay/download) — a página pública nunca recebe a URL do Storage.
+// (GET /api/overlay/download) — a página pública nunca recebe a URL do R2.
 
 /** Versão do overlay empacotada no zip. */
 export const OVERLAY_VERSION = "0.1.0";
@@ -17,7 +17,7 @@ export const OVERLAY_SIZE_BYTES = 119_125_288;
 /** SHA256 do zip (conferido no build). Quem baixa confere a integridade com ele. */
 export const OVERLAY_SHA256 = "292cce2cabd0a9143206fe3b9793e3ea572c78fe1d07f6e44c5e3a71b1cee9d9";
 
-/** Bucket privado do Storage onde o zip mora. */
+/** Bucket privado do R2 onde o zip mora. */
 export const OVERLAY_BUCKET = "overlay-downloads";
 
 /** Caminho do objeto dentro do bucket (raiz). */

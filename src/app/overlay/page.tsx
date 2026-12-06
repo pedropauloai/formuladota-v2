@@ -2,8 +2,8 @@
 // O que o overlay faz, como ativar, os requisitos e o download — tudo na voz da metodologia,
 // com os textos tirados do rules.json/tips.json do fork (nada inventado sobre o funcionamento).
 // A página é aberta: visitante vê a explicação e o gate de login, logado sem assinar vê o
-// paywall, assinante baixa. O acesso é decidido no servidor (estadoOverlay); a URL do Storage
-// nunca chega ao navegador.
+// paywall, assinante baixa. O acesso é decidido no servidor (estadoOverlay); o arquivo sai
+// do R2 pela rota, e nenhuma URL do bucket chega ao navegador.
 //
 // Honestidade: não há captura real do overlay sobre o Dota (precisa do PC com o jogo) — o
 // hero é uma ilustração, e a página diz que o primeiro teste em jogo real é contra bots.
