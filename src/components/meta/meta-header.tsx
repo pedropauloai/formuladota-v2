@@ -81,13 +81,13 @@ export async function StateLine({ data, className }: { data: MetaPageData; class
 export async function RoleTabs({ data }: { data: MetaPageData }) {
   const t = await getTranslations("meta");
   return (
-    <nav aria-label={t("filterRole")} className="flex flex-wrap gap-1.5">
+    <nav aria-label={t("filterRole")} className="grid min-w-0 grid-cols-3 gap-1.5 sm:flex sm:flex-wrap">
       {META_ROLES.map((role) => (
         <Link
           key={role}
           href={metaHref(data.state, { role })}
           aria-current={data.state.role === role ? "page" : undefined}
-          className={cn(plate({ kind: "tab", small: true }), "min-h-9 px-3 text-base")}
+          className={cn(plate({ kind: "tab", small: true }), "min-h-10 gap-1 px-1.5 text-sm sm:min-h-9 sm:px-3 sm:text-base")}
         >
           {role !== "all" && <Image src={POSITION_ICON[role]} alt="" width={18} height={18} className="size-[18px] object-contain" aria-hidden />}
           {t(roleKey(role))}
@@ -147,7 +147,7 @@ export async function FaixaTabs({ state, current }: { state: MetaPageState; curr
 export async function FaixaArriving({ state, faixa }: { state: MetaPageState; faixa: Faixa }) {
   const [t, labels] = await Promise.all([getTranslations("meta"), faixaLabels()]);
   return (
-    <div className="flex flex-col gap-4 px-8 py-10">
+    <div className="flex flex-col gap-4 px-3 py-6 sm:px-6 xl:px-8">
       <FaixaTabs state={state} current={faixa} />
       <p className="flex items-start gap-2 font-body text-sm text-text-muted">
         <Info size={16} className="mt-0.5 shrink-0 text-gold" aria-hidden="true" />

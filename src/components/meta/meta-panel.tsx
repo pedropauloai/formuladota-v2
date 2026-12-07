@@ -101,7 +101,7 @@ async function BestBlock({ data }: { data: MetaPageData }) {
           <span className="min-[2600px]:hidden">{t("bestByRole", { count: 5 })}</span>
           <span className="hidden min-[2600px]:inline">{t("bestByRole", { count: WIDE_TOP })}</span>
         </h2>
-        <div className="grid grid-cols-5 gap-3 max-lg:grid-cols-2">
+        <div className="grid grid-cols-1 gap-3 min-[375px]:grid-cols-2 xl:grid-cols-5">
           {SINGLE_ROLES.map((role) => (
             <RoleColumn key={role} role={role} view={data.roles[role]} faixa={data.faixa} />
           ))}
@@ -136,22 +136,33 @@ export async function MetaPanel({ data }: { data: MetaPageData }) {
   const deltaTitle = data.view.baseline ? t("deltaHelp", { patch: data.view.baseline.patch ?? "" }) : null;
   // pb-36: no fim da rolagem o rodapé fica acima do cartão do canto de baixo (126 px da tela).
   return (
-    <div className="flex flex-col gap-5 px-8 pb-36 pt-6">
+    <div className="flex min-w-0 flex-col gap-5 px-3 pb-24 pt-4 sm:px-6 xl:px-8 xl:pb-36 xl:pt-6">
       <header className="flex flex-col gap-3">
         <div className="flex flex-wrap items-end gap-x-5 gap-y-2">
-          <MetaTitle data={data} className="text-5xl" />
+          <MetaTitle data={data} className="text-3xl sm:text-4xl xl:text-5xl" />
           <StateLine data={data} className="pb-1" />
         </div>
-        <div className="flex flex-wrap items-center gap-x-6 gap-y-2">
+        <div className="flex min-w-0 flex-col gap-3 xl:flex-row xl:flex-wrap xl:items-center xl:gap-x-6 xl:gap-y-2">
           <RoleTabs data={data} />
-          <PeriodTabs data={data} />
-          <FaixaTabs state={data.state} current={data.faixa} />
-          <MinTabs data={data} />
-          <SearchBox className="w-56" />
+          <details className="rounded-sm border border-border-subtle bg-bg-deep/35 xl:hidden">
+            <summary className="cursor-pointer px-3 py-3 font-body text-sm font-semibold text-text-display">
+              {t("filterPeriod")} · {t("filterFaixa")} · {t("filterMin")}
+            </summary>
+            <div className="flex min-w-0 flex-col gap-3 border-t border-border-subtle px-3 py-3">
+              <PeriodTabs data={data} />
+              <FaixaTabs state={data.state} current={data.faixa} />
+              <MinTabs data={data} />
+            </div>
+          </details>
+          <div className="hidden xl:contents">
+            <PeriodTabs data={data} />
+            <FaixaTabs state={data.state} current={data.faixa} />
+            <MinTabs data={data} />
+          </div>
+          <SearchBox className="w-full xl:w-56" />
         </div>
         <Notes data={data} />
       </header>
-      <BestBlock data={data} />
       <MetaTable
         rows={data.view.rows}
         faixa={data.faixa}
@@ -162,6 +173,7 @@ export async function MetaPanel({ data }: { data: MetaPageData }) {
         changeIndex={data.view.patchChangeIndex}
         deltaTitle={deltaTitle}
       />
+      <BestBlock data={data} />
       <div className="lg:hidden">
         <HowToRead data={data} id="como-ler-celular" />
       </div>

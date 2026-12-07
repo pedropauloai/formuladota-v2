@@ -6,6 +6,8 @@ import { Link } from "@/i18n/navigation";
 import { getHighMmr } from "@/lib/dota/meta/high-mmr-server";
 import { HIGH_MMR_EARLY_SAMPLE, HIGH_MMR_MIN_HERO } from "@/lib/dota/meta/high-mmr";
 
+import { HeroFace } from "./meta-parts";
+
 const heroes = new Map(catalog.map(h => [h.id, h]));
 const minimum = HIGH_MMR_MIN_HERO;
 
@@ -16,8 +18,8 @@ export async function HighMmrPanel({ previousPatch }: { previousPatch: string | 
   ]);
   return (
     <section id="meta-7000" aria-labelledby="meta-7000-title" className="scroll-mt-24 px-3 pt-4 sm:px-6">
-      <Panel tone="gold" className="space-y-4 p-4 sm:p-6">
-        <header className="flex flex-wrap items-start justify-between gap-4">
+      <Panel tone="gold" className="space-y-3 p-3 sm:space-y-4 sm:p-6">
+        <header className="flex flex-wrap items-start justify-between gap-2 sm:gap-4">
           <div className="max-w-3xl space-y-2">
             <p className="flex items-center gap-2 font-display text-xs font-bold uppercase tracking-wider text-gold">
               <TrendingUp size={16} aria-hidden="true" /> {t("eyebrow")}
@@ -41,9 +43,10 @@ export async function HighMmrPanel({ previousPatch }: { previousPatch: string | 
                 const hero=heroes.get(r.id)!;
                 return (
                   <li key={r.id}>
-                    <Link href={`/meta/${hero.slug}`} className="flex min-h-12 flex-wrap items-center justify-between gap-1 rounded border border-border-subtle bg-bg-deep/50 px-3 py-2 hover:border-gold focus-visible:outline focus-visible:outline-gold">
-                      <span className="font-display font-semibold text-text-display">{locale==="pt" ? hero.name_pt : hero.name_en}</span>
-                      <span className="font-body text-xs text-text-muted">{t("picks",{count:r.picks})}{" · "}{r.picks >= minimum ? t("wins",{rate:format.number(r.wins/r.picks,{style:"percent",maximumFractionDigits:0})}) : t("record",{wins:r.wins,picks:r.picks})}</span>
+                    <Link href={`/meta/${hero.slug}`} className="flex min-h-11 min-w-0 items-center gap-2.5 rounded border border-border-subtle bg-bg-deep/50 px-2.5 py-1.5 hover:border-gold focus-visible:outline focus-visible:outline-gold sm:px-3">
+                      <HeroFace src={hero.image_icon} name="" size={28} />
+                      <span className="min-w-0 flex-1 font-display font-semibold leading-tight text-text-display">{locale==="pt" ? hero.name_pt : hero.name_en}</span>
+                      <span className="shrink-0 text-right font-body text-xs tabular-nums text-text-muted">{t("picks",{count:r.picks})}{" · "}{r.picks >= minimum ? t("wins",{rate:format.number(r.wins/r.picks,{style:"percent",maximumFractionDigits:0})}) : t("record",{wins:r.wins,picks:r.picks})}</span>
                     </Link>
                   </li>
                 );
