@@ -22,6 +22,7 @@ import { MetaUiProvider } from "@/components/meta/meta-ui";
 import { MetaPanel } from "@/components/meta/meta-panel";
 import { HowToRead, MoversCard, ProCard, RightColumn } from "@/components/meta/meta-side";
 import { FaixaArriving } from "@/components/meta/meta-header";
+import { HighMmrPanel } from "@/components/meta/high-mmr-panel";
 
 export const dynamic = "force-dynamic";
 
@@ -56,6 +57,10 @@ export default async function MetaPage(props: { searchParams: Promise<Record<str
     <MetaUiProvider initialQuery={state.q}>
       <ClientShell currentRoute="/meta" rightSidebar={right} wideRightSidebar>
         <div className={cn(v2Page, "overflow-x-clip")}>
+          <HighMmrPanel />
+          <div id="meta-medalhas" className="scroll-mt-24 px-3 pt-5 sm:px-6">
+            <h2 className="font-display-condensed text-2xl font-bold text-text-display">{t("highMmr.medals")}</h2>
+          </div>
           {data ? (
             <MetaPanel data={data} />
           ) : loaded === "chegando" ? (

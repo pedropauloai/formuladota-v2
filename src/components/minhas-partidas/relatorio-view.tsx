@@ -153,6 +153,7 @@ function Cabeca({ r, t, locale }: { r: RelatorioPartida; t: T; locale: string })
 /** `live`: a faixa da análise na live (só de quem assina), logo abaixo do cabeçalho da partida. */
 export async function RelatorioView({ relatorio, mostrarAssinar, live, study }: { relatorio: RelatorioPartida; mostrarAssinar: boolean; live?: ReactNode; study?: Record<string, StudyLink> }) {
   const t = await getTranslations("minhasPartidas");
+  const meta = await getTranslations("planos.report");
   const locale = await getLocale();
   const { resumo, partida } = relatorio;
   const heroiNome = nomeDoHeroiNa(partida.heroiId, locale);
@@ -185,6 +186,7 @@ export async function RelatorioView({ relatorio, mostrarAssinar, live, study }: 
       <Panel tone="gold" className="px-5 py-4" data-tarefa={resumo.tarefa.regra}>
         <h2 className={`mb-2 ${TITULO_SECAO}`}>{t("tarefa")}</h2>
         <p className="font-body text-base leading-relaxed text-text-display">{resumo.tarefa.texto}</p>
+        <Link href="/meta#meta-7000" className={cn(textLink, "mt-3 inline-block font-body text-sm")}>{meta("metaCta")}</Link>
       </Panel>
       {relatorio.comparativo && <Comparativo c={relatorio.comparativo} minutos={partida.duracaoS / 60} t={t} locale={locale} />}
       <section aria-labelledby="mp-todas" className="space-y-2">

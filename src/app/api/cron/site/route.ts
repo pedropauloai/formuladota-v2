@@ -22,6 +22,7 @@ import { finishCronRun, runTask } from "@/lib/cron/tasks";
 import { reconcilePendingStoreOrders } from "@/lib/loja/order-payments";
 import { refreshOwnerProof } from "@/lib/loja/owner-proof";
 import { refreshMeta } from "@/lib/dota/meta/store";
+import { refreshHighMmr } from "@/lib/dota/meta/high-mmr-server";
 import { heroMetaFailure, refreshHeroMeta } from "@/lib/dota/hero-meta/refresh";
 import { syncChangelogToDiscord } from "@/lib/changelog/discord-sync";
 import { closeStaleLives } from "@/lib/loja/fila/live-auto-server";
@@ -48,6 +49,7 @@ export async function POST(req: Request) {
     runTask("loja-conciliacao", () => reconcilePendingStoreOrders()),
     runTask("loja-credencial", () => refreshOwnerProof(), { isNeutral: waitingForRetry }),
     runTask("meta", () => refreshMeta(), { isNeutral: metaWaiting }),
+    runTask("meta-7000", () => refreshHighMmr(), { isNeutral: (result) => result === "aguardando" }),
     // Rodada sem chamada nem erro não diz nada; 403 de passagem fica no resultado e tenta de novo depois.
     runTask("meta-herois", () => refreshHeroMeta(), {
       isNeutral: (round) => round.chamadas === 0 && round.erros.length === 0,
