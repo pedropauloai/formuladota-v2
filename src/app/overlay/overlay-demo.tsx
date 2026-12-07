@@ -67,8 +67,7 @@ export function OverlayDemo({ scenes, copy }: {
         <picture>
           {frame === "auto" && scene.detail && <source media="(max-width: 639px)" srcSet={scene.detail} />}
           {/* A imagem vem de getImageProps: picture carrega só um recorte, sem duplicar o arquivo. */}
-          {/* eslint-disable-next-line @next/next/no-img-element */}
-          <img {...image} />
+          <img {...image} alt={scene.description} />
         </picture>
         {/* Navegação em cima dos botões que existem na interface capturada, sem simular dados do jogo. */}
         {scene.id === "threats" && scenes.some((entry) => entry.id === "guides") && frame !== "detail" && (
