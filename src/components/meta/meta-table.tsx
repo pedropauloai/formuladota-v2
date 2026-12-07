@@ -13,7 +13,7 @@ import { heroPageHref } from "@/lib/dota/hero-meta/slug";
 import type { MetaHeroRow, MetaRole } from "@/lib/dota/meta/view";
 import { matchesQuery, useMetaUi } from "./meta-ui";
 import { useColumns, type Column, type ColumnContext } from "./meta-columns";
-import { fmtNum } from "./meta-parts";
+import { HeroFace, LetterBadge, fmtNum } from "./meta-parts";
 
 interface Props extends ColumnContext {
   rows: MetaHeroRow[];
@@ -37,54 +37,93 @@ export function MetaTable(props: Props) {
   );
   const firstBelow = rows.findIndex(({ row }) => row.belowMin);
 
-  // No celular a tabela rola de lado dentro da própria caixa, e a página não.
+  const adjusted = columns.find((col) => col.key === "adjusted")!;
+  const pick = columns.find((col) => col.key === "pick")!;
+  const sample = columns.find((col) => col.key === "matches")!;
+  const belowLabel = firstBelow !== -1 ? t("belowMin", { count: rows.length - firstBelow, min: fmtNum(props.min, props.locale) }) : null;
+  // No celular, os números principais ficam visíveis sem arrastar uma tabela de 960 px.
+
   return (
-    <div className="max-lg:overflow-x-auto">
-      <table className="w-full min-w-[60rem] table-fixed border-separate border-spacing-0 font-body text-sm">
-        <colgroup>
-          {columns.map((c) => (
-            <col key={c.key} style={{ width: `${c.width}%` }} />
-          ))}
-        </colgroup>
-        <thead>
-          <tr className="bg-bg-base/95">
-            {columns.map((c) => (
-              <th key={c.key} scope="col" className={cn(c.className, "truncate border-b border-border-strong px-2 py-2 text-xs font-semibold text-text-faded")}>
-                {c.label}
-              </th>
-            ))}
-          </tr>
-        </thead>
-        <tbody>
-          {rows.length === 0 && (
-            <tr>
-              <td colSpan={columns.length} className="px-2 py-6 text-center text-text-muted">
-                {t("noMatch")}
-              </td>
-            </tr>
-          )}
+    <div id="meta-ranking" className="min-w-0 scroll-mt-24">
+      <div data-meta-mobile-ranking className="space-y-2 xl:hidden">
+        {rows.length === 0 && <p className="py-6 text-center text-sm text-text-muted">{t("noMatch")}</p>}
+        <div className="space-y-1.5">
           {rows.map(({ row, rank }, i) => (
-            <MetaTableRow
-              key={row.id}
-              row={row}
-              rank={rank}
-              striped={i % 2 === 1}
-              columns={columns}
-              href={heroPageHref(row.name, props.faixa, props.role)}
-              label={t("openHero", { hero: row.name })}
-              before={
-                i === firstBelow ? (
-                  <tr>
-                    <td colSpan={columns.length} className="border-b border-border-subtle px-2 pb-1.5 pt-4 text-xs text-text-faded">
-                      {t("belowMin", { count: rows.length - firstBelow, min: fmtNum(props.min, props.locale) })}
-                    </td>
-                  </tr>
-                ) : null
-              }
-            />
+            <div key={row.id}>
+              {i === firstBelow && <p className="mb-2 px-1 pt-2 text-xs text-text-faded">{belowLabel}</p>}
+              <Link
+                href={heroPageHref(row.name, props.faixa, props.role)}
+                className={cn(
+                  "block min-w-0 rounded-sm border border-border-subtle bg-bg-deep/35 px-3 py-2 outline-none hover:border-gold/50 focus-visible:border-gold",
+                  row.belowMin && "opacity-70"
+                )}
+              >
+                <div className="flex min-w-0 items-center gap-2.5">
+                  <span className="w-6 shrink-0 text-right text-xs tabular-nums text-text-faded">{rank}</span>
+                  <HeroFace src={row.face} name="" size={32} heroId={row.id} />
+                  <span className="min-w-0 flex-1 break-words font-body text-sm font-semibold text-text-display">{row.name}</span>
+                  <span className="shrink-0" title={t("colGrade")}><LetterBadge letter={row.letter} size="sm" /></span>
+                </div>
+                <dl className="mt-2 grid grid-cols-3 gap-2 border-t border-border-subtle pt-1.5 font-body">
+                  {[adjusted, pick, sample].map((column) => (
+                    <div key={column.key} className="min-w-0">
+                      <dt className="break-words text-[0.6875rem] leading-tight text-text-faded">{column.label}</dt>
+                      <dd className={cn("text-left text-sm tabular-nums", column.key !== "adjusted" && "font-semibold text-gold")}>{column.render(row, rank)}</dd>
+                    </div>
+                  ))}
+                </dl>
+              </Link>
+            </div>
           ))}
-        </tbody>
-      </table>
+        </div>
+      </div>
+      <div data-meta-desktop-ranking className="hidden overflow-x-auto xl:block">
+        <table className="w-full min-w-[60rem] table-fixed border-separate border-spacing-0 font-body text-sm">
+          <colgroup>
+            {columns.map((c) => (
+              <col key={c.key} style={{ width: `${c.width}%` }} />
+            ))}
+          </colgroup>
+          <thead>
+            <tr className="bg-bg-base/95">
+              {columns.map((c) => (
+                <th key={c.key} scope="col" className={cn(c.className, "truncate border-b border-border-strong px-2 py-2 text-xs font-semibold text-text-faded")}>
+                  {c.label}
+                </th>
+              ))}
+            </tr>
+          </thead>
+          <tbody>
+            {rows.length === 0 && (
+              <tr>
+                <td colSpan={columns.length} className="px-2 py-6 text-center text-text-muted">
+                  {t("noMatch")}
+                </td>
+              </tr>
+            )}
+            {rows.map(({ row, rank }, i) => (
+              <MetaTableRow
+                key={row.id}
+                row={row}
+                rank={rank}
+                striped={i % 2 === 1}
+                columns={columns}
+                href={heroPageHref(row.name, props.faixa, props.role)}
+                label={t("openHero", { hero: row.name })}
+                before={
+                  i === firstBelow ? (
+                    <tr>
+                      <td colSpan={columns.length} className="border-b border-border-subtle px-2 pb-1.5 pt-4 text-xs text-text-faded">
+                        {t("belowMin", { count: rows.length - firstBelow, min: fmtNum(props.min, props.locale) })}
+                      </td>
+                    </tr>
+                  ) : null
+                }
+              />
+            ))}
+          </tbody>
+        </table>
+      </div>
     </div>
   );
 }

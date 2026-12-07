@@ -19,7 +19,7 @@ export function SearchBox({ className }: { className?: string }) {
         value={query}
         onChange={(e) => setQuery(e.target.value)}
         placeholder={t("search")}
-        className="h-10 w-full rounded-sm border border-border-strong bg-bg-deep/70 pl-9 pr-8 font-body text-sm text-text-display placeholder:text-text-faded focus:border-gold focus:outline-none [&::-webkit-search-cancel-button]:hidden"
+        className="h-10 w-full rounded-sm border border-border-strong bg-bg-deep/70 pl-9 pr-8 font-body text-base text-text-display xl:text-sm placeholder:text-text-faded focus:border-gold focus:outline-none [&::-webkit-search-cancel-button]:hidden"
       />
       {query && (
         <button
