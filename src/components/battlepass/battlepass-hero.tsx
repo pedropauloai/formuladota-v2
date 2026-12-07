@@ -26,7 +26,7 @@ function Title({ as: Tag = "h1", className }: { as?: "h1" | "h2"; className?: st
   );
 }
 
-export function BattlepassHero({ panel, aside }: { panel: ReactNode; aside?: ReactNode }) {
+export function BattlepassHero({ panel, aside, quickAccess }: { panel: ReactNode; aside?: ReactNode; quickAccess?: ReactNode }) {
   const t = useTranslations("battlepass");
   return (
     <section aria-labelledby="bp-titulo" className={cn(WRAP, "relative pt-6 md:pt-8")}>
@@ -34,6 +34,7 @@ export function BattlepassHero({ panel, aside }: { panel: ReactNode; aside?: Rea
         <header className="min-w-0 space-y-3 lg:col-start-1 lg:row-start-1">
           <Title className="text-[3rem] md:text-[4.25rem]" />
           <p className={LEAD}>{t("lead")}</p>
+          {quickAccess && <div className="max-w-sm">{quickAccess}</div>}
         </header>
         <div className="min-w-0 space-y-4 lg:col-start-2 lg:row-span-2 lg:row-start-1">
           {panel}
