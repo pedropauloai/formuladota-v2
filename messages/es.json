@@ -768,6 +768,9 @@
   },
   "meta": {
     "highMmr": {
+      "coverage": "Rango observado",
+      "observed": "Observado: {min} a {max} MMR",
+      "collecting": "La recopilación sigue activa. La clasificación aparece al confirmar {minimum, number} partidas del parche.",
       "eyebrow": "Clasificatorias públicas · Muestra propia",
       "title": "Meta 7.000+ MMR",
       "medals": "Meta por medalla",
@@ -777,10 +780,9 @@
       "matches": "{count, plural, one {# partida confirmada} other {# partidas confirmadas}}",
       "updated": "Última recopilación",
       "empty": "Aún no hay partidas confirmadas en este parche. La tabla por medalla sigue disponible abajo, por separado.",
-      "early": "Muestra inicial. Úsala para ver qué se está jugando, no como clasificación definitiva.",
       "picks": "{count, plural, one {# elección} other {# elecciones}}",
       "wins": "{rate} de victorias",
-      "method": "Ordenado por elecciones del parche actual en los últimos 7 días. La tasa de victoria aparece a partir de {minimum} elecciones."
+      "method": "Ordenado por elecciones del parche actual. La tasa de victoria aparece a partir de {minimum} elecciones."
     },
     "metaTitle": "Meta de héroes | FORMULADOTA",
     "metaDescription": "Nota con letra, victorias y selección de cada héroe de Dota 2 por rol, en la medalla Inmortal, día a día del parche.",

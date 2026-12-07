@@ -4,9 +4,10 @@ import { Panel, plate } from "@/components/v2";
 import catalog from "@/data/dota-heroes.json";
 import { Link } from "@/i18n/navigation";
 import { getHighMmr } from "@/lib/dota/meta/high-mmr-server";
+import { HIGH_MMR_MIN_HERO, HIGH_MMR_MIN_RANKING } from "@/lib/dota/meta/high-mmr";
 
 const heroes = new Map(catalog.map(h => [h.id, h]));
-const minimum = 8;
+const minimum = HIGH_MMR_MIN_HERO;
 
 export async function HighMmrPanel() {
   const [t, format, locale, sample] = await Promise.all([
@@ -29,11 +30,13 @@ export async function HighMmrPanel() {
         <dl className="flex flex-wrap gap-2 font-body text-xs text-text-body">
           {sample?.patch && <div className="rounded border border-border-subtle px-2.5 py-1"><dt className="sr-only">{t("patch")}</dt><dd>{t("patch")} {sample.patch}</dd></div>}
           <div className="rounded border border-border-subtle px-2.5 py-1"><dt className="sr-only">{t("sample")}</dt><dd data-meta-7000-count={sample?.total ?? 0}>{t("matches", {count:sample?.total ?? 0})}</dd></div>
+          {sample?.mmrMin != null && sample.mmrMax != null && <div className="rounded border border-border-subtle px-2.5 py-1"><dt className="sr-only">{t("coverage")}</dt><dd>{t("observed",{min:format.number(sample.mmrMin),max:format.number(sample.mmrMax)})}</dd></div>}
           {sample?.at && <div className="rounded border border-border-subtle px-2.5 py-1"><dt className="sr-only">{t("updated")}</dt><dd>{t("updated")}: {format.dateTime(new Date(sample.at),{dateStyle:"short",timeStyle:"short",timeZone:"UTC"})} UTC</dd></div>}
         </dl>
-        {!sample || sample.total === 0 ? <p className="font-body text-sm text-text-muted">{t("empty")}</p> : (
+        {!sample || sample.total === 0 ? <p className="font-body text-sm text-text-muted">{t("empty")}</p> : sample.total < HIGH_MMR_MIN_RANKING ? (
+          <p className="font-body text-sm text-text-muted" data-meta-7000-collecting>{t("collecting",{minimum:HIGH_MMR_MIN_RANKING})}</p>
+        ) : (
           <>
-            {sample.total < 30 && <p className="font-body text-xs text-text-muted">{t("early")}</p>}
             <ol className="grid gap-2 sm:grid-cols-2 xl:grid-cols-3">
               {sample.rows.filter(r=>heroes.has(r.id)).slice(0,9).map(r=>{
                 const hero=heroes.get(r.id)!;

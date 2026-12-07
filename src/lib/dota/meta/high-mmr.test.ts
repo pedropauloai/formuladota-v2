@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { finishedMatch, liveCandidates, sampleWindow } from "./high-mmr";
+import { finishedMatch, highMmrState, liveCandidates, sampleWindow } from "./high-mmr";
 const now = 1796668000;
 const ranked = {match_id:"9126379923", average_mmr:8266, lobby_type:7, game_mode:22, league_id:0, is_watch_eligible:true, is_player_draft:false};
 const candidate = {id:ranked.match_id, mmr:ranked.average_mmr, seen:now-1200};
@@ -28,5 +28,14 @@ describe("meta por MMR médio confirmado",()=>{
     const s=sampleWindow([m,m,old],now,now-86400);
     expect(s.total).toBe(1);
     expect(s.rows.find(x=>x.id===6)).toEqual({id:6,picks:1,wins:1});
+  });
+  it("mantém mais de mil partidas do mesmo patch sem usar jogos antigos do último patch",()=>{
+    const m=finishedMatch(match,candidate,now)!;
+    const matches=Array.from({length:1500},(_,i)=>({...m,id:String(9126379923+i),start:m.start-i*600}));
+    expect(highMmrState.safeParse({pending:[],matches}).success).toBe(true);
+    const s=sampleWindow(matches,now,now-15*86400);
+    expect(s.total).toBe(1500);
+    expect(s.mmrMin).toBe(8266);
+    expect(s.rows[0]?.picks).toBe(1500);
   });
 });

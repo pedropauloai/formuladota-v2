@@ -3,13 +3,20 @@ import { createServiceClient } from "@/lib/supabase/service";
 import type { Json } from "@/types/database";
 import { openDotaJson } from "../opendota-fetch";
 import { fetchValvePatches } from "../hero-meta/valve-fetch";
-import { finishedMatch, HIGH_MMR_CAP, HIGH_MMR_DAY, highMmrState, liveCandidates, sampleWindow } from "./high-mmr";
+import { finishedMatch, HIGH_MMR_CAP, HIGH_MMR_DAY, HIGH_MMR_RETENTION_DAYS, highMmrState, highMmrSummary, liveCandidates, sampleWindow } from "./high-mmr";
 import { getSummaries } from "./store";
 
 const KEY = "meta_7000_opendota_v1";
 const PERIOD_MS = 10 * 60_000;
 const EMPTY = {pending: [], matches: []};
 const age = (at: string | null | undefined) => at ? Date.parse(at) : 0;
+
+async function patchAt(now: Date) {
+  const summaries = await getSummaries(["imm"]);
+  const stored = summaries.get("imm")?.summary.patches ?? [];
+  const patches = stored.length ? stored : await fetchValvePatches().catch(()=>[]);
+  return patches.filter(p => Date.parse(p.startedAt)<=now.getTime()).sort((a,b)=>Date.parse(b.startedAt)-Date.parse(a.startedAt))[0];
+}
 
 export async function refreshHighMmr(now = new Date()) {
   const db = createServiceClient().from("dota_meta_cache");
@@ -30,8 +37,8 @@ export async function refreshHighMmr(now = new Date()) {
   const old = highMmrState.safeParse(row?.data);
   const previous = old.success ? old.data : EMPTY;
   try {
-    const raw = await openDotaJson<unknown>("/live", {timeoutMs: 7_000});
-    const complete = new Map(previous.matches.filter(m => m.start >= seconds - 8 * HIGH_MMR_DAY).map(m => [m.id,m]));
+    const [raw, patch] = await Promise.all([openDotaJson<unknown>("/live", {timeoutMs: 7_000}), patchAt(now)]);
+    const complete = new Map(previous.matches.filter(m => m.start >= seconds - HIGH_MMR_RETENTION_DAYS * HIGH_MMR_DAY).map(m => [m.id,m]));
     const queue = new Map(previous.pending.filter(p => seconds-p.seen < 8*3600 && !complete.has(p.id)).map(p => [p.id,p]));
     for (const p of liveCandidates(raw, seconds)) if (!complete.has(p.id) && !queue.has(p.id)) queue.set(p.id,p);
     // A primeira rodada também consegue aproveitar partidas recém-encerradas ainda no feed.
@@ -48,7 +55,9 @@ export async function refreshHighMmr(now = new Date()) {
       if (d?.status === "fulfilled" && d.value) complete.set(p.id,d.value);
       else queue.set(p.id,{...p,attempted:seconds});
     });
-    const data = {pending: [...queue.values()].slice(-250), matches: [...complete.values()].sort((a,b)=>b.start-a.start).slice(0,HIGH_MMR_CAP)};
+    const matches = [...complete.values()].sort((a,b)=>b.start-a.start).slice(0,HIGH_MMR_CAP);
+    const summary = patch ? {patch: patch.name, ...sampleWindow(matches, seconds, Date.parse(patch.startedAt)/1000)} : null;
+    const data = {pending: [...queue.values()].slice(-250), matches, ...(summary ? { summary } : {})};
     const write = await db.update({data: data as unknown as Json, refreshed_at: stamp, last_error: null}).eq("key",KEY).eq("last_attempt_at",stamp);
     if (write.error) throw write.error;
     return {partidas: data.matches.length, fila: data.pending.length, aceitas: details.filter(d => d.status==="fulfilled" && d.value).length};
@@ -60,18 +69,21 @@ export async function refreshHighMmr(now = new Date()) {
 
 export async function getHighMmr(now = new Date()) {
   const seconds = Math.floor(now.getTime()/1000);
-  const [row, summaries] = await Promise.all([
-    createServiceClient().from("dota_meta_cache").select("data,refreshed_at").eq("key",KEY).maybeSingle(),
-    getSummaries(["imm"]),
+  const db = createServiceClient().from("dota_meta_cache");
+  const [row, patch] = await Promise.all([
+    db.select("summary:data->summary,refreshed_at").eq("key",KEY).maybeSingle(),
+    patchAt(now),
   ]);
   if (row.error) throw row.error;
-  const parsed = highMmrState.safeParse(row.data?.data);
-  const storedPatches = summaries.get("imm")?.summary.patches ?? [];
-  const patches = storedPatches.length ? storedPatches : await fetchValvePatches().catch(()=>[]);
-  const patch = patches.filter(p => Date.parse(p.startedAt)<=now.getTime()).sort((a,b)=>Date.parse(b.startedAt)-Date.parse(a.startedAt))[0];
-  return {
-    at: age(row.data?.refreshed_at) > 0 ? row.data?.refreshed_at ?? null : null,
-    patch: patch?.name ?? null,
-    ...(patch ? sampleWindow(parsed.success ? parsed.data.matches : [], seconds, Date.parse(patch.startedAt)/1000) : {total:0, rows:[], start:seconds}),
-  };
+  const at = age(row.data?.refreshed_at) > 0 ? row.data?.refreshed_at ?? null : null;
+  const empty = {at, patch: patch?.name ?? null, total:0, rows:[], start:seconds, mmrMin:null, mmrMax:null};
+  if (!patch) return empty;
+  const saved = highMmrSummary.safeParse(row.data?.summary);
+  if (saved.success && saved.data.patch === patch.name) return {at,...saved.data};
+  if (saved.success) return empty; // Um patch novo nunca herda o resumo anterior.
+  // Compatibilidade na primeira execução após publicar, antes de o cron gravar o resumo.
+  const previous = await db.select("data").eq("key",KEY).maybeSingle();
+  if (previous.error) throw previous.error;
+  const parsed = highMmrState.safeParse(previous.data?.data);
+  return {at,patch:patch.name,...sampleWindow(parsed.success ? parsed.data.matches : [], seconds, Date.parse(patch.startedAt)/1000)};
 }

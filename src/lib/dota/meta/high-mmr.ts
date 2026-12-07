@@ -5,7 +5,10 @@ import { z } from "zod";
 export const HIGH_MMR_MIN = 7000;
 export const HIGH_MMR_MAX = 8500;
 export const HIGH_MMR_DAY = 86_400;
-export const HIGH_MMR_CAP = 800;
+export const HIGH_MMR_CAP = 6_000;
+export const HIGH_MMR_RETENTION_DAYS = 35;
+export const HIGH_MMR_MIN_RANKING = 1_000;
+export const HIGH_MMR_MIN_HERO = 40;
 const allPick = { lobby_type: z.literal(7), game_mode: z.literal(22) };
 const id = z.union([z.number().int().positive().safe(), z.string().regex(/^\d{1,15}$/)]).transform(String);
 const epoch = z.number().int().positive();
@@ -15,9 +18,19 @@ const match = z.object({
   id, mmr, start: epoch,
   picks: z.array(z.tuple([z.number().int().positive(), z.boolean()])).length(10),
 });
+export const highMmrSummary = z.object({
+  patch: z.string().nullable(),
+  total: z.number().int().nonnegative(),
+  start: epoch,
+  mmrMin: mmr.nullable(),
+  mmrMax: mmr.nullable(),
+  rows: z.array(z.object({id: z.number().int().positive(), picks: z.number().int().positive(), wins: z.number().int().nonnegative()})).max(256),
+});
+
 export const highMmrState = z.object({
   pending: z.array(pending).max(250),
   matches: z.array(match).max(HIGH_MMR_CAP),
+  summary: highMmrSummary.optional(),
 });
 export type HighMmrState = z.infer<typeof highMmrState>;
 export type HighMmrMatch = z.infer<typeof match>;
@@ -51,7 +64,7 @@ export function finishedMatch(raw: unknown, candidate: HighMmrState["pending"][n
 }
 
 export function sampleWindow(matches: HighMmrMatch[], now: number, patchStart: number) {
-  const start = Math.max(now - 7 * HIGH_MMR_DAY, patchStart);
+  const start = Math.max(now - HIGH_MMR_RETENTION_DAYS * HIGH_MMR_DAY, patchStart);
   const unique = new Map(matches.filter((m) => m.start >= start && m.start <= now).map((m) => [m.id, m]));
   const sample = [...unique.values()];
   const heroes = new Map<number, {id: number; picks: number; wins: number}>();
@@ -61,5 +74,10 @@ export function sampleWindow(matches: HighMmrMatch[], now: number, patchStart: n
     row.wins += Number(win);
     heroes.set(id, row);
   }
-  return {total: sample.length, start, rows: [...heroes.values()].sort((a,b) => b.picks-a.picks || a.id-b.id)};
+  return {
+    total: sample.length, start,
+    mmrMin: sample.length ? Math.min(...sample.map(m => m.mmr)) : null,
+    mmrMax: sample.length ? Math.max(...sample.map(m => m.mmr)) : null,
+    rows: [...heroes.values()].sort((a,b) => b.picks-a.picks || a.id-b.id),
+  };
 }
