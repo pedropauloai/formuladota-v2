@@ -7,8 +7,9 @@ export const HIGH_MMR_MAX = 8500;
 export const HIGH_MMR_DAY = 86_400;
 export const HIGH_MMR_CAP = 6_000;
 export const HIGH_MMR_RETENTION_DAYS = 35;
-export const HIGH_MMR_MIN_RANKING = 1_000;
-export const HIGH_MMR_MIN_HERO = 40;
+// Aviso de amostra inicial; nunca bloqueia a lista de escolhas.
+export const HIGH_MMR_EARLY_SAMPLE = 100;
+export const HIGH_MMR_MIN_HERO = 20;
 const allPick = { lobby_type: z.literal(7), game_mode: z.literal(22) };
 const id = z.union([z.number().int().positive().safe(), z.string().regex(/^\d{1,15}$/)]).transform(String);
 const epoch = z.number().int().positive();

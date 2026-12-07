@@ -57,7 +57,7 @@ export default async function MetaPage(props: { searchParams: Promise<Record<str
     <MetaUiProvider initialQuery={state.q}>
       <ClientShell currentRoute="/meta" rightSidebar={right} wideRightSidebar>
         <div className={cn(v2Page, "overflow-x-clip")}>
-          <HighMmrPanel />
+          <HighMmrPanel previousPatch={data?.previousPatch ?? null} />
           <div id="meta-medalhas" className="scroll-mt-24 px-3 pt-5 sm:px-6">
             <h2 className="font-display-condensed text-2xl font-bold text-text-display">{t("highMmr.medals")}</h2>
           </div>
