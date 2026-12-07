@@ -32,7 +32,8 @@ import { BeneficioRelatorio } from "@/components/planos/relatorio";
 import { BeneficioLive } from "@/components/planos/live";
 import { BeneficioShards } from "@/components/planos/shards";
 import { BeneficioSelo } from "@/components/planos/selo";
-import { BeneficioOverlay } from "@/components/planos/overlay";
+import { AtalhoOverlay, BeneficioOverlay } from "@/components/planos/overlay";
+import { WRAP } from "@/components/battlepass/layout";
 import { RegrasEPerguntas } from "@/components/planos/regras";
 import { Fechamento } from "@/components/planos/fechamento";
 import { ShardsLoja } from "@/components/shards/shards-loja";
@@ -123,14 +124,20 @@ export default async function PlanosPage({ searchParams }: { searchParams: Searc
     return (
       <PlanosFrame>
         <BattlepassOffSale seatCents={seatCents} />
+        <div className={WRAP}><AtalhoOverlay /></div>
         {loja}
       </PlanosFrame>
     );
   }
   const returning = user && typeof params.assinatura === "string" && UUID.test(params.assinatura) ? params.assinatura : null;
   const buying = !mine.failed && (state === "nenhum" || state === "encerrado");
-  const aside =
-    state === "ativo" ? <AtalhoAssinante partidas={partidasOn} shards={!!shards} /> : state === "nenhum" && partidasOn && !mine.failed ? <AtalhoGratis /> : null;
+  const aside = (
+    <>
+      <AtalhoOverlay />
+      {state === "ativo" && <AtalhoAssinante partidas={partidasOn} shards={!!shards} />}
+      {state === "nenhum" && partidasOn && !mine.failed && <AtalhoGratis />}
+    </>
+  );
   return (
     <PlanosFrame>
       <BattlepassHero
@@ -147,10 +154,10 @@ export default async function PlanosPage({ searchParams }: { searchParams: Searc
         aside={aside}
       />
       <BeneficioRelatorio />
+      <BeneficioOverlay />
       <BeneficioLive />
       <BeneficioShards seatCents={seatCents} />
       <BeneficioSelo />
-      <BeneficioOverlay />
       <RegrasEPerguntas />
       {buying && onSale && <Fechamento />}
       {loja}

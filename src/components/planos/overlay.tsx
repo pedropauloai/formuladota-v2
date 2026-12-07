@@ -1,38 +1,51 @@
-// O FORMULADOTA Overlay como benefício do Battle Pass na /planos: o que ele faz dentro do
-// jogo, com a ilustração da página dele e o caminho para o download.
-
-import { getTranslations } from "next-intl/server";
-import { BellRing } from "lucide-react";
-import { HexBadge, plate } from "@/components/v2";
+// Acesso e demonstração do overlay na /planos. O acesso ao download é decidido em /overlay.
+import { useTranslations } from "next-intl";
+import { ArrowRight, Layers2, Monitor } from "lucide-react";
+import { HexBadge, Panel, plate } from "@/components/v2";
 import { Link } from "@/i18n/navigation";
 import { cn } from "@/lib/utils";
 import { SECTION_LEAD, SECTION_TITLE, WRAP } from "@/components/battlepass/layout";
+import { CAPTURAS } from "./capturas";
 import { Tela } from "./tela";
 
-const CTA_TEXT = "font-display text-sm font-bold uppercase tracking-[0.12em]";
+export function AtalhoOverlay() {
+  const t = useTranslations("planos.overlay");
+  return (
+    <Link href="/overlay" className={cn(plate({ kind: "ghost", block: true }), "justify-between text-left")} data-bp-overlay-atalho>
+      <span className="flex min-w-0 items-center gap-2">
+        <Layers2 size={16} className="shrink-0 text-brand-text" aria-hidden="true" />
+        {t("shortcut")}
+      </span>
+      <ArrowRight size={14} className="shrink-0" aria-hidden="true" />
+    </Link>
+  );
+}
 
-export async function BeneficioOverlay() {
-  const t = await getTranslations("overlay");
+export function BeneficioOverlay() {
+  const t = useTranslations("planos.overlay");
   return (
     <section aria-labelledby="bp-overlay" className={WRAP}>
-      <div className="grid gap-6 lg:grid-cols-[minmax(0,1fr)_minmax(0,1fr)] lg:items-center lg:gap-10">
-        <div className="flex min-w-0 gap-4">
-          <HexBadge size={52}>
-            <BellRing size={22} className="text-gold" aria-hidden="true" />
+      <Panel className="grid min-w-0 items-center gap-6 p-4 sm:p-6 lg:grid-cols-[minmax(0,0.75fr)_minmax(0,1.25fr)] lg:gap-10 lg:p-7">
+        <div className="flex min-w-0 items-start gap-3 sm:gap-4">
+          <HexBadge size={48}>
+            <Layers2 size={22} className="text-brand-text" aria-hidden="true" />
           </HexBadge>
-          <header className="min-w-0 space-y-3 pt-1">
-            <h2 id="bp-overlay" className={SECTION_TITLE}>
-              {t("benefitTitle")}
-            </h2>
-            <p className={SECTION_LEAD}>{t("benefitText")}</p>
-            <Link href="/overlay" className={cn(plate({ kind: "cta" }), CTA_TEXT)}>
-              <BellRing size={16} aria-hidden="true" />
-              <span>{t("benefitCta")}</span>
+          <div className="min-w-0 space-y-3">
+            <p className="flex items-center gap-2 font-display text-xs font-bold uppercase tracking-[0.13em] text-brand-text">
+              <Monitor size={14} className="shrink-0" aria-hidden="true" />
+              {t("eyebrow")}
+            </p>
+            <h2 id="bp-overlay" className={SECTION_TITLE}>{t("title")}</h2>
+            <p className={SECTION_LEAD}>{t("description")}</p>
+            <Link href="/overlay" className={cn(plate({ kind: "cta" }), "gap-2 font-display text-sm font-bold")} data-bp-overlay-benefit>
+              {t("cta")}
+              <ArrowRight size={16} className="shrink-0" aria-hidden="true" />
             </Link>
-          </header>
+            <p className="font-body text-xs text-text-muted">{t("access")}</p>
+          </div>
         </div>
-        <Tela captura={{ src: "/overlay/hero.svg", largura: 2240, altura: 1120 }} alt={t("heroAlt")} legenda={t("heroCaption")} tamanhos="(min-width: 1024px) 45vw, 100vw" />
-      </div>
+        <Tela captura={CAPTURAS.overlay} alt={t("captureAlt")} legenda={t("captureCaption")} tamanhos="(min-width: 1024px) 630px, 100vw" />
+      </Panel>
     </section>
   );
 }

@@ -1,7 +1,7 @@
 import type { Metadata } from "next";
 import Image from "next/image";
-import { ArrowDownToLine, ArrowRight, ChevronDown, CircleHelp, Clock3, Crosshair, LockKeyhole, Monitor, Swords } from "lucide-react";
-import { getMessages, getTranslations } from "next-intl/server";
+import { ArrowDownToLine, ArrowRight, ChevronDown, CircleHelp, Crosshair, LockKeyhole, Monitor, Swords, BookOpen } from "lucide-react";
+import { getTranslations } from "next-intl/server";
 import { redirect } from "next/navigation";
 import { signInWithDiscordReturning } from "@/app/login/actions";
 import { ClientShell } from "@/components/client-shell/shell";
@@ -29,6 +29,7 @@ export async function generateMetadata(): Promise<Metadata> {
 
 export default async function OverlayPage({ searchParams }: { searchParams: Promise<{ baixar?: string }> }) {
   const t = await getTranslations("overlay.landing");
+  const preview = await getTranslations("overlay.showcase");
   const user = await getCurrentUser();
   let assinante = false;
   if (user) {
@@ -40,12 +41,20 @@ export default async function OverlayPage({ searchParams }: { searchParams: Prom
   }
   const access = estadoOverlay({ logado: !!user, assinante });
   if ((await searchParams).baixar === "1" && access === "assinante") redirect("/api/overlay/download");
-  // O restante de overlay.* fica no servidor. Só as mensagens do simulador vão para o navegador.
-  const { demo } = (await getMessages()).overlay as { demo: Record<string, string> };
+  const scenes = (["threats", "draft", "guides", "settings"] as const).map((id) => ({
+    id,
+    label: preview(`${id}Tab`),
+    description: preview(`${id}Description`),
+    source: `/overlay/windows-021-${id}.webp`,
+    detail: `/overlay/windows-021-${id}-detail.webp`,
+    credit: id === "draft"
+      ? "https://steamcommunity.com/sharedfiles/filedetails/?id=3852123370"
+      : "https://steamcommunity.com/sharedfiles/filedetails/?id=3852101178",
+  }));
   const features = [
-    { id: "timers", icon: Clock3, code: "00:14", label: t("timerLabel"), name: t("timerTitle"), desc: t("timerText") },
-    { id: "threats", icon: Crosshair, code: "00:38", label: t("threatLabel"), name: t("threatTitle"), desc: t("threatText") },
-    { id: "draft", icon: Swords, code: "03 / 05", label: t("draftLabel"), name: t("draftTitle"), desc: t("draftText") },
+    { id: "threats", icon: Crosshair, name: t("threatTitle"), desc: t("threatText") },
+    { id: "draft", icon: Swords, name: t("draftTitle"), desc: t("draftText") },
+    { id: "guides", icon: BookOpen, name: preview("guidesTab"), desc: preview("guidesDescription") },
   ];
   const accessCopy = access === "assinante"
     ? { head: t("downloadTitle"), text: t("downloadText") }
@@ -57,18 +66,23 @@ export default async function OverlayPage({ searchParams }: { searchParams: Prom
     <ClientShell currentRoute="/overlay" hideRightSidebar>
       <div className={cn(v2Page, "relative overflow-x-clip pb-[clamp(120px,12vw,160px)]")}>
         <div aria-hidden="true" className="pointer-events-none absolute inset-x-0 top-0 h-[640px] bg-[radial-gradient(55%_65%_at_35%_0%,var(--color-brand-primary-glow),transparent_72%)]" />
-        <div className={cn(WRAP, "relative space-y-12 pt-6 md:space-y-16 md:pt-8")}>
-          <header aria-labelledby="overlay-title" className="flex flex-wrap items-end justify-between gap-4">
-            <div className="min-w-0 space-y-2">
-              <div className="flex flex-wrap items-center gap-2">
-                <Image src="/brand/formuladota-mark.png" width={26} height={26} alt="" className="shrink-0" />
-                <p className={KICKER}>{t("eyebrow")}</p>
-                <span className={cn(plate({ kind: "tag" }), "gap-1.5")}><Monitor size={13} aria-hidden="true" /> Windows · x64</span>
-              </div>
-              <h1 id="overlay-title" className="font-display-condensed text-[clamp(2.6rem,6vw,3.9rem)] leading-none uppercase text-text-display">
-                FORMULADOTA <span className="text-gold">Overlay</span>
-              </h1>
-              <p className={SECTION_LEAD}>{t("summary")}</p>
+        <div className={cn(WRAP, "relative space-y-10 pt-2 md:space-y-12 md:pt-3")}>
+          <h1 className="sr-only">FORMULADOTA Overlay</h1>
+          <OverlayDemo scenes={scenes} copy={{
+            title: preview("title"),
+            caption: preview("caption"),
+            previous: preview("previous"),
+            next: preview("next"),
+            detail: preview("detail"),
+            back: preview("back"),
+            openGuide: preview("openGuide"),
+            closeGuide: preview("closeGuide"),
+          }} />
+          <header className="!mt-3 rounded-md border border-border-subtle bg-bg-deep/85 px-3 py-2.5 sm:mx-auto sm:flex sm:w-fit sm:items-center sm:gap-4 sm:px-4">
+            <div className="mb-2 flex items-center gap-2 sm:mb-0">
+              <Image src="/brand/formuladota-mark.png" width={26} height={26} alt="" className="shrink-0" />
+              <p className={KICKER}>FORMULADOTA Overlay</p>
+              <span className={cn(plate({ kind: "tag" }), "gap-1.5")}><Monitor size={13} aria-hidden="true" /> Windows · x64</span>
             </div>
             <div className="space-y-1">
               {access === "assinante" ? (
@@ -91,22 +105,17 @@ export default async function OverlayPage({ searchParams }: { searchParams: Prom
             </div>
           </header>
 
-          <div className="!mt-5 md:!mt-6"><OverlayDemo copy={demo} /></div>
-
           <section aria-labelledby="overlay-tools" className="min-w-0 space-y-5">
             <div className="space-y-2">
               <p className={KICKER}>{t("toolsKicker")}</p>
               <h2 id="overlay-tools" className={SECTION_TITLE}>{t("toolsTitle")}</h2>
             </div>
             <div className="grid grid-cols-[minmax(0,1fr)] gap-4 md:grid-cols-3">
-              {features.map(({ id, icon: Icon, code, label, name, desc }, i) => (
+              {features.map(({ id, icon: Icon, name, desc }, i) => (
                 <Panel key={id} as="article" wrapperClassName="min-w-0" className="flex h-full min-w-0 flex-col gap-3 p-4 md:p-5">
                   <div className="flex items-center justify-between gap-3 text-gold" aria-hidden="true"><span className={KICKER}>0{i + 1}</span><Icon size={20} /></div>
                   <h3 className={CARD_TITLE}>{name}</h3>
                   <p className="font-body text-sm leading-relaxed text-text-body">{desc}</p>
-                  <div className="mt-auto flex flex-wrap items-baseline justify-between gap-x-3 gap-y-1 border-t border-border-subtle pt-3" aria-hidden="true">
-                    <span className={KICKER}>{label}</span><b className="font-display text-gold tabular-nums">{code}</b>
-                  </div>
                 </Panel>
               ))}
             </div>

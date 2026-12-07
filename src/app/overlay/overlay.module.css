@@ -20,3 +20,51 @@
   font-size: 0.875rem;
   line-height: 1.5;
 }
+
+.capture {
+  width: min(100%, 77rem);
+}
+
+@media (min-width: 900px) and (min-height: 650px) {
+  .capture {
+    width: min(100%, 77rem, calc((100svh - 18.5rem) * 16 / 9));
+  }
+}
+
+.guideHotspot,
+.guideCloseHotspot {
+  position: absolute;
+  border: 1px solid transparent;
+  border-radius: 0.15rem;
+  cursor: pointer;
+}
+
+.guideHotspot:is(:hover, :focus-visible),
+.guideCloseHotspot:is(:hover, :focus-visible) {
+  border-color: var(--color-gold);
+  outline: 1px solid var(--color-gold);
+  outline-offset: 1px;
+}
+
+.guideHotspot {
+  inset-inline-start: 1.04%;
+  inset-block-start: 55.28%;
+  width: 5.13%;
+  height: 2.04%;
+}
+
+.guideCloseHotspot {
+  inset-inline-start: 64.2%;
+  inset-block-start: 9.45%;
+  width: 3.65%;
+  height: 2.6%;
+}
+
+@media (max-width: 639px) {
+  .guideHotspot:not(.guideHotspotFull) {
+    inset-inline-start: 3.9%;
+    inset-block-start: 82%;
+    width: 19.2%;
+    height: 5.73%;
+  }
+}
