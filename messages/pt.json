@@ -767,6 +767,21 @@
     "statMvps": "MVPs"
   },
   "meta": {
+    "highMmr": {
+      "eyebrow": "Ranqueadas públicas · Amostra própria",
+      "title": "Meta 7.000+ MMR",
+      "medals": "Meta por medalha",
+      "source": "All Pick com MMR médio do lobby entre 7.000 e 8.500. Só partidas públicas observadas no feed da OpenDota e confirmadas após o fim. Não inclui torneios nem é uma cópia da base do D2PT.",
+      "patch": "Patch",
+      "sample": "Amostra",
+      "matches": "{count, plural, one {# partida confirmada} other {# partidas confirmadas}}",
+      "updated": "Última coleta",
+      "empty": "Ainda sem partidas confirmadas neste patch. A tabela por medalha continua disponível abaixo, separadamente.",
+      "early": "Amostra inicial. Use como sinal do que está aparecendo, não como ranking definitivo.",
+      "picks": "{count, plural, one {# escolha} other {# escolhas}}",
+      "wins": "{rate} de vitórias",
+      "method": "Ordenado por escolhas no patch atual, nos últimos 7 dias. Taxa de vitória só aparece a partir de {minimum} escolhas."
+    },
     "metaTitle": "Meta de Heróis | FORMULADOTA",
     "metaDescription": "Nota com letra, vitória e escolha de cada herói do Dota 2 por função, na medalha Imortal, dia a dia do patch.",
     "titlePatch": "Meta do {patch}",
@@ -5605,6 +5620,9 @@
   },
   "planos": {
     "report": {
+      "metaTitle": "Do Meta 7 mil+ para sua próxima partida",
+      "metaBody": "Veja o que aparece nas ranqueadas públicas de alto nível e use a tarefa do seu Relatório FORMULADOTA para decidir o que treinar. O Meta é aberto; o relatório analisa a sua partida.",
+      "metaCta": "Ver Meta 7.000+ MMR",
       "shortcut": "Ver como funciona o relatório",
       "replay": "Assistir ao replay desta partida",
       "caption": "É a mesma partida do relatório de exemplo acima. O replay abre no navegador, sem instalar nada."

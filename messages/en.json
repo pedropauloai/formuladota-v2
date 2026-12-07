@@ -767,6 +767,21 @@
     "statMvps": "MVPs"
   },
   "meta": {
+    "highMmr": {
+      "eyebrow": "Public ranked games · Our own sample",
+      "title": "7,000+ MMR Meta",
+      "medals": "Meta by medal",
+      "source": "All Pick lobbies averaging 7,000 to 8,500 MMR. Only public matches observed in the OpenDota feed and confirmed after they end. Excludes tournaments and is not the D2PT dataset.",
+      "patch": "Patch",
+      "sample": "Sample",
+      "matches": "{count, plural, one {# confirmed match} other {# confirmed matches}}",
+      "updated": "Last collection",
+      "empty": "No matches confirmed for this patch yet. The separate medal table is still available below.",
+      "early": "Early sample. Treat it as a signal of what is being played, not a definitive ranking.",
+      "picks": "{count, plural, one {# pick} other {# picks}}",
+      "wins": "{rate} win rate",
+      "method": "Sorted by picks in the current patch over the last 7 days. Win rate only shows after {minimum} picks."
+    },
     "metaTitle": "Hero Meta | FORMULADOTA",
     "metaDescription": "Letter grade, win rate and pick rate for every Dota 2 hero by role, in the Immortal medal, day by day through the patch.",
     "titlePatch": "Patch {patch} meta",
@@ -5605,6 +5620,9 @@
   },
   "planos": {
     "report": {
+      "metaTitle": "Take the 7K+ Meta into your next match",
+      "metaBody": "See what is being played in high-level public ranked games, then use the task in your FORMULADOTA Report to decide what to practice. The Meta is public; the report analyzes your match.",
+      "metaCta": "See the 7,000+ MMR Meta",
       "shortcut": "See how the report works",
       "replay": "Watch this match replay",
       "caption": "This is the match featured in the example report above. The replay runs in your browser, no install needed."

@@ -5,7 +5,7 @@
 import { useTranslations } from "next-intl";
 import { ArrowDown, ArrowRight, ChartLine, Play, CircleCheck, Crosshair, TriangleAlert, type LucideIcon } from "lucide-react";
 import { cn } from "@/lib/utils";
-import { HexBadge, plate } from "@/components/v2";
+import { HexBadge, Panel, plate } from "@/components/v2";
 import { CARD_TITLE, SECTION_LEAD, SECTION_TITLE, WRAP } from "@/components/battlepass/layout";
 import { Link } from "@/i18n/navigation";
 import { replayUrl } from "@/lib/dota/timeline/replay-links";
@@ -76,6 +76,16 @@ export function BeneficioRelatorio() {
           tamanhos="(min-width: 1024px) 55vw, 100vw"
         />
       </div>
+      <Panel className="flex flex-wrap items-center justify-between gap-4 p-4 sm:p-6">
+        <div className="max-w-xl space-y-1">
+          <h3 className={CARD_TITLE}>{rt("metaTitle")}</h3>
+          <p className="font-body text-sm leading-relaxed text-text-muted">{rt("metaBody")}</p>
+        </div>
+        <Link href="/meta#meta-7000" className={cn(plate({ kind: "ghost" }), "gap-2 whitespace-normal")} data-bp-meta-7000>
+          {rt("metaCta")}
+          <ArrowRight size={14} className="shrink-0" aria-hidden="true" />
+        </Link>
+      </Panel>
     </section>
   );
 }
