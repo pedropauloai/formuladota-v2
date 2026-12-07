@@ -11,7 +11,7 @@ import { getTranslations } from "next-intl/server";
 import { BarChart3 } from "lucide-react";
 import { cn } from "@/lib/utils";
 import { pagePreview } from "@/lib/seo";
-import { v2Page } from "@/components/v2";
+import { plate, v2Page } from "@/components/v2";
 import { ClientShell } from "@/components/client-shell/shell";
 import { EmptyState } from "@/components/ui/empty-state";
 import { loadMetaPage, type MetaPageData } from "@/lib/dota/meta/page-data";
@@ -56,9 +56,9 @@ export default async function MetaPage(props: { searchParams: Promise<Record<str
   return (
     <MetaUiProvider initialQuery={state.q}>
       <ClientShell currentRoute="/meta" rightSidebar={right} wideRightSidebar>
-        <div className={cn(v2Page, "overflow-x-clip")}>
-          <HighMmrPanel previousPatch={data?.previousPatch ?? null} />
-          <div id="meta-medalhas" className="scroll-mt-24 px-3 pt-5 sm:px-6">
+        <div className={cn(v2Page, "flex flex-col overflow-x-clip")}>
+          <div id="meta-medalhas" className="flex scroll-mt-24 flex-wrap items-center justify-between gap-2 px-3 pt-5 sm:px-6">
+            <a href="#meta-7000" className={cn(plate({ kind: "ghost", small: true }), "order-1 text-xs xl:hidden")}>{t("highMmr.title")}</a>
             <h2 className="font-display-condensed text-2xl font-bold text-text-display">{t("highMmr.medals")}</h2>
           </div>
           {data ? (
@@ -70,6 +70,9 @@ export default async function MetaPage(props: { searchParams: Promise<Record<str
               <EmptyState title={t("error")} icon={<BarChart3 />} principle="random" />
             </div>
           )}
+          <div className="pb-24 xl:-order-1 xl:pb-0">
+            <HighMmrPanel previousPatch={data?.previousPatch ?? null} />
+          </div>
         </div>
       </ClientShell>
     </MetaUiProvider>

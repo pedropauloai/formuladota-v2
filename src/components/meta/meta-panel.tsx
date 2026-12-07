@@ -136,7 +136,7 @@ export async function MetaPanel({ data }: { data: MetaPageData }) {
   const deltaTitle = data.view.baseline ? t("deltaHelp", { patch: data.view.baseline.patch ?? "" }) : null;
   // pb-36: no fim da rolagem o rodapé fica acima do cartão do canto de baixo (126 px da tela).
   return (
-    <div className="flex min-w-0 flex-col gap-5 px-3 pb-24 pt-4 sm:px-6 xl:px-8 xl:pb-36 xl:pt-6">
+    <div className="flex min-w-0 flex-col gap-5 px-3 pb-8 pt-4 sm:px-6 xl:px-8 xl:pb-36 xl:pt-6">
       <header className="flex flex-col gap-3">
         <div className="flex flex-wrap items-end gap-x-5 gap-y-2">
           <MetaTitle data={data} className="text-3xl sm:text-4xl xl:text-5xl" />
