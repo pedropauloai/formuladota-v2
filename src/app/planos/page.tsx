@@ -28,7 +28,7 @@ import { v2Page } from "@/components/v2";
 import { BattlepassHero, BattlepassOffSale } from "@/components/battlepass/battlepass-hero";
 import { BattlepassPanel } from "@/components/battlepass/battlepass-panel";
 import { AtalhoAssinante, AtalhoGratis } from "@/components/planos/atalho";
-import { BeneficioRelatorio } from "@/components/planos/relatorio";
+import { AtalhoRelatorio, BeneficioRelatorio } from "@/components/planos/relatorio";
 import { BeneficioLive } from "@/components/planos/live";
 import { BeneficioShards } from "@/components/planos/shards";
 import { BeneficioSelo } from "@/components/planos/selo";
@@ -150,14 +150,14 @@ export default async function PlanosPage({ searchParams }: { searchParams: Searc
             initialPlan={initialPlan}
           />
         }
-        quickAccess={<AtalhoOverlay />}
+        quickAccess={<AtalhoRelatorio />}
         aside={aside}
       />
       <BeneficioRelatorio />
-      <BeneficioOverlay />
       <BeneficioLive />
       <BeneficioShards seatCents={seatCents} />
       <BeneficioSelo />
+      <BeneficioOverlay />
       <RegrasEPerguntas />
       {buying && onSale && <Fechamento />}
       {loja}

@@ -100,7 +100,7 @@
     "metaTitle": "Battlepass FORMULADOTA",
     "metaDescription": "Analysis of your ranked games and league matches, with the FORMULADOTA Report, for {price} a month or {annualPrice} a year, by card or Pix. 7-day guarantee.",
     "title": "<gold>Battlepass</gold> FORMULADOTA",
-    "lead": "Analysis of your ranked games and league matches, with the FORMULADOTA Report.",
+    "lead": "Find what cost you most in a match and get one thing to work on next. The FORMULADOTA Report analyzes your ranked and league matches.",
     "panelLabel": "Battlepass subscription",
     "perMonth": "per month",
     "payWith": "Card or Pix, through Mercado Pago.",
@@ -5604,12 +5604,17 @@
     "balSemRegra": "Smallest difference, but puts the two strongest together"
   },
   "planos": {
+    "report": {
+      "shortcut": "See how the report works",
+      "replay": "Watch this match replay",
+      "caption": "This is the match featured in the example report above. The replay runs in your browser, no install needed."
+    },
     "overlay": {
-      "shortcut": "Explore the Windows overlay",
-      "eyebrow": "Windows · Included with Battle Pass",
+      "shortcut": "Explore the Overlay beta",
+      "eyebrow": "Beta bonus · Windows",
       "title": "FORMULADOTA Overlay",
-      "description": "Track objective timers, check estimated enemy cooldowns, and organize your draft picks without leaving Dota 2.",
-      "cta": "See the overlay",
+      "description": "Try the draft and match assistant. The demo runs in your browser; installing the app is optional.",
+      "cta": "Try the Overlay",
       "access": "Open demo. Download with an active Battle Pass.",
       "captureAlt": "The FORMULADOTA Overlay Windows panel showing Ancient Apparition’s abilities and objective timers.",
       "captureCaption": "Windows app with simulated data over FORMULADOTA gameplay footage."
@@ -5659,7 +5664,7 @@
       "eyebrow": "Your match dashboard",
       "titleOne": "The game won’t stop.",
       "titleTwo": "Neither will the clock.",
-      "summary": "See FORMULADOTA Overlay as it looks on Windows: draft, threats and in-game guides. Included with Battle Pass.",
+      "summary": "Try FORMULADOTA Overlay for Windows, an optional beta included with Battle Pass.",
       "previewAction": "Open the demo",
       "downloadAction": "Download for Windows",
       "heroMeta": "Open demo · Download for Battle Pass members",
@@ -5687,7 +5692,7 @@
       "loginText": "Sign in with Discord to check your Battle Pass. You can explore the demo without signing in.",
       "plansAction": "View Battle Pass",
       "loginAction": "Sign in with Discord",
-      "memberOnly": "Private download · Active Battle Pass",
+      "memberOnly": "Beta bonus · Active Battle Pass",
       "integrity": "Version {version} · {size} · Check integrity",
       "setupTitle": "From setup to match",
       "activationAction": "Activate my computer",

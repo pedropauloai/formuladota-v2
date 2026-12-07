@@ -100,7 +100,7 @@
     "metaTitle": "Battlepass FORMULADOTA",
     "metaDescription": "El análisis de tus partidas clasificatorias y de la liga, con el Informe FORMULADOTA, por {price} al mes o {annualPrice} al año, con tarjeta o Pix. Garantía de 7 días.",
     "title": "<gold>Battlepass</gold> FORMULADOTA",
-    "lead": "El análisis de tus partidas clasificatorias y de la liga, con el Informe FORMULADOTA.",
+    "lead": "Descubre qué te costó más en la partida y qué practicar en la próxima. El Informe FORMULADOTA analiza tus clasificatorias y partidas de liga.",
     "panelLabel": "Suscripción al Battlepass",
     "perMonth": "al mes",
     "payWith": "Tarjeta o Pix, por Mercado Pago.",
@@ -5604,12 +5604,17 @@
     "balSemRegra": "Menor diferencia, pero junta a los dos más fuertes"
   },
   "planos": {
+    "report": {
+      "shortcut": "Ver cómo funciona el informe",
+      "replay": "Ver la repetición de esta partida",
+      "caption": "Es la misma partida del informe de ejemplo de arriba. La repetición se abre en el navegador sin instalar nada."
+    },
     "overlay": {
-      "shortcut": "Conocer el overlay para Windows",
-      "eyebrow": "Windows · Incluido en Battle Pass",
+      "shortcut": "Conocer el Overlay en beta",
+      "eyebrow": "Extra en beta · Windows",
       "title": "FORMULADOTA Overlay",
-      "description": "Consulta los temporizadores de objetivos, las recargas estimadas de las amenazas y tus elecciones del draft sin salir de Dota 2.",
-      "cta": "Ver el overlay",
+      "description": "Prueba el asistente de selección y partida. La demo se abre en el navegador; instalar la aplicación es opcional.",
+      "cta": "Probar el Overlay",
       "access": "Demostración abierta. Descarga con Battle Pass activo.",
       "captureAlt": "Panel de FORMULADOTA Overlay para Windows con las habilidades de Ancient Apparition y los temporizadores de objetivos.",
       "captureCaption": "Aplicación de Windows con datos simulados sobre una partida grabada por FORMULADOTA."
@@ -5659,7 +5664,7 @@
       "eyebrow": "Tu panel de partida",
       "titleOne": "La partida no para.",
       "titleTwo": "El reloj tampoco.",
-      "summary": "Mira FORMULADOTA Overlay tal como se ve en Windows: draft, amenazas y guías durante la partida. Incluido en el Battle Pass.",
+      "summary": "Prueba FORMULADOTA Overlay para Windows. Es una herramienta en beta, opcional, incluida en el Battle Pass.",
       "previewAction": "Abrir demostración",
       "downloadAction": "Descargar para Windows",
       "heroMeta": "Demostración abierta · Descarga con Battle Pass",
@@ -5687,7 +5692,7 @@
       "loginText": "Entra con Discord para verificar tu Battle Pass. Puedes explorar la demostración sin iniciar sesión.",
       "plansAction": "Ver Battle Pass",
       "loginAction": "Entrar con Discord",
-      "memberOnly": "Descarga privada · Battle Pass activo",
+      "memberOnly": "Extra en beta · Battle Pass activo",
       "integrity": "Versión {version} · {size} · Ver integridad",
       "setupTitle": "De la instalación a la partida",
       "activationAction": "Activar mi equipo",
