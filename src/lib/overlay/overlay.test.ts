@@ -4,13 +4,13 @@ import { estadoOverlay, podeBaixarOverlay } from "./acesso";
 
 describe("overlay: constantes do download", () => {
   it("o zip é o build validado em 06/12/2026", () => {
-    expect(OVERLAY_VERSION).toBe("0.2.1");
-    expect(OVERLAY_FILENAME).toBe("FORMULADOTA-Overlay-win64.zip");
-    expect(OVERLAY_SIZE_BYTES).toBe(123_088_826);
-    expect(OVERLAY_SHA256).toBe("6730ed5b62e407c597b9ec12f54c976a8c13178a9e34cb31988b01398afc794c");
+    expect(OVERLAY_VERSION).toBe("0.2.3");
+    expect(OVERLAY_FILENAME).toBe("FORMULADOTA-Overlay-Setup-0.2.3.exe");
+    expect(OVERLAY_SIZE_BYTES).toBe(91_161_361);
+    expect(OVERLAY_SHA256).toBe("a9f9f71e871e871422043b2f2df963195439a23ca1f682f7dd5d834cfa6f6194");
     expect(OVERLAY_BUCKET).toBe("overlay-downloads");
-    expect(OVERLAY_STORAGE_PATH).toBe("releases/6730ed5b62e4/FORMULADOTA-Overlay-win64.zip");
-    expect(overlaySizeLabel()).toBe("117 MB");
+    expect(OVERLAY_STORAGE_PATH).toBe("updates/win-x64/0.2.3/qN3ldz7uE0p-aWqumxB4Oou-iQCbOhPNqUSn5Tg9WixLUbYZCkIOA6Mj5XxJpqriyzKHfDlyMpmCqGMRvoa30Q/FORMULADOTA-Overlay-Setup-0.2.3.exe");
+    expect(overlaySizeLabel()).toBe("87 MB");
     expect(OVERLAY_REQUIREMENTS).toContain("Battle Pass ativo");
   });
 });

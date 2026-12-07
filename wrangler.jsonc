@@ -18,7 +18,9 @@
   "observability": { "enabled": true },
   "assets": { "directory": ".open-next/assets", "binding": "ASSETS" },
   "services": [{ "binding": "WORKER_SELF_REFERENCE", "service": "formuladota" }],
-  // O zip do FORMULADOTA Overlay mora no R2 (bucket privado, sem acesso público):
+  // Metadados públicos da versão: versão, SHA-512 e assinatura Ed25519.
+  "vars": {"OVERLAY_WINDOWS_UPDATE_RELEASE": "0.2.3:qN3ldz7uE0p+aWqumxB4Oou+iQCbOhPNqUSn5Tg9WixLUbYZCkIOA6Mj5XxJpqriyzKHfDlyMpmCqGMRvoa30Q==:bcFYAmMun68igzSvmXxhMtDuFqj6VaP0Ul455aa+x1AVTqh1rq/vS4DJ8oqx0xEQ8ayQ0WVJAiXumJv+hycGBg=="},
+  // O instalador do FORMULADOTA Overlay mora no R2 (bucket privado, sem acesso público):
   // a rota /api/overlay/download serve o arquivo direto do binding, só para
   // assinante do Battle Pass. Sem o binding, a rota devolve 502.
   "r2_buckets": [{ "binding": "OVERLAY_R2", "bucket_name": "overlay-downloads" }]

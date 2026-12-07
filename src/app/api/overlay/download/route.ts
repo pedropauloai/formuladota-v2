@@ -51,7 +51,7 @@ export async function GET() {
   }
   return new NextResponse(objeto.body, {
     headers: {
-      "Content-Type": "application/zip",
+      "Content-Type": "application/octet-stream",
       "Content-Disposition": `attachment; filename="${OVERLAY_FILENAME}"`,
       "Content-Length": String(objeto.size),
     },
