@@ -1,5 +1,6 @@
 import { getFormatter, getLocale, getTranslations } from "next-intl/server";
 import { ArrowDown, ArrowUpRight, TrendingUp } from "lucide-react";
+import { cn } from "@/lib/utils";
 import { Panel, plate } from "@/components/v2";
 import catalog from "@/data/dota-heroes.json";
 import { Link } from "@/i18n/navigation";
@@ -10,6 +11,7 @@ import { HeroFace } from "./meta-parts";
 
 const heroes = new Map(catalog.map(h => [h.id, h]));
 const minimum = HIGH_MMR_MIN_HERO;
+const historyButton = cn(plate({kind:"ghost", small:true}), "max-w-full whitespace-normal! text-center");
 
 export async function HighMmrPanel({ previousPatch }: { previousPatch: string | null }) {
   const [t, format, locale, sample] = await Promise.all([
@@ -59,15 +61,15 @@ export async function HighMmrPanel({ previousPatch }: { previousPatch: string | 
           <h3 className="font-display text-sm font-bold text-text-display">{t("history")}</h3>
           <div className="flex flex-wrap gap-2">
             {previousPatch && (
-              <Link href="/meta?period=previous&faixa=imm#meta-medalhas" className={plate({kind:"ghost",small:true})} data-meta-7000-previous>
+              <Link href="/meta?period=previous&faixa=imm#meta-medalhas" className={historyButton} data-meta-7000-previous>
                 {t("previous",{patch:previousPatch})}
               </Link>
             )}
-            <a href="https://dota2protracker.com/patches/7.42a" target="_blank" rel="noopener noreferrer" className={plate({kind:"ghost",small:true})}>
-              {t("reference",{patch:"7.42a"})} <ArrowUpRight size={13} aria-hidden="true" />
+            <a href="https://dota2protracker.com/patches/7.42a" target="_blank" rel="noopener noreferrer" className={historyButton}>
+              <span>{t("reference",{patch:"7.42a"})}</span> <ArrowUpRight size={13} className="shrink-0" aria-hidden="true" />
             </a>
-            <a href="https://dota2protracker.com/patches/7.42" target="_blank" rel="noopener noreferrer" className={plate({kind:"ghost",small:true})}>
-              {t("reference",{patch:"7.42"})} <ArrowUpRight size={13} aria-hidden="true" />
+            <a href="https://dota2protracker.com/patches/7.42" target="_blank" rel="noopener noreferrer" className={historyButton}>
+              <span>{t("reference",{patch:"7.42"})}</span> <ArrowUpRight size={13} className="shrink-0" aria-hidden="true" />
             </a>
           </div>
           <p className="font-body text-xs text-text-muted">{t("sources")}</p>
