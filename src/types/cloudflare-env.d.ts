@@ -5,6 +5,7 @@
 declare global {
   interface CloudflareEnv {
     OVERLAY_R2?: R2Bucket;
+    OVERLAY_WINDOWS_UPDATE_RELEASE?: string;
   }
 }
 
