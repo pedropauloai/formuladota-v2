@@ -102,6 +102,51 @@ describe("overlay device authorization", () => {
     });
   });
 
+  it("rejects null and cross-site browser origins before account lookup", async () => {
+    for (const origin of ["null", "https://formuladota.com.br", "https://www.formuladota.com.br.attacker.example"]) {
+      const response = await approve(form(origin));
+      expect(response.status).toBe(403);
+      expect(await response.json()).toEqual({ error: "origem_invalida" });
+    }
+    const wrongSite = form();
+    wrongSite.headers.set("Sec-Fetch-Site", "same-site");
+    expect((await approve(wrongSite)).status).toBe(403);
+    expect((await approve(req("approve"))).status).toBe(403);
+    expect(getCurrentUser).not.toHaveBeenCalled();
+    expect(rpc).not.toHaveBeenCalled();
+  });
+
+  it("accepts the public browser origin across an edge URL rewrite without trusting forwarded headers", async () => {
+    const edgeForm = (origin: string) => new Request("https://internal.worker/api/overlay/license/approve", {
+      method: "POST",
+      headers: {
+        Origin: origin,
+        "Sec-Fetch-Site": "same-origin",
+        "X-Forwarded-Host": "other.example",
+        "X-Forwarded-Proto": "https",
+      },
+      body: new URLSearchParams({ codigo: "ABCDE-FGHJK", confirmar: "sim" }),
+    });
+    expect((await approve(edgeForm("https://other.example"))).status).toBe(403);
+    rpc.mockResolvedValue({ data: true, error: null });
+    const ok = await approve(edgeForm(url));
+    expect(ok.status).toBe(303);
+    expect(ok.headers.get("cache-control")).toBe("no-store");
+    expect(ok.headers.get("location")).toBe(url + "/overlay?estado=pronto#ativar");
+    vi.mocked(getCurrentUser).mockResolvedValueOnce(null);
+    const login = await approve(edgeForm(url));
+    expect(login.status).toBe(303);
+    expect(login.headers.get("cache-control")).toBe("no-store");
+    expect(login.headers.get("location")).toBe(url + "/login?next=%2Foverlay%23ativar");
+  });
+
+  it("allows exact loopback origins only in an explicitly local runtime", () => {
+    const local = "http://127.0.0.1:3333";
+    expect(isActivationOrigin(local, local, "same-origin")).toBe(false);
+    expect(isActivationOrigin(local, local, "same-origin", true)).toBe(true);
+    expect(isActivationOrigin(local, "http://127.0.0.1:4444", "same-origin", true)).toBe(false);
+  });
+
   it("checks subscription live and fails closed on invalid, cancelled or unavailable", async () => {
     const authenticated = () => req("check", {headers:{Authorization:"Bearer " + bearer}});
     expect((await check(req("check"))).status).toBe(401);

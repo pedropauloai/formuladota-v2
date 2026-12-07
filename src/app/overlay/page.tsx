@@ -1,12 +1,13 @@
 import type { Metadata } from "next";
 import Image from "next/image";
 import { ArrowDownToLine, ArrowRight, ChevronDown, CircleHelp, Crosshair, LockKeyhole, Monitor, Swords, BookOpen } from "lucide-react";
-import { getTranslations } from "next-intl/server";
+import { getNow, getTranslations } from "next-intl/server";
 import { redirect } from "next/navigation";
 import { signInWithDiscordReturning } from "@/app/login/actions";
 import { ClientShell } from "@/components/client-shell/shell";
 import { Link } from "@/i18n/navigation";
-import { hasActiveBattlepass } from "@/lib/battlepass/server";
+import { activeBattlepassAccessEnd, hasActiveBattlepass } from "@/lib/battlepass/server";
+import { overlayActivationResult } from "@/lib/overlay/activation-view";
 import { estadoOverlay } from "@/lib/overlay/acesso";
 import { overlaySizeLabel, OVERLAY_SHA256, OVERLAY_VERSION } from "@/lib/overlay/constants";
 import { languageAlternates, pagePreview } from "@/lib/seo";
@@ -15,6 +16,7 @@ import { CAPTION, CARD_TITLE, SECTION_LEAD, SECTION_TITLE, WRAP } from "@/compon
 import { CtaWarp, Panel, plate, textLink, v2Page } from "@/components/v2";
 import { cn } from "@/lib/utils";
 import styles from "./overlay.module.css";
+import { ActivationPanel } from "./activation-panel";
 import { OverlayDemo } from "./overlay-demo";
 
 const KICKER = "font-display text-xs font-bold uppercase tracking-[0.16em] text-text-muted";
@@ -27,20 +29,28 @@ export async function generateMetadata(): Promise<Metadata> {
   return pagePreview({ title: "FORMULADOTA Overlay", description: t("summary"), path: "/overlay", alternates: languageAlternates("/overlay") });
 }
 
-export default async function OverlayPage({ searchParams }: { searchParams: Promise<{ baixar?: string }> }) {
+export default async function OverlayPage({ searchParams }: { searchParams: Promise<{ baixar?: string; estado?: string | string[] }> }) {
   const t = await getTranslations("overlay.landing");
   const preview = await getTranslations("overlay.showcase");
-  const user = await getCurrentUser();
+  const activation = await getTranslations("overlay.activation");
+  const [user, query] = await Promise.all([getCurrentUser(), searchParams]);
+  const now = (await getNow()).getTime();
   let assinante = false;
+  let accessUnknown = false;
+  let end: number | null = null;
   if (user) {
     try {
       assinante = await hasActiveBattlepass(user.id);
     } catch (err) {
+      accessUnknown = true;
       console.error("[overlay] conferir o Battlepass falhou:", err instanceof Error ? err.message : err);
+    }
+    if (assinante && query.baixar !== "1") {
+      end = await activeBattlepassAccessEnd(user.id, new Date(now)).catch(() => null);
     }
   }
   const access = estadoOverlay({ logado: !!user, assinante });
-  if ((await searchParams).baixar === "1" && access === "assinante") redirect("/api/overlay/download");
+  if (query.baixar === "1" && access === "assinante") redirect("/api/overlay/download");
   const scenes = (["threats", "draft", "guides", "settings"] as const).map((id) => ({
     id,
     label: preview(`${id}Tab`),
@@ -78,7 +88,8 @@ export default async function OverlayPage({ searchParams }: { searchParams: Prom
             openGuide: preview("openGuide"),
             closeGuide: preview("closeGuide"),
           }} />
-          <header className="!mt-3 rounded-md border border-border-subtle bg-bg-deep/85 px-3 py-2.5 sm:mx-auto sm:flex sm:w-fit sm:items-center sm:gap-4 sm:px-4">
+          <div className="!mt-3">
+          <header className="rounded-md border border-border-subtle bg-bg-deep/85 px-3 py-2.5 sm:mx-auto sm:flex sm:w-fit sm:items-center sm:gap-4 sm:px-4">
             <div className="mb-2 flex items-center gap-2 sm:mb-0">
               <Image src="/brand/formuladota-mark.png" width={26} height={26} alt="" className="shrink-0" />
               <p className={KICKER}>FORMULADOTA Overlay</p>
@@ -104,6 +115,9 @@ export default async function OverlayPage({ searchParams }: { searchParams: Prom
               <p id="overlay-download-requirement" className={CAPTION}>{t("memberOnly")}</p>
             </div>
           </header>
+          <ActivationPanel loggedIn={!!user} active={assinante} accessUnknown={accessUnknown}
+            end={end} now={now} result={overlayActivationResult(query.estado)} />
+          </div>
 
           <section aria-labelledby="overlay-tools" className="min-w-0 space-y-5">
             <div className="space-y-2">
@@ -151,7 +165,7 @@ export default async function OverlayPage({ searchParams }: { searchParams: Prom
                   <span className={styles.stepNumber} aria-hidden="true">01</span>
                   <div><strong className={CARD_TITLE}>{t("setupOneTitle")}</strong><p className={styles.stepText}>{t("setupOneText")}</p>
                     <p className={styles.stepText}>{t("activationHelp")}</p>
-                    <Link href="/overlay/ativar" className={cn(textLink, "mt-2 whitespace-normal")}>{t("activationAction")} <ArrowRight size={14} aria-hidden="true" /></Link>
+                    <Link href="/overlay#ativar" className={cn(textLink, "mt-2 whitespace-normal")}>{t("activationAction")} <ArrowRight size={14} aria-hidden="true" /></Link>
                   </div>
                 </li>
                 <li className={styles.step}>
@@ -174,6 +188,10 @@ export default async function OverlayPage({ searchParams }: { searchParams: Prom
                     <p className={styles.stepText}>{t(answer)}</p>
                   </details>
                 ))}
+                <details className="group py-3">
+                  <summary className="flex min-h-8 cursor-pointer items-center justify-between gap-3 font-body text-sm font-semibold text-text-display focus-visible:outline-2 focus-visible:outline-offset-2">{activation("warnQ")} <ChevronDown size={18} className="shrink-0 text-gold group-open:rotate-180" aria-hidden="true" /></summary>
+                  <p className={styles.stepText}>{activation("warnA")}</p>
+                </details>
               </div>
             </section>
           </div>
