@@ -6,7 +6,9 @@ const ALPHABET = "23456789ABCDEFGHJKLMNPQRSTUVWXYZ";
 const USER_CODE = /^[23456789ABCDEFGHJKLMNPQRSTUVWXYZ]{10}$/;
 const OPAQUE_TOKEN = /^[A-Za-z0-9_-]{43}$/;
 export const ACTIVATION_PATH = "/overlay/ativar";
-export const VERIFICATION_URL = "https://www.formuladota.com.br" + ACTIVATION_PATH;
+export const ACTIVATION_WEB_ORIGIN = "https://www.formuladota.com.br";
+export const VERIFICATION_URL = ACTIVATION_WEB_ORIGIN + ACTIVATION_PATH;
+export const ACTIVATION_LANDING_PATH = "/overlay#ativar";
 
 export const newToken = () => randomBytes(32).toString("base64url");
 
@@ -32,11 +34,22 @@ export function hashCode(purpose: "device" | "user" | "bearer", value: string): 
   return createHash("sha256").update("formuladota-overlay-v1:" + purpose + ":" + value).digest("hex");
 }
 
-export function isActivationOrigin(origin: string | null, requestUrl: string): boolean {
-  if (!origin) return false;
-  const trusted = new URL(requestUrl);
-  if (trusted.protocol !== "https:" && trusted.hostname !== "localhost" && trusted.hostname !== "127.0.0.1") return false;
-  return origin === trusted.origin;
+export function getActivationOrigin(requestUrl: string, allowLocal = false): string {
+  if (allowLocal) {
+    const url = new URL(requestUrl);
+    if ((url.protocol === "https:" || url.protocol === "http:") &&
+      ["localhost", "127.0.0.1", "[::1]"].includes(url.hostname)) return url.origin;
+  }
+  // OpenNext can normalize the request URL at the Worker boundary. Do not
+  // derive a CSRF allowlist or a redirect host from Host/forwarded headers.
+  return ACTIVATION_WEB_ORIGIN;
+}
+
+export function isActivationOrigin(
+  origin: string | null, requestUrl: string, fetchSite?: string | null, allowLocal = false,
+): boolean {
+  if (!origin || (fetchSite != null && fetchSite !== "same-origin")) return false;
+  return origin === getActivationOrigin(requestUrl, allowLocal);
 }
 
 export function classifySubscription(value: boolean): { status: 200; active: true } | { status: 403; active: false } {
