@@ -51,16 +51,6 @@ export default async function OverlayPage({ searchParams }: { searchParams: Prom
   }
   const access = estadoOverlay({ logado: !!user, assinante });
   if (query.baixar === "1" && access === "assinante") redirect("/api/overlay/download");
-  const scenes = (["threats", "draft", "guides", "settings"] as const).map((id) => ({
-    id,
-    label: preview(`${id}Tab`),
-    description: preview(`${id}Description`),
-    source: `/overlay/windows-021-${id}.webp`,
-    detail: `/overlay/windows-021-${id}-detail.webp`,
-    credit: id === "draft"
-      ? "https://steamcommunity.com/sharedfiles/filedetails/?id=3852123370"
-      : "https://steamcommunity.com/sharedfiles/filedetails/?id=3852101178",
-  }));
   const features = [
     { id: "threats", icon: Crosshair, name: t("threatTitle"), desc: t("threatText") },
     { id: "draft", icon: Swords, name: t("draftTitle"), desc: t("draftText") },
@@ -78,16 +68,7 @@ export default async function OverlayPage({ searchParams }: { searchParams: Prom
         <div aria-hidden="true" className="pointer-events-none absolute inset-x-0 top-0 h-[640px] bg-[radial-gradient(55%_65%_at_35%_0%,var(--color-brand-primary-glow),transparent_72%)]" />
         <div className={cn(WRAP, "relative space-y-10 pt-2 md:space-y-12 md:pt-3")}>
           <h1 className="sr-only">FORMULADOTA Overlay</h1>
-          <OverlayDemo scenes={scenes} copy={{
-            title: preview("title"),
-            caption: preview("caption"),
-            previous: preview("previous"),
-            next: preview("next"),
-            detail: preview("detail"),
-            back: preview("back"),
-            openGuide: preview("openGuide"),
-            closeGuide: preview("closeGuide"),
-          }} />
+          <OverlayDemo title={preview("interactiveTitle")} />
           <div className="!mt-3">
           <header className="rounded-md border border-border-subtle bg-bg-deep/85 px-3 py-2.5 sm:mx-auto sm:flex sm:w-fit sm:items-center sm:gap-4 sm:px-4">
             <div className="mb-2 flex items-center gap-2 sm:mb-0">

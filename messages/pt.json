@@ -5637,6 +5637,7 @@
       "warnA": "Esta versão do instalador ainda não tem assinatura digital. O Windows pode avisar que não reconhece o editor. Baixe apenas do site oficial. As informações de versão e SHA-256 ficam disponíveis acima para assinantes."
     },
     "showcase": {
+      "interactiveTitle": "Demonstração interativa do FORMULADOTA Overlay",
       "openGuide": "Abrir Guias completos",
       "closeGuide": "Fechar guias",
       "title": "Prévia do FORMULADOTA Overlay",
