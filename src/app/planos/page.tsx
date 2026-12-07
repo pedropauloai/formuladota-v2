@@ -133,7 +133,6 @@ export default async function PlanosPage({ searchParams }: { searchParams: Searc
   const buying = !mine.failed && (state === "nenhum" || state === "encerrado");
   const aside = (
     <>
-      <AtalhoOverlay />
       {state === "ativo" && <AtalhoAssinante partidas={partidasOn} shards={!!shards} />}
       {state === "nenhum" && partidasOn && !mine.failed && <AtalhoGratis />}
     </>
@@ -151,6 +150,7 @@ export default async function PlanosPage({ searchParams }: { searchParams: Searc
             initialPlan={initialPlan}
           />
         }
+        quickAccess={<AtalhoOverlay />}
         aside={aside}
       />
       <BeneficioRelatorio />
