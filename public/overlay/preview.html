@@ -483,17 +483,27 @@ async function renderDraft() {
   for (const t of document.querySelectorAll("#dtabs button[data-m]")) t.className = t.dataset.m === draftMode ? "on" : "";
   const cls = {}; for (const h of d.enemies || []) cls[h] = "enemy"; for (const h of d.allies || []) cls[h] = "ally"; if (d.want) cls[d.want] = "want";
   for (const b of grid.children) b.className = cls[b.dataset.hero] || "";
-  document.getElementById("dsub").textContent = `All Pick ranqueado · ${(d.matches || 0).toLocaleString("pt-BR")} partidas de alto nível`;
+  document.getElementById("dsub").textContent = `All Pick ranqueado · exemplo`;
   const role = document.getElementById("drole"); role.innerHTML = ""; role.id = "drole"; role.className = "";
   const wrap = document.createElement("div"); wrap.id = "myrole"; wrap.append("Minha função");
   for (let r = 1; r <= 5; r++) { const b = document.createElement("button"); b.className = st.role === r ? "on" : ""; b.textContent = r; b.title = ROLE[r]; b.onclick = () => post("/api/role", { role: r }); wrap.append(b); }
   role.append(wrap);
   document.getElementById("spt").textContent = `Escolhas sugeridas · ${ROLE[st.role]}`;
-  for (const [id, list, mode] of [["spicks", d.suggest.picks, "want"]]) {
-    const box = document.getElementById(id); box.innerHTML = "";
+  const choices = {
+    1: [["juggernaut", "Pressão de rota"], ["phantom_assassin", "Finalização de alvos"]],
+    2: [["tinker", "Pressão na rota do meio"], ["puck", "Iniciação à distância"]],
+    3: [["centaur", "Linha de frente"], ["axe", "Controle de vários alvos"]],
+    4: [["earthshaker", "Controle em área"], ["rubick", "Contra-iniciação"]],
+    5: [["crystal_maiden", "Controle na rota"], ["jakiro", "Pressão na rota"]],
+  }[st.role] || [];
+  const options = choices.filter(([hero]) => !d.allies.includes(hero) && !d.enemies.includes(hero))
+    .map(([hero, reason]) => ({ hero, name: heroes[hero].name, reason }));
+  for (const [id, list, mode] of [["spicks", options, "want"]]) {
+    const box = document.getElementById(id); box.replaceChildren();
+    if (!list.length) box.textContent = "Nenhuma sugestão de exemplo para esta composição.";
     for (const x of list.slice(0, 5)) {
-      const b = document.createElement("button"), t = document.createElement("div"), n = document.createElement("b"), r = document.createElement("span");
-      b.className = "sug"; b.title = "Clique para marcar como seu herói"; n.textContent = x.name; r.textContent = x.reason; t.append(n, r); b.append(heroIcon(x.hero), t);
+      const b = document.createElement("button"), t = document.createElement("div"), r = document.createElement("span");
+      b.className = "sug"; b.title = x.name + " · Marcar como meu herói"; b.setAttribute("aria-label", x.name + " · " + x.reason); r.textContent = x.reason; t.append(r); b.append(heroIcon(x.hero), t);
       b.onclick = () => post("/api/draft", { list: mode, hero: x.hero });
       box.append(b);
     }
@@ -627,8 +637,7 @@ function startDemo() {
     {hero:"lion",name:"Lion",role:4,skills:[sk("lion","Dedo da Morte","lion_finger_of_death",100,0)]}
   ], settings:{ voice:false, scan:false, feed:true, scale:1, opacity:1 },
   guidance:{level:"full",categories:[["feed","Próximos avisos"],["threats","Ameaças"],["own","Minhas recargas"]],cats:{feed:true,threats:true,own:true}},
-  draft:{ active:false,phase:"HERO_SELECTION",elapsed:20,enemies:["axe","puck"],allies:["jakiro"],want:"tinker",suggest:{
-    picks:[{hero:"tinker",name:"Tinker",reason:"Exemplo de escolha para a rota do meio"},{hero:"earthshaker",name:"Earthshaker",reason:"Exemplo de controle em área"}]} } };
+  draft:{ active:false,phase:"HERO_SELECTION",elapsed:20,enemies:["axe","puck"],allies:["jakiro"],want:"tinker" } };
   demoGuide = [
     {kind:"playing",hero:"tinker",name:"Tinker",role:2,lines:["Rota: olhe o relógio antes de sair da linha.", "Próxima janela: runa às 14:00."]},
     {kind:"against",hero:"axe",name:"Axe",role:2,lines:["Posicionamento: evite ficar colado aos aliados se o Axe estiver fora de visão."]},
