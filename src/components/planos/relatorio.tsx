@@ -3,10 +3,12 @@
 // primeira dobra; à direita Minhas partidas de verdade, com a tendência e a lista.
 
 import { useTranslations } from "next-intl";
-import { ChartLine, CircleCheck, Crosshair, TriangleAlert, type LucideIcon } from "lucide-react";
+import { ArrowDown, ArrowRight, ChartLine, Play, CircleCheck, Crosshair, TriangleAlert, type LucideIcon } from "lucide-react";
 import { cn } from "@/lib/utils";
-import { HexBadge } from "@/components/v2";
+import { HexBadge, plate } from "@/components/v2";
 import { CARD_TITLE, SECTION_LEAD, SECTION_TITLE, WRAP } from "@/components/battlepass/layout";
+import { Link } from "@/i18n/navigation";
+import { replayUrl } from "@/lib/dota/timeline/replay-links";
 import { CAPTURAS } from "./capturas";
 import { Tela } from "./tela";
 
@@ -17,15 +19,37 @@ const PARTES: readonly { chave: "Errors" | "Wins" | "Task" | "Trend"; icon: Luci
   { chave: "Trend", icon: ChartLine, cor: "text-gold" },
 ];
 
+// O replay público da mesma partida usada na captura do relatório.
+const PARTIDA_EXEMPLO = "9112676726";
+
+export function AtalhoRelatorio() {
+  const t = useTranslations("planos.report");
+  return (
+    <a href="#bp-relatorio" className={cn(plate({ kind: "ghost" }), "gap-2 whitespace-normal")}>
+      {t("shortcut")}
+      <ArrowDown size={16} className="shrink-0" aria-hidden="true" />
+    </a>
+  );
+}
+
 export function BeneficioRelatorio() {
   const t = useTranslations("battlepass");
+  const rt = useTranslations("planos.report");
   return (
     <section aria-labelledby="bp-relatorio" className={cn(WRAP, "space-y-6")}>
       <header className="space-y-3">
-        <h2 id="bp-relatorio" className={SECTION_TITLE}>
+        <h2 id="bp-relatorio" className={cn(SECTION_TITLE, "scroll-mt-28")}>
           {t("reportTitle")}
         </h2>
         <p className={SECTION_LEAD}>{t("reportLead")}</p>
+        <div className="flex flex-wrap items-center gap-x-4 gap-y-2">
+          <Link href={replayUrl(PARTIDA_EXEMPLO)} className={cn(plate({ kind: "ghost" }), "gap-2 whitespace-normal")} data-bp-replay-exemplo>
+            <Play size={16} className="shrink-0" aria-hidden="true" />
+            {rt("replay")}
+            <ArrowRight size={14} className="shrink-0" aria-hidden="true" />
+          </Link>
+          <p className="max-w-md font-body text-sm leading-relaxed text-text-muted">{rt("caption")}</p>
+        </div>
       </header>
       <div className="grid gap-6 lg:grid-cols-[minmax(0,0.8fr)_minmax(0,1.2fr)] lg:items-start lg:gap-8">
         <div className="min-w-0 space-y-6">

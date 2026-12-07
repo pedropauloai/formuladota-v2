@@ -1,12 +1,10 @@
-// Acesso e demonstração do overlay na /planos. O acesso ao download é decidido em /overlay.
+// O Overlay aparece como bônus de assinante. A demonstração e o download ficam em /overlay.
 import { useTranslations } from "next-intl";
 import { ArrowRight, Layers2, Monitor } from "lucide-react";
 import { HexBadge, Panel, plate } from "@/components/v2";
 import { Link } from "@/i18n/navigation";
 import { cn } from "@/lib/utils";
 import { SECTION_LEAD, SECTION_TITLE, WRAP } from "@/components/battlepass/layout";
-import { CAPTURAS } from "./capturas";
-import { Tela } from "./tela";
 
 export function AtalhoOverlay() {
   const t = useTranslations("planos.overlay");
@@ -25,7 +23,7 @@ export function BeneficioOverlay() {
   const t = useTranslations("planos.overlay");
   return (
     <section aria-labelledby="bp-overlay" className={WRAP}>
-      <Panel className="grid min-w-0 items-center gap-6 p-4 sm:p-6 lg:grid-cols-[minmax(0,0.75fr)_minmax(0,1.25fr)] lg:gap-10 lg:p-7">
+      <Panel className="flex min-w-0 flex-col items-start justify-between gap-5 p-4 sm:p-6 lg:flex-row lg:items-center">
         <div className="flex min-w-0 items-start gap-3 sm:gap-4">
           <HexBadge size={48}>
             <Layers2 size={22} className="text-brand-text" aria-hidden="true" />
@@ -37,14 +35,15 @@ export function BeneficioOverlay() {
             </p>
             <h2 id="bp-overlay" className={SECTION_TITLE}>{t("title")}</h2>
             <p className={SECTION_LEAD}>{t("description")}</p>
-            <Link href="/overlay" className={cn(plate({ kind: "cta" }), "gap-2 font-display text-sm font-bold")} data-bp-overlay-benefit>
-              {t("cta")}
-              <ArrowRight size={16} className="shrink-0" aria-hidden="true" />
-            </Link>
-            <p className="font-body text-xs text-text-muted">{t("access")}</p>
           </div>
         </div>
-        <Tela captura={CAPTURAS.overlay} alt={t("captureAlt")} legenda={t("captureCaption")} tamanhos="(min-width: 1024px) 630px, 100vw" />
+        <div className="min-w-0 space-y-2 lg:shrink-0">
+          <Link href="/overlay" className={cn(plate({ kind: "ghost" }), "gap-2 whitespace-normal font-display text-sm font-bold")} data-bp-overlay-benefit>
+            {t("cta")}
+            <ArrowRight size={16} className="shrink-0" aria-hidden="true" />
+          </Link>
+          <p className="font-body text-xs text-text-muted">{t("access")}</p>
+        </div>
       </Panel>
     </section>
   );

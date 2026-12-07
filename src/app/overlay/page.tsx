@@ -71,10 +71,10 @@ export default async function OverlayPage({ searchParams }: { searchParams: Prom
           <OverlayDemo title={preview("interactiveTitle")} />
           <div className="!mt-3">
           <header className="rounded-md border border-border-subtle bg-bg-deep/85 px-3 py-2.5 sm:mx-auto sm:flex sm:w-fit sm:items-center sm:gap-4 sm:px-4">
-            <div className="mb-2 flex items-center gap-2 sm:mb-0">
+            <div className="mb-2 flex flex-wrap items-center gap-2 sm:mb-0">
               <Image src="/brand/formuladota-mark.png" width={26} height={26} alt="" className="shrink-0" />
               <p className={KICKER}>FORMULADOTA Overlay</p>
-              <span className={cn(plate({ kind: "tag" }), "gap-1.5")}><Monitor size={13} aria-hidden="true" /> Windows · x64</span>
+              <span className={cn(plate({ kind: "tag" }), "gap-1.5")}><Monitor size={13} aria-hidden="true" /> Windows · x64 · Beta</span>
             </div>
             <div className="space-y-1">
               {access === "assinante" ? (
