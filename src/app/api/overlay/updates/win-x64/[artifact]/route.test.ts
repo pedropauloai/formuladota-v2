@@ -63,6 +63,17 @@ describe("private NSIS updates", () => {
     expect(m.get).not.toHaveBeenCalled();
   });
 
+  it("returns the application release signature without exposing it to an unauthorized device", async () => {
+    const signature = Buffer.alloc(64).toString("base64");
+    m.env.OVERLAY_WINDOWS_UPDATE_RELEASE = "0.3.0:" + sha + ":" + signature;
+    expect((await request("latest.yml", { token: null })).status).toBe(401);
+    const response = await request("latest.yml");
+    expect(response.status).toBe(200);
+    expect(await response.text()).toContain("releaseSignature: " + signature);
+    m.env.OVERLAY_WINDOWS_UPDATE_RELEASE = "0.3.0:" + sha + ":" + signature + ":extra";
+    expect((await request("latest.yml")).status).toBe(404);
+  });
+
   it("does not serve arbitrary filenames or versions, redirects or unset release", async () => {
     for (const path of [".env", "../" + installer, "FORMULADOTA-Overlay-Setup-0.2.1.exe", "https://other.test/x", "latest.yml.blockmap"]) {
       expect((await request(path)).status).toBe(404);

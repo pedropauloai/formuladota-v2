@@ -3,18 +3,19 @@ type ApprovedRelease = {
   sha512: string;
   filename: string;
   prefix: string;
+  signature?: string;
 };
 
 // Set only after verifying the Authenticode signature and hashing the exact
 // signed installer. Strict release syntax rejects unsafe filenames and YAML.
 export function parseApprovedRelease(value: string | undefined): ApprovedRelease | null {
-  const match = value?.match(/^((?:0|[1-9][0-9]{0,5})\.(?:0|[1-9][0-9]{0,5})\.(?:0|[1-9][0-9]{0,5})):([A-Za-z0-9+/]{85}[AQgw]==)$/);
+  const match = value?.match(/^((?:0|[1-9][0-9]{0,5})\.(?:0|[1-9][0-9]{0,5})\.(?:0|[1-9][0-9]{0,5})):([A-Za-z0-9+/]{85}[AQgw]==)(?::([A-Za-z0-9+/]{85}[AQgw]==))?$/);
   if (!match || match[0] !== value) return null;
-  const [, version, sha512] = match;
+  const [, version, sha512, signature] = match;
   if (!version || !sha512) return null;
   const digest = sha512.slice(0, -2).replaceAll("+", "-").replaceAll("/", "_");
   return {
-    version, sha512,
+    version, sha512, signature,
     filename: `FORMULADOTA-Overlay-Setup-${version}.exe`,
     prefix: `updates/win-x64/${version}/${digest}/`,
   };
@@ -30,6 +31,7 @@ export function releaseManifest(release: ApprovedRelease, size: number) {
     `    size: ${size}`,
     `path: ${release.filename}`,
     `sha512: ${release.sha512}`,
+    ...(release.signature ? [`releaseSignature: ${release.signature}`] : []),
     "",
   ].join("\n");
 }
