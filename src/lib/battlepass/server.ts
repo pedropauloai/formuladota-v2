@@ -5,7 +5,8 @@ import "server-only";
 import { createServiceClient } from "@/lib/supabase/service";
 import { isTestMode } from "@/lib/mercadopago";
 import { isPlano, type Plano } from "./plano";
-import { refundWindow, resolveBattlepass, type BattlepassView, type PaymentLike, type RefundWindow, type SubscriptionLike } from "./state";
+import { BATTLEPASS, DAY_MS } from "./config";
+import { accessEndsAt, isBattlepassActive, refundWindow, resolveBattlepass, type BattlepassView, type PaymentLike, type RefundWindow, type SubscriptionLike } from "./state";
 
 export const SUBSCRIPTION_COLUMNS =
   "id, user_id, status, provider, tier, plano, next_payment_date, started_at, cancelled_at, mp_preapproval_id, is_test, created_at";
@@ -209,4 +210,27 @@ export async function hasActiveBattlepass(userId: string): Promise<boolean> {
   const { data, error } = await createServiceClient().rpc("battlepass_ativo", { p_user_id: userId, p_is_test: isTestMode() });
   if (error) throw new Error(`conferir o Battlepass falhou: ${error.message}`);
   return data === true;
+}
+
+/** Maior prazo das assinaturas que liberam acesso, sem consultar histórico de pagamentos. */
+export async function activeBattlepassAccessEnd(userId: string, now: Date): Promise<number | null> {
+  const { data, error } = await createServiceClient()
+    .from("subscriptions")
+    .select("status, provider, next_payment_date, cancelled_at")
+    .eq("user_id", userId)
+    .eq("tier", "battlepass")
+    .eq("is_test", isTestMode())
+    .in("status", ["authorized", "cancelled"])
+    .gt("next_payment_date", new Date(now.getTime() - BATTLEPASS.cardGraceDays * DAY_MS).toISOString())
+    .returns<Pick<SubscriptionRow, "status" | "provider" | "next_payment_date" | "cancelled_at">[]>();
+  if (error) throw new Error("Não foi possível ler o prazo do acesso.");
+  let latest: number | null = null;
+  for (const row of data ?? []) {
+    const sub: SubscriptionLike = {
+      id: "", tier: "battlepass", plano: "mensal", status: row.status, provider: row.provider,
+      nextPaymentDate: row.next_payment_date, cancelledAt: row.cancelled_at,
+    };
+    if (isBattlepassActive(sub, now)) latest = Math.max(latest ?? 0, accessEndsAt(sub));
+  }
+  return latest;
 }

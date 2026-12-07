@@ -5605,6 +5605,26 @@
   },
   "planos": {
     "overlay": {
+    "activation": {
+      "title": "Activar este equipo",
+      "hint": "Abre Overlay en Windows e introduce el código que aparece en tu propia aplicación.",
+      "active": "Battle Pass activo",
+      "inactive": "Sin Battle Pass activo",
+      "unknown": "Acceso no confirmado",
+      "days": "{count, plural, one {Queda # día de acceso} other {Quedan # días de acceso}}",
+      "until": "Acceso actual hasta {date} (hora de Brasilia)",
+      "code": "Código que aparece en la aplicación",
+      "confirm": "Quiero activar este equipo. Si ya hay otro equipo activado, perderá el acceso a Overlay.",
+      "authorize": "Autorizar este equipo",
+      "login": "Entrar con Discord para activar",
+      "pronto": "Equipo autorizado. Vuelve a Overlay para completar la activación.",
+      "codigo": "Código inválido, vencido o ya utilizado. Revisa el código en la aplicación y vuelve a intentarlo.",
+      "assinatura": "Necesitas un Battle Pass activo para activar Overlay.",
+      "limite": "Demasiados intentos. Espera un minuto e inténtalo de nuevo.",
+      "erro": "No se pudo activar en este momento. Inténtalo de nuevo en unos instantes.",
+      "warnQ": "¿Por qué puede aparecer una advertencia de Windows?",
+      "warnA": "Esta versión del instalador aún no tiene firma digital. Windows puede avisar que no reconoce al editor. Descárgalo solo del sitio oficial. Los detalles de la versión y del SHA-256 están disponibles arriba para suscriptores."
+    },
       "shortcut": "Conocer el overlay para Windows",
       "eyebrow": "Windows · Incluido en Battle Pass",
       "title": "FORMULADOTA Overlay",

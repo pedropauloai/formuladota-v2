@@ -5605,6 +5605,26 @@
   },
   "planos": {
     "overlay": {
+    "activation": {
+      "title": "Activate this computer",
+      "hint": "Open Overlay on Windows and enter the code shown in your own app.",
+      "active": "Battle Pass active",
+      "inactive": "No active Battle Pass",
+      "unknown": "Access not confirmed",
+      "days": "{count, plural, one {# day of access left} other {# days of access left}}",
+      "until": "Current access until {date} (Brasília time)",
+      "code": "Code shown in the app",
+      "confirm": "Activate this computer. If another computer is already activated, it will lose access to Overlay.",
+      "authorize": "Authorize this computer",
+      "login": "Sign in with Discord to activate",
+      "pronto": "Computer authorized. Return to Overlay to complete activation.",
+      "codigo": "Invalid, expired or already used code. Check the code in the app and try again.",
+      "assinatura": "You need an active Battle Pass to activate Overlay.",
+      "limite": "Too many attempts. Wait one minute and try again.",
+      "erro": "Could not activate right now. Try again shortly.",
+      "warnQ": "Why might Windows show a warning?",
+      "warnA": "This installer version isn't digitally signed yet. Windows may warn that it doesn't recognize the publisher. Only download from the official website. Version and SHA-256 details are available above for subscribers."
+    },
       "shortcut": "Explore the Windows overlay",
       "eyebrow": "Windows · Included with Battle Pass",
       "title": "FORMULADOTA Overlay",
