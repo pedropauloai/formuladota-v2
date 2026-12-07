@@ -5605,6 +5605,17 @@
   },
   "planos": {
     "overlay": {
+      "shortcut": "Conhecer o overlay para Windows",
+      "eyebrow": "Windows · Incluso no Battle Pass",
+      "title": "FORMULADOTA Overlay",
+      "description": "Acompanhe o tempo dos objetivos, consulte as recargas estimadas das ameaças e organize suas escolhas no draft sem sair do Dota 2.",
+      "cta": "Ver o overlay",
+      "access": "Demonstração aberta. Download com Battle Pass ativo.",
+      "captureAlt": "Painel do FORMULADOTA Overlay no Windows, com habilidades do Ancient Apparition e tempos de objetivos.",
+      "captureCaption": "Aplicativo Windows com dados simulados, sobre partida gravada pelo FORMULADOTA."
+    }
+  },
+  "overlay": {
     "activation": {
       "title": "Ativar este computador",
       "hint": "Abra o Overlay no Windows e digite o código que aparece no seu próprio aplicativo.",
@@ -5625,17 +5636,6 @@
       "warnQ": "Por que o Windows pode mostrar um aviso?",
       "warnA": "Esta versão do instalador ainda não tem assinatura digital. O Windows pode avisar que não reconhece o editor. Baixe apenas do site oficial. As informações de versão e SHA-256 ficam disponíveis acima para assinantes."
     },
-      "shortcut": "Conhecer o overlay para Windows",
-      "eyebrow": "Windows · Incluso no Battle Pass",
-      "title": "FORMULADOTA Overlay",
-      "description": "Acompanhe o tempo dos objetivos, consulte as recargas estimadas das ameaças e organize suas escolhas no draft sem sair do Dota 2.",
-      "cta": "Ver o overlay",
-      "access": "Demonstração aberta. Download com Battle Pass ativo.",
-      "captureAlt": "Painel do FORMULADOTA Overlay no Windows, com habilidades do Ancient Apparition e tempos de objetivos.",
-      "captureCaption": "Aplicativo Windows com dados simulados, sobre partida gravada pelo FORMULADOTA."
-    }
-  },
-  "overlay": {
     "showcase": {
       "openGuide": "Abrir Guias completos",
       "closeGuide": "Fechar guias",

@@ -5605,6 +5605,17 @@
   },
   "planos": {
     "overlay": {
+      "shortcut": "Conocer el overlay para Windows",
+      "eyebrow": "Windows · Incluido en Battle Pass",
+      "title": "FORMULADOTA Overlay",
+      "description": "Consulta los temporizadores de objetivos, las recargas estimadas de las amenazas y tus elecciones del draft sin salir de Dota 2.",
+      "cta": "Ver el overlay",
+      "access": "Demostración abierta. Descarga con Battle Pass activo.",
+      "captureAlt": "Panel de FORMULADOTA Overlay para Windows con las habilidades de Ancient Apparition y los temporizadores de objetivos.",
+      "captureCaption": "Aplicación de Windows con datos simulados sobre una partida grabada por FORMULADOTA."
+    }
+  },
+  "overlay": {
     "activation": {
       "title": "Activar este equipo",
       "hint": "Abre Overlay en Windows e introduce el código que aparece en tu propia aplicación.",
@@ -5625,17 +5636,6 @@
       "warnQ": "¿Por qué puede aparecer una advertencia de Windows?",
       "warnA": "Esta versión del instalador aún no tiene firma digital. Windows puede avisar que no reconoce al editor. Descárgalo solo del sitio oficial. Los detalles de la versión y del SHA-256 están disponibles arriba para suscriptores."
     },
-      "shortcut": "Conocer el overlay para Windows",
-      "eyebrow": "Windows · Incluido en Battle Pass",
-      "title": "FORMULADOTA Overlay",
-      "description": "Consulta los temporizadores de objetivos, las recargas estimadas de las amenazas y tus elecciones del draft sin salir de Dota 2.",
-      "cta": "Ver el overlay",
-      "access": "Demostración abierta. Descarga con Battle Pass activo.",
-      "captureAlt": "Panel de FORMULADOTA Overlay para Windows con las habilidades de Ancient Apparition y los temporizadores de objetivos.",
-      "captureCaption": "Aplicación de Windows con datos simulados sobre una partida grabada por FORMULADOTA."
-    }
-  },
-  "overlay": {
     "showcase": {
       "openGuide": "Abrir guías completas",
       "closeGuide": "Cerrar guías",

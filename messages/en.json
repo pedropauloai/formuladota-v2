@@ -5605,6 +5605,17 @@
   },
   "planos": {
     "overlay": {
+      "shortcut": "Explore the Windows overlay",
+      "eyebrow": "Windows · Included with Battle Pass",
+      "title": "FORMULADOTA Overlay",
+      "description": "Track objective timers, check estimated enemy cooldowns, and organize your draft picks without leaving Dota 2.",
+      "cta": "See the overlay",
+      "access": "Open demo. Download with an active Battle Pass.",
+      "captureAlt": "The FORMULADOTA Overlay Windows panel showing Ancient Apparition’s abilities and objective timers.",
+      "captureCaption": "Windows app with simulated data over FORMULADOTA gameplay footage."
+    }
+  },
+  "overlay": {
     "activation": {
       "title": "Activate this computer",
       "hint": "Open Overlay on Windows and enter the code shown in your own app.",
@@ -5625,17 +5636,6 @@
       "warnQ": "Why might Windows show a warning?",
       "warnA": "This installer version isn't digitally signed yet. Windows may warn that it doesn't recognize the publisher. Only download from the official website. Version and SHA-256 details are available above for subscribers."
     },
-      "shortcut": "Explore the Windows overlay",
-      "eyebrow": "Windows · Included with Battle Pass",
-      "title": "FORMULADOTA Overlay",
-      "description": "Track objective timers, check estimated enemy cooldowns, and organize your draft picks without leaving Dota 2.",
-      "cta": "See the overlay",
-      "access": "Open demo. Download with an active Battle Pass.",
-      "captureAlt": "The FORMULADOTA Overlay Windows panel showing Ancient Apparition’s abilities and objective timers.",
-      "captureCaption": "Windows app with simulated data over FORMULADOTA gameplay footage."
-    }
-  },
-  "overlay": {
     "showcase": {
       "openGuide": "Open complete guides",
       "closeGuide": "Close guides",
