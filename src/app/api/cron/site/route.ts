@@ -49,7 +49,7 @@ export async function POST(req: Request) {
     runTask("loja-conciliacao", () => reconcilePendingStoreOrders()),
     runTask("loja-credencial", () => refreshOwnerProof(), { isNeutral: waitingForRetry }),
     runTask("meta", () => refreshMeta(), { isNeutral: metaWaiting }),
-    runTask("meta-7000", () => refreshHighMmr(), { isNeutral: waitingForRetry }),
+    runTask("meta-7000", () => refreshHighMmr(), { isNeutral: (result) => result === "aguardando" }),
     // Rodada sem chamada nem erro não diz nada; 403 de passagem fica no resultado e tenta de novo depois.
     runTask("meta-herois", () => refreshHeroMeta(), {
       isNeutral: (round) => round.chamadas === 0 && round.erros.length === 0,

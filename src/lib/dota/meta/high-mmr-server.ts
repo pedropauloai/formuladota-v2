@@ -42,12 +42,12 @@ export async function refreshHighMmr(now = new Date()) {
       return finishedMatch(data,p,seconds);
     }));
     // Se o placar ainda não foi indexado, manda o ID para o fim da fila sem perder a primeira observação.
-    for (let i=0;i<batch.length;i++) {
-      const d=details[i], p=batch[i];
+    batch.forEach((p,i) => {
+      const d = details[i];
       queue.delete(p.id);
-      if (d.status === "fulfilled" && d.value) complete.set(p.id,d.value);
+      if (d?.status === "fulfilled" && d.value) complete.set(p.id,d.value);
       else queue.set(p.id,{...p,attempted:seconds});
-    }
+    });
     const data = {pending: [...queue.values()].slice(-250), matches: [...complete.values()].sort((a,b)=>b.start-a.start).slice(0,HIGH_MMR_CAP)};
     const write = await db.update({data: data as unknown as Json, refreshed_at: stamp, last_error: null}).eq("key",KEY).eq("last_attempt_at",stamp);
     if (write.error) throw write.error;
