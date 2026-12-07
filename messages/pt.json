@@ -5603,6 +5603,18 @@
     "filaDeDez": "de 10",
     "balSemRegra": "Menor diferença, mas junta os dois mais fortes"
   },
+  "planos": {
+    "overlay": {
+      "shortcut": "Conhecer o overlay para Windows",
+      "eyebrow": "Windows · Incluso no Battle Pass",
+      "title": "FORMULADOTA Overlay",
+      "description": "Acompanhe o tempo dos objetivos, consulte as recargas estimadas das ameaças e organize suas escolhas no draft sem sair do Dota 2.",
+      "cta": "Ver o overlay",
+      "access": "Demonstração aberta. Download com Battle Pass ativo.",
+      "captureAlt": "Painel do FORMULADOTA Overlay no Windows, com habilidades do Ancient Apparition e tempos de objetivos.",
+      "captureCaption": "Aplicativo Windows com dados simulados, sobre partida gravada pelo FORMULADOTA."
+    }
+  },
   "overlay": {
     "showcase": {
       "openGuide": "Abrir Guias completos",

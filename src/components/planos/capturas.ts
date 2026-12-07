@@ -17,6 +17,8 @@ export const CAPTURAS = {
   minhasPartidas: { src: "/planos/minhas-partidas.webp", largura: 1600, altura: 1571 },
   /** A confirmação do pedido de análise na live, aberta e fechada sem enviar. */
   analiseNaLive: { src: "/planos/analise-na-live.webp", largura: 992, altura: 632 },
+  /** O HUD real do aplicativo Windows em simulação local; fundo de partida gravada pelo FORMULADOTA. */
+  overlay: { src: "/planos/overlay-app-windows.webp", largura: 640, altura: 432 },
   /** O selo Battlepass ao lado do nick, no perfil de um assinante de teste. */
   seloNoPerfil: { src: "/planos/selo-no-perfil.webp", largura: 802, altura: 236 },
   /** O bônus do mês no saldo e no extrato de Shards (/progresso) de um assinante de teste. */

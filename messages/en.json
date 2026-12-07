@@ -5603,6 +5603,18 @@
     "filaDeDez": "of 10",
     "balSemRegra": "Smallest difference, but puts the two strongest together"
   },
+  "planos": {
+    "overlay": {
+      "shortcut": "Explore the Windows overlay",
+      "eyebrow": "Windows · Included with Battle Pass",
+      "title": "FORMULADOTA Overlay",
+      "description": "Track objective timers, check estimated enemy cooldowns, and organize your draft picks without leaving Dota 2.",
+      "cta": "See the overlay",
+      "access": "Open demo. Download with an active Battle Pass.",
+      "captureAlt": "The FORMULADOTA Overlay Windows panel showing Ancient Apparition’s abilities and objective timers.",
+      "captureCaption": "Windows app with simulated data over FORMULADOTA gameplay footage."
+    }
+  },
   "overlay": {
     "showcase": {
       "openGuide": "Open complete guides",
