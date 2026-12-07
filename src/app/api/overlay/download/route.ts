@@ -1,10 +1,10 @@
 // GET /api/overlay/download: o assinante baixa o FORMULADOTA Overlay (Windows).
 //
-// O zip mora no bucket privado overlay-downloads do Cloudflare R2 e NUNCA
+// O instalador mora no bucket privado overlay-downloads do Cloudflare R2 e NUNCA
 // aparece no cliente: a rota confere quem chama e serve o arquivo direto do
 // R2 pelo binding do Worker (Content-Disposition: attachment, o navegador
 // baixa sem sair da página). Sem o binding ou sem o objeto, 502 — o download
-// depende do upload do zip, que é outra tarefa.
+// depende do upload do instalador, que é outra tarefa.
 //
 // Freio: 10 downloads por assinante a cada hora (abuso, não contrato — cada isolate tem o
 // próprio balde, como no resto do site).
@@ -51,7 +51,7 @@ export async function GET() {
   }
   return new NextResponse(objeto.body, {
     headers: {
-      "Content-Type": "application/zip",
+      "Content-Type": "application/octet-stream",
       "Content-Disposition": `attachment; filename="${OVERLAY_FILENAME}"`,
       "Content-Length": String(objeto.size),
     },
