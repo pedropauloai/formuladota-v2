@@ -8,7 +8,7 @@
 import { useState } from "react";
 import { createPortal } from "react-dom";
 import { Link } from "@/i18n/navigation";
-import { Menu, X, MessageSquare, BookOpen, LogIn, LogOut } from "lucide-react";
+import { Menu, X, Monitor, MessageSquare, BookOpen, LogIn, LogOut } from "lucide-react";
 import { useTranslations } from "next-intl";
 import { signOut, signInWithDiscord } from "@/app/login/actions";
 import { LanguageSwitcher } from "@/components/i18n/language-switcher";
@@ -19,10 +19,12 @@ export function MobileNav({
   principalTabs,
   contextualTabs,
   isVisitor,
+  showOverlay,
 }: {
   principalTabs: Tab[];
   contextualTabs: Tab[];
   isVisitor: boolean;
+  showOverlay?: boolean;
 }) {
   const [open, setOpen] = useState(false);
   const t = useTranslations();
@@ -62,6 +64,10 @@ export function MobileNav({
             </div>
 
             <div className="flex-1 overflow-y-auto p-2">
+              {showOverlay && <Link href="/overlay" onClick={close}
+                className="flex min-h-11 items-center gap-2.5 rounded-sm px-3 font-display-condensed text-lg uppercase tracking-[0.08em] text-gold hover:bg-bg-elevated transition-colors">
+                <Monitor size={16} aria-hidden="true" /> FORMULADOTA Overlay
+              </Link>}
               {principalTabs.map((tab) => (
                 <Link
                   key={tab.href}

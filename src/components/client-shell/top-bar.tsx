@@ -23,6 +23,7 @@ import {
   Palette,
   Bell,
   LineChart,
+  Monitor,
   type LucideIcon,
 } from "lucide-react";
 import { signInWithDiscord } from "@/app/login/actions";
@@ -163,6 +164,7 @@ export function DashboardTopBar({
       <div className="flex h-full shrink-0 items-center gap-1.5 xl:gap-2">
         <MobileNav
           principalTabs={principalTabs}
+          showOverlay={showBattlepass}
           contextualTabs={contextualTabs}
           isVisitor={isVisitor}
         />
@@ -253,6 +255,9 @@ export function DashboardTopBar({
         {realIsAdmin && <PreviewModeToggle previewActive={previewActive} />}
         <div className={cn(topBarEndcap, "flex h-full items-stretch gap-1")}>
           {showBattlepass && <BattlepassBadge />}
+          {showBattlepass && <div className="hidden h-full 2xl:flex">
+            <TopBarIconTip icon={Monitor} label="FORMULADOTA Overlay" href="/overlay" />
+          </div>}
           {/* Atalhos do jogador: só ícone, com o nome no hover. */}
           {!isVisitor && (
             <div className="hidden h-full items-stretch gap-1 sm:flex">

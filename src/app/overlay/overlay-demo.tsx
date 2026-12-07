@@ -1,205 +1,118 @@
 "use client";
 
-import { useEffect, useRef, useState, type KeyboardEvent, type ReactNode, type TouchEvent } from "react";
-import Image from "next/image";
-import { ChevronLeft, ChevronRight, Pause, Play, RotateCcw } from "lucide-react";
+import { useRef, useState, type KeyboardEvent, type TouchEvent } from "react";
+import { getImageProps } from "next/image";
+import { ChevronLeft, ChevronRight, Maximize, Minimize } from "lucide-react";
 import { Panel, plate } from "@/components/v2";
 import { cn } from "@/lib/utils";
+import styles from "./overlay.module.css";
 
-const VIEWS = ["match", "objectives", "threats", "draft", "guides", "settings"] as const;
-const DRAFT_MODES = ["allies", "enemies", "bans"] as const;
-const HEROES = ["Axe", "Puck", "Lion", "Jakiro", "Lina", "Tinker", "Rubick", "Juggernaut"] as const;
-const THREATS = [{ hero: "Axe", skill: "Culling Blade", seconds: 75 }, { hero: "Puck", skill: "Dream Coil", seconds: 75 }, { hero: "Lion", skill: "Finger of Death", seconds: 100 }] as const;
-const INITIAL_TIME = 7 * 60 + 45;
-const CAPTURES = {
-  match: { src: "/overlay/dota-partida-06dez2026.webp", url: "https://steamcommunity.com/sharedfiles/filedetails/?id=3852101178" },
-  draft: { src: "/overlay/dota-draft-06dez2026.webp", url: "https://steamcommunity.com/sharedfiles/filedetails/?id=3852123370" },
-};
+export type OverlayScene = { id: string; label: string; description: string; source: string; credit: string; detail?: string };
 
-function time(seconds: number) {
-  const safe = Math.max(0, seconds);
-  return [Math.floor(safe / 60), safe % 60].map((part) => String(part).padStart(2, "0")).join(":");
-}
-
-function DemoLine({ children, value }: { children: ReactNode; value: string }) {
-  return <div className="flex min-w-0 items-center justify-between gap-2 border-b border-border-subtle py-2 last:border-0"><span>{children}</span><strong className="shrink-0 font-display text-gold tabular-nums">{value}</strong></div>;
-}
-
-export function OverlayDemo({ copy }: { copy: Record<string, string> }) {
-  const t = (key: string) => copy[key] ?? key;
+export function OverlayDemo({ scenes, copy }: {
+  scenes: OverlayScene[];
+  copy: { title: string; caption: string; previous: string; next: string; detail: string; back: string; openGuide: string; closeGuide: string };
+}) {
   const [index, setIndex] = useState(0);
-  const [clock, setClock] = useState(INITIAL_TIME);
-  const [playing, setPlaying] = useState(false);
-  const [timers, setTimers] = useState({ roshan: INITIAL_TIME + 92, tormentor: INITIAL_TIME + 438 });
-  const [threats, setThreats] = useState<number[]>([INITIAL_TIME + 28, INITIAL_TIME + 12, 0]);
-  const [draftMode, setDraftMode] = useState<(typeof DRAFT_MODES)[number]>("enemies");
-  const [draft, setDraft] = useState<Record<(typeof DRAFT_MODES)[number], string[]>>({ allies: ["Jakiro"], enemies: ["Axe", "Puck"], bans: ["Lina"] });
-  const [role, setRole] = useState(2);
-  const [scale, setScale] = useState(100);
-  const [opacity, setOpacity] = useState(100);
-  const [notes, setNotes] = useState(true);
-  const [toast, setToast] = useState("");
+  const [frame, setFrame] = useState<"auto" | "full" | "detail">("auto");
   const tabs = useRef<Array<HTMLButtonElement | null>>([]);
   const swipe = useRef<{ x: number; y: number } | null>(null);
-  const view = VIEWS[index] ?? VIEWS[0];
-  const capture = view === "draft" ? CAPTURES.draft : CAPTURES.match;
-
-  useEffect(() => {
-    if (!playing) return;
-    const timer = window.setInterval(() => setClock((current) => current + 1), 1000);
-    return () => window.clearInterval(timer);
-  }, [playing]);
+  const scene = scenes[index];
+  if (!scene) return null;
+  const image = getImageProps({
+    src: frame === "detail" && scene.detail ? scene.detail : scene.source,
+    alt: scene.description,
+    fill: true,
+    className: "object-contain",
+    loading: "eager",
+    fetchPriority: index === 0 ? "high" : "auto",
+  }).props;
 
   function select(when: number, focus = false) {
-    const next = (when + VIEWS.length) % VIEWS.length;
+    const next = (when + scenes.length) % scenes.length;
     setIndex(next);
-    setToast("");
+    setFrame("auto");
     if (focus) tabs.current[next]?.focus();
   }
 
   function keyboard(event: KeyboardEvent<HTMLDivElement>) {
-    const next = { ArrowRight: index + 1, ArrowLeft: index - 1, Home: 0, End: VIEWS.length - 1 }[event.key];
+    const next = { ArrowRight: index + 1, ArrowLeft: index - 1, Home: 0, End: scenes.length - 1 }[event.key];
     if (next === undefined) return;
     event.preventDefault();
     select(next, true);
   }
 
-  function stopSwipe(event: TouchEvent<HTMLElement>) {
+  function endSwipe(event: TouchEvent<HTMLDivElement>) {
     const origin = swipe.current;
     swipe.current = null;
     const touch = event.changedTouches.item(0);
     if (!origin || !touch) return;
     const dx = touch.clientX - origin.x;
     const dy = touch.clientY - origin.y;
-    if (Math.abs(dx) >= 50 && Math.abs(dx) > Math.abs(dy) * 1.25) select(index + (dx < 0 ? 1 : -1));
+    if (Math.abs(dx) >= 45 && Math.abs(dx) > Math.abs(dy) * 1.3) select(index + (dx < 0 ? 1 : -1));
   }
-
-  function pick(hero: string) {
-    setDraft((previous) => {
-      const entry = previous[draftMode];
-      // Um herói só pode ocupar uma lista por vez.
-      if (!entry.includes(hero) && entry.length >= 5) return previous;
-      const remove = (part: string[]) => part.filter((name) => name !== hero);
-      return {
-        ...Object.fromEntries(DRAFT_MODES.map((mode) => [mode, remove(previous[mode])])),
-        [draftMode]: entry.includes(hero) ? remove(entry) : [...entry, hero],
-      } as typeof previous;
-    });
-  }
-
-  function reset() {
-    setPlaying(false);
-    setClock(INITIAL_TIME);
-    setTimers({ roshan: INITIAL_TIME + 92, tormentor: INITIAL_TIME + 438 });
-    setThreats([INITIAL_TIME + 28, INITIAL_TIME + 12, 0]);
-    setDraft({ allies: ["Jakiro"], enemies: ["Axe", "Puck"], bans: ["Lina"] });
-    setDraftMode("enemies");
-    setRole(2);
-    setScale(100);
-    setOpacity(100);
-    setNotes(true);
-    select(0);
-  }
-
-  const quiet = plate({ kind: "ghost" });
-  const tabPlate = plate({ kind: "tab" });
-  const action = "min-h-9 min-w-0 max-w-full whitespace-normal px-3 py-1 text-center leading-tight";
-  const roleButtons = (
-    <div className="flex flex-wrap items-center gap-1.5" role="group" aria-label={t("role")}>
-      <span className="mr-1 text-xs text-text-muted">{t("role")}</span>
-      {[1, 2, 3, 4, 5].map((position) => <button key={position} type="button" aria-pressed={role === position} onClick={() => setRole(position)} className={cn(tabPlate, "min-h-8 min-w-8 p-1")}>{position}</button>)}
-    </div>
-  );
+  const nav = cn(plate({ kind: "ghost" }), "size-9 shrink-0 p-1");
 
   return (
-    <Panel as="section" aria-label={t("title")} className="overflow-hidden">
-      <div className="flex flex-wrap items-center gap-2 border-b border-border-subtle p-2 sm:p-3">
-        <button type="button" aria-label={t("previous")} onClick={() => select(index - 1)} className={cn(quiet, "size-9 p-1")}><ChevronLeft size={18} aria-hidden /></button>
-        <div role="tablist" aria-label={t("title")} className="order-3 flex w-full min-w-0 flex-wrap gap-1.5 sm:order-none sm:w-auto sm:flex-1" onKeyDown={keyboard}>
-          {VIEWS.map((name, i) => (
-            <button key={name} id={"demo-tab-" + name} ref={(node) => { tabs.current[i] = node; }} type="button" role="tab" aria-selected={index === i} aria-controls="overlay-demo-stage" tabIndex={index === i ? 0 : -1} onClick={() => select(i)} className={cn(tabPlate, action)}>{t(name)}</button>
-          ))}
-        </div>
-        <button type="button" aria-label={t("next")} onClick={() => select(index + 1)} className={cn(quiet, "size-9 p-1")}><ChevronRight size={18} aria-hidden /></button>
-        <span className="ml-auto font-display text-xs tabular-nums text-text-muted" aria-hidden>{index + 1} / {VIEWS.length}</span>
-      </div>
-
-      <div id="overlay-demo-stage" role="tabpanel" aria-labelledby={"demo-tab-" + view}
-        className="relative isolate flex min-h-110 touch-pan-y flex-col justify-between gap-8 bg-bg-deep p-3 md:min-h-122 md:p-5 lg:aspect-video"
+    <Panel as="section" aria-label={copy.title} className="overflow-hidden">
+      <div id="overlay-demo-stage" role="tabpanel" aria-labelledby={"demo-tab-" + scene.id}
+        className={cn(styles.capture, "relative mx-auto aspect-video touch-pan-y overflow-hidden bg-bg-deep",
+          frame === "auto" && scene.detail && "max-sm:aspect-[4/3]",
+          frame === "detail" && "max-sm:aspect-[4/3]")}
         onTouchStart={(event) => {
           const touch = event.touches.item(0);
-          swipe.current = !touch || (event.target as HTMLElement).closest("button,input,label,select") ? null : { x: touch.clientX, y: touch.clientY };
+          swipe.current = touch && !(event.target as HTMLElement).closest("button") ? { x: touch.clientX, y: touch.clientY } : null;
         }}
-        onTouchEnd={stopSwipe}
-        onTouchCancel={() => { swipe.current = null; }}>
-        <Image src={capture.src} alt="" fill fetchPriority={view === "match" ? "high" : "auto"} loading="eager" sizes="(min-width: 2600px) 45vw, (min-width: 1200px) 1152px, 100vw" className="-z-20 object-cover object-center" />
-        <div aria-hidden className="absolute inset-0 -z-10 bg-linear-to-t from-bg-deep/90 via-bg-deep/15 to-bg-deep/50" />
-        <div className="flex flex-wrap items-start justify-between gap-2">
-          <span className={cn(plate({ kind: "tag", tone: "gold" }), "self-start")}>{t("simulated")}</span>
-          <div className="flex items-center gap-2">
-            <span className="border border-border-subtle bg-bg-deep/95 px-2 py-1 font-display text-lg tabular-nums text-gold">{time(clock)}</span>
-            <button type="button" onClick={() => setPlaying(!playing)} aria-pressed={playing} className={cn(quiet, action)}>
-              {playing ? <Pause size={15} aria-hidden /> : <Play size={15} aria-hidden />} {playing ? t("pause") : t("play")}
-            </button>
-          </div>
-        </div>
-
-        <div className="flex min-w-0 flex-col items-end gap-2">
-          <div className="w-full max-w-sm min-w-0" style={{ maxWidth: 360 * scale / 100, opacity: view === "settings" ? 1 : opacity / 100 }}>
-            <Panel className="min-w-0 border-t-2 border-gold p-3 text-sm text-text-body sm:p-4">
-              <h2 className="mb-1 font-display-condensed text-2xl leading-none uppercase text-text-display">{t(view)}</h2>
-              {view === "match" && <>
-                <DemoLine value={time(INITIAL_TIME + 12 - clock)}>Ancient Apparition · Ice Blast</DemoLine>
-                <DemoLine value={t("ready")}>Cold Feet</DemoLine>
-                <DemoLine value={time(8 * 60 - clock)}>{t("rune")}</DemoLine>
-                {notes && <p className="mt-2 text-xs text-text-muted">{t("farm")}</p>}
-              </>}
-              {view === "objectives" && <>
-                <DemoLine value={time(timers.roshan - clock)}>Roshan</DemoLine>
-                <DemoLine value={time(timers.tormentor - clock)}>Tormentor</DemoLine>
-                <div className="mt-3 flex flex-wrap gap-2">
-                  <button className={cn(quiet, action)} type="button" onClick={() => { setTimers({ ...timers, roshan: clock + 480 }); setToast(t("timerUpdated")); }}>{t("markRoshan")}</button>
-                  <button className={cn(quiet, action)} type="button" onClick={() => { setTimers({ ...timers, tormentor: clock + 600 }); setToast(t("timerUpdated")); }}>{t("markTormentor")}</button>
-                </div>
-              </>}
-              {view === "threats" && <>
-                <p className="mb-2 text-xs text-text-muted">{t("threatHint")}</p>
-                <div className="space-y-1.5">
-                  {THREATS.map(({ hero, skill, seconds }, i) => <button key={hero} type="button" aria-pressed={(threats[i] ?? 0) > clock} onClick={() => setThreats((old) => old.map((until, j) => j === i ? (until > clock ? 0 : clock + seconds) : until))} className={cn(quiet, action, "flex w-full justify-between")}>
-                    <span>{hero} · {skill}</span><strong className="text-gold tabular-nums">{(threats[i] ?? 0) > clock ? time((threats[i] ?? 0) - clock) : t("ready")}</strong>
-                  </button>)}
-                </div>
-              </>}
-              {view === "draft" && <>
-                <div className="my-2 flex flex-wrap gap-1.5" role="group" aria-label={t("draft")}>
-                  {DRAFT_MODES.map((mode) => <button key={mode} type="button" aria-pressed={draftMode === mode} onClick={() => setDraftMode(mode)} className={cn(tabPlate, action)}>{t(mode)} · {draft[mode].length}</button>)}
-                </div>
-                <div className="mb-2 flex flex-wrap gap-1.5">
-                  {HEROES.map((hero) => <button key={hero} type="button" aria-pressed={draft[draftMode].includes(hero)} onClick={() => pick(hero)} className={cn(tabPlate, action)}>{hero}</button>)}
-                </div>
-                <p className="text-xs text-text-muted">{t("suggestion")}: {draft.enemies.includes("Puck") ? "Lion" : "Earthshaker"}</p>
-              </>}
-              {view === "guides" && <>
-                <p className="my-2 font-display font-bold text-gold">Tinker</p>{roleButtons}
-                <p className="mt-2 text-sm">{role === 2 ? t("guideMid") : t("guideOther")}</p>
-              </>}
-              {view === "settings" && <div className="mt-2 grid gap-2">
-                {([["scale", scale, setScale, 75, 125], ["opacity", opacity, setOpacity, 40, 100]] as const).map(([name, value, set, min, max]) =>
-                  <label key={name} className="grid min-w-0 grid-cols-[5rem_minmax(0,1fr)_2.5rem] items-center gap-2">
-                    <span>{t(name)}</span><input type="range" min={min} max={max} step={5} value={value} onChange={(e) => set(Number(e.target.value))} className="m-0 min-w-0 w-full accent-gold" /><span className="text-right tabular-nums">{value}%</span>
-                  </label>)}
-                <label className="flex items-center gap-2"><input type="checkbox" checked={notes} onChange={(event) => setNotes(event.target.checked)} className="accent-gold" />{t("notes")}</label>
-                <button type="button" onClick={reset} className={cn(quiet, action, "justify-self-start")}><RotateCcw size={14} aria-hidden /> {t("reset")}</button>
-              </div>}
-            </Panel>
-          </div>
-          {toast && <p role="status" className="max-w-full bg-bg-deep/95 px-2 py-1 text-xs text-gold">{toast}</p>}
-        </div>
+        onTouchEnd={endSwipe} onTouchCancel={() => { swipe.current = null; }}>
+        <picture>
+          {frame === "auto" && scene.detail && <source media="(max-width: 639px)" srcSet={scene.detail} />}
+          {/* A imagem vem de getImageProps: picture carrega só um recorte, sem duplicar o arquivo. */}
+          {/* eslint-disable-next-line @next/next/no-img-element */}
+          <img {...image} />
+        </picture>
+        {/* Navegação em cima dos botões que existem na interface capturada, sem simular dados do jogo. */}
+        {scene.id === "threats" && scenes.some((entry) => entry.id === "guides") && frame !== "detail" && (
+          <button type="button" aria-label={copy.openGuide}
+            onClick={() => select(scenes.findIndex((entry) => entry.id === "guides"), true)}
+            className={cn(styles.guideHotspot, frame === "full" && styles.guideHotspotFull)}
+          />
+        )}
+        {scene.id === "guides" && scenes.some((entry) => entry.id === "threats") && frame !== "detail" && (
+          <button type="button" aria-label={copy.closeGuide}
+            onClick={() => select(scenes.findIndex((entry) => entry.id === "threats"), true)}
+            className={cn(styles.guideCloseHotspot, frame === "auto" && "hidden sm:block")}
+          />
+        )}
+        {scene.detail && (
+          <button type="button" onClick={() => {
+            const showingDetail = frame === "detail" ||
+              (frame === "auto" && window.matchMedia("(max-width: 639px)").matches);
+            setFrame(showingDetail ? "full" : "detail");
+          }} className={cn(nav, "absolute bottom-2 right-2 border border-white/20 bg-bg-deep/95")}>
+            <span className={cn(frame === "full" && "hidden", frame === "auto" && "sm:hidden")}>
+              <Minimize size={17} aria-hidden /><span className="sr-only">{copy.back}</span>
+            </span>
+            <span className={cn(frame === "detail" && "hidden", frame === "auto" && "hidden sm:inline")}>
+              <Maximize size={17} aria-hidden /><span className="sr-only">{copy.detail}</span>
+            </span>
+          </button>
+        )}
       </div>
-      <div className="flex flex-wrap items-center justify-between gap-x-4 gap-y-1 border-t border-border-subtle px-3 py-2 text-xs leading-relaxed text-text-muted">
-        <p>{t("caption")}</p>
-        <a href={capture.url} target="_blank" rel="noreferrer" className="text-gold underline underline-offset-2">{t("captureSource")}</a>
+      <div className="grid grid-cols-[auto_minmax(0,1fr)_auto] items-center gap-1 border-t border-border-subtle p-1.5 sm:gap-2 sm:px-3">
+        <button type="button" aria-label={copy.previous} className={nav} onClick={() => select(index - 1)}><ChevronLeft size={18} aria-hidden /></button>
+        <div role="tablist" aria-label={copy.title} onKeyDown={keyboard} className="flex min-w-0 flex-wrap items-center justify-center gap-1 sm:gap-2">
+          {scenes.map(({ id, label }, i) => (
+            <button key={id} id={"demo-tab-" + id} ref={(node) => { tabs.current[i] = node; }}
+              type="button" role="tab" aria-selected={index === i} aria-controls="overlay-demo-stage"
+              tabIndex={index === i ? 0 : -1} onClick={() => select(i)}
+              className={cn(plate({ kind: "tab" }), "min-h-9 px-2 py-1 text-center leading-tight")}>{label}</button>
+          ))}
+        </div>
+        <button type="button" aria-label={copy.next} className={nav} onClick={() => select(index + 1)}><ChevronRight size={18} aria-hidden /></button>
       </div>
+      <p className="border-t border-border-subtle px-3 py-1.5 text-center text-xs leading-snug text-text-muted">
+        {copy.caption} <a href={scene.credit} target="_blank" rel="noreferrer" className="whitespace-nowrap text-gold underline underline-offset-2">Dota 2 · Steam</a>
+      </p>
     </Panel>
   );
 }
