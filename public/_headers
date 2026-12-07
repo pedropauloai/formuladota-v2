@@ -35,3 +35,12 @@
   Referrer-Policy: no-referrer
   Permissions-Policy: camera=(), microphone=(), display-capture=(), geolocation=()
   Content-Security-Policy: default-src 'none'; frame-ancestors 'self'; base-uri 'none'; form-action 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline'; img-src 'self' https://cdn.cloudflare.steamstatic.com; font-src 'self'
+
+# O Workers redireciona o HTML estático para o caminho sem extensão.
+/overlay/preview
+  Cache-Control: no-cache
+  X-Frame-Options: SAMEORIGIN
+  X-Content-Type-Options: nosniff
+  Referrer-Policy: no-referrer
+  Permissions-Policy: camera=(), microphone=(), display-capture=(), geolocation=()
+  Content-Security-Policy: default-src 'none'; frame-ancestors 'self'; base-uri 'none'; form-action 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline'; img-src 'self' https://cdn.cloudflare.steamstatic.com; font-src 'self'
