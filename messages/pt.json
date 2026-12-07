@@ -770,7 +770,6 @@
     "highMmr": {
       "coverage": "Faixa observada",
       "observed": "Observado: {min} a {max} MMR",
-      "collecting": "A coleta segue rodando. O ranking só aparece depois de {minimum, number} partidas confirmadas no patch.",
       "eyebrow": "Ranqueadas públicas · Amostra própria",
       "title": "Meta 7.000+ MMR",
       "medals": "Meta por medalha",
@@ -782,7 +781,13 @@
       "empty": "Ainda sem partidas confirmadas neste patch. A tabela por medalha continua disponível abaixo, separadamente.",
       "picks": "{count, plural, one {# escolha} other {# escolhas}}",
       "wins": "{rate} de vitórias",
-      "method": "Ordenado por escolhas no patch atual. Taxa de vitória só aparece a partir de {minimum} escolhas."
+      "early": "Amostra parcial. As escolhas já aparecem; com poucos jogos, a ordem ainda pode mudar bastante.",
+      "record": "{wins}/{picks} vitórias",
+      "history": "Comparar com outro patch",
+      "previous": "Ver {patch} na faixa Imortal",
+      "reference": "Consultar {patch} no Dota2ProTracker",
+      "sources": "A faixa Imortal e o Dota2ProTracker têm bases próprias. Esses números não entram na amostra 7.000+ acima.",
+      "method": "Ordenado por escolhas no patch mostrado. A porcentagem de vitórias aparece a partir de {minimum} escolhas; antes disso, mostramos a contagem."
     },
     "metaTitle": "Meta de Heróis | FORMULADOTA",
     "metaDescription": "Nota com letra, vitória e escolha de cada herói do Dota 2 por função, na medalha Imortal, dia a dia do patch.",

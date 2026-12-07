@@ -770,7 +770,6 @@
     "highMmr": {
       "coverage": "Observed range",
       "observed": "Observed: {min} to {max} MMR",
-      "collecting": "Collection is running. Rankings appear after {minimum, number} confirmed matches in this patch.",
       "eyebrow": "Public ranked games · Our own sample",
       "title": "7,000+ MMR Meta",
       "medals": "Meta by medal",
@@ -782,7 +781,13 @@
       "empty": "No matches confirmed for this patch yet. The separate medal table is still available below.",
       "picks": "{count, plural, one {# pick} other {# picks}}",
       "wins": "{rate} win rate",
-      "method": "Sorted by picks in the current patch. Win rate only shows after {minimum} picks."
+      "early": "Partial sample. Picks are visible now; with few matches, the order can still change substantially.",
+      "record": "{wins}/{picks} wins",
+      "history": "Compare with another patch",
+      "previous": "See {patch} in Immortal",
+      "reference": "See {patch} on Dota2ProTracker",
+      "sources": "Immortal and Dota2ProTracker use separate datasets. Their counts are not included in the 7,000+ sample above.",
+      "method": "Sorted by picks in the patch shown. Win percentage appears after {minimum} picks; until then we show the raw record."
     },
     "metaTitle": "Hero Meta | FORMULADOTA",
     "metaDescription": "Letter grade, win rate and pick rate for every Dota 2 hero by role, in the Immortal medal, day by day through the patch.",

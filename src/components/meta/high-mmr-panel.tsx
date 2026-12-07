@@ -1,15 +1,15 @@
 import { getFormatter, getLocale, getTranslations } from "next-intl/server";
-import { ArrowDown, TrendingUp } from "lucide-react";
+import { ArrowDown, ArrowUpRight, TrendingUp } from "lucide-react";
 import { Panel, plate } from "@/components/v2";
 import catalog from "@/data/dota-heroes.json";
 import { Link } from "@/i18n/navigation";
 import { getHighMmr } from "@/lib/dota/meta/high-mmr-server";
-import { HIGH_MMR_MIN_HERO, HIGH_MMR_MIN_RANKING } from "@/lib/dota/meta/high-mmr";
+import { HIGH_MMR_EARLY_SAMPLE, HIGH_MMR_MIN_HERO } from "@/lib/dota/meta/high-mmr";
 
 const heroes = new Map(catalog.map(h => [h.id, h]));
 const minimum = HIGH_MMR_MIN_HERO;
 
-export async function HighMmrPanel() {
+export async function HighMmrPanel({ previousPatch }: { previousPatch: string | null }) {
   const [t, format, locale, sample] = await Promise.all([
     getTranslations("meta.highMmr"), getFormatter(), getLocale(),
     getHighMmr().catch(() => null),
@@ -33,18 +33,17 @@ export async function HighMmrPanel() {
           {sample?.mmrMin != null && sample.mmrMax != null && <div className="rounded border border-border-subtle px-2.5 py-1"><dt className="sr-only">{t("coverage")}</dt><dd>{t("observed",{min:format.number(sample.mmrMin),max:format.number(sample.mmrMax)})}</dd></div>}
           {sample?.at && <div className="rounded border border-border-subtle px-2.5 py-1"><dt className="sr-only">{t("updated")}</dt><dd>{t("updated")}: {format.dateTime(new Date(sample.at),{dateStyle:"short",timeStyle:"short",timeZone:"UTC"})} UTC</dd></div>}
         </dl>
-        {!sample || sample.total === 0 ? <p className="font-body text-sm text-text-muted">{t("empty")}</p> : sample.total < HIGH_MMR_MIN_RANKING ? (
-          <p className="font-body text-sm text-text-muted" data-meta-7000-collecting>{t("collecting",{minimum:HIGH_MMR_MIN_RANKING})}</p>
-        ) : (
+        {!sample || sample.total === 0 ? <p className="font-body text-sm text-text-muted">{t("empty")}</p> : (
           <>
-            <ol className="grid gap-2 sm:grid-cols-2 xl:grid-cols-3">
+            {sample.total < HIGH_MMR_EARLY_SAMPLE && <p className="font-body text-sm text-text-muted" data-meta-7000-early>{t("early")}</p>}
+            <ol data-meta-7000-picks className="grid gap-2 sm:grid-cols-2 xl:grid-cols-3">
               {sample.rows.filter(r=>heroes.has(r.id)).slice(0,9).map(r=>{
                 const hero=heroes.get(r.id)!;
                 return (
                   <li key={r.id}>
                     <Link href={`/meta/${hero.slug}`} className="flex min-h-12 flex-wrap items-center justify-between gap-1 rounded border border-border-subtle bg-bg-deep/50 px-3 py-2 hover:border-gold focus-visible:outline focus-visible:outline-gold">
                       <span className="font-display font-semibold text-text-display">{locale==="pt" ? hero.name_pt : hero.name_en}</span>
-                      <span className="font-body text-xs text-text-muted">{t("picks",{count:r.picks})}{r.picks >= minimum && ` · ${t("wins",{rate:format.number(r.wins/r.picks,{style:"percent",maximumFractionDigits:0})})}`}</span>
+                      <span className="font-body text-xs text-text-muted">{t("picks",{count:r.picks})}{" · "}{r.picks >= minimum ? t("wins",{rate:format.number(r.wins/r.picks,{style:"percent",maximumFractionDigits:0})}) : t("record",{wins:r.wins,picks:r.picks})}</span>
                     </Link>
                   </li>
                 );
@@ -53,6 +52,23 @@ export async function HighMmrPanel() {
             <p className="font-body text-xs text-text-muted">{t("method",{minimum})}</p>
           </>
         )}
+        <div className="space-y-2 border-t border-border-subtle pt-4">
+          <h3 className="font-display text-sm font-bold text-text-display">{t("history")}</h3>
+          <div className="flex flex-wrap gap-2">
+            {previousPatch && (
+              <Link href="/meta?period=previous&faixa=imm#meta-medalhas" className={plate({kind:"ghost",small:true})} data-meta-7000-previous>
+                {t("previous",{patch:previousPatch})}
+              </Link>
+            )}
+            <a href="https://dota2protracker.com/patches/7.42a" target="_blank" rel="noopener noreferrer" className={plate({kind:"ghost",small:true})}>
+              {t("reference",{patch:"7.42a"})} <ArrowUpRight size={13} aria-hidden="true" />
+            </a>
+            <a href="https://dota2protracker.com/patches/7.42" target="_blank" rel="noopener noreferrer" className={plate({kind:"ghost",small:true})}>
+              {t("reference",{patch:"7.42"})} <ArrowUpRight size={13} aria-hidden="true" />
+            </a>
+          </div>
+          <p className="font-body text-xs text-text-muted">{t("sources")}</p>
+        </div>
       </Panel>
     </section>
   );
