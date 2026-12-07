@@ -4,12 +4,26 @@ import { useEffect, useRef, useState, type KeyboardEvent, type ReactNode, type T
 import Image from "next/image";
 import { ChevronLeft, ChevronRight, Pause, Play, RotateCcw } from "lucide-react";
 import { Panel, plate } from "@/components/v2";
+import { heroPortraitUrl } from "@/lib/dota/hero-assets";
 import { cn } from "@/lib/utils";
 
 const VIEWS = ["match", "objectives", "threats", "draft", "guides", "settings"] as const;
 const DRAFT_MODES = ["allies", "enemies", "bans"] as const;
-const HEROES = ["Axe", "Puck", "Lion", "Jakiro", "Lina", "Tinker", "Rubick", "Juggernaut"] as const;
-const THREATS = [{ hero: "Axe", skill: "Culling Blade", seconds: 75 }, { hero: "Puck", skill: "Dream Coil", seconds: 75 }, { hero: "Lion", skill: "Finger of Death", seconds: 100 }] as const;
+const HEROES = {
+  axe: "Axe", puck: "Puck", lion: "Lion", jakiro: "Jakiro",
+  lina: "Lina", tinker: "Tinker", rubick: "Rubick", juggernaut: "Juggernaut",
+  earthshaker: "Earthshaker", ancient_apparition: "Ancient Apparition",
+} as const;
+type Hero = keyof typeof HEROES;
+const DRAFT_HEROES = Object.keys(HEROES) as Hero[];
+const INITIAL_DRAFT: Record<(typeof DRAFT_MODES)[number], Hero[]> = {
+  allies: ["jakiro"], enemies: ["axe", "puck"], bans: ["lina"],
+};
+const THREATS = [
+  { hero: "axe", skill: "Culling Blade", icon: "axe_culling_blade", seconds: 75 },
+  { hero: "puck", skill: "Dream Coil", icon: "puck_dream_coil", seconds: 75 },
+  { hero: "lion", skill: "Finger of Death", icon: "lion_finger_of_death", seconds: 100 },
+] as const;
 const INITIAL_TIME = 7 * 60 + 45;
 const CAPTURES = {
   match: { src: "/overlay/dota-partida-06dez2026.webp", url: "https://steamcommunity.com/sharedfiles/filedetails/?id=3852101178" },
@@ -25,6 +39,16 @@ function DemoLine({ children, value }: { children: ReactNode; value: string }) {
   return <div className="flex min-w-0 items-center justify-between gap-2 border-b border-border-subtle py-2 last:border-0"><span>{children}</span><strong className="shrink-0 font-display text-gold tabular-nums">{value}</strong></div>;
 }
 
+function HeroPortrait({ hero, className, decorative = false }: { hero: Hero; className?: string; decorative?: boolean }) {
+  return <Image src={heroPortraitUrl(hero)} alt={decorative ? "" : HEROES[hero]} width={256} height={144}
+    unoptimized draggable={false} className={cn("aspect-video w-12 shrink-0 rounded-sm object-cover", className)} />;
+}
+
+function SpellIcon({ icon }: { icon: string }) {
+  return <Image src={`https://cdn.cloudflare.steamstatic.com/apps/dota2/images/dota_react/abilities/${icon}.png`}
+    alt="" width={24} height={24} unoptimized className="size-6 shrink-0 rounded-sm" />;
+}
+
 export function OverlayDemo({ copy }: { copy: Record<string, string> }) {
   const t = (key: string) => copy[key] ?? key;
   const [index, setIndex] = useState(0);
@@ -33,7 +57,7 @@ export function OverlayDemo({ copy }: { copy: Record<string, string> }) {
   const [timers, setTimers] = useState({ roshan: INITIAL_TIME + 92, tormentor: INITIAL_TIME + 438 });
   const [threats, setThreats] = useState<number[]>([INITIAL_TIME + 28, INITIAL_TIME + 12, 0]);
   const [draftMode, setDraftMode] = useState<(typeof DRAFT_MODES)[number]>("enemies");
-  const [draft, setDraft] = useState<Record<(typeof DRAFT_MODES)[number], string[]>>({ allies: ["Jakiro"], enemies: ["Axe", "Puck"], bans: ["Lina"] });
+  const [draft, setDraft] = useState(INITIAL_DRAFT);
   const [role, setRole] = useState(2);
   const [scale, setScale] = useState(100);
   const [opacity, setOpacity] = useState(100);
@@ -74,12 +98,12 @@ export function OverlayDemo({ copy }: { copy: Record<string, string> }) {
     if (Math.abs(dx) >= 50 && Math.abs(dx) > Math.abs(dy) * 1.25) select(index + (dx < 0 ? 1 : -1));
   }
 
-  function pick(hero: string) {
+  function pick(hero: Hero) {
     setDraft((previous) => {
       const entry = previous[draftMode];
       // Um herói só pode ocupar uma lista por vez.
       if (!entry.includes(hero) && entry.length >= 5) return previous;
-      const remove = (part: string[]) => part.filter((name) => name !== hero);
+      const remove = (part: Hero[]) => part.filter((name) => name !== hero);
       return {
         ...Object.fromEntries(DRAFT_MODES.map((mode) => [mode, remove(previous[mode])])),
         [draftMode]: entry.includes(hero) ? remove(entry) : [...entry, hero],
@@ -92,7 +116,7 @@ export function OverlayDemo({ copy }: { copy: Record<string, string> }) {
     setClock(INITIAL_TIME);
     setTimers({ roshan: INITIAL_TIME + 92, tormentor: INITIAL_TIME + 438 });
     setThreats([INITIAL_TIME + 28, INITIAL_TIME + 12, 0]);
-    setDraft({ allies: ["Jakiro"], enemies: ["Axe", "Puck"], bans: ["Lina"] });
+    setDraft(INITIAL_DRAFT);
     setDraftMode("enemies");
     setRole(2);
     setScale(100);
@@ -144,13 +168,29 @@ export function OverlayDemo({ copy }: { copy: Record<string, string> }) {
           </div>
         </div>
 
+        {view === "draft" && <div className="mx-auto grid w-full max-w-xl grid-cols-2 gap-2 rounded-md border border-border-subtle bg-bg-deep/95 p-2 sm:gap-4" data-draft-lineup>
+          {(["allies", "enemies"] as const).map((side) => (
+            <div key={side} className="min-w-0" role="group" aria-label={t(side)}>
+              <p className="mb-1 text-center text-[10px] font-bold uppercase tracking-wide text-text-muted">{t(side)}</p>
+              <div className={cn("grid grid-cols-5 gap-0.5 border-b-2 pb-0.5 sm:gap-1", side === "allies" ? "border-emerald-500" : "border-red-500")}>
+                {Array.from({ length: 5 }, (_, slot) => {
+                  const hero = draft[side][slot];
+                  return hero ? <span key={slot} title={HEROES[hero]}><HeroPortrait hero={hero} className="w-full" /></span>
+                    : <span key={slot} aria-hidden className="aspect-video rounded-sm bg-white/10" />;
+                })}
+              </div>
+            </div>
+          ))}
+        </div>}
+
         <div className="flex min-w-0 flex-col items-end gap-2">
           <div className="w-full max-w-sm min-w-0" style={{ maxWidth: 360 * scale / 100, opacity: view === "settings" ? 1 : opacity / 100 }}>
             <Panel className="min-w-0 border-t-2 border-gold p-3 text-sm text-text-body sm:p-4">
               <h2 className="mb-1 font-display-condensed text-2xl leading-none uppercase text-text-display">{t(view)}</h2>
               {view === "match" && <>
-                <DemoLine value={time(INITIAL_TIME + 12 - clock)}>Ancient Apparition · Ice Blast</DemoLine>
-                <DemoLine value={t("ready")}>Cold Feet</DemoLine>
+                <HeroPortrait hero="ancient_apparition" className="mt-2 w-16" />
+                <DemoLine value={time(INITIAL_TIME + 12 - clock)}><span className="flex items-center gap-2"><SpellIcon icon="ancient_apparition_ice_blast" />Ice Blast</span></DemoLine>
+                <DemoLine value={t("ready")}><span className="flex items-center gap-2"><SpellIcon icon="ancient_apparition_cold_feet" />Cold Feet</span></DemoLine>
                 <DemoLine value={time(8 * 60 - clock)}>{t("rune")}</DemoLine>
                 {notes && <p className="mt-2 text-xs text-text-muted">{t("farm")}</p>}
               </>}
@@ -165,8 +205,8 @@ export function OverlayDemo({ copy }: { copy: Record<string, string> }) {
               {view === "threats" && <>
                 <p className="mb-2 text-xs text-text-muted">{t("threatHint")}</p>
                 <div className="space-y-1.5">
-                  {THREATS.map(({ hero, skill, seconds }, i) => <button key={hero} type="button" aria-pressed={(threats[i] ?? 0) > clock} onClick={() => setThreats((old) => old.map((until, j) => j === i ? (until > clock ? 0 : clock + seconds) : until))} className={cn(quiet, action, "flex w-full justify-between")}>
-                    <span>{hero} · {skill}</span><strong className="text-gold tabular-nums">{(threats[i] ?? 0) > clock ? time((threats[i] ?? 0) - clock) : t("ready")}</strong>
+                  {THREATS.map(({ hero, skill, icon, seconds }, i) => <button key={hero} type="button" aria-pressed={(threats[i] ?? 0) > clock} onClick={() => setThreats((old) => old.map((until, j) => j === i ? (until > clock ? 0 : clock + seconds) : until))} className={cn(quiet, action, "flex w-full justify-between")}>
+                    <span className="flex min-w-0 items-center gap-2"><HeroPortrait hero={hero} /><SpellIcon icon={icon} /><span className="sr-only">{skill}</span></span><strong className="text-gold tabular-nums">{(threats[i] ?? 0) > clock ? time((threats[i] ?? 0) - clock) : t("ready")}</strong>
                   </button>)}
                 </div>
               </>}
@@ -174,13 +214,21 @@ export function OverlayDemo({ copy }: { copy: Record<string, string> }) {
                 <div className="my-2 flex flex-wrap gap-1.5" role="group" aria-label={t("draft")}>
                   {DRAFT_MODES.map((mode) => <button key={mode} type="button" aria-pressed={draftMode === mode} onClick={() => setDraftMode(mode)} className={cn(tabPlate, action)}>{t(mode)} · {draft[mode].length}</button>)}
                 </div>
-                <div className="mb-2 flex flex-wrap gap-1.5">
-                  {HEROES.map((hero) => <button key={hero} type="button" aria-pressed={draft[draftMode].includes(hero)} onClick={() => pick(hero)} className={cn(tabPlate, action)}>{hero}</button>)}
+                <div className="mb-2 grid grid-cols-4 gap-1.5 sm:grid-cols-5">
+                  {DRAFT_HEROES.map((hero) => <button key={hero} type="button" aria-label={HEROES[hero]} title={HEROES[hero]}
+                    disabled={!draft[draftMode].includes(hero) && draft[draftMode].length >= 5}
+                    aria-pressed={draft[draftMode].includes(hero)} onClick={() => pick(hero)}
+                    className="relative min-h-9 min-w-0 overflow-hidden rounded-sm border border-border-subtle bg-bg-deep hover:border-gold focus-visible:outline-2 focus-visible:outline-gold disabled:opacity-40 aria-pressed:border-gold aria-pressed:ring-1 aria-pressed:ring-gold">
+                    <HeroPortrait hero={hero} className="size-full" decorative />
+                    {draft[draftMode].includes(hero) && <span aria-hidden className="absolute right-0 top-0 bg-gold px-1 text-[10px] font-bold leading-tight text-bg-deep">✓</span>}
+                  </button>)}
                 </div>
-                <p className="text-xs text-text-muted">{t("suggestion")}: {draft.enemies.includes("Puck") ? "Lion" : "Earthshaker"}</p>
+                <div className="flex items-center gap-2 text-xs text-text-muted">
+                  <span>{t("suggestion")}</span><HeroPortrait hero={draft.enemies.includes("puck") ? "lion" : "earthshaker"} />
+                </div>
               </>}
               {view === "guides" && <>
-                <p className="my-2 font-display font-bold text-gold">Tinker</p>{roleButtons}
+                <HeroPortrait hero="tinker" className="my-2 w-20" />{roleButtons}
                 <p className="mt-2 text-sm">{role === 2 ? t("guideMid") : t("guideOther")}</p>
               </>}
               {view === "settings" && <div className="mt-2 grid gap-2">
