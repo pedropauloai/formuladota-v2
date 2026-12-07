@@ -64,7 +64,7 @@ const config: NextConfig = {
       // Vídeo do YouTube (modo sem cookie) no /manifesto: sem frame-src valia o default-src 'self' e o vídeo não abria.
       // Player da Twitch: a live do Pedro passa na loja quando o canal está no ar (src/components/v2/twitch-live.tsx).
       // A confirmação do banco (3DS) abre a página do próprio banco, de domínio variável: qualquer https.
-      "frame-src https:",
+      "frame-src 'self' https:",
       "frame-ancestors 'none'", // H2 — anti-clickjacking (equivale a X-Frame-Options: DENY)
       "base-uri 'self'",
       // O desafio 3DS envia o formulário do Mercado Pago para a página do banco.
@@ -97,7 +97,21 @@ const config: NextConfig = {
       securityHeaders.push({ key: "Content-Security-Policy", value: csp });
     }
 
-    return [{ source: "/:path*", headers: securityHeaders }];
+    // The only embeddable resource is the standalone, credential-free simulator.
+    const overlayPreviewHeaders = [
+      { key: "X-Frame-Options", value: "SAMEORIGIN" },
+      { key: "Content-Security-Policy", value: [
+        "default-src 'none'", "frame-ancestors 'self'", "base-uri 'none'", "form-action 'none'",
+        "script-src 'unsafe-inline'", "style-src 'unsafe-inline'",
+        "img-src 'self' https://cdn.cloudflare.steamstatic.com",
+        "font-src 'self'",
+      ].join("; ") },
+      { key: "Permissions-Policy", value: "camera=(), microphone=(), display-capture=(), geolocation=()" },
+    ];
+    return [
+      { source: "/:path*", headers: securityHeaders },
+      { source: "/overlay/preview.html", headers: overlayPreviewHeaders },
+    ];
   },
 
   async redirects() {

@@ -68,3 +68,17 @@
     height: 5.73%;
   }
 }
+
+.demoFrame {
+  display: block;
+  width: 100%;
+  height: auto;
+  min-height: 520px;
+  aspect-ratio: 16 / 9;
+  border: 0;
+  background: #101013;
+}
+
+@media (max-width: 650px) {
+  .demoFrame { min-height: 575px; }
+}
