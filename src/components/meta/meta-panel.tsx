@@ -12,6 +12,7 @@ import { SINGLE_ROLES, type MetaHeroRow, type MetaView } from "@/lib/dota/meta/v
 import { MetaTitle, MinTabs, Notes, PeriodTabs, RoleTabs, SourceFooter, StateLine, pageLocale, roleKey } from "./meta-header";
 import { SearchBox } from "./meta-search";
 import { HowToRead } from "./meta-side";
+import { HighMmrPanel } from "./high-mmr-panel";
 import { MetaTable } from "./meta-table";
 import { heroPageHref } from "@/lib/dota/hero-meta/slug";
 import { HeroFace, LetterBadge, fmtPct, toneClass } from "./meta-parts";
@@ -85,6 +86,7 @@ export async function MetaPanel({ data }: { data: MetaPageData }) {
           <StateLine data={data} className="pb-1" />
         </div>
         <PeriodTabs data={data} />
+        <HighMmrPanel activePatch={data.currentPatch} />
       </header>
       <BestBlock data={data} />
       <section id="meta-ranking-completo" className="scroll-mt-24 space-y-2 pt-2" aria-labelledby="meta-full-title">
