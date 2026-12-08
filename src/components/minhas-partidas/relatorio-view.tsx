@@ -186,7 +186,7 @@ export async function RelatorioView({ relatorio, mostrarAssinar, live, study }: 
       <Panel tone="gold" className="px-5 py-4" data-tarefa={resumo.tarefa.regra}>
         <h2 className={`mb-2 ${TITULO_SECAO}`}>{t("tarefa")}</h2>
         <p className="font-body text-base leading-relaxed text-text-display">{resumo.tarefa.texto}</p>
-        <Link href="/meta#meta-7000" className={cn(textLink, "mt-3 inline-block font-body text-sm")}>{meta("metaCta")}</Link>
+        <Link href="/meta?view=7000" className={cn(textLink, "mt-3 inline-block font-body text-sm")}>{meta("metaCta")}</Link>
       </Panel>
       {relatorio.comparativo && <Comparativo c={relatorio.comparativo} minutos={partida.duracaoS / 60} t={t} locale={locale} />}
       <section aria-labelledby="mp-todas" className="space-y-2">

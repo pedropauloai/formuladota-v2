@@ -1,5 +1,5 @@
 import { getFormatter, getLocale, getTranslations } from "next-intl/server";
-import { ArrowDown, ArrowUpRight, TrendingUp } from "lucide-react";
+import { ArrowUpRight, TrendingUp } from "lucide-react";
 import { cn } from "@/lib/utils";
 import { Panel, plate } from "@/components/v2";
 import catalog from "@/data/dota-heroes.json";
@@ -29,7 +29,6 @@ export async function HighMmrPanel({ previousPatch }: { previousPatch: string | 
             <h2 id="meta-7000-title" className="font-display-condensed text-3xl font-bold leading-none text-text-display sm:text-4xl">{t("title")}</h2>
             <p className="font-body text-sm leading-relaxed text-text-muted">{t("source")}</p>
           </div>
-          <a href="#meta-medalhas" className={plate({kind:"ghost",small:true})}>{t("medals")} <ArrowDown className="shrink-0" size={14} aria-hidden="true" /></a>
         </header>
         <dl className="flex flex-wrap gap-2 font-body text-xs text-text-body">
           {sample?.patch && <div className="rounded border border-border-subtle px-2.5 py-1"><dt className="sr-only">{t("patch")}</dt><dd>{t("patch")} {sample.patch}</dd></div>}
