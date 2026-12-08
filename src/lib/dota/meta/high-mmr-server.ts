@@ -1,13 +1,39 @@
 import "server-only";
 import { createServiceClient } from "@/lib/supabase/service";
 import type { Json } from "@/types/database";
+import { serverEnv } from "@/lib/env";
+import { fetchStratzQuery } from "../stratz-fetch";
 import { openDotaJson } from "../opendota-fetch";
 import { fetchValvePatches } from "../hero-meta/valve-fetch";
-import { finishedMatch, HIGH_MMR_CAP, HIGH_MMR_DAY, HIGH_MMR_RETENTION_DAYS, highMmrState, highMmrSummary, liveCandidates, sampleWindow } from "./high-mmr";
+import { finishedMatch, HIGH_MMR_CAP, HIGH_MMR_DAY, HIGH_MMR_RETENTION_DAYS, highMmrState, highMmrSummary, liveCandidates, positionsFromStratz, sampleWindow, type HighMmrMatch } from "./high-mmr";
 import { getSummaries } from "./store";
 
 const KEY = "meta_7000_opendota_v1";
-const PERIOD_MS = 10 * 60_000;
+// One poll every five minutes captures more of the rolling 100-match live feed.
+const PERIOD_MS = 5 * 60_000;
+const ROLE_RETRY = 12 * 3600;
+const ROLE_BATCH = 16;
+
+async function enrichPositions(matches: HighMmrMatch[], seconds: number, patchStart: number) {
+  const apiKey = serverEnv.STRATZ_API_KEY;
+  if (!apiKey) return 0;
+  const candidates = matches.filter(m => m.start >= patchStart && !m.positions &&
+    (!m.rolesAttempted || seconds - m.rolesAttempted >= ROLE_RETRY))
+    .sort((a,b) => (a.rolesAttempted ?? 0)-(b.rolesAttempted ?? 0) || b.start-a.start).slice(0, ROLE_BATCH);
+  if (!candidates.length) return 0;
+  // Standard singular lookup aliased in one query; the bulk matches field requires admin.
+  const query = '{' + candidates.map((m,i) => 'm'+i+': match(id:'+m.id+') { id players { heroId position } }').join(' ') + '}';
+  const reply = await fetchStratzQuery(apiKey, query, 5_000, 0).catch(() => null);
+  const data = (reply?.body as {data?: Record<string, unknown>} | undefined)?.data;
+  if (!data) return 0; // Source timeout must not discard matches already confirmed by OpenDota.
+  let enriched = 0;
+  candidates.forEach((m,i) => {
+    m.rolesAttempted = seconds;
+    const roles = positionsFromStratz(data['m'+i],m);
+    if (roles) { m.positions = roles; enriched++; }
+  });
+  return enriched;
+}
 const EMPTY = {pending: [], matches: []};
 const age = (at: string | null | undefined) => at ? Date.parse(at) : 0;
 
@@ -43,7 +69,7 @@ export async function refreshHighMmr(now = new Date()) {
     for (const p of liveCandidates(raw, seconds)) if (!complete.has(p.id) && !queue.has(p.id)) queue.set(p.id,p);
     // A primeira rodada também consegue aproveitar partidas recém-encerradas ainda no feed.
     const nowEligible = [...queue.values()].filter(p => (seconds-p.seen >= 30*60 || !age(row?.refreshed_at)) && (!p.attempted || seconds-p.attempted >= 30*60));
-    const batch = nowEligible.sort((a,b) => (a.attempted ?? 0)-(b.attempted ?? 0) || a.seen-b.seen).slice(0, age(row?.refreshed_at) ? 4 : 12);
+    const batch = nowEligible.sort((a,b) => (a.attempted ?? 0)-(b.attempted ?? 0) || a.seen-b.seen).slice(0, age(row?.refreshed_at) ? 6 : 12);
     const details = await Promise.allSettled(batch.map(async p => {
       const data = await openDotaJson<unknown>(`/matches/${p.id}`, {timeoutMs: 7_000});
       return finishedMatch(data,p,seconds);
@@ -56,11 +82,13 @@ export async function refreshHighMmr(now = new Date()) {
       else queue.set(p.id,{...p,attempted:seconds});
     });
     const matches = [...complete.values()].sort((a,b)=>b.start-a.start).slice(0,HIGH_MMR_CAP);
-    const summary = patch ? {patch: patch.name, ...sampleWindow(matches, seconds, Date.parse(patch.startedAt)/1000)} : null;
+    const patchStart = patch ? Date.parse(patch.startedAt)/1000 : seconds;
+    const enriched = patch ? await enrichPositions(matches, seconds, patchStart) : 0;
+    const summary = patch ? {patch: patch.name, ...sampleWindow(matches, seconds, patchStart)} : null;
     const data = {pending: [...queue.values()].slice(-250), matches, ...(summary ? { summary } : {})};
     const write = await db.update({data: data as unknown as Json, refreshed_at: stamp, last_error: null}).eq("key",KEY).eq("last_attempt_at",stamp);
     if (write.error) throw write.error;
-    return {partidas: data.matches.length, fila: data.pending.length, aceitas: details.filter(d => d.status==="fulfilled" && d.value).length};
+    return {partidas: data.matches.length, fila: data.pending.length, posicoes: enriched, aceitas: details.filter(d => d.status==="fulfilled" && d.value).length};
   } catch (err) {
     await db.update({last_error: "A coleta pública não terminou; mantida a última amostra válida."}).eq("key",KEY).eq("last_attempt_at",stamp);
     throw err;
@@ -76,7 +104,7 @@ export async function getHighMmr(now = new Date()) {
   ]);
   if (row.error) throw row.error;
   const at = age(row.data?.refreshed_at) > 0 ? row.data?.refreshed_at ?? null : null;
-  const empty = {at, patch: patch?.name ?? null, total:0, rows:[], start:seconds, mmrMin:null, mmrMax:null};
+  const empty = {at, patch: patch?.name ?? null, total:0, rows:[], withPositions:0, byPosition:[], start:seconds, mmrMin:null, mmrMax:null};
   if (!patch) return empty;
   const saved = highMmrSummary.safeParse(row.data?.summary);
   if (saved.success && saved.data.patch === patch.name) return {at,...saved.data};

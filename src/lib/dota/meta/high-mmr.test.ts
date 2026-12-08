@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { finishedMatch, highMmrState, liveCandidates, sampleWindow } from "./high-mmr";
+import { finishedMatch, highMmrState, liveCandidates, positionsFromStratz, sampleWindow } from "./high-mmr";
 const now = 1796668000;
 const ranked = {match_id:"9126379923", average_mmr:8266, lobby_type:7, game_mode:22, league_id:0, is_watch_eligible:true, is_player_draft:false};
 const candidate = {id:ranked.match_id, mmr:ranked.average_mmr, seen:now-1200};
@@ -37,5 +37,20 @@ describe("meta por MMR médio confirmado",()=>{
     expect(s.total).toBe(1500);
     expect(s.mmrMin).toBe(8266);
     expect(s.rows[0]?.picks).toBe(1500);
+  });
+  it("usa as posições do mesmo ID apenas, agrupadas por herói e verificadas por time", () => {
+    const m = finishedMatch(match, candidate, now)!;
+    const roles = {id: m.id, players: players.map((p,i) => ({heroId:p.hero_id, position:'POSITION_'+(i % 5 + 1)})).reverse()};
+    const positions = positionsFromStratz(roles, m);
+    expect(positions).toEqual([1,2,3,4,5,1,2,3,4,5]);
+    expect(positionsFromStratz({...roles,id:"999"},m)).toBeUndefined();
+    expect(positionsFromStratz({...roles,players:roles.players.map(p=>({...p,position:"POSITION_1"}))},m)).toBeUndefined();
+    expect(positionsFromStratz({...roles,players:roles.players.map((p,i)=> i === 0 ? {...p,heroId:999} : p)},m)).toBeUndefined();
+    const other = {...m, id:"12345"};
+    const s = sampleWindow([{...m,positions}, other], now, now-86400);
+    expect(s.total).toBe(2);
+    expect(s.withPositions).toBe(1);
+    expect(s.byPosition[0]).toEqual([{id:6,picks:1,wins:1},{id:1,picks:1,wins:0}]);
+    expect(s.rows.find(x=>x.id===6)).toEqual({id:6,picks:2,wins:2});
   });
 });

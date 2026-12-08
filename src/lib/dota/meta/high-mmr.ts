@@ -15,9 +15,15 @@ const id = z.union([z.number().int().positive().safe(), z.string().regex(/^\d{1,
 const epoch = z.number().int().positive();
 const mmr = z.number().int().min(HIGH_MMR_MIN).max(HIGH_MMR_MAX);
 const pending = z.object({ id, mmr, seen: epoch, attempted: epoch.optional() });
+export const HIGH_MMR_POSITIONS = [1, 2, 3, 4, 5] as const;
+const position = z.union([z.literal(1), z.literal(2), z.literal(3), z.literal(4), z.literal(5)]);
+export type HighMmrPosition = z.infer<typeof position>;
+const heroRow = z.object({id: z.number().int().positive(), picks: z.number().int().positive(), wins: z.number().int().nonnegative()});
 const match = z.object({
   id, mmr, start: epoch,
   picks: z.array(z.tuple([z.number().int().positive(), z.boolean()])).length(10),
+  positions: z.array(position).length(10).optional(),
+  rolesAttempted: epoch.optional(),
 });
 export const highMmrSummary = z.object({
   patch: z.string().nullable(),
@@ -25,7 +31,9 @@ export const highMmrSummary = z.object({
   start: epoch,
   mmrMin: mmr.nullable(),
   mmrMax: mmr.nullable(),
-  rows: z.array(z.object({id: z.number().int().positive(), picks: z.number().int().positive(), wins: z.number().int().nonnegative()})).max(256),
+  rows: z.array(heroRow).max(256),
+  withPositions: z.number().int().nonnegative().optional(),
+  byPosition: z.array(z.array(heroRow).max(256)).length(5).optional(),
 });
 
 export const highMmrState = z.object({
@@ -64,21 +72,59 @@ export function finishedMatch(raw: unknown, candidate: HighMmrState["pending"][n
   return {id: candidate.id, mmr: candidate.mmr, start: m.start_time, picks: m.players.map((p) => [p.hero_id, (p.player_slot < 128) === m.radiant_win])};
 }
 
+// STRATZ supplies the positions, never the numeric MMR. Accept only an exact cross-match
+// of heroes with one of every position on each team; do not guess from picks or from medals.
+const stratzMatch = z.object({
+  id,
+  players: z.array(z.object({heroId: z.number().int().positive(), position: z.string().regex(/^POSITION_[1-5]$/)})).length(10),
+});
+export function positionsFromStratz(raw: unknown, match: HighMmrMatch): HighMmrPosition[] | undefined {
+  const parsed = stratzMatch.safeParse(raw);
+  if (!parsed.success || parsed.data.id !== match.id) return;
+  const index = new Map(parsed.data.players.map(p => [p.heroId, Number(p.position.slice(-1)) as HighMmrPosition]));
+  if (index.size !== 10) return;
+  const roles = match.picks.map(([hero]) => index.get(hero));
+  if (roles.some(role => role === undefined)) return;
+  const aligned = roles as HighMmrPosition[];
+  for (const result of [true, false]) {
+    if (new Set(aligned.filter((_, i) => match.picks[i]?.[1] === result)).size !== 5) return;
+  }
+  return aligned;
+}
+
+export type HighMmrHeroRow = z.infer<typeof heroRow>;
+
+function countHero(rows: Map<number, HighMmrHeroRow>, id: number, win: boolean) {
+  const row = rows.get(id) ?? {id, picks: 0, wins: 0};
+  row.picks++;
+  row.wins += Number(win);
+  rows.set(id, row);
+}
+const ordered = (rows: Map<number, HighMmrHeroRow>) =>
+  [...rows.values()].sort((a, b) => b.picks - a.picks || b.wins - a.wins || a.id - b.id);
+
 export function sampleWindow(matches: HighMmrMatch[], now: number, patchStart: number) {
   const start = Math.max(now - HIGH_MMR_RETENTION_DAYS * HIGH_MMR_DAY, patchStart);
   const unique = new Map(matches.filter((m) => m.start >= start && m.start <= now).map((m) => [m.id, m]));
   const sample = [...unique.values()];
-  const heroes = new Map<number, {id: number; picks: number; wins: number}>();
-  for (const m of sample) for (const [id, win] of m.picks) {
-    const row = heroes.get(id) ?? {id, picks: 0, wins: 0};
-    row.picks++;
-    row.wins += Number(win);
-    heroes.set(id, row);
+  const heroes = new Map<number, HighMmrHeroRow>();
+  const roles = HIGH_MMR_POSITIONS.map(() => new Map<number, HighMmrHeroRow>());
+  let withPositions = 0;
+  for (const m of sample) {
+    if (m.positions) withPositions++;
+    m.picks.forEach(([id, win], i) => {
+      countHero(heroes, id, win);
+      const role = m.positions?.[i];
+      const target = role && roles[role - 1];
+      if (target) countHero(target, id, win);
+    });
   }
   return {
     total: sample.length, start,
     mmrMin: sample.length ? Math.min(...sample.map(m => m.mmr)) : null,
     mmrMax: sample.length ? Math.max(...sample.map(m => m.mmr)) : null,
-    rows: [...heroes.values()].sort((a,b) => b.picks-a.picks || a.id-b.id),
+    rows: ordered(heroes),
+    withPositions,
+    byPosition: roles.map(ordered),
   };
 }

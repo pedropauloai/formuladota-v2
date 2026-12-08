@@ -1,79 +1,98 @@
 import { getFormatter, getLocale, getTranslations } from "next-intl/server";
-import { ArrowUpRight, TrendingUp } from "lucide-react";
+import { ArrowDown, ListFilter } from "lucide-react";
 import { cn } from "@/lib/utils";
 import { Panel, plate } from "@/components/v2";
 import catalog from "@/data/dota-heroes.json";
-import { Link } from "@/i18n/navigation";
 import { getHighMmr } from "@/lib/dota/meta/high-mmr-server";
-import { HIGH_MMR_EARLY_SAMPLE, HIGH_MMR_MIN_HERO } from "@/lib/dota/meta/high-mmr";
-
+import { HIGH_MMR_MIN_HERO, HIGH_MMR_POSITIONS } from "@/lib/dota/meta/high-mmr";
 import { HeroFace } from "./meta-parts";
+import { HighMmrTable } from "./high-mmr-table";
 
 const heroes = new Map(catalog.map(h => [h.id, h]));
-const minimum = HIGH_MMR_MIN_HERO;
-const historyButton = cn(plate({kind:"ghost", small:true}), "max-w-full whitespace-normal! text-center");
+const top = 5;
 
-export async function HighMmrPanel({ previousPatch }: { previousPatch: string | null }) {
-  const [t, format, locale, sample] = await Promise.all([
-    getTranslations("meta.highMmr"), getFormatter(), getLocale(),
-    getHighMmr().catch(() => null),
+export async function HighMmrPanel() {
+  const [t, meta, format, locale, result] = await Promise.all([
+    getTranslations("meta.highMmr"), getTranslations("meta"), getFormatter(), getLocale(),
+    getHighMmr().then(sample => ({sample, failed: false})).catch(() => ({sample: null, failed: true})),
   ]);
+  const {sample, failed} = result;
+  const name = (hero: (typeof catalog)[number]) => locale === "pt" ? hero.name_pt : hero.name_en;
+  const positions = HIGH_MMR_POSITIONS.map((p, i) => ({
+    label: meta(`role${p}`),
+    rows: (sample?.byPosition?.[i] ?? []).filter(r => heroes.has(r.id)),
+  }));
+
   return (
-    <section id="meta-7000" aria-labelledby="meta-7000-title" className="scroll-mt-24 px-3 pt-4 sm:px-6">
-      <Panel tone="gold" className="space-y-3 p-3 sm:space-y-4 sm:p-6">
-        <header className="flex flex-wrap items-start justify-between gap-2 sm:gap-4">
-          <div className="max-w-3xl space-y-2">
-            <p className="flex items-center gap-2 font-display text-xs font-bold uppercase tracking-wider text-gold">
-              <TrendingUp size={16} aria-hidden="true" /> {t("eyebrow")}
-            </p>
-            <h2 id="meta-7000-title" className="font-display-condensed text-3xl font-bold leading-none text-text-display sm:text-4xl">{t("title")}</h2>
-            <p className="font-body text-sm leading-relaxed text-text-muted">{t("source")}</p>
-          </div>
-        </header>
-        <dl className="flex flex-wrap gap-2 font-body text-xs text-text-body">
-          {sample?.patch && <div className="rounded border border-border-subtle px-2.5 py-1"><dt className="sr-only">{t("patch")}</dt><dd>{t("patch")} {sample.patch}</dd></div>}
-          <div className="rounded border border-border-subtle px-2.5 py-1"><dt className="sr-only">{t("sample")}</dt><dd data-meta-7000-count={sample?.total ?? 0}>{t("matches", {count:sample?.total ?? 0})}</dd></div>
-          {sample?.mmrMin != null && sample.mmrMax != null && <div className="rounded border border-border-subtle px-2.5 py-1"><dt className="sr-only">{t("coverage")}</dt><dd>{t("observed",{min:format.number(sample.mmrMin),max:format.number(sample.mmrMax)})}</dd></div>}
-          {sample?.at && <div className="rounded border border-border-subtle px-2.5 py-1"><dt className="sr-only">{t("updated")}</dt><dd>{t("updated")}: {format.dateTime(new Date(sample.at),{dateStyle:"short",timeStyle:"short",timeZone:"UTC"})} UTC</dd></div>}
-        </dl>
-        {!sample || sample.total === 0 ? <p className="font-body text-sm text-text-muted">{t("empty")}</p> : (
-          <>
-            {sample.total < HIGH_MMR_EARLY_SAMPLE && <p className="font-body text-sm text-text-muted" data-meta-7000-early>{t("early")}</p>}
-            <ol data-meta-7000-picks className="grid gap-2 sm:grid-cols-2 xl:grid-cols-3">
-              {sample.rows.filter(r=>heroes.has(r.id)).slice(0,9).map(r=>{
-                const hero=heroes.get(r.id)!;
-                return (
-                  <li key={r.id}>
-                    <Link href={`/meta/${hero.slug}`} className="flex min-h-11 min-w-0 items-center gap-2.5 rounded border border-border-subtle bg-bg-deep/50 px-2.5 py-1.5 hover:border-gold focus-visible:outline focus-visible:outline-gold sm:px-3">
-                      <HeroFace src={hero.image_icon} name="" size={28} />
-                      <span className="min-w-0 flex-1 font-display font-semibold leading-tight text-text-display">{locale==="pt" ? hero.name_pt : hero.name_en}</span>
-                      <span className="shrink-0 text-right font-body text-xs tabular-nums text-text-muted">{t("picks",{count:r.picks})}{" · "}{r.picks >= minimum ? t("wins",{rate:format.number(r.wins/r.picks,{style:"percent",maximumFractionDigits:0})}) : t("record",{wins:r.wins,picks:r.picks})}</span>
-                    </Link>
-                  </li>
-                );
-              })}
-            </ol>
-            <p className="font-body text-xs text-text-muted">{t("method",{minimum})}</p>
-          </>
-        )}
-        <div className="space-y-2 border-t border-border-subtle pt-4">
-          <h3 className="font-display text-sm font-bold text-text-display">{t("history")}</h3>
-          <div className="flex flex-wrap gap-2">
-            {previousPatch && (
-              <Link href="/meta?period=previous#meta-medalhas" className={historyButton} data-meta-7000-previous>
-                {t("previous",{patch:previousPatch})}
-              </Link>
-            )}
-            <a href="https://dota2protracker.com/patches/7.42a" target="_blank" rel="noopener noreferrer" className={historyButton}>
-              <span>{t("reference",{patch:"7.42a"})}</span> <ArrowUpRight size={13} className="shrink-0" aria-hidden="true" />
-            </a>
-            <a href="https://dota2protracker.com/patches/7.42" target="_blank" rel="noopener noreferrer" className={historyButton}>
-              <span>{t("reference",{patch:"7.42"})}</span> <ArrowUpRight size={13} className="shrink-0" aria-hidden="true" />
-            </a>
-          </div>
-          <p className="font-body text-xs text-text-muted">{t("sources")}</p>
+    <section id="meta-7000" aria-labelledby="meta-7000-title" className="scroll-mt-24 space-y-5 px-3 pt-4 sm:space-y-6 sm:px-6">
+      <header className="flex flex-wrap items-end justify-between gap-3">
+        <div className="space-y-2">
+          <h1 id="meta-7000-title" className="font-display-condensed text-4xl font-bold leading-none text-text-display sm:text-5xl">
+            {sample?.patch ? meta("titlePatch", {patch: sample.patch}) : t("title")}
+          </h1>
+          <p className="flex flex-wrap items-center gap-x-2 gap-y-1 text-sm font-semibold text-text-muted">
+            <span className="font-display text-gold">{t("scope")}</span>
+            {sample && <span data-meta-7000-count={sample.total}>{t("matches", {count:sample.total})}</span>}
+          </p>
         </div>
-      </Panel>
+        {!!sample?.total && (
+          <a href="#meta-ranking" className={cn(plate({kind: "ghost", small: true}), "min-h-10 gap-1.5")}>
+            <ArrowDown size={14} aria-hidden="true" /> {meta("fullRanking")}
+          </a>
+        )}
+      </header>
+
+      {failed ? (
+        <p role="status" className="text-sm text-text-muted">{meta("error")}</p>
+      ) : !sample?.total ? (
+        <p className="text-sm text-text-muted">{t("empty")}</p>
+      ) : (
+        <>
+          <section aria-labelledby="meta-7000-top-title" className="space-y-2.5">
+            <h2 id="meta-7000-top-title" className="font-display text-lg font-bold text-text-display">
+              {meta("bestByRole", {count:top})}
+            </h2>
+            <p data-meta-7000-role-sample={sample.withPositions ?? 0} className="text-xs text-text-muted">
+              {sample.withPositions ? t("roleSample", {count:sample.withPositions}) : t("rolePending")}
+            </p>
+            <div className="grid grid-cols-1 gap-2.5 min-[380px]:grid-cols-2 md:grid-cols-3 xl:grid-cols-5">
+              {positions.map(({label, rows}, i) => (
+                <Panel key={label} data-meta-7000-role={i + 1} className="min-w-0 p-2.5">
+                  <h3 className="flex items-center gap-1.5 border-b border-border-subtle pb-1.5 font-display text-sm font-bold text-gold">
+                    <span aria-hidden="true" className="rounded-sm bg-gold/10 px-1.5 text-xs">{i + 1}</span>
+                    {label}
+                  </h3>
+                  {rows.length ? (
+                    <ol className="mt-1">
+                      {rows.slice(0, top).map((r, ix) => (
+                        <li key={r.id} className="grid min-h-9 grid-cols-[1rem_1.25rem_minmax(0,1fr)_auto] items-center gap-1.5 border-b border-border-subtle/45 py-1 last:border-0">
+                          <span aria-hidden="true" className="text-xs tabular-nums text-text-muted">{ix + 1}</span>
+                          <HeroFace src={heroes.get(r.id)!.image_icon} name="" size={20} />
+                          <span className="min-w-0 break-words text-xs font-semibold leading-tight text-text-display">{name(heroes.get(r.id)!)}</span>
+                          <span className="text-xs tabular-nums text-text-muted" aria-label={t("picks", {count:r.picks})}>{format.number(r.picks)}</span>
+                        </li>
+                      ))}
+                    </ol>
+                  ) : <p className="py-2 text-xs text-text-muted">{t("roleEmpty")}</p>}
+                </Panel>
+              ))}
+            </div>
+          </section>
+
+          <section id="meta-ranking" aria-labelledby="meta-7000-ranking-title" className="scroll-mt-24 space-y-2.5">
+            <h2 id="meta-7000-ranking-title" className="flex items-center gap-2 font-display text-lg font-bold text-text-display">
+              <ListFilter size={17} className="text-gold" aria-hidden="true" /> {meta("fullRanking")}
+            </h2>
+            <HighMmrTable rows={sample.rows.filter(r => heroes.has(r.id))} positions={positions} minimum={HIGH_MMR_MIN_HERO} />
+          </section>
+        </>
+      )}
+      <details className="rounded-md border border-border-subtle px-3 py-2 text-xs leading-relaxed text-text-muted">
+        <summary className="w-fit cursor-pointer font-semibold text-text-body">{t("about")}</summary>
+        <p className="mt-2">{t("source")}</p>
+        <p>{t("method", {minimum:HIGH_MMR_MIN_HERO})}</p>
+        {sample?.at && <p>{t("updated")}: {format.dateTime(new Date(sample.at), {dateStyle:"short", timeStyle:"short", timeZone:"America/Sao_Paulo"})} BRT</p>}
+      </details>
     </section>
   );
 }

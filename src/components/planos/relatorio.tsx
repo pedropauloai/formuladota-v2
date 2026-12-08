@@ -81,7 +81,7 @@ export function BeneficioRelatorio() {
           <h3 className={CARD_TITLE}>{rt("metaTitle")}</h3>
           <p className="font-body text-sm leading-relaxed text-text-muted">{rt("metaBody")}</p>
         </div>
-        <Link href="/meta?view=7000" className={cn(plate({ kind: "ghost" }), "gap-2 whitespace-normal")} data-bp-meta-7000>
+        <Link href="/meta" className={cn(plate({ kind: "ghost" }), "gap-2 whitespace-normal")} data-bp-meta-7000>
           {rt("metaCta")}
           <ArrowRight size={14} className="shrink-0" aria-hidden="true" />
         </Link>
