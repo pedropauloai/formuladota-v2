@@ -4,7 +4,7 @@
 // mínima fica apagado, no fim, abaixo de uma linha que explica o porquê. A busca filtra por nome.
 // A linha inteira abre a ficha do herói: o rosto e o nome são o link, esticado sobre a linha.
 
-import { useMemo, type ReactNode } from "react";
+import { useMemo, useState, type ReactNode } from "react";
 import { useTranslations } from "next-intl";
 import { Link } from "@/i18n/navigation";
 import { cn } from "@/lib/utils";
@@ -13,6 +13,7 @@ import { heroPageHref } from "@/lib/dota/hero-meta/slug";
 import type { MetaHeroRow, MetaRole } from "@/lib/dota/meta/view";
 import { matchesQuery, useMetaUi } from "./meta-ui";
 import { useColumns, type Column, type ColumnContext } from "./meta-columns";
+import { plate } from "@/components/v2";
 import { HeroFace, LetterBadge, fmtNum } from "./meta-parts";
 
 interface Props extends ColumnContext {
@@ -39,43 +40,53 @@ export function MetaTable(props: Props) {
 
   const adjusted = columns.find((col) => col.key === "adjusted")!;
   const pick = columns.find((col) => col.key === "pick")!;
-  const sample = columns.find((col) => col.key === "matches")!;
+  const [mobileLimit, setMobileLimit] = useState(20);
+  const displayed = rows.slice(0, mobileLimit);
+  const grid = "grid grid-cols-[1.2rem_minmax(0,1fr)_1.25rem_3.25rem_2.75rem] items-center gap-1.5 px-2";
   const belowLabel = firstBelow !== -1 ? t("belowMin", { count: rows.length - firstBelow, min: fmtNum(props.min, props.locale) }) : null;
-  // No celular, os números principais ficam visíveis sem arrastar uma tabela de 960 px.
 
   return (
     <div id="meta-ranking" className="min-w-0 scroll-mt-24">
-      <div data-meta-mobile-ranking className="space-y-2 xl:hidden">
-        {rows.length === 0 && <p className="py-6 text-center text-sm text-text-muted">{t("noMatch")}</p>}
-        <div className="space-y-1.5">
-          {rows.map(({ row, rank }, i) => (
-            <div key={row.id}>
-              {i === firstBelow && <p className="mb-2 px-1 pt-2 text-xs text-text-faded">{belowLabel}</p>}
+      <div data-meta-mobile-ranking className="overflow-hidden rounded-sm border border-border-subtle xl:hidden">
+        <div aria-hidden className={cn(grid, "min-h-8 border-b border-border-subtle bg-bg-elevated/55 text-[0.625rem] font-semibold text-text-muted")}>
+          <span>{t("colRank")}</span>
+          <span>{t("colHero")}</span>
+          <span className="text-center">{t("colGrade")}</span>
+          <span className="text-right leading-none">{adjusted.label}</span>
+          <span className="text-right">{pick.label}</span>
+        </div>
+        {displayed.length === 0 && <p className="py-6 text-center text-sm text-text-muted">{t("noMatch")}</p>}
+        <ol>
+          {displayed.map(({ row, rank }, i) => (
+            <li key={row.id} className={cn(i % 2 === 1 && "bg-bg-elevated/30")}>
+              {i === firstBelow && <p className="border-b border-border-subtle px-2 py-2 text-xs text-text-muted">{belowLabel}</p>}
               <Link
                 href={heroPageHref(row.name, props.faixa, props.role)}
-                className={cn(
-                  "block min-w-0 rounded-sm border border-border-subtle bg-bg-deep/35 px-3 py-2 outline-none hover:border-gold/50 focus-visible:border-gold",
+                className={cn(grid,
+                  "min-h-11 border-b border-border-subtle/70 text-sm outline-none hover:bg-bg-elevated focus-visible:bg-bg-elevated focus-visible:outline-1 focus-visible:-outline-offset-1 focus-visible:outline-gold",
                   row.belowMin && "opacity-70"
                 )}
               >
-                <div className="flex min-w-0 items-center gap-2.5">
-                  <span className="w-6 shrink-0 text-right text-xs tabular-nums text-text-faded">{rank}</span>
-                  <HeroFace src={row.face} name="" size={32} heroId={row.id} />
-                  <span className="min-w-0 flex-1 break-words font-body text-sm font-semibold text-text-display">{row.name}</span>
-                  <span className="shrink-0" title={t("colGrade")}><LetterBadge letter={row.letter} size="sm" /></span>
-                </div>
-                <dl className="mt-2 grid grid-cols-3 gap-2 border-t border-border-subtle pt-1.5 font-body">
-                  {[adjusted, pick, sample].map((column) => (
-                    <div key={column.key} className="min-w-0">
-                      <dt className="break-words text-[0.6875rem] leading-tight text-text-faded">{column.label}</dt>
-                      <dd className={cn("text-left text-sm tabular-nums", column.key !== "adjusted" && "font-semibold text-gold")}>{column.render(row, rank)}</dd>
-                    </div>
-                  ))}
-                </dl>
+                <span className="tabular-nums text-text-muted">{rank}</span>
+                <span className="flex min-w-0 items-center gap-1.5">
+                  <HeroFace src={row.face} name="" size={24} />
+                  <span className="min-w-0 truncate font-body text-xs font-semibold text-text-display sm:text-sm">{row.name}</span>
+                </span>
+                <span title={t("colGrade")}><span className="sr-only">{t("colGrade")}: </span><LetterBadge letter={row.letter} size="sm" /></span>
+                <span className="text-right text-xs tabular-nums"><span className="sr-only">{adjusted.label}: </span>{adjusted.render(row, rank)}</span>
+                <span className="text-right text-xs tabular-nums text-gold"><span className="sr-only">{pick.label}: </span>{pick.render(row, rank)}</span>
               </Link>
-            </div>
+            </li>
           ))}
-        </div>
+        </ol>
+        {displayed.length < rows.length && (
+          <div className="flex items-center justify-between gap-2 p-2 text-xs tabular-nums text-text-muted">
+            <span>{fmtNum(displayed.length, props.locale)} / {fmtNum(rows.length, props.locale)}</span>
+            <button type="button" onClick={() => setMobileLimit((limit) => limit + 20)} className={cn(plate({ kind: "ghost", small: true }), "min-h-11")}>
+              {t("showMore")}
+            </button>
+          </div>
+        )}
       </div>
       <div data-meta-desktop-ranking className="hidden overflow-x-auto xl:block">
         <table className="w-full min-w-[60rem] table-fixed border-separate border-spacing-0 font-body text-sm">

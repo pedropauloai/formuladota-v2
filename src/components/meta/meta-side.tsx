@@ -7,7 +7,7 @@ import { getTranslations } from "next-intl/server";
 import { cn } from "@/lib/utils";
 import { panel, v2Page } from "@/components/v2";
 import { CardHeader } from "@/components/client-shell/sidebar-card-header";
-import { LETTERS, letterFloor } from "@/lib/dota/meta/scoring";
+import { LETTERS, letterFloor, TIER_MIN_MATCHES } from "@/lib/dota/meta/scoring";
 import { formatMetaDay } from "@/lib/dota/meta-period";
 import type { MetaPageData } from "@/lib/dota/meta/page-data";
 import type { MetaHeroRow } from "@/lib/dota/meta/view";
@@ -119,7 +119,7 @@ export async function HowToRead({ data, id = "como-ler" }: { data: MetaPageData;
   const labels = await faixaLabels();
   const bracket = data.faixa === "imm" ? t.rich("readBracket", { b }) : t.rich("readBracketPair", { b, faixa: labels[data.faixa] });
   const after: ReactNode[] = [...(data.previousPatch ? [t.rich("readDelta", { b, patch: data.previousPatch })] : []), bracket];
-  const cutFormat = new Intl.NumberFormat(locale, { maximumFractionDigits: 1 });
+  const cutFormat = new Intl.NumberFormat(locale, { maximumFractionDigits: 2 });
   return (
     <article id={id} className={cn(panel("neutral"), "scroll-mt-4 overflow-hidden")}>
       <CardHeader icon={BookOpen} title={t("howToRead")} />
@@ -127,11 +127,11 @@ export async function HowToRead({ data, id = "como-ler" }: { data: MetaPageData;
         {before.map((item, i) => (
           <p key={i}>{item}</p>
         ))}
-        <p>{t.rich("readLetters", { b })}</p>
+        <p>{t.rich(data.view.letterCuts ? "readLettersAdaptive" : "readLetters", { b, minimum: TIER_MIN_MATCHES })}</p>
         <ul className="grid grid-cols-2 gap-x-3 gap-y-1">
           {LETTERS.map((letter) => {
-            const floor = letterFloor(letter);
-            const cut = cutFormat.format(floor ?? letterFloor("D") ?? 0);
+            const floor = letterFloor(letter, data.view.letterCuts ?? undefined);
+            const cut = cutFormat.format(floor ?? letterFloor("D", data.view.letterCuts ?? undefined) ?? 0);
             return (
               <li key={letter} className="flex items-center gap-2">
                 <LetterBadge letter={letter} size="sm" />

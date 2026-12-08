@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { LETTERS, adjustedWinRate, letterFloor, letterFor, metaScore, pickRate, winRate } from "./scoring";
+import { LETTERS, adjustedWinRate, cohortLetterCuts, letterFloor, letterFor, metaScore, pickRate, winRate } from "./scoring";
 
 describe("escolha e vitória", () => {
   it("escolha é a fatia das partidas em que o herói aparece", () => {
@@ -56,6 +56,34 @@ describe("nota e letra", () => {
   });
 
   it("cada letra tem o seu piso e o F não tem", () => {
-    expect(LETTERS.map(letterFloor)).toEqual([55, 53, 51.5, 50, 48.5, null]);
+    expect(LETTERS.map((letter) => letterFloor(letter))).toEqual([55, 53, 51.5, 50, 48.5, null]);
+  });
+});
+
+
+describe("letras adaptadas ao recorte", () => {
+  const rows = Array.from({ length: 100 }, (_, i) => ({ score: 47 + 0.07 * i, matches: 600 }));
+
+  it("classifica o decil superior como S sem exigir nota 55 em todo recorte", () => {
+    const cuts = cohortLetterCuts(rows)!;
+    expect(letterFloor("S", cuts)).toBeCloseTo(53.3);
+    expect(rows.filter((r) => letterFor(r.score, cuts) === "S")).toHaveLength(10);
+    expect(letterFor(49, cuts)).toBe("D");
+  });
+
+  it("não deixa casos sem amostra mudarem a régua ou a ordem de entrada importar", () => {
+    const oddRow = { score: 90, matches: 499 };
+    expect(cohortLetterCuts([oddRow, ...rows.toReversed()])).toEqual(cohortLetterCuts(rows));
+  });
+
+  it("não concede S automaticamente se todo recorte tem notas baixas", () => {
+    const weak = rows.map((r) => ({ ...r, score: r.score - 4 }));
+    const cuts = cohortLetterCuts(weak)!;
+    expect(weak.some((r) => letterFor(r.score, cuts) === "S")).toBe(false);
+  });
+
+  it("não inventa cortes adaptativos se houver poucos heróis ou notas indistintas", () => {
+    expect(cohortLetterCuts(rows.slice(0, 19))).toBeNull();
+    expect(cohortLetterCuts(rows.map((r) => ({ ...r, score: 50 })))).toBeNull();
   });
 });

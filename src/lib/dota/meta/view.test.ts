@@ -88,3 +88,34 @@ describe("buildMetaView em Todas e nos outros períodos", () => {
     expect(buildMetaView({ summary: semPatch, heroes, period: "recent", role: "2", minMatches: 150 })).not.toBeNull();
   });
 });
+
+
+describe("letra adaptativa só no recorte solicitado", () => {
+  it("mantém o filtro de partidas independente das letras e não dá S à amostra pequena", () => {
+    const args = { summary, heroes, period: "patch" as const, role: "2" as const, adaptiveTiers: true };
+    const first = buildMetaView({ ...args, minMatches: 100 });
+    const second = buildMetaView({ ...args, minMatches: 500 });
+    const tier = (view: typeof first) => view?.rows.find((r) => r.id === INVOKER)?.letter;
+    expect(tier(first)).toBe("A");
+    expect(tier(second)).toBe(tier(first));
+    expect(first?.letterCuts).toBeNull();
+  });
+});
+
+
+it("aplica cortes adaptativos no ranking completo mesmo ao mudar apenas o filtro de volume", () => {
+  const stats = [...heroes.keys()].slice(0, 100).map((id, i): [number, number, number, number] => [id, 2, 600, 270 + i]);
+  const large: MetaSummary = {
+    ...summary,
+    periods: summary.periods.map((period) => period.kind === "patch" ? { ...period, stats } : period),
+  };
+  const args = { summary: large, heroes, period: "patch" as const, role: "2" as const, adaptiveTiers: true };
+  const rank = buildMetaView({ ...args, minMatches: 500 });
+  const stricter = buildMetaView({ ...args, minMatches: 1000 });
+  expect(rank?.letterCuts).not.toBeNull();
+  expect(rank?.rows.filter((r) => r.letter === "S")).toHaveLength(10);
+  expect(stricter?.letterCuts).toEqual(rank?.letterCuts);
+  expect(new Map(stricter?.rows.map(({ id, letter }) => [id, letter]))).toEqual(
+    new Map(rank?.rows.map(({ id, letter }) => [id, letter]))
+  );
+});

@@ -65,7 +65,7 @@ export async function loadMetaPage(state: MetaPageState, faixa: Faixa): Promise<
   const available = periods.some((p) => p.kind === state.period);
   const period: PeriodKind = available ? state.period : "recent";
   const build = (role: MetaView["role"]) => {
-    const view = buildMetaView({ summary, heroes, period, role, minMatches: state.min });
+    const view = buildMetaView({ summary, heroes, period, role, minMatches: state.min, adaptiveTiers: faixa === "imm" });
     if (!view) throw new Error(`período ${period} sem dado`);
     return view;
   };

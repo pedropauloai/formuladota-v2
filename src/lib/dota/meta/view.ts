@@ -2,7 +2,7 @@
 // o fim do patch anterior e a linha dos últimos dias, filtrados por função e período. Lógica pura.
 
 import type { DayStat } from "./days";
-import { adjustedWinRate, letterFor, metaScore, pickRate, winRate, type MetaLetter } from "./scoring";
+import { adjustedWinRate, cohortLetterCuts, LETTER_CUTS, letterFor, metaScore, pickRate, TIER_MIN_MATCHES, winRate, type LetterCuts, type MetaLetter } from "./scoring";
 import type { MetaSummary, StoredPeriod } from "./summary";
 import { currentPatchStartDay, type PeriodKind } from "./windows";
 
@@ -48,6 +48,8 @@ export interface MetaView {
   mean: number;
   minMatches: number;
   rows: MetaHeroRow[];
+  /** Cortes relativos calculados com o recorte completo; null quando ainda se usa a referência fixa. */
+  letterCuts: LetterCuts | null;
   /** Com que período a variação compara (o fim do patch anterior), ou null. */
   baseline: PeriodInfo | null;
   trendDays: string[];
@@ -157,6 +159,7 @@ interface ViewArgs {
   period: PeriodKind;
   role: MetaRole;
   minMatches: number;
+  adaptiveTiers?: boolean;
 }
 
 interface RowContext {
@@ -188,7 +191,7 @@ function buildRow(info: HeroInfo, t: Tally, ctx: RowContext, trend: Array<number
 }
 
 /** Linhas da tela para a função e o período; null quando o período não existe no resumo. */
-export function buildMetaView({ summary, heroes, period, role, minMatches }: ViewArgs): MetaView | null {
+export function buildMetaView({ summary, heroes, period, role, minMatches, adaptiveTiers = false }: ViewArgs): MetaView | null {
   const current = summary.periods.find((p) => p.kind === period);
   if (!current) return null;
   const base = period === "previous" ? undefined : summary.periods.find((p) => p.kind === "previous");
@@ -209,6 +212,14 @@ export function buildMetaView({ summary, heroes, period, role, minMatches }: Vie
     if (info) rows.push(buildRow(info, t, ctx, trends.get(heroId) ?? empty));
   }
 
+  const letterCuts = adaptiveTiers ? cohortLetterCuts(rows) : null;
+  if (adaptiveTiers) {
+    for (const row of rows) {
+      row.letter = letterFor(row.score, row.matches >= TIER_MIN_MATCHES
+        ? letterCuts ?? undefined
+        : (letterCuts ?? LETTER_CUTS).slice(1));
+    }
+  }
   const changeDay = currentPatchStartDay(summary.patches, summary.lastDay);
   const changeIndex = changeDay ? summary.series.days.indexOf(changeDay) : -1;
   return {
@@ -218,6 +229,7 @@ export function buildMetaView({ summary, heroes, period, role, minMatches }: Vie
     mean: ctx.mean,
     minMatches,
     rows: sortRows(rows),
+    letterCuts,
     baseline: base ? withoutStats(base) : null,
     trendDays: summary.series.days,
     patchChangeIndex: changeIndex >= 0 ? changeIndex : null,
