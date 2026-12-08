@@ -57,14 +57,14 @@ export async function StateLine({ data, className }: { data: MetaPageData; class
   const immortal = data.faixa === "imm";
   return (
     <div className={cn("flex flex-wrap items-center gap-x-2 gap-y-1.5 font-body text-[0.8rem] text-text-muted", className)}>
-      <span className="text-text-body">{await periodSentence(data, locale)}</span>
-      <span className={chip}>{t("days", { count: data.view.period.days })}</span>
-      <span className={chip} title={immortal ? t("bracketHelp") : t("bracketFaixaHelp")}>
+      <span className="hidden text-text-body sm:inline">{await periodSentence(data, locale)}</span>
+      <span className={cn(chip, "hidden sm:inline-flex")}>{t("days", { count: data.view.period.days })}</span>
+      <span className={cn(chip, "hidden sm:inline-flex")} title={immortal ? t("bracketHelp") : t("bracketFaixaHelp")}>
         <Info size={12} className="text-gold" aria-hidden="true" />
         {immortal ? t("bracket") : t("bracketFaixa", { faixa: labels[data.faixa] })}
       </span>
       <span className={cn(chip, "font-semibold tabular-nums text-gold")}>{t("matches", { count: Math.round(data.view.matches) })}</span>
-      <span className={chip} title={t("updatedHelp")}>
+      <span className={cn(chip, "hidden sm:inline-flex")} title={t("updatedHelp")}>
         {t("updated", updated)}
       </span>
       {/* No computador o "Como ler" está na coluna da direita; no celular, no fim da página. */}
@@ -107,7 +107,7 @@ export async function PeriodTabs({ data }: { data: MetaPageData }) {
   const t = await getTranslations("meta");
   return (
     <nav aria-label={t("filterPeriod")} className="flex flex-wrap items-center gap-1.5">
-      <span className="mr-1 font-body text-xs font-semibold text-text-faded">{t("filterPeriod")}</span>
+      <span className="sr-only">{t("filterPeriod")}</span>
       {data.periods.map((p) => (
         <Link
           key={p.kind}

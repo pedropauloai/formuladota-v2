@@ -61,7 +61,7 @@ export async function HighMmrPanel({ previousPatch }: { previousPatch: string | 
           <h3 className="font-display text-sm font-bold text-text-display">{t("history")}</h3>
           <div className="flex flex-wrap gap-2">
             {previousPatch && (
-              <Link href="/meta?period=previous&faixa=imm#meta-medalhas" className={historyButton} data-meta-7000-previous>
+              <Link href="/meta?period=previous#meta-medalhas" className={historyButton} data-meta-7000-previous>
                 {t("previous",{patch:previousPatch})}
               </Link>
             )}
