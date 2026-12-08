@@ -768,6 +768,7 @@
   },
   "meta": {
     "highMmr": {
+      "inlineNote": "La muestra 7.000+ usa el MMR medio de la sala. El ranking principal conserva la muestra completa de la medalla Inmortal.",
       "coverage": "Rango observado",
       "observed": "Observado: {min} a {max} MMR",
       "eyebrow": "Clasificatorias públicas · Muestra propia",

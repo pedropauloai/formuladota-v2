@@ -768,6 +768,7 @@
   },
   "meta": {
     "highMmr": {
+      "inlineNote": "A coleta 7.000+ usa o MMR médio do lobby. A tabela principal continua usando a amostra completa da medalha Imortal.",
       "coverage": "Faixa observada",
       "observed": "Observado: {min} a {max} MMR",
       "eyebrow": "Ranqueadas públicas · Amostra própria",

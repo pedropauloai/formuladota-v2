@@ -768,6 +768,7 @@
   },
   "meta": {
     "highMmr": {
+      "inlineNote": "The 7,000+ sample uses average lobby MMR. The main ranking still uses the full Immortal sample.",
       "coverage": "Observed range",
       "observed": "Observed: {min} to {max} MMR",
       "eyebrow": "Public ranked games · Our own sample",
