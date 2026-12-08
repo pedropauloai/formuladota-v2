@@ -14,118 +14,60 @@ import { SearchBox } from "./meta-search";
 import { HowToRead } from "./meta-side";
 import { MetaTable } from "./meta-table";
 import { heroPageHref } from "@/lib/dota/hero-meta/slug";
-import { Delta, HeroFace, LetterBadge, fmtNum, fmtPct, toneClass } from "./meta-parts";
+import { HeroFace, LetterBadge, fmtPct, toneClass } from "./meta-parts";
 
 function top(view: MetaView, count = 5): MetaHeroRow[] {
   return view.rows.filter((r) => !r.belowMin).slice(0, count);
 }
 
-// Em tela larga (3440) cada função mostra os 10 primeiros em duas colunas, em vez de sobrar margem.
-const WIDE_TOP = 10;
-
-// O herói do cartão é um link para a ficha dele: a linha inteira clareia no mouse e mostra o foco do teclado.
-const HERO_LINK =
-  "flex h-12 w-full min-w-0 items-center gap-2.5 px-3 outline-none transition-colors hover:bg-bg-elevated/80 focus-visible:bg-bg-elevated/80 focus-visible:outline-1 focus-visible:-outline-offset-1 focus-visible:outline-gold min-[2600px]:gap-2 min-[2600px]:px-2.5";
-
 async function RoleColumn({ view, role, faixa }: { view: MetaView; role: (typeof SINGLE_ROLES)[number]; faixa: MetaPageData["faixa"] }) {
   const [t, locale] = await Promise.all([getTranslations("meta"), pageLocale()]);
+  const rows = top(view);
   return (
-    <section className={cn(panel("neutral"), "flex min-w-0 flex-col")}>
-      <header className="flex items-center gap-2 border-b border-border-subtle px-3 py-2">
-        <Image src={POSITION_ICON[role]} alt="" width={18} height={18} className="size-[18px] object-contain" aria-hidden />
-        <h3 className="truncate font-display-condensed text-xl uppercase leading-none tracking-[0.06em] text-text-display">{t(roleKey(role))}</h3>
+    <section data-meta-top-role={role} aria-labelledby={`meta-top-role-${role}`} className={cn(panel("neutral"), "min-w-0 overflow-hidden")}>
+      <header className="flex items-center gap-2 border-b border-border-subtle bg-bg-elevated/50 px-2.5 py-2 sm:px-3">
+        <Image src={POSITION_ICON[role]} alt="" width={18} height={18} className="size-[18px] shrink-0 object-contain" aria-hidden />
+        <h3 id={`meta-top-role-${role}`} className="font-display-condensed text-base font-bold uppercase leading-none tracking-wide text-text-display sm:text-lg">{t(roleKey(role))}</h3>
       </header>
-      <ol className="grid grid-flow-col grid-rows-5 py-1 min-[2600px]:grid-cols-2">
-        {top(view, WIDE_TOP).map((r, i) => (
-          <li key={r.id} className={cn(i < 5 ? "flex" : "hidden min-[2600px]:flex")}>
-            <Link href={heroPageHref(r.name, faixa, role)} aria-label={t("openHero", { hero: r.name })} className={HERO_LINK}>
-            <span className="w-3 shrink-0 font-body text-xs tabular-nums text-text-faded min-[2600px]:w-4">{i + 1}</span>
-            <HeroFace src={r.face} name="" size={30} heroId={r.id} />
-            <span className="flex min-w-0 flex-1 flex-col">
-              {/* Na coluna dupla da tela larga o nome quebra em duas linhas em vez de ser cortado. */}
-              <span className="truncate font-body text-[0.85rem] font-medium leading-tight text-text-display min-[2600px]:whitespace-normal min-[2600px]:text-[0.8rem]">
-                {r.name}
+      <ol className="divide-y divide-border-subtle">
+        {rows.map((row, index) => (
+          <li key={row.id}>
+            <Link
+              href={heroPageHref(row.name, faixa, role)}
+              aria-label={t("openHero", { hero: row.name })}
+              className="flex min-h-11 min-w-0 items-center gap-1.5 px-2 text-left outline-none hover:bg-bg-elevated/80 focus-visible:outline-1 focus-visible:-outline-offset-1 focus-visible:outline-gold sm:gap-2 sm:px-3"
+            >
+              <span className={cn("w-3 shrink-0 text-center font-body text-xs tabular-nums", index === 0 ? "font-bold text-gold" : "text-text-faded")}>{index + 1}</span>
+              <HeroFace src={row.face} name="" size={25} heroId={row.id} />
+              <span className="min-w-0 flex-1 py-1">
+                <span className="block break-words font-body text-xs font-semibold leading-tight text-text-display">{row.name}</span>
+                <span className={cn("block text-[0.6875rem] leading-tight tabular-nums", toneClass(row.adjustedWinRate, view.mean))} title={t("colAdjusted")}>{fmtPct(row.adjustedWinRate, locale)}</span>
               </span>
-              <span className="flex gap-2 font-body text-[0.75rem] leading-tight tabular-nums">
-                <span className={cn("font-semibold", toneClass(r.adjustedWinRate, view.mean))} title={t("colAdjusted")}>
-                  {fmtPct(r.adjustedWinRate, locale)}
-                </span>
-                <span className="text-gold" title={t("colPick")}>
-                  {fmtPct(r.pick, locale)}
-                </span>
-              </span>
-            </span>
-            <LetterBadge letter={r.letter} size="md" className="min-[2600px]:h-6 min-[2600px]:w-6 min-[2600px]:text-lg" />
+              <LetterBadge letter={row.letter} size="sm" />
             </Link>
           </li>
         ))}
+        {rows.length === 0 && <li className="px-3 py-3 font-body text-xs text-text-muted">{t("noMatch")}</li>}
       </ol>
     </section>
   );
 }
 
-async function TopCard({ row, rank, view }: { row: MetaHeroRow; rank: number; view: MetaView }) {
-  const [t, locale] = await Promise.all([getTranslations("meta"), pageLocale()]);
-  return (
-    <article className={cn(panel(rank === 1 ? "gold" : "neutral"), "flex items-center gap-3 p-3")}>
-      <span className="font-display-condensed text-3xl leading-none text-text-faded">{rank}</span>
-      <HeroFace src={row.face} name="" size={44} heroId={row.id} />
-      <div className="flex min-w-0 flex-1 flex-col gap-1">
-        <p className="truncate font-body text-sm font-semibold text-text-display">{row.name}</p>
-        <p className="flex items-center gap-2 font-body text-[0.78rem] tabular-nums">
-          <span className={cn("font-semibold", toneClass(row.adjustedWinRate, view.mean))} title={t("colAdjusted")}>
-            {fmtPct(row.adjustedWinRate, locale)}
-          </span>
-          <span className="text-gold" title={t("colPick")}>
-            {fmtPct(row.pick, locale)}
-          </span>
-          <Delta value={row.delta} locale={locale} title={row.delta === null ? undefined : t("colDelta")} />
-        </p>
-      </div>
-      <div className="flex flex-col items-center gap-0.5">
-        <LetterBadge letter={row.letter} size="lg" />
-        <span className="font-body text-[0.7rem] tabular-nums text-text-faded" title={t("colGrade")}>
-          {fmtNum(row.score, locale, 1)}
-        </span>
-      </div>
-    </article>
-  );
-}
-
 async function BestBlock({ data }: { data: MetaPageData }) {
   const t = await getTranslations("meta");
-  if (data.state.role === "all") {
-    return (
-      <section aria-labelledby="melhores" className="flex flex-col gap-2">
-        <h2 id="melhores" className="font-display-condensed text-2xl uppercase leading-none tracking-[0.04em] text-text-display">
-          <span className="min-[2600px]:hidden">{t("bestByRole", { count: 5 })}</span>
-          <span className="hidden min-[2600px]:inline">{t("bestByRole", { count: WIDE_TOP })}</span>
-        </h2>
-        <div className="grid grid-cols-1 gap-3 min-[375px]:grid-cols-2 xl:grid-cols-5">
-          {SINGLE_ROLES.map((role) => (
-            <RoleColumn key={role} role={role} view={data.roles[role]} faixa={data.faixa} />
-          ))}
-        </div>
-      </section>
-    );
-  }
-  const rows = top(data.view);
+  const role = data.state.role;
   return (
-    <section aria-labelledby="melhores" className="flex flex-col gap-2">
-      <h2 id="melhores" className="font-display-condensed text-2xl uppercase leading-none tracking-[0.04em] text-text-display">
-        {t("bestInRole", { count: rows.length, role: t(roleKey(data.state.role)) })}
-      </h2>
-      <div className="grid grid-cols-5 gap-3 max-lg:grid-cols-1">
-        {rows.map((r, i) => (
-          <Link
-            key={r.id}
-            href={heroPageHref(r.name, data.faixa, data.state.role)}
-            aria-label={t("openHero", { hero: r.name })}
-            className="block rounded-sm outline-none transition-[filter] hover:brightness-125 focus-visible:outline-1 focus-visible:outline-gold"
-          >
-            <TopCard row={r} rank={i + 1} view={data.view} />
-          </Link>
-        ))}
+    <section data-meta-top-five aria-labelledby="melhores" className="flex flex-col gap-2">
+      <div className="flex flex-wrap items-baseline justify-between gap-2">
+        <h2 id="melhores" className="font-display-condensed text-xl font-bold uppercase leading-none tracking-wide text-text-display sm:text-2xl">
+          {role === "all" ? t("bestByRole", { count: 5 }) : t("bestInRole", { count: top(data.view).length, role: t(roleKey(role)) })}
+        </h2>
+        <a href="#meta-ranking-completo" className="font-body text-xs font-semibold text-gold underline-offset-4 hover:underline">{t("fullRanking")}</a>
+      </div>
+      <div className={role === "all" ? "grid grid-cols-1 gap-2 min-[365px]:grid-cols-2 md:grid-cols-3 xl:grid-cols-5" : "max-w-md"}>
+        {role === "all" ? SINGLE_ROLES.map((position) => (
+          <RoleColumn key={position} role={position} view={data.roles[position]} faixa={data.faixa} />
+        )) : <RoleColumn role={role} view={data.view} faixa={data.faixa} />}
       </div>
     </section>
   );
@@ -142,30 +84,31 @@ export async function MetaPanel({ data }: { data: MetaPageData }) {
           <MetaTitle data={data} className="text-3xl sm:text-4xl xl:text-5xl" />
           <StateLine data={data} className="pb-1" />
         </div>
-        <div className="flex min-w-0 flex-col gap-2">
-          <PeriodTabs data={data} />
-          <RoleTabs data={data} />
-          <div className="flex min-w-0 flex-wrap items-center gap-2">
-            <SearchBox className="min-w-0 flex-1 xl:max-w-72" />
-            <details className="min-w-0 rounded-sm border border-border-subtle bg-bg-deep/35">
-              <summary className="cursor-pointer px-2 py-2.5 font-body text-xs font-semibold text-text-muted">{t("filterMin")}</summary>
-              <div className="px-2 pb-2"><MinTabs data={data} /></div>
-            </details>
-          </div>
+        <PeriodTabs data={data} />
+      </header>
+      <BestBlock data={data} />
+      <section id="meta-ranking-completo" className="scroll-mt-24 space-y-2 pt-2" aria-labelledby="meta-full-title">
+        <h2 id="meta-full-title" className="font-display-condensed text-xl font-bold uppercase tracking-wide text-text-display">{t("fullRanking")}</h2>
+        <RoleTabs data={data} />
+        <div className="flex min-w-0 flex-wrap items-center gap-2">
+          <SearchBox className="min-w-0 flex-1 xl:max-w-72" />
+          <details className="min-w-0 rounded-sm border border-border-subtle bg-bg-deep/35">
+            <summary className="cursor-pointer px-2 py-2.5 font-body text-xs font-semibold text-text-muted">{t("filterMin")}</summary>
+            <div className="px-2 pb-2"><MinTabs data={data} /></div>
+          </details>
         </div>
         <Notes data={data} />
-      </header>
-      <MetaTable
-        rows={data.view.rows}
-        faixa={data.faixa}
-        role={data.state.role}
-        locale={locale}
-        mean={data.view.mean}
-        min={data.state.min}
-        changeIndex={data.view.patchChangeIndex}
-        deltaTitle={deltaTitle}
-      />
-      <div className="hidden xl:block"><BestBlock data={data} /></div>
+        <MetaTable
+          rows={data.view.rows}
+          faixa={data.faixa}
+          role={data.state.role}
+          locale={locale}
+          mean={data.view.mean}
+          min={data.state.min}
+          changeIndex={data.view.patchChangeIndex}
+          deltaTitle={deltaTitle}
+        />
+      </section>
       <div className="lg:hidden">
         <HowToRead data={data} id="como-ler-celular" />
       </div>
