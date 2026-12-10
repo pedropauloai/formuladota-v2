@@ -15,7 +15,7 @@ export interface HighMmrGuide {
 
 export async function loadHighMmrGuide(heroId: number, requestedPosition?: number | null): Promise<HighMmrGuide> {
   const summary = await getHighMmr();
-  const counts = Array.from({length:5}, (_,i)=>summary.byPosition[i]?.find(h=>h.id===heroId)?.picks ?? 0);
+  const counts = Array.from({length:5}, (_,i)=>summary.byPosition?.[i]?.find(h=>h.id===heroId)?.picks ?? 0);
   const best = counts.indexOf(Math.max(...counts))+1;
   const position = typeof requestedPosition === "number" && Number.isInteger(requestedPosition) &&
     requestedPosition >= 1 && requestedPosition <= 5 ? requestedPosition : best;

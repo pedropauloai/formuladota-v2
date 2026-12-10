@@ -14,11 +14,11 @@ export async function refreshHighMmrBuilds(now = new Date(), preferred?: string[
   if (!token || (!preferred && now.getUTCMinutes() % 5 !== 0)) return "aguardando" as const;
   const seconds = Math.floor(now.getTime()/1000);
   const db = createServiceClient().from("dota_meta_7000_matches");
-  const eligible = (q: ReturnType<typeof db.select>) => q
+  const q = db.select("match_id")
     .is("build_details",null).not("positions","is",null)
     .gte("start_epoch",seconds-DETAILS_WINDOW_SECONDS).lte("start_epoch",seconds)
-    .or("build_attempted.is.null,build_attempted.lte."+(seconds-RETRY_SECONDS));
-  const q = eligible(db.select("match_id")).order("build_attempted",{ascending:true,nullsFirst:true})
+    .or("build_attempted.is.null,build_attempted.lte."+(seconds-RETRY_SECONDS))
+    .order("build_attempted",{ascending:true,nullsFirst:true})
     .order("start_epoch",{ascending:false}).limit(BATCH);
   const candidates = await (preferred?.length ? q.in("match_id",preferred) : q);
   if (candidates.error) throw new Error(candidates.error.message);
