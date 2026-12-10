@@ -19,6 +19,15 @@ describe("fetchStratzReplay: o motivo da recusa e uma nova tentativa na hora", (
     expect(fetchMock).toHaveBeenCalledTimes(2);
   });
 
+  it("não repete uma recusa explícita de conta Steam", async () => {
+    const fetchMock = vi.fn(async () => resposta(403, "You can only use one Steam Account."));
+    vi.stubGlobal("fetch", fetchMock);
+    await expect(fetchStratzReplay(CHAVE, 10, 5_000, 0)).rejects.toMatchObject({
+      status: 403, message: "STRATZ respondeu 403: You can only use one Steam Account.",
+    });
+    expect(fetchMock).toHaveBeenCalledTimes(1);
+  });
+
   it("403 e depois 200: devolve o JSON da segunda tentativa", async () => {
     const fetchMock = vi
       .fn()
