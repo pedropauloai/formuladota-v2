@@ -1,7 +1,7 @@
 import type { SalesChannel } from "@/lib/loja/sales-channel";
 
 type Env = Record<string, string | undefined>;
-const META_ALERT_TASKS = new Set(["meta", "meta-7000", "meta-herois"]);
+const META_ALERT_TASKS = new Set(["meta", "meta-7000", "meta-7000-build", "meta-herois"]);
 
 export function isMetaAlertTask(task: string): boolean {
   return META_ALERT_TASKS.has(task);

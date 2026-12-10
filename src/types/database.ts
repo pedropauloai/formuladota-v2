@@ -1601,6 +1601,8 @@ export type Database = {
       }
       dota_meta_7000_matches: {
         Row: {
+          build_attempted: number | null
+          build_details: Json | null
           lobby_mmr: number
           match_id: string
           picks: Json
@@ -1609,6 +1611,8 @@ export type Database = {
           start_epoch: number
         }
         Insert: {
+          build_attempted?: number | null
+          build_details?: Json | null
           lobby_mmr: number
           match_id: string
           picks: Json
@@ -1617,6 +1621,8 @@ export type Database = {
           start_epoch: number
         }
         Update: {
+          build_attempted?: number | null
+          build_details?: Json | null
           lobby_mmr?: number
           match_id?: string
           picks?: Json
@@ -6215,6 +6221,10 @@ export type Database = {
       dota_meta_7000_set_roles: {
         Args: { p_updates: Json }
         Returns: undefined
+      }
+      dota_meta_7000_hero_build: {
+        Args: { p_hero: number; p_position: number; p_start: number; p_now: number }
+        Returns: Json
       }
       dota_meta_7000_summary: {
         Args: { p_from: number; p_until: number }
