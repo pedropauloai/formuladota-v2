@@ -6229,6 +6229,10 @@ export type Database = {
         Args: { p_hero: number; p_position: number; p_start: number; p_now: number }
         Returns: Json
       }
+      dota_meta_7000_hero_history: {
+        Args: { p_hero: number; p_position: number; p_start: number; p_now: number; p_page: number }
+        Returns: Json
+      }
       dota_meta_7000_summary: {
         Args: { p_from: number; p_until: number }
         Returns: Json

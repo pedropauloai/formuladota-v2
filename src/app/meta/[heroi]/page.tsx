@@ -30,9 +30,9 @@ export async function generateMetadata(props: Props): Promise<Metadata> {
   });
 }
 
-async function loadSafe(heroId: number, position: number | null) {
+async function loadSafe(heroId: number, position: number | null, page: number) {
   try {
-    return await loadHighMmrGuide(heroId, position);
+    return await loadHighMmrGuide(heroId, position, page);
   } catch (err) {
     console.error("[meta] ficha 7.000+:", err instanceof Error ? err.message : err);
     return null;
@@ -42,9 +42,11 @@ async function loadSafe(heroId: number, position: number | null) {
 export default async function HeroMetaPage(props: Props) {
   const hero = heroBySlug((await props.params).heroi);
   if (!hero) notFound();
-  const { position } = await props.searchParams;
+  const { position, pagina } = await props.searchParams;
   const requestedPosition = typeof position === "string" && /^[1-5]$/.test(position) ? Number(position) : null;
-  const [data, tm] = await Promise.all([loadSafe(hero.id, requestedPosition), getTranslations("meta")]);
+  const candidatePage = typeof pagina === "string" && /^\d{1,10}$/.test(pagina) ? Number(pagina) : 1;
+  const page = Math.min(2147483647, Math.max(1, candidatePage));
+  const [data, tm] = await Promise.all([loadSafe(hero.id, requestedPosition, page), getTranslations("meta")]);
 
   return (
     <ClientShell currentRoute="/meta">
