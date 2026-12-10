@@ -1,6 +1,6 @@
 import Image from "next/image";
-import type { ReactNode } from "react";
-import { ArrowUpRight, ChevronLeft, Clock3 } from "lucide-react";
+import { Fragment, type ReactNode } from "react";
+import { ArrowUpRight, ChevronLeft, ChevronRight, Clock3 } from "lucide-react";
 import { getTranslations } from "next-intl/server";
 import { Link } from "@/i18n/navigation";
 import { cn } from "@/lib/utils";
@@ -10,6 +10,7 @@ import { getItemById } from "@/lib/queries/items";
 import { dicaHeroi } from "@/lib/dota/dicas/alvo";
 import { heroById, type CatalogHero } from "@/lib/dota/hero-meta/url-state";
 import type { HighMmrGuideMatch, loadHighMmrGuide } from "@/lib/dota/hero-meta/high-mmr-guide";
+import type { HistoryMatch } from "@/lib/dota/hero-meta/high-mmr-build-data";
 import { pageLocale, roleKey } from "../meta-header";
 import { AbilityIcon, ItemIcon, PanelTitle } from "./hero-parts";
 
@@ -83,8 +84,9 @@ function MatchBlock({ label, children }: { label: string; children: ReactNode })
   );
 }
 
-function MatchRow({ match, hero, en, locale, number }: { match: HighMmrGuideMatch; hero: CatalogHero; en: boolean; locale: string; number: Intl.NumberFormat }) {
-  const ordered = [...match.purchases].sort((a,b)=>(a.second ?? 60*a.minute)-(b.second ?? 60*b.minute));
+function MatchRow({ match, hero, en, locale, number }: { match: HistoryMatch; hero: CatalogHero; en: boolean; locale: string; number: Intl.NumberFormat }) {
+  const d = match.details;
+  const ordered = [...(d?.purchases ?? [])].sort((a,b)=>(a.second ?? 60*a.minute)-(b.second ?? 60*b.minute));
   const isStarting = (p: HighMmrGuideMatch["purchases"][number]) => (p.second ?? p.minute) <= 0;
   const start = ordered.filter(isStarting), progression = ordered.filter(p => !isStarting(p));
   const empty = <span aria-label={en ? "Not recorded" : "Sem registro"} className="text-xs text-text-muted">—</span>;
@@ -94,17 +96,20 @@ function MatchRow({ match, hero, en, locale, number }: { match: HighMmrGuideMatc
         <div className="min-w-0">
           <div className="flex flex-wrap items-center gap-x-2 gap-y-1 text-xs font-semibold tabular-nums">
             <span className={match.win ? "text-emerald-400" : "text-rose-400"}>{match.win ? (en ? "Victory" : "Vitória") : (en ? "Defeat" : "Derrota")}</span>
-            {match.kda && <span title={en ? "Kills / Deaths / Assists" : "Abates / Mortes / Assistências"} className="text-text-display">{match.kda.join(" / ")}</span>}
-            {match.duration && <span className="text-text-muted">{clock(match.duration)}</span>}
+            {d?.kda && <span title={en ? "Kills / Deaths / Assists" : "Abates / Mortes / Assistências"} className="text-text-display">{d?.kda.join(" / ")}</span>}
+            {d?.duration && <span className="text-text-muted">{clock(d?.duration)}</span>}
           </div>
           <p className="mt-1 text-[11px] tabular-nums text-text-muted">{number.format(match.mmr)} MMR · {labelDate(match.start, locale)}</p>
         </div>
         <MatchLink id={match.id} label={"#" + match.id} />
       </div>
+      {!d ? <p className="self-center text-xs text-text-muted lg:col-span-4">
+        {en ? "Build details not available yet." : "Build ainda não disponível."}
+      </p> : <>
       <MatchBlock label="Draft">
-        {match.draft ? (
+        {d.draft ? (
           <div className="grid w-fit gap-1.5" aria-label="Draft">
-            {([["Radiant",match.draft.radiant],["Dire",match.draft.dire]] as const).map(([side,ids])=>(
+            {([["Radiant",d.draft.radiant],["Dire",d.draft.dire]] as const).map(([side,ids])=>(
               <div key={side} role="group" aria-label={side} className={cn("flex gap-0.5 rounded-sm border-l-2 pl-1", side === "Radiant" ? "border-emerald-400/70" : "border-rose-400/70")}>
                 {ids.map(id=>{
                   const pick = heroById(id);
@@ -125,24 +130,48 @@ function MatchRow({ match, hero, en, locale, number }: { match: HighMmrGuideMatc
             {progression.map(({itemId,minute,second},i)=><li key={i} className="grid justify-items-center gap-0.5">
               <ItemIcon id={itemId} size="sm" />
               <span className="text-[10px] leading-none tabular-nums text-text-muted">{second === undefined ? minute+"′" : clock(second)}</span>
-            </li>)}
+              </li>)}
           </ol> : empty}
         </MatchBlock>
-        {(match.items.length > 0 || match.neutral) && <div className="flex flex-wrap items-center gap-1">
+        {(d.items.length > 0 || d.neutral) && <div className="flex flex-wrap items-center gap-1">
           <span className="mr-1 text-[10px] uppercase tracking-wide text-text-muted">{en ? "Final" : "Inventário final"}</span>
-          {match.items.map((id,i)=><ItemIcon key={i} id={id} size="xs" />)}
-          {match.neutral && <span className="ml-0.5 border-l border-white/20 pl-1"><ItemIcon id={match.neutral} size="xs" /></span>}
+          {d.items.map((id,i)=><ItemIcon key={i} id={id} size="xs" />)}
+          {d.neutral && <span className="ml-0.5 border-l border-white/20 pl-1"><ItemIcon id={d.neutral} size="xs" /></span>}
         </div>}
       </div>
       <MatchBlock label={en ? "Skill order" : "Ordem das habilidades"}>
-        {match.skills.length ? <ol aria-label={en ? "Skill order" : "Ordem das habilidades"} className="flex flex-wrap gap-1">
-          {match.skills.map((id,i)=><li key={i} className="grid justify-items-center gap-0.5">
+        {d.skills.length ? <ol aria-label={en ? "Skill order" : "Ordem das habilidades"} className="flex flex-wrap gap-1">
+          {d.skills.map((id,i)=><li key={i} className="grid justify-items-center gap-0.5">
             <AbilityIcon heroId={hero.id} id={id} size={20} talentLabel={en ? "Talent" : "Talento"} />
             <span className="text-[9px] leading-none tabular-nums text-text-muted">{i+1}</span>
-          </li>)}
+            </li>)}
         </ol> : empty}
       </MatchBlock>
+      </>}
     </li>
+  );
+}
+
+function HistoryPager({ data, slug, en, format }: { data: Guide; slug: string; en: boolean; format: Intl.NumberFormat }) {
+  const { page, pages, matches, verifiedCount: total } = data;
+  const start = (page-1)*20+1;
+  const end = start+matches.length-1;
+  const href = (p: number) => "/meta/"+slug+"?position="+data.position+(p===1?"":"&pagina="+p)+"#partidas";
+  const control = "inline-flex min-h-9 min-w-9 items-center justify-center rounded border border-white/10 px-2 text-xs font-semibold text-text-display hover:border-gold/60 focus-visible:outline-2 focus-visible:outline-gold";
+  const pageNumbers = [...new Set([1,page-1,page,page+1,pages].filter(p=>p>=1&&p<=pages))].sort((a,b)=>a-b);
+  return (
+    <div className="flex flex-wrap items-center justify-between gap-3 border-t border-border-subtle px-3 py-3 sm:px-4">
+      <p className="text-xs tabular-nums text-text-muted">{en ? "Showing" : "Mostrando"} {format.format(start)}–{format.format(end)} {en ? "of" : "de"} {format.format(total)}</p>
+      {pages>1 && <nav aria-label={en?"Match history pages":"Paginação das partidas"} className="flex flex-wrap items-center gap-1">
+        {page>1 && <Link className={control} aria-label={en?"Previous page":"Página anterior"} href={href(page-1)}><ChevronLeft size={15} aria-hidden /></Link>}
+        {pageNumbers.map((p,i)=><Fragment key={p}>
+          {i>0 && p-(pageNumbers[i-1]??p)>1 && <span className="px-1 text-text-muted" aria-hidden>…</span>}
+          {p===page?<span aria-current="page" className={cn(control,"border-gold/60 text-gold")}>{p}</span>
+            :<Link aria-label={(en?"Page ":"Página ")+p} className={control} href={href(p)}>{p}</Link>}
+        </Fragment>)}
+        {page<pages && <Link className={control} aria-label={en?"Next page":"Próxima página"} href={href(page+1)}><ChevronRight size={15} aria-hidden /></Link>}
+      </nav>}
+    </div>
   );
 }
 
@@ -158,9 +187,8 @@ export async function HighMmrGuide({ hero, data, slug }: { hero: CatalogHero; da
   const number = new Intl.NumberFormat(locale);
   const count = data.verifiedCount;
   const confirmed = en ? `${number.format(count)} verified in this role` : `${number.format(count)} ${count === 1 ? "partida confirmada" : "partidas confirmadas"} na função`;
-  const matches = [...data.matches].sort((a, b) => b.start - a.start);
-  // A build inicial vem de uma partida real completa, nunca da combinação de várias partidas.
-  const example = matches.find((m) => m.skills.length && m.purchases.length) ?? matches.find((m) => m.skills.length || m.purchases.length);
+  const { matches } = data;
+  const example = data.example?.details ? {...data.example,...data.example.details} : null;
   const refreshed = data.updatedAt ? labelDate(data.updatedAt, locale) : "";
 
   return (
@@ -223,7 +251,7 @@ export async function HighMmrGuide({ hero, data, slug }: { hero: CatalogHero; da
       </section>
 
       <section id="partidas" className={cn(panel("neutral"), "min-w-0 scroll-mt-20")}>
-        <PanelTitle aside={en ? `${matches.length} with details` : `${matches.length} com detalhes`}>{t("tabMatches")}</PanelTitle>
+        <PanelTitle aside={en ? `${number.format(data.detailed)} of ${number.format(count)} with build details` : `${number.format(data.detailed)} de ${number.format(count)} com detalhes da build`}>{t("tabMatches")}</PanelTitle>
         {matches.length ? (
 
           <>
@@ -236,9 +264,10 @@ export async function HighMmrGuide({ hero, data, slug }: { hero: CatalogHero; da
             <ul role="list" className="divide-y divide-border-subtle">
               {matches.map(match=><MatchRow key={match.id} match={match} hero={hero} en={en} locale={locale} number={number} />)}
             </ul>
+            <HistoryPager data={data} slug={slug} en={en} format={number} />
           </>
         ) : (
-          <p className="p-3 text-sm text-text-muted sm:p-4">{en ? "No detailed matches to display in this role yet." : "Ainda não temos partidas com detalhes para exibir nessa função."}</p>
+          <p className="p-3 text-sm text-text-muted sm:p-4">{en ? "No confirmed matches in this role yet." : "Ainda não temos partidas confirmadas nessa função."}</p>
         )}
       </section>
       <footer className="flex flex-wrap items-center gap-x-2 gap-y-1 text-xs text-text-muted">

@@ -15,6 +15,18 @@ export const highMmrGuideRows = z.array(detail.extend({
 }));
 export type HighMmrGuideMatch = z.infer<typeof highMmrGuideRows>[number];
 
+const historyRow = z.object({
+  id:z.string().regex(/^\d{1,15}$/), start:positive,
+  mmr:z.number().int().min(7000).max(8500), win:z.boolean(),
+  details:detail.nullable(),
+});
+export const highMmrHistory = z.object({
+  total:nonnegative, detailed:nonnegative, page:positive, pages:positive,
+  matches:z.array(historyRow), example:historyRow.nullable(),
+});
+export type HistoryMatch = z.infer<typeof historyRow>;
+
+
 type Row = Record<string, unknown>;
 const record = (value: unknown): Row | null => value && typeof value === "object" && !Array.isArray(value) ? value as Row : null;
 const list = (value: unknown): unknown[] => Array.isArray(value) ? value : [];
