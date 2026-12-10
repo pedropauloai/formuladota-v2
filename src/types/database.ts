@@ -1602,6 +1602,7 @@ export type Database = {
       dota_meta_7000_matches: {
         Row: {
           build_attempted: number | null
+          build_detail_version: number
           build_details: Json | null
           lobby_mmr: number
           match_id: string
@@ -1612,6 +1613,7 @@ export type Database = {
         }
         Insert: {
           build_attempted?: number | null
+          build_detail_version?: number
           build_details?: Json | null
           lobby_mmr: number
           match_id: string
@@ -1622,6 +1624,7 @@ export type Database = {
         }
         Update: {
           build_attempted?: number | null
+          build_detail_version?: number
           build_details?: Json | null
           lobby_mmr?: number
           match_id?: string
