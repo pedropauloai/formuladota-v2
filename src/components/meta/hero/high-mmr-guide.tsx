@@ -1,5 +1,6 @@
 import Image from "next/image";
-import { ArrowUpRight, ChevronDown, ChevronLeft, Clock3 } from "lucide-react";
+import type { ReactNode } from "react";
+import { ArrowUpRight, ChevronLeft, Clock3 } from "lucide-react";
 import { getTranslations } from "next-intl/server";
 import { Link } from "@/i18n/navigation";
 import { cn } from "@/lib/utils";
@@ -7,7 +8,7 @@ import { panel, plate } from "@/components/v2";
 import { POSITION_ICON } from "@/lib/dota/hero-assets";
 import { getItemById } from "@/lib/queries/items";
 import { dicaHeroi } from "@/lib/dota/dicas/alvo";
-import type { CatalogHero } from "@/lib/dota/hero-meta/url-state";
+import { heroById, type CatalogHero } from "@/lib/dota/hero-meta/url-state";
 import type { HighMmrGuideMatch, loadHighMmrGuide } from "@/lib/dota/hero-meta/high-mmr-guide";
 import { pageLocale, roleKey } from "../meta-header";
 import { AbilityIcon, ItemIcon, PanelTitle } from "./hero-parts";
@@ -26,8 +27,8 @@ function MatchLink({ id, label }: { id: string; label: string }) {
 
 function Progression({ match, heroId, en }: { match: HighMmrGuideMatch; heroId: number; en: boolean }) {
   const buys = [...match.purchases].sort((a, b) => a.minute - b.minute);
-  const starters = buys.filter((buy) => buy.minute <= 0);
-  const later = buys.filter((buy) => buy.minute > 0);
+  const starters = buys.filter((buy) => (buy.second ?? buy.minute) <= 0);
+  const later = buys.filter((buy) => (buy.second ?? buy.minute) > 0);
   return (
     <div className="grid gap-4">
       <section>
@@ -53,16 +54,95 @@ function Progression({ match, heroId, en }: { match: HighMmrGuideMatch; heroId: 
         <h3 className="mb-2 text-sm font-semibold text-text-display">{en ? "Purchase timeline" : "Progressão de itens"}</h3>
         {later.length ? (
           <ol className="flex flex-wrap gap-x-3 gap-y-2.5">
-            {later.map(({ itemId, minute }, i) => (
+            {later.map(({ itemId, minute, second }, i) => (
               <li key={i} className="grid justify-items-center gap-1">
                 <ItemIcon id={itemId} />
-                <span title={getItemById(itemId)?.dname} className="text-[11px] tabular-nums leading-none text-text-muted">{minute} min</span>
+                <span title={getItemById(itemId)?.dname} className="text-[11px] tabular-nums leading-none text-text-muted">{second === undefined ? minute + " min" : clock(second)}</span>
               </li>
             ))}
           </ol>
         ) : <p className="text-sm text-text-muted">{en ? "No mid-match purchases were recorded." : "Sem compras durante a partida registradas."}</p>}
       </section>
     </div>
+  );
+}
+
+
+const matchColumns = "grid min-w-0 gap-3 lg:grid-cols-[minmax(0,0.9fr)_minmax(0,0.85fr)_minmax(0,0.8fr)_minmax(0,2.6fr)_minmax(0,1.45fr)] lg:gap-4";
+
+function clock(seconds: number): string {
+  return Math.floor(seconds / 60) + ":" + String(seconds % 60).padStart(2, "0");
+}
+
+function MatchBlock({ label, children }: { label: string; children: ReactNode }) {
+  return (
+    <div className="min-w-0">
+      <p className="mb-1.5 text-[11px] font-semibold uppercase tracking-wide text-text-muted lg:sr-only">{label}</p>
+      {children}
+    </div>
+  );
+}
+
+function MatchRow({ match, hero, en, locale, number }: { match: HighMmrGuideMatch; hero: CatalogHero; en: boolean; locale: string; number: Intl.NumberFormat }) {
+  const ordered = [...match.purchases].sort((a,b)=>(a.second ?? 60*a.minute)-(b.second ?? 60*b.minute));
+  const isStarting = (p: HighMmrGuideMatch["purchases"][number]) => (p.second ?? p.minute) <= 0;
+  const start = ordered.filter(isStarting), progression = ordered.filter(p => !isStarting(p));
+  const empty = <span aria-label={en ? "Not recorded" : "Sem registro"} className="text-xs text-text-muted">—</span>;
+  return (
+    <li data-match-id={match.id} className={cn(matchColumns, "px-3 py-3.5 odd:bg-white/[0.02] sm:px-4 lg:items-start")}>
+      <div className="flex min-w-0 justify-between gap-2 lg:grid lg:gap-1.5">
+        <div className="min-w-0">
+          <div className="flex flex-wrap items-center gap-x-2 gap-y-1 text-xs font-semibold tabular-nums">
+            <span className={match.win ? "text-emerald-400" : "text-rose-400"}>{match.win ? (en ? "Victory" : "Vitória") : (en ? "Defeat" : "Derrota")}</span>
+            {match.kda && <span title={en ? "Kills / Deaths / Assists" : "Abates / Mortes / Assistências"} className="text-text-display">{match.kda.join(" / ")}</span>}
+            {match.duration && <span className="text-text-muted">{clock(match.duration)}</span>}
+          </div>
+          <p className="mt-1 text-[11px] tabular-nums text-text-muted">{number.format(match.mmr)} MMR · {labelDate(match.start, locale)}</p>
+        </div>
+        <MatchLink id={match.id} label={"#" + match.id} />
+      </div>
+      <MatchBlock label="Draft">
+        {match.draft ? (
+          <div className="grid w-fit gap-1.5" aria-label="Draft">
+            {([["Radiant",match.draft.radiant],["Dire",match.draft.dire]] as const).map(([side,ids])=>(
+              <div key={side} role="group" aria-label={side} className={cn("flex gap-0.5 rounded-sm border-l-2 pl-1", side === "Radiant" ? "border-emerald-400/70" : "border-rose-400/70")}>
+                {ids.map(id=>{
+                  const pick = heroById(id);
+                  return pick ? <Image key={id} {...dicaHeroi(id)} src={pick.image_full} alt={pick.name_en} width={26} height={16}
+                    unoptimized className={cn("h-4 w-[22px] rounded-[2px] object-cover", id===hero.id && "ring-1 ring-gold")} /> : null;
+                })}
+              </div>
+            ))}
+          </div>
+        ) : empty}
+      </MatchBlock>
+      <MatchBlock label={en ? "Starting items" : "Itens iniciais"}>
+        {start.length ? <div className="flex flex-wrap gap-1">{start.map(({itemId},i)=><ItemIcon key={i} id={itemId} size="xs" />)}</div> : empty}
+      </MatchBlock>
+      <div className="grid min-w-0 gap-2">
+        <MatchBlock label={en ? "Purchase timeline" : "Progressão de itens"}>
+          {progression.length ? <ol aria-label={en ? "Purchase timeline" : "Progressão de itens"} className="flex flex-wrap gap-x-1.5 gap-y-2">
+            {progression.map(({itemId,minute,second},i)=><li key={i} className="grid justify-items-center gap-0.5">
+              <ItemIcon id={itemId} size="sm" />
+              <span className="text-[10px] leading-none tabular-nums text-text-muted">{second === undefined ? minute+"′" : clock(second)}</span>
+            </li>)}
+          </ol> : empty}
+        </MatchBlock>
+        {(match.items.length > 0 || match.neutral) && <div className="flex flex-wrap items-center gap-1">
+          <span className="mr-1 text-[10px] uppercase tracking-wide text-text-muted">{en ? "Final" : "Inventário final"}</span>
+          {match.items.map((id,i)=><ItemIcon key={i} id={id} size="xs" />)}
+          {match.neutral && <span className="ml-0.5 border-l border-white/20 pl-1"><ItemIcon id={match.neutral} size="xs" /></span>}
+        </div>}
+      </div>
+      <MatchBlock label={en ? "Skill order" : "Ordem das habilidades"}>
+        {match.skills.length ? <ol aria-label={en ? "Skill order" : "Ordem das habilidades"} className="flex flex-wrap gap-1">
+          {match.skills.map((id,i)=><li key={i} className="grid justify-items-center gap-0.5">
+            <AbilityIcon heroId={hero.id} id={id} size={20} talentLabel={en ? "Talent" : "Talento"} />
+            <span className="text-[9px] leading-none tabular-nums text-text-muted">{i+1}</span>
+          </li>)}
+        </ol> : empty}
+      </MatchBlock>
+    </li>
   );
 }
 
@@ -145,29 +225,18 @@ export async function HighMmrGuide({ hero, data, slug }: { hero: CatalogHero; da
       <section id="partidas" className={cn(panel("neutral"), "min-w-0 scroll-mt-20")}>
         <PanelTitle aside={en ? `${matches.length} with details` : `${matches.length} com detalhes`}>{t("tabMatches")}</PanelTitle>
         {matches.length ? (
-          <div className="divide-y divide-border-subtle">
-            {matches.map((m) => (
-              <details key={m.id} className="group">
-                <summary className="flex min-h-14 cursor-pointer list-none flex-wrap items-center gap-x-3 gap-y-1 px-3 py-2.5 hover:bg-white/5 sm:px-4 [&::-webkit-details-marker]:hidden">
-                  <span className="min-w-0 flex-1">
-                    <span className="block text-sm font-semibold text-text-display">{number.format(m.mmr)} MMR · <span className={m.win ? "text-gold" : "text-text-muted"}>{m.win ? (en ? "Victory" : "Vitória") : (en ? "Defeat" : "Derrota")}</span></span>
-                    <span className="block text-xs text-text-muted">{labelDate(m.start, locale)} · #{m.id}</span>
-                  </span>
-                  <ChevronDown className="shrink-0 text-text-muted transition-transform group-open:rotate-180" size={17} aria-hidden />
-                </summary>
-                <div className="grid gap-4 px-3 pb-4 sm:px-4">
-                  {m.items.length > 0 && (
-                    <div>
-                      <p className="mb-2 text-xs font-semibold text-text-muted">{en ? "Final inventory" : "Inventário final"}</p>
-                      <div className="flex flex-wrap gap-2">{m.items.map((item, i) => <ItemIcon key={i} id={item} size="sm" />)}</div>
-                    </div>
-                  )}
-                  <Progression match={m} heroId={hero.id} en={en} />
-                  <MatchLink id={m.id} label={en ? "View match on STRATZ" : "Ver partida no STRATZ"} />
-                </div>
-              </details>
-            ))}
-          </div>
+
+          <>
+            <div aria-hidden="true" className={cn(matchColumns, "hidden border-b border-border-subtle px-4 py-2 text-[11px] font-semibold uppercase tracking-wide text-text-muted lg:grid")}>
+              <span>{en ? "Match / KDA" : "Partida / KDA"}</span><span>Draft</span>
+              <span>{en ? "Starting items" : "Itens iniciais"}</span>
+              <span>{en ? "Purchase timeline" : "Progressão de itens"}</span>
+              <span>{en ? "Skill order" : "Ordem das habilidades"}</span>
+            </div>
+            <ul role="list" className="divide-y divide-border-subtle">
+              {matches.map(match=><MatchRow key={match.id} match={match} hero={hero} en={en} locale={locale} number={number} />)}
+            </ul>
+          </>
         ) : (
           <p className="p-3 text-sm text-text-muted sm:p-4">{en ? "No detailed matches to display in this role yet." : "Ainda não temos partidas com detalhes para exibir nessa função."}</p>
         )}
