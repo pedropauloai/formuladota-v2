@@ -52,6 +52,7 @@ const TASK_LABELS: Record<string, string> = {
   "loja-credencial": "credencial da vitrine da loja",
   meta: "meta de heróis (/meta)",
   "meta-7000": "amostra de ranked 7.000+ (OpenDota)",
+  "meta-7000-build": "builds de partidas 7.000+ (STRATZ)",
   "meta-herois": "ficha do herói no /meta (STRATZ)",
   "novidades-discord": "espelho das novidades no Discord",
   battlepass: "conferência do Battlepass com o Mercado Pago",
