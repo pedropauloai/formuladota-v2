@@ -1599,6 +1599,33 @@ export type Database = {
         }
         Relationships: []
       }
+      dota_meta_7000_matches: {
+        Row: {
+          lobby_mmr: number
+          match_id: string
+          picks: Json
+          positions: number[] | null
+          roles_attempted: number | null
+          start_epoch: number
+        }
+        Insert: {
+          lobby_mmr: number
+          match_id: string
+          picks: Json
+          positions?: number[] | null
+          roles_attempted?: number | null
+          start_epoch: number
+        }
+        Update: {
+          lobby_mmr?: number
+          match_id?: string
+          picks?: Json
+          positions?: number[] | null
+          roles_attempted?: number | null
+          start_epoch?: number
+        }
+        Relationships: []
+      }
       dota_meta_cache: {
         Row: {
           data: Json
@@ -6181,6 +6208,18 @@ export type Database = {
       }
     }
     Functions: {
+      dota_meta_7000_import: {
+        Args: { p_after: string | null }
+        Returns: string | null
+      }
+      dota_meta_7000_set_roles: {
+        Args: { p_updates: Json }
+        Returns: undefined
+      }
+      dota_meta_7000_summary: {
+        Args: { p_from: number; p_until: number }
+        Returns: Json
+      }
       _assign_team_roles: {
         Args: { p_members: Json; p_roles: string[]; p_team: string }
         Returns: Json

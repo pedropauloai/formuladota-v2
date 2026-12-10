@@ -1,40 +1,48 @@
 import "server-only";
+import { z } from "zod";
 import { createServiceClient } from "@/lib/supabase/service";
 import type { Json } from "@/types/database";
 import { serverEnv } from "@/lib/env";
 import { fetchStratzQuery } from "../stratz-fetch";
 import { openDotaJson } from "../opendota-fetch";
 import { fetchValvePatches } from "../hero-meta/valve-fetch";
-import { finishedMatch, HIGH_MMR_CAP, HIGH_MMR_DAY, HIGH_MMR_RETENTION_DAYS, highMmrState, highMmrSummary, liveCandidates, positionsFromStratz, sampleWindow, type HighMmrMatch } from "./high-mmr";
+import { finishedMatch, highMmrMatch, highMmrPending, highMmrState, highMmrSummary, liveCandidates, positionsFromStratz, sampleWindow, type HighMmrMatch } from "./high-mmr";
 import { getSummaries } from "./store";
 
-const KEY = "meta_7000_opendota_v1";
+const KEY = "meta_7000_opendota_archive_v1";
+const LEGACY_KEY = "meta_7000_opendota_v1";
+const queueSchema = z.array(highMmrPending).max(250);
+const stateSchema = z.object({pending: queueSchema, legacyAt: z.string().nullable().optional()});
+type Service = ReturnType<typeof createServiceClient>;
 // One poll every five minutes captures more of the rolling 100-match live feed.
 const PERIOD_MS = 5 * 60_000;
 const ROLE_RETRY = 12 * 3600;
 const ROLE_BATCH = 16;
 
-async function enrichPositions(matches: HighMmrMatch[], seconds: number, patchStart: number) {
+async function enrichPositions(db: Service, seconds: number, patchStart: number) {
   const apiKey = serverEnv.STRATZ_API_KEY;
   if (!apiKey) return 0;
-  const candidates = matches.filter(m => m.start >= patchStart && !m.positions &&
-    (!m.rolesAttempted || seconds - m.rolesAttempted >= ROLE_RETRY))
-    .sort((a,b) => (a.rolesAttempted ?? 0)-(b.rolesAttempted ?? 0) || b.start-a.start).slice(0, ROLE_BATCH);
+  const result = await db.from("dota_meta_7000_matches")
+    .select("match_id,start_epoch,lobby_mmr,picks")
+    .is("positions", null).gte("start_epoch", patchStart).lte("start_epoch", seconds)
+    .or(`roles_attempted.is.null,roles_attempted.lte.${seconds - ROLE_RETRY}`)
+    .order("roles_attempted", {ascending:true, nullsFirst:true}).order("start_epoch", {ascending:false}).limit(ROLE_BATCH);
+  if (result.error) throw result.error;
+  const candidates = (result.data ?? []).flatMap(r => {
+    const m = highMmrMatch.safeParse({id:r.match_id, start:r.start_epoch, mmr:r.lobby_mmr, picks:r.picks});
+    return m.success ? [m.data] : [];
+  });
   if (!candidates.length) return 0;
-  // Standard singular lookup aliased in one query; the bulk matches field requires admin.
   const query = '{' + candidates.map((m,i) => 'm'+i+': match(id:'+m.id+') { id players { heroId position } }').join(' ') + '}';
   const reply = await fetchStratzQuery(apiKey, query, 5_000, 0).catch(() => null);
   const data = (reply?.body as {data?: Record<string, unknown>} | undefined)?.data;
-  if (!data) return 0; // Source timeout must not discard matches already confirmed by OpenDota.
-  let enriched = 0;
-  candidates.forEach((m,i) => {
-    m.rolesAttempted = seconds;
-    const roles = positionsFromStratz(data['m'+i],m);
-    if (roles) { m.positions = roles; enriched++; }
-  });
-  return enriched;
+  if (!data) return 0; // Uma falha do STRATZ não impede arquivar as partidas já confirmadas.
+  const updates = candidates.map((m,i) => ({id:m.id, attempted:seconds, positions:positionsFromStratz(data['m'+i],m) ?? null}));
+  const write = await db.rpc("dota_meta_7000_set_roles", {p_updates:updates});
+  if (write.error) throw write.error;
+  return updates.filter(m=>m.positions).length;
 }
-const EMPTY = {pending: [], matches: []};
+const EMPTY = {pending: [] as z.infer<typeof queueSchema>, legacyAt: null};
 const age = (at: string | null | undefined) => at ? Date.parse(at) : 0;
 
 async function patchAt(now: Date) {
@@ -45,7 +53,8 @@ async function patchAt(now: Date) {
 }
 
 export async function refreshHighMmr(now = new Date()) {
-  const db = createServiceClient().from("dota_meta_cache");
+  const service = createServiceClient();
+  const db = service.from("dota_meta_cache");
   const {data: row, error} = await db.select("data,refreshed_at,last_attempt_at").eq("key", KEY).maybeSingle();
   if (error) throw error;
   const time = now.getTime();
@@ -60,13 +69,24 @@ export async function refreshHighMmr(now = new Date()) {
   if (acquired.error) throw acquired.error;
   if (!acquired.data?.length) return "aguardando";
   const seconds = Math.floor(time / 1000);
-  const old = highMmrState.safeParse(row?.data);
-  const previous = old.success ? old.data : EMPTY;
+  const previous = stateSchema.safeParse(row?.data).data ?? EMPTY;
   try {
-    const [raw, patch] = await Promise.all([openDotaJson<unknown>("/live", {timeoutMs: 7_000}), patchAt(now)]);
-    const complete = new Map(previous.matches.filter(m => m.start >= seconds - HIGH_MMR_RETENTION_DAYS * HIGH_MMR_DAY).map(m => [m.id,m]));
-    const queue = new Map(previous.pending.filter(p => seconds-p.seen < 8*3600 && !complete.has(p.id)).map(p => [p.id,p]));
-    for (const p of liveCandidates(raw, seconds)) if (!complete.has(p.id) && !queue.has(p.id)) queue.set(p.id,p);
+    const [raw, patch, imported, prior] = await Promise.all([
+      openDotaJson<unknown>("/live", {timeoutMs: 7_000}), patchAt(now),
+      service.rpc("dota_meta_7000_import", {p_after: previous.legacyAt ?? null}),
+      !age(row?.refreshed_at) ? db.select("pending:data->pending").eq("key", LEGACY_KEY).maybeSingle() : null,
+    ]);
+    if (imported.error) throw imported.error;
+    if (prior?.error) throw prior.error;
+    const pending = queueSchema.safeParse(prior?.data?.pending).data ?? [];
+    const queue = new Map([...pending, ...previous.pending].filter(p => seconds-p.seen < 8*3600).map(p => [p.id,p]));
+    for (const p of liveCandidates(raw, seconds)) if (!queue.has(p.id)) queue.set(p.id,p);
+    const archive = service.from("dota_meta_7000_matches");
+    if (queue.size) {
+      const found = await archive.select("match_id").in("match_id", [...queue.keys()]);
+      if (found.error) throw found.error;
+      for (const m of found.data ?? []) queue.delete(m.match_id);
+    }
     // A primeira rodada também consegue aproveitar partidas recém-encerradas ainda no feed.
     const nowEligible = [...queue.values()].filter(p => (seconds-p.seen >= 30*60 || !age(row?.refreshed_at)) && (!p.attempted || seconds-p.attempted >= 30*60));
     const batch = nowEligible.sort((a,b) => (a.attempted ?? 0)-(b.attempted ?? 0) || a.seen-b.seen).slice(0, age(row?.refreshed_at) ? 6 : 12);
@@ -75,20 +95,29 @@ export async function refreshHighMmr(now = new Date()) {
       return finishedMatch(data,p,seconds);
     }));
     // Se o placar ainda não foi indexado, manda o ID para o fim da fila sem perder a primeira observação.
+    const complete: HighMmrMatch[] = [];
     batch.forEach((p,i) => {
       const d = details[i];
       queue.delete(p.id);
-      if (d?.status === "fulfilled" && d.value) complete.set(p.id,d.value);
+      if (d?.status === "fulfilled" && d.value) complete.push(d.value);
       else queue.set(p.id,{...p,attempted:seconds});
     });
-    const matches = [...complete.values()].sort((a,b)=>b.start-a.start).slice(0,HIGH_MMR_CAP);
-    const patchStart = patch ? Date.parse(patch.startedAt)/1000 : seconds;
-    const enriched = patch ? await enrichPositions(matches, seconds, patchStart) : 0;
-    const summary = patch ? {patch: patch.name, ...sampleWindow(matches, seconds, patchStart)} : null;
-    const data = {pending: [...queue.values()].slice(-250), matches, ...(summary ? { summary } : {})};
+    if (complete.length) {
+      const inserted = await archive.upsert(complete.map(m => ({match_id:m.id, start_epoch:m.start, lobby_mmr:m.mmr, picks:m.picks})), {
+        onConflict:"match_id", ignoreDuplicates:true,
+      });
+      if (inserted.error) throw inserted.error;
+    }
+    const patchStart = patch ? Math.floor(Date.parse(patch.startedAt)/1000) : seconds;
+    const enriched = patch ? await enrichPositions(service, seconds, patchStart) : 0;
+    const rollup = patch ? await service.rpc("dota_meta_7000_summary",{p_from:patchStart, p_until:seconds}) : null;
+    if (rollup?.error) throw rollup.error;
+    const summary = patch && rollup?.data && typeof rollup.data === "object" ?
+      highMmrSummary.parse({...rollup.data, patch:patch.name}) : null;
+    const data = {pending: [...queue.values()].slice(-250), legacyAt:imported.data, ...(summary ? {summary} : {})};
     const write = await db.update({data: data as unknown as Json, refreshed_at: stamp, last_error: null}).eq("key",KEY).eq("last_attempt_at",stamp);
     if (write.error) throw write.error;
-    return {partidas: data.matches.length, fila: data.pending.length, posicoes: enriched, aceitas: details.filter(d => d.status==="fulfilled" && d.value).length};
+    return {partidas: summary?.total ?? 0, fila: data.pending.length, posicoes: enriched, aceitas: complete.length};
   } catch (err) {
     await db.update({last_error: "A coleta pública não terminou; mantida a última amostra válida."}).eq("key",KEY).eq("last_attempt_at",stamp);
     throw err;
@@ -109,9 +138,14 @@ export async function getHighMmr(now = new Date()) {
   const saved = highMmrSummary.safeParse(row.data?.summary);
   if (saved.success && saved.data.patch === patch.name) return {at,...saved.data};
   if (saved.success) return empty; // Um patch novo nunca herda o resumo anterior.
-  // Compatibilidade na primeira execução após publicar, antes de o cron gravar o resumo.
-  const previous = await db.select("data").eq("key",KEY).maybeSingle();
+  // Antes da primeira rodada do Worker novo, mantém a leitura do cache que já está no ar.
+  const legacy = await db.select("summary:data->summary,refreshed_at").eq("key",LEGACY_KEY).maybeSingle();
+  if (legacy.error) throw legacy.error;
+  const legacyAt = legacy.data?.refreshed_at ?? at;
+  const legacySummary = highMmrSummary.safeParse(legacy.data?.summary);
+  if (legacySummary.success) return legacySummary.data.patch === patch.name ? {at:legacyAt,...legacySummary.data} : empty;
+  const previous = await db.select("data").eq("key",LEGACY_KEY).maybeSingle();
   if (previous.error) throw previous.error;
   const parsed = highMmrState.safeParse(previous.data?.data);
-  return {at,patch:patch.name,...sampleWindow(parsed.success ? parsed.data.matches : [], seconds, Date.parse(patch.startedAt)/1000)};
+  return {at:legacyAt,patch:patch.name,...sampleWindow(parsed.success ? parsed.data.matches : [], seconds, Math.floor(Date.parse(patch.startedAt)/1000))};
 }

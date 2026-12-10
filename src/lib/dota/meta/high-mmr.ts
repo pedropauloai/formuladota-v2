@@ -4,9 +4,6 @@ import { z } from "zod";
 
 export const HIGH_MMR_MIN = 7000;
 export const HIGH_MMR_MAX = 8500;
-export const HIGH_MMR_DAY = 86_400;
-export const HIGH_MMR_CAP = 6_000;
-export const HIGH_MMR_RETENTION_DAYS = 35;
 // Aviso de amostra inicial; nunca bloqueia a lista de escolhas.
 export const HIGH_MMR_EARLY_SAMPLE = 100;
 export const HIGH_MMR_MIN_HERO = 20;
@@ -14,12 +11,12 @@ const allPick = { lobby_type: z.literal(7), game_mode: z.literal(22) };
 const id = z.union([z.number().int().positive().safe(), z.string().regex(/^\d{1,15}$/)]).transform(String);
 const epoch = z.number().int().positive();
 const mmr = z.number().int().min(HIGH_MMR_MIN).max(HIGH_MMR_MAX);
-const pending = z.object({ id, mmr, seen: epoch, attempted: epoch.optional() });
+export const highMmrPending = z.object({ id, mmr, seen: epoch, attempted: epoch.optional() });
 export const HIGH_MMR_POSITIONS = [1, 2, 3, 4, 5] as const;
 const position = z.union([z.literal(1), z.literal(2), z.literal(3), z.literal(4), z.literal(5)]);
 export type HighMmrPosition = z.infer<typeof position>;
 const heroRow = z.object({id: z.number().int().positive(), picks: z.number().int().positive(), wins: z.number().int().nonnegative()});
-const match = z.object({
+export const highMmrMatch = z.object({
   id, mmr, start: epoch,
   picks: z.array(z.tuple([z.number().int().positive(), z.boolean()])).length(10),
   positions: z.array(position).length(10).optional(),
@@ -37,12 +34,12 @@ export const highMmrSummary = z.object({
 });
 
 export const highMmrState = z.object({
-  pending: z.array(pending).max(250),
-  matches: z.array(match).max(HIGH_MMR_CAP),
+  pending: z.array(highMmrPending).max(250),
+  matches: z.array(highMmrMatch),
   summary: highMmrSummary.optional(),
 });
 export type HighMmrState = z.infer<typeof highMmrState>;
-export type HighMmrMatch = z.infer<typeof match>;
+export type HighMmrMatch = z.infer<typeof highMmrMatch>;
 const live = z.object({
   ...allPick, match_id: id, average_mmr: mmr, league_id: z.literal(0),
   is_watch_eligible: z.literal(true), is_player_draft: z.literal(false),
@@ -104,7 +101,7 @@ const ordered = (rows: Map<number, HighMmrHeroRow>) =>
   [...rows.values()].sort((a, b) => b.picks - a.picks || b.wins - a.wins || a.id - b.id);
 
 export function sampleWindow(matches: HighMmrMatch[], now: number, patchStart: number) {
-  const start = Math.max(now - HIGH_MMR_RETENTION_DAYS * HIGH_MMR_DAY, patchStart);
+  const start = patchStart;
   const unique = new Map(matches.filter((m) => m.start >= start && m.start <= now).map((m) => [m.id, m]));
   const sample = [...unique.values()];
   const heroes = new Map<number, HighMmrHeroRow>();
