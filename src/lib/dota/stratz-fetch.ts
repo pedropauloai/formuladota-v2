@@ -62,7 +62,9 @@ async function okResponse(apiKey: string, payload: Record<string, unknown>, time
   const start = Date.now();
   let res = await post(apiKey, payload, timeoutMs);
   if (res.status === 403 && Date.now() - start < RETRY_ATE_MS) {
-    await res.body?.cancel().catch(() => undefined);
+    const failure = await refusal(res);
+    // Uma restrição de conta não desaparece repetindo a mesma chamada.
+    if (/you can only use one steam account/i.test(failure.message)) throw failure;
     await new Promise((resolve) => setTimeout(resolve, retryMs));
     res = await post(apiKey, payload, timeoutMs);
   }

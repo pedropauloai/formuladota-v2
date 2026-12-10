@@ -3,7 +3,7 @@ import { beforeEach, describe, expect, it, vi } from "vitest";
 const h = vi.hoisted(() => {
   type Row = { task: string; failing_since: string | null; last_error: string | null; alerted: boolean };
   const store = new Map<string, Row>();
-  const alerts: Array<{ text: string; mention: boolean }> = [];
+  const alerts: Array<{ text: string; mention: boolean; audience?: string }> = [];
   const client = {
     from: () => ({
       select: () => ({
@@ -24,8 +24,8 @@ const h = vi.hoisted(() => {
 vi.mock("server-only", () => ({}));
 vi.mock("@/lib/supabase/service", () => ({ createServiceClient: () => h.client }));
 vi.mock("./alert", () => ({
-  sendOpsAlert: async (text: string, mention: boolean) => {
-    h.alerts.push({ text, mention });
+  sendOpsAlert: async (text: string, mention: boolean, _isTest?: boolean, audience?: string) => {
+    h.alerts.push({ text, mention, audience });
     return h.sendOk.value;
   },
 }));
@@ -69,7 +69,7 @@ describe("recordOutcomes", () => {
 
     await recordOutcomes([falha], at(16));
     expect(h.alerts).toHaveLength(1);
-    expect(h.alerts[0]?.mention).toBe(true);
+    expect(h.alerts[0]).toMatchObject({ mention: true, audience: "legacy" });
     expect(h.alerts[0]?.text).toContain("conciliação da loja com o Mercado Pago");
     expect(h.store.get("loja-conciliacao")?.alerted).toBe(true);
 
@@ -81,6 +81,18 @@ describe("recordOutcomes", () => {
     expect(h.alerts[1]).toMatchObject({ mention: false });
     expect(h.alerts[1]?.text).toContain("voltou a funcionar");
     expect(h.store.get("loja-conciliacao")).toMatchObject({ failing_since: null, alerted: false });
+  });
+
+  it("guarda o erro do Meta e não envia alerta ou recuperação pela rota de vendas", async () => {
+    const failure = { task: "meta", state: "falha" as const, error: "STRATZ respondeu 403" };
+    await recordOutcomes([failure], at(0));
+    await recordOutcomes([failure], at(16));
+    await recordOutcomes([failure], at(17));
+    expect(h.store.get("meta")?.last_error).toBe("STRATZ respondeu 403");
+    expect(h.alerts).toHaveLength(1);
+    expect(h.alerts[0]?.audience).toBe("meta");
+    await recordOutcomes([{ task: "meta", state: "ok" }], at(20));
+    expect(h.alerts[1]).toMatchObject({ mention: false, audience: "meta" });
   });
 
   it("aviso que o Discord recusou sai de novo na rodada seguinte", async () => {

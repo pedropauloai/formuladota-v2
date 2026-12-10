@@ -6,6 +6,7 @@ import "server-only";
 import { NextResponse } from "next/server";
 import { createServiceClient } from "@/lib/supabase/service";
 import { sendOpsAlert } from "./alert";
+import { isMetaAlertTask } from "./meta-alert-channel";
 import { decideTaskStatus, type TaskState } from "./task-status";
 
 export interface TaskOutcome {
@@ -88,7 +89,9 @@ export async function recordOutcomes(outcomes: TaskOutcome[], now = new Date()):
     if (decision.alert) {
       const sent = await sendOpsAlert(
         alertText(outcome.task, decision.alert, outcome.error, decision.write.failing_since),
-        decision.alert === "falha"
+        decision.alert === "falha",
+        false,
+        isMetaAlertTask(outcome.task) ? "meta" : "legacy"
       );
       // Aviso que não saiu fica para a próxima rodada.
       if (decision.alert === "falha") write.alerted = sent;
