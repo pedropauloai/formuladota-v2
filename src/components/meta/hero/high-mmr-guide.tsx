@@ -13,7 +13,7 @@ import { splitBuildPurchases } from "@/lib/dota/hero-meta/purchase-progression";
 import type { HistoryMatch } from "@/lib/dota/hero-meta/high-mmr-build-data";
 import { pageLocale, roleKey } from "../meta-header";
 import { ItemIcon, PanelTitle } from "./hero-parts";
-import { InitialPurchases, SkillProgression } from "./high-mmr-build-visuals";
+import { CompactTalentTree, InitialPurchases, SkillProgression } from "./high-mmr-build-visuals";
 
 type Guide = Awaited<ReturnType<typeof loadHighMmrGuide>>;
 const positions = ["1", "2", "3", "4", "5"] as const;
@@ -34,26 +34,24 @@ function ObservedBuild({ build, heroId, en, number }: {build:NonNullable<Guide["
   return (
     <div className="grid gap-4" data-meta-build-sample={build.sample}>
       <p className="text-sm text-text-muted">{en
-        ? `${number.format(build.sample)} of ${number.format(build.verifiedUsed)} recent verified matches with data · this patch and role`
-        : `${number.format(build.sample)} de ${number.format(build.verifiedUsed)} partidas recentes confirmadas com dados, neste patch e função`}</p>
+        ? `${number.format(build.sample)} matches with build data`
+        : `${number.format(build.sample)} partidas com build`}</p>
       {build.opening && <MatchBlock label={en ? "Most repeated opening purchases" : "Compras iniciais mais repetidas"}>
         <p className="mb-2 text-xs text-text-muted">{note(build.opening.count,build.opening.tied)}</p>
         <InitialPurchases ids={build.opening.ids} en={en}/>
       </MatchBlock>}
       {!!sortedItems.length && <MatchBlock label={en ? "Most frequent build items" : "Itens mais frequentes na build"}>
-        <p className="mb-2 text-xs text-text-muted">{en ? "Final inventory and lasting upgrades · median purchase time when recorded" : "Inventário final e upgrades permanentes. Mostramos o tempo mediano de compra quando há pelo menos dois registros."}</p>
+
         <ul className="flex flex-wrap gap-3">
           {sortedItems.map(item=><li key={item.id} className="grid min-w-16 justify-items-center gap-1 rounded border border-border-subtle p-1.5">
             <ItemIcon id={item.id} />
             <span className="text-xs font-semibold tabular-nums text-text-display">{count(item.count)}</span>
-            {item.time!==null && item.timed>=2 && <span className="text-xs tabular-nums text-text-muted">{clock(item.time)}</span>}
+            {item.time!==null && item.timed>=2 && <span title={en ? "Median purchase time" : "Tempo mediano de compra"} className="text-xs tabular-nums text-text-muted">{clock(item.time)}</span>}
           </li>)}
         </ul>
       </MatchBlock>}
       <MatchBlock label={en ? "Most repeated skill order" : "Ordem de habilidades mais repetida"}>
-        {build.skills
-          ? <p className="mb-2 text-xs text-text-muted">{note(build.skills.count,build.skills.tied)}</p>
-          : <p className="mb-2 text-xs text-text-muted">{en ? "No repeated skill order in the available sample." : "Nenhuma ordem de habilidades se repetiu na amostra."}</p>}
+        {build.skills && <p className="mb-2 text-xs text-text-muted">{note(build.skills.count,build.skills.tied)}</p>}
         <SkillProgression ids={[...(build.skills?.ids??[]),...build.firstTalents.map(t=>t.id)]} heroId={heroId} en={en} fullTree/>
       </MatchBlock>
     </div>
@@ -129,9 +127,12 @@ function MatchRow({ match, hero, en, locale, number }: { match: HistoryMatch; he
           {d.neutral && <span className="ml-0.5 border-l border-white/20 pl-1"><ItemIcon id={d.neutral} size="xs" /></span>}
         </div>}
       </div>
-      <MatchBlock className="lg:col-span-2" label={en ? "Skill order" : "Ordem das habilidades"}>
-        {d.skills.length ? <SkillProgression ids={d.skills} heroId={hero.id} en={en} /> : empty}
-      </MatchBlock>
+      <div className="grid min-w-0 gap-3 lg:col-span-2 lg:grid-cols-[minmax(0,1fr)_auto] lg:items-start">
+        <MatchBlock label={en ? "Skill order" : "Ordem das habilidades"}>
+          {d.skills.length ? <SkillProgression ids={d.skills} heroId={hero.id} en={en} /> : empty}
+        </MatchBlock>
+        <CompactTalentTree ids={d.skills} heroId={hero.id} en={en} />
+      </div>
       </div>
       </>}
     </li>
@@ -219,7 +220,10 @@ export async function HighMmrGuide({ hero, data, slug }: { hero: CatalogHero; da
         <div className="grid gap-4 p-3 sm:p-4">
           {data.metaBuild && data.metaBuild.sample >= 2
             ? <ObservedBuild build={data.metaBuild} heroId={hero.id} en={en} number={number} />
-            : <p className="text-sm text-text-muted">{en ? "Not enough match details to find a repeated build for this role and patch." : "Ainda não há dados suficientes pra identificar uma build recorrente nesta função e patch."}</p>}
+            : <div className="grid gap-3">
+              <p className="text-sm text-text-muted">{en ? "Limited sample" : "Amostra pequena"}</p>
+              <SkillProgression ids={data.metaBuild?.firstTalents.map(t=>t.id)??[]} heroId={hero.id} en={en} fullTree />
+            </div>}
         </div>
       </section>
 
