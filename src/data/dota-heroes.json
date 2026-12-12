@@ -2126,6 +2126,24 @@
     "portrait_url": "https://cdn.cloudflare.steamstatic.com/apps/dota2/images/dota_react/heroes/crops/kez.png"
   },
   {
+    "id": 150,
+    "slug": "bex",
+    "name_pt": "Bex e Bogg",
+    "name_en": "Bex & Bogg",
+    "roles": [
+      "Support",
+      "Disabler",
+      "Durable",
+      "Pusher",
+      "Initiator"
+    ],
+    "primary_attr": "int",
+    "complexity": 2,
+    "image_full": "https://cdn.cloudflare.steamstatic.com/apps/dota2/images/dota_react/heroes/bex.png",
+    "image_icon": "https://cdn.cloudflare.steamstatic.com/apps/dota2/images/dota_react/heroes/icons/bex.png",
+    "portrait_url": "https://cdn.cloudflare.steamstatic.com/apps/dota2/images/dota_react/heroes/crops/bex.png"
+  },
+  {
     "id": 155,
     "slug": "largo",
     "name_pt": "Largo",
