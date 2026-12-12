@@ -17,7 +17,16 @@ describe("build mais usada por função e patch",()=>{
       items:[{id:1,count:2,time:660,timed:2},{id:609,count:2,time:1200,timed:2}],firstTalents:[{tier:10,id:1266,count:2}]});
   });
   it("não inventa repetição quando só uma partida serviu",()=>{
-    expect(summarizeObservedBuild(34,[history("1",data)])).toMatchObject({sample:1,opening:null,skills:null,items:[],firstTalents:[]});
+    expect(summarizeObservedBuild(34,[history("1",data)])).toMatchObject({sample:1,opening:null,skills:null,items:[],firstTalents:[{tier:10,id:1266,count:1}]});
+  });
+  it("calcula cada nível separado mesmo quando poucas partidas chegam ao fim, sem quebrar empate",()=>{
+    const results=summarizeObservedBuild(34,[
+      history("1",{...data,skills:[1266,1795,1796,7898,1675]}), history("2",{...data,skills:[1675,1795]}),
+    ]);
+    expect(results.firstTalents).toEqual([
+      {tier:10,id:1266,count:1},{tier:10,id:1675,count:1},{tier:15,id:1795,count:2},
+      {tier:20,id:1796,count:1},{tier:25,id:7898,count:1},
+    ]);
   });
   it("resolve os retratos oficiais de Bex e Bogg no draft",()=>{
     expect(heroById(150)).toMatchObject({slug:"bex",name_en:"Bex & Bogg",image_full:expect.stringMatching(/\/heroes\/bex\.png$/)});

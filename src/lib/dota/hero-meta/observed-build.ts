@@ -62,8 +62,8 @@ export function summarizeObservedBuild(heroId:number, recent:readonly HistoryMat
   const items=[...itemFrequency].map(([id,{count,times}])=>({id,count,time:median(times),timed:times.length}))
     .filter(item=>item.count>=2).sort((a,b)=>b.count-a.count || (a.time??Infinity)-(b.time??Infinity) || a.id-b.id).slice(0,6);
   const firstTalents=[...talentFrequency].sort(([a],[b])=>a-b).flatMap(([tier,picks])=>{
-    const [a,b]=[...picks].sort(([,m],[,n])=>n-m);
-    return a && a[1]>1 && a[1] !== b?.[1] ? [{tier,id:a[0],count:a[1]}] : [];
+    const max=Math.max(...picks.values());
+    return [...picks].filter(([,n])=>n===max).map(([id,count])=>({tier,id,count}));
   });
   const opening=repeated(openings);
   const skills=repeated(skillOrders)??repeated(skillOrders.filter(ids=>ids.length===10).map(ids=>ids.slice(0,6)));

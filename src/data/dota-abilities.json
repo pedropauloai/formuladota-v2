@@ -6469,6 +6469,81 @@
     "dname": "+1 Proximity Mines Max Charges",
     "img": null
   },
+  "1957": {
+    "name": "special_bonus_unique_bex_cosmic_horrors_health",
+    "dname": "+175 Cosmic Horror Health",
+    "img": null
+  },
+  "1958": {
+    "name": "special_bonus_unique_bex_eldritch_grasp_radius",
+    "dname": "+50 Eldritch Grasp Radius",
+    "img": null
+  },
+  "1960": {
+    "name": "special_bonus_unique_bex_cosmic_horrors_cooldown",
+    "dname": "-2s Cosmic Horrors Cooldown",
+    "img": null
+  },
+  "1961": {
+    "name": "special_bonus_unique_bex_madness_magic_resist_debuff_per_stack",
+    "dname": "-0,2% Magic Resist per Madness stack",
+    "img": null
+  },
+  "1963": {
+    "name": "special_bonus_unique_bex_madness_debuff_duration",
+    "dname": "+1s Madness Duration",
+    "img": null
+  },
+  "1964": {
+    "name": "bex_shriek",
+    "dname": "Shriek of Shuggoth",
+    "img": "/apps/dota2/images/dota_react/abilities/bex_shriek.png"
+  },
+  "1966": {
+    "name": "bex_howling_mass",
+    "dname": "The Howling Mass",
+    "img": "/apps/dota2/images/dota_react/abilities/bex_howling_mass.png"
+  },
+  "1967": {
+    "name": "bex_engorge",
+    "dname": "Engorge",
+    "img": "/apps/dota2/images/dota_react/abilities/bex_engorge.png"
+  },
+  "1968": {
+    "name": "bex_cosmic_horrors",
+    "dname": "Cosmic Horrors",
+    "img": "/apps/dota2/images/dota_react/abilities/bex_cosmic_horrors.png"
+  },
+  "1970": {
+    "name": "bex_eldritch_grasp",
+    "dname": "Eldritch Grasp",
+    "img": "/apps/dota2/images/dota_react/abilities/bex_eldritch_grasp.png"
+  },
+  "1971": {
+    "name": "bex_madness",
+    "dname": "Mouth of Madness",
+    "img": "/apps/dota2/images/dota_react/abilities/bex_madness.png"
+  },
+  "1972": {
+    "name": "bex_tendril",
+    "dname": "Tendril from Beyond",
+    "img": "/apps/dota2/images/dota_react/abilities/bex_tendril.png"
+  },
+  "1974": {
+    "name": "special_bonus_unique_bex_howling_mass_cooldown",
+    "dname": "-15s The Howling Mass Cooldown",
+    "img": null
+  },
+  "1976": {
+    "name": "special_bonus_unique_bex_horror_haste",
+    "dname": "+100 Cosmic Horror Movespeed / +100 Attack Speed",
+    "img": null
+  },
+  "1977": {
+    "name": "special_bonus_unique_bex_engorge_shield_per_hero",
+    "dname": "Engorge adds 350 Howling Mass barrier per hero",
+    "img": null
+  },
   "2610": {
     "name": "ability_lamp_use",
     "dname": "ability_lamp_use",

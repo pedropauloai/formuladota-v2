@@ -1,7 +1,7 @@
 import Image from "next/image";
 import { cn } from "@/lib/utils";
 import { heroAbilities } from "@/lib/dota/hero-meta/catalogs";
-import { splitSkillSequence, TALENT_POINT_LEVELS } from "@/lib/dota/hero-meta/skill-sequence";
+import { splitSkillSequence } from "@/lib/dota/hero-meta/skill-sequence";
 import { getAbilityById } from "@/lib/queries/abilities";
 import { AbilityIcon, ItemIcon, talentText } from "./hero-parts";
 
@@ -32,11 +32,41 @@ function TalentIcon({ size = 24 }: { size?: number }) {
   return <Image src={treeIcon} width={size} height={size} alt="" unoptimized className="shrink-0 object-contain" />;
 }
 
+const treeLevels = [25,20,15,10] as const;
+const talentName=(id:number,heroId:number,en:boolean)=>
+  (en ? getAbilityById(id)?.dname : talentText(heroId,id)) ?? (en ? "Talent" : "Talento");
+
+export function CompactTalentTree({ids,heroId,en}:{ids:readonly number[];heroId:number;en:boolean}) {
+  const tree=heroAbilities(heroId)?.talents??[];
+  if(!tree.length)return null;
+  const picked=new Set(ids);
+  const name=en?"Talents":"Talentos";
+  return <section className="grid w-fit gap-1 rounded border border-border-subtle px-2.5 py-2 lg:min-w-24" data-talent-compact>
+    <h4 className="text-xs font-semibold text-text-display">{name}</h4>
+    {treeLevels.map(level=>{
+      const [left,right]=tree.filter(t=>t.level===level);
+      const l=!!left&&picked.has(left.id), r=!!right&&picked.has(right.id);
+      const detail=[left&&l?talentName(left.id,heroId,en):null,right&&r?talentName(right.id,heroId,en):null].filter(Boolean).join(" · ");
+      return <div key={level} title={detail || (en?"Not picked":"Não escolhido")} data-talent-level={level} data-pick={l?(r?"both":"left"):(r?"right":"none")}
+        className="grid grid-cols-[1rem_2.25rem_1rem] items-center gap-0.5 text-center">
+        <svg aria-hidden="true" viewBox="0 0 16 10" fill="none" className={cn("size-4",l?"text-gold":"text-text-muted/45")}>
+          <path d="M15 8H11L7 3H2" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round"/><circle cx="2" cy="3" r="1.5" fill="currentColor"/>
+        </svg>
+        <span className="text-xs tabular-nums text-text-muted">{level}</span>
+        <svg aria-hidden="true" viewBox="0 0 16 10" fill="none" className={cn("size-4 -scale-x-100",r?"text-gold":"text-text-muted/45")}>
+          <path d="M15 8H11L7 3H2" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round"/><circle cx="2" cy="3" r="1.5" fill="currentColor"/>
+        </svg>
+        <span className="sr-only">{detail || (en?"Not picked":"Não escolhido")}</span>
+      </div>;
+    })}
+  </section>;
+}
+
 export function SkillProgression({ ids, heroId, en, fullTree = false }: { ids: readonly number[]; heroId: number; en: boolean; fullTree?: boolean }) {
   const { skills, talents } = splitSkillSequence(heroId, ids);
   const chosen = new Set(talents.map(t=>t.id));
   const tree = heroAbilities(heroId)?.talents ?? [];
-  const name = (id: number) => (en ? getAbilityById(id)?.dname : talentText(heroId,id)) ?? (en ? "Unidentified talent" : "Talento não identificado");
+  const name=(id:number)=>talentName(id,heroId,en);
   return (
     <div className="grid min-w-0 gap-3">
       {!!skills.length && <ol className="flex flex-wrap gap-2" aria-label={en ? "Skill points in order" : "Pontos de habilidade em ordem"}>
@@ -47,10 +77,10 @@ export function SkillProgression({ ids, heroId, en, fullTree = false }: { ids: r
           <span className="text-xs tabular-nums text-text-muted">{i+1}</span>
         </li>)}
       </ol>}
-      {(fullTree || talents.length > 0) && <section className="grid gap-2">
+      {fullTree && tree.length > 0 && <section className="grid gap-2">
         <h4 className="flex items-center gap-2 text-sm font-semibold text-text-display"><TalentIcon />{en ? "Talent tree" : "Árvore de talentos"}</h4>
-        {fullTree && tree.length > 0 && <div className="grid gap-1.5">
-          {[25,20,15,10].map(level=><div key={level} className="grid grid-cols-[minmax(0,1fr)_2.25rem_minmax(0,1fr)] items-stretch gap-1.5">
+        <div className="grid gap-1.5">
+          {treeLevels.map(level=><div key={level} data-meta-talent-level={level} className="grid grid-cols-[minmax(0,1fr)_2.25rem_minmax(0,1fr)] items-stretch gap-1.5">
             {[0,1].map(side=>{
               const branch = tree.filter(t=>t.level===level)[side];
               return <div key={side} className={cn("flex min-w-0 items-center rounded border p-2 text-xs leading-snug sm:text-sm", side ? "col-start-3 row-start-1" : "col-start-1 row-start-1 justify-end text-right",
@@ -60,13 +90,7 @@ export function SkillProgression({ ids, heroId, en, fullTree = false }: { ids: r
             })}
             <span className="col-start-2 row-start-1 grid place-items-center text-sm font-bold tabular-nums text-gold">{level}</span>
           </div>)}
-          <p className="text-xs text-text-muted">{en ? "Separate talent points at levels " : "Pontos de talento separados nos níveis "}{TALENT_POINT_LEVELS.join(", ")}.</p>
-        </div>}
-        {(!fullTree || talents.some(t=>t.tier===null)) && <ul className="flex flex-wrap gap-1.5">
-          {talents.filter(t=>!fullTree || t.tier===null).map(({id,tier},i)=><li className="rounded border border-gold/30 bg-gold/5 px-2 py-1 text-xs text-text-display" key={i}>
-            {tier != null && <span className="mr-1 font-bold tabular-nums text-gold">{tier}</span>}{name(id)}
-          </li>)}
-        </ul>}
+        </div>
       </section>}
     </div>
   );
