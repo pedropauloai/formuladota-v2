@@ -10,6 +10,7 @@ import { getItemById } from "@/lib/queries/items";
 import { dicaHeroi } from "@/lib/dota/dicas/alvo";
 import { heroById, type CatalogHero } from "@/lib/dota/hero-meta/url-state";
 import type { HighMmrGuideMatch, loadHighMmrGuide } from "@/lib/dota/hero-meta/high-mmr-guide";
+import { splitBuildPurchases } from "@/lib/dota/hero-meta/purchase-progression";
 import type { HistoryMatch } from "@/lib/dota/hero-meta/high-mmr-build-data";
 import { pageLocale, roleKey } from "../meta-header";
 import { ItemIcon, PanelTitle } from "./hero-parts";
@@ -28,9 +29,7 @@ function MatchLink({ id, label }: { id: string; label: string }) {
 }
 
 function Progression({ match, heroId, en }: { match: HighMmrGuideMatch; heroId: number; en: boolean }) {
-  const buys = [...match.purchases].sort((a, b) => a.minute - b.minute);
-  const starters = buys.filter((buy) => (buy.second ?? buy.minute) <= 0);
-  const later = buys.filter((buy) => (buy.second ?? buy.minute) > 0);
+  const { starting: starters, progression: later } = splitBuildPurchases(match.purchases);
   return (
     <div className="grid gap-4">
       <section>
@@ -52,7 +51,7 @@ function Progression({ match, heroId, en }: { match: HighMmrGuideMatch; heroId: 
               </li>
             ))}
           </ol>
-        ) : <p className="text-sm text-text-muted">{en ? "No mid-match purchases were recorded." : "Sem compras durante a partida registradas."}</p>}
+        ) : <p className="text-sm text-text-muted">{en ? "No progression items recorded." : "Nenhum item de progressão registrado."}</p>}
       </section>
     </div>
   );
@@ -75,9 +74,7 @@ function MatchBlock({ label, children, className }: { label: string; children: R
 
 function MatchRow({ match, hero, en, locale, number }: { match: HistoryMatch; hero: CatalogHero; en: boolean; locale: string; number: Intl.NumberFormat }) {
   const d = match.details;
-  const ordered = [...(d?.purchases ?? [])].sort((a,b)=>(a.second ?? 60*a.minute)-(b.second ?? 60*b.minute));
-  const isStarting = (p: HighMmrGuideMatch["purchases"][number]) => (p.second ?? p.minute) <= 0;
-  const start = ordered.filter(isStarting), progression = ordered.filter(p => !isStarting(p));
+  const { starting: start, progression } = splitBuildPurchases(d?.purchases ?? []);
   const empty = <span aria-label={en ? "Not recorded" : "Sem registro"} className="text-xs text-text-muted">—</span>;
   return (
     <li data-match-id={match.id} className="grid min-w-0 gap-4 rounded-lg border border-border-subtle bg-bg-deep/30 p-3 sm:gap-5 sm:p-5">
