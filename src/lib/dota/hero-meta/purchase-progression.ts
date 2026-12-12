@@ -13,14 +13,15 @@ const ROUTINE_CONSUMABLES = new Set([
 type TimedPurchase = { itemId: number; minute: number; second?: number };
 const purchaseSecond = (item: TimedPurchase) => item.second ?? 60 * item.minute;
 
+export function progressionItem(itemId:number) {
+  const key=getItemById(itemId)?.name;
+  return !key || !ROUTINE_CONSUMABLES.has(key);
+}
+
 export function splitBuildPurchases<T extends TimedPurchase>(purchases: readonly T[]) {
   const ordered = [...purchases].sort((a,b)=>purchaseSecond(a)-purchaseSecond(b));
   return {
     starting: ordered.filter(item=>purchaseSecond(item) <= 0),
-    progression: ordered.filter(item=>{
-      if (purchaseSecond(item) <= 0) return false;
-      const key = getItemById(item.itemId)?.name;
-      return !key || !ROUTINE_CONSUMABLES.has(key);
-    }),
+    progression: ordered.filter(item=>purchaseSecond(item)>0 && progressionItem(item.itemId)),
   };
 }

@@ -6,10 +6,9 @@ import { Link } from "@/i18n/navigation";
 import { cn } from "@/lib/utils";
 import { panel, plate } from "@/components/v2";
 import { POSITION_ICON } from "@/lib/dota/hero-assets";
-import { getItemById } from "@/lib/queries/items";
 import { dicaHeroi } from "@/lib/dota/dicas/alvo";
 import { heroById, type CatalogHero } from "@/lib/dota/hero-meta/url-state";
-import type { HighMmrGuideMatch, loadHighMmrGuide } from "@/lib/dota/hero-meta/high-mmr-guide";
+import type { loadHighMmrGuide } from "@/lib/dota/hero-meta/high-mmr-guide";
 import { splitBuildPurchases } from "@/lib/dota/hero-meta/purchase-progression";
 import type { HistoryMatch } from "@/lib/dota/hero-meta/high-mmr-build-data";
 import { pageLocale, roleKey } from "../meta-header";
@@ -28,36 +27,38 @@ function MatchLink({ id, label }: { id: string; label: string }) {
   );
 }
 
-function Progression({ match, heroId, en }: { match: HighMmrGuideMatch; heroId: number; en: boolean }) {
-  const { starting: starters, progression: later } = splitBuildPurchases(match.purchases);
+function ObservedBuild({ build, heroId, en, number }: {build:NonNullable<Guide["metaBuild"]>;heroId:number;en:boolean;number:Intl.NumberFormat}) {
+  const count=(n:number)=>number.format(n)+"/"+number.format(build.sample);
+  const sortedItems=[...build.items].sort((a,b)=>(a.time??Infinity)-(b.time??Infinity) || b.count-a.count);
+  const note=(n:number,tied:boolean)=>count(n)+(en ? " matches" : " partidas")+(tied ? (en ? " · tied" : " · empate") : "");
   return (
-    <div className="grid gap-4">
-      <section>
-        <h3 className="mb-2 text-sm font-semibold text-text-display">{en ? "Skill order" : "Ordem das habilidades"}</h3>
-        <SkillProgression ids={match.skills} heroId={heroId} en={en} fullTree />
-      </section>
-      <section>
-        <h3 className="mb-2 text-sm font-semibold text-text-display">{en ? "Starting items" : "Itens iniciais"}</h3>
-        <InitialPurchases ids={starters.map(p=>p.itemId)} en={en} />
-      </section>
-      <section>
-        <h3 className="mb-2 text-sm font-semibold text-text-display">{en ? "Purchase timeline" : "Progressão de itens"}</h3>
-        {later.length ? (
-          <ol className="flex flex-wrap gap-x-3 gap-y-2.5">
-            {later.map(({ itemId, minute, second }, i) => (
-              <li key={i} className="grid justify-items-center gap-1">
-                <ItemIcon id={itemId} />
-                <span title={getItemById(itemId)?.dname} className="text-xs tabular-nums leading-none text-text-muted">{second === undefined ? minute + " min" : clock(second)}</span>
-              </li>
-            ))}
-          </ol>
-        ) : <p className="text-sm text-text-muted">{en ? "No progression items recorded." : "Nenhum item de progressão registrado."}</p>}
-      </section>
+    <div className="grid gap-4" data-meta-build-sample={build.sample}>
+      <p className="text-sm text-text-muted">{en
+        ? `${number.format(build.sample)} of ${number.format(build.verifiedUsed)} recent verified matches with data · this patch and role`
+        : `${number.format(build.sample)} de ${number.format(build.verifiedUsed)} partidas recentes confirmadas com dados, neste patch e função`}</p>
+      {build.opening && <MatchBlock label={en ? "Most repeated opening purchases" : "Compras iniciais mais repetidas"}>
+        <p className="mb-2 text-xs text-text-muted">{note(build.opening.count,build.opening.tied)}</p>
+        <InitialPurchases ids={build.opening.ids} en={en}/>
+      </MatchBlock>}
+      {!!sortedItems.length && <MatchBlock label={en ? "Most frequent build items" : "Itens mais frequentes na build"}>
+        <p className="mb-2 text-xs text-text-muted">{en ? "Final inventory and lasting upgrades · median purchase time when recorded" : "Inventário final e upgrades permanentes. Mostramos o tempo mediano de compra quando há pelo menos dois registros."}</p>
+        <ul className="flex flex-wrap gap-3">
+          {sortedItems.map(item=><li key={item.id} className="grid min-w-16 justify-items-center gap-1 rounded border border-border-subtle p-1.5">
+            <ItemIcon id={item.id} />
+            <span className="text-xs font-semibold tabular-nums text-text-display">{count(item.count)}</span>
+            {item.time!==null && item.timed>=2 && <span className="text-xs tabular-nums text-text-muted">{clock(item.time)}</span>}
+          </li>)}
+        </ul>
+      </MatchBlock>}
+      <MatchBlock label={en ? "Most repeated skill order" : "Ordem de habilidades mais repetida"}>
+        {build.skills
+          ? <p className="mb-2 text-xs text-text-muted">{note(build.skills.count,build.skills.tied)}</p>
+          : <p className="mb-2 text-xs text-text-muted">{en ? "No repeated skill order in the available sample." : "Nenhuma ordem de habilidades se repetiu na amostra."}</p>}
+        <SkillProgression ids={[...(build.skills?.ids??[]),...build.firstTalents.map(t=>t.id)]} heroId={heroId} en={en} fullTree/>
+      </MatchBlock>
     </div>
   );
 }
-
-
 
 function clock(seconds: number): string {
   return Math.floor(seconds / 60) + ":" + String(seconds % 60).padStart(2, "0");
@@ -173,7 +174,6 @@ export async function HighMmrGuide({ hero, data, slug }: { hero: CatalogHero; da
   const count = data.verifiedCount;
   const confirmed = en ? `${number.format(count)} verified in this role` : `${number.format(count)} ${count === 1 ? "partida confirmada" : "partidas confirmadas"} na função`;
   const { matches } = data;
-  const example = data.example?.details ? {...data.example,...data.example.details} : null;
   const refreshed = data.updatedAt ? labelDate(data.updatedAt, locale) : "";
 
   return (
@@ -215,23 +215,11 @@ export async function HighMmrGuide({ hero, data, slug }: { hero: CatalogHero; da
       </nav>
 
       <section id="build" className={cn(panel("neutral"), "min-w-0 scroll-mt-20")}>
-        <PanelTitle aside={example ? (en ? "Real match example, not a recommendation" : "Exemplo de partida real, não uma recomendação") : undefined}>{t("tabBuild")}</PanelTitle>
+        <PanelTitle>{en ? "Most played build" : "Build mais usada"}</PanelTitle>
         <div className="grid gap-4 p-3 sm:p-4">
-          {example ? (
-            <>
-              <div className="flex flex-wrap items-baseline justify-between gap-2">
-                <p className="text-xs text-text-muted">{number.format(example.mmr)} MMR · {en ? "lobby average" : "média do lobby"} · {labelDate(example.start, locale)}</p>
-                <MatchLink id={example.id} label={en ? "View match on STRATZ" : "Ver partida no STRATZ"} />
-              </div>
-              <Progression match={example} heroId={hero.id} en={en} />
-            </>
-          ) : (
-            <p className="text-sm text-text-muted">
-              {count > 0
-                ? (en ? "We have verified matches, but their skill and purchase progression is not available yet." : "Já temos partidas confirmadas, mas ainda não temos a progressão de habilidades e compras.")
-                : (en ? "No verified 7,000+ MMR matches for this role in the current patch." : "Ainda não há partidas confirmadas de 7.000+ MMR nessa função no patch atual.")}
-            </p>
-          )}
+          {data.metaBuild && data.metaBuild.sample >= 2
+            ? <ObservedBuild build={data.metaBuild} heroId={hero.id} en={en} number={number} />
+            : <p className="text-sm text-text-muted">{en ? "Not enough match details to find a repeated build for this role and patch." : "Ainda não há dados suficientes pra identificar uma build recorrente nesta função e patch."}</p>}
         </div>
       </section>
 
