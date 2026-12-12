@@ -16,3 +16,12 @@ export function splitSkillSequence(heroId: number, ids: readonly number[]) {
   }
   return {skills, talents};
 }
+
+/** Só a primeira escolha de cada tier; o outro lado pode ser liberado mais tarde. */
+export function firstTalentChoices(heroId:number,ids:readonly number[]) {
+  const choices=new Map<number,number>();
+  for(const {id,tier} of splitSkillSequence(heroId,ids).talents) {
+    if(tier!==null && !choices.has(tier)) choices.set(tier,id);
+  }
+  return choices;
+}

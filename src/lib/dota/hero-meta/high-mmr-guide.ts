@@ -35,7 +35,7 @@ const metaBuild = unstable_cache(async (heroId:number, position:number, patchSta
   const first=await page(1);
   const other=await Promise.all(Array.from({length:Math.min(first.pages,5)-1},(_,i)=>page(i+2)));
   return summarizeObservedBuild(heroId,[...first.matches,...other.flatMap(p=>p.matches)].slice(0,100));
-},["meta-7000-observed-build-v2"],{revalidate:900});
+},["meta-7000-observed-build-v3"],{revalidate:900});
 
 export async function loadHighMmrGuide(heroId: number, requestedPosition?: number | null, requestedPage = 1): Promise<HighMmrGuide> {
   const summary = await getHighMmr();
