@@ -1,6 +1,6 @@
 import type { HistoryMatch } from "./high-mmr-build-data";
 import { progressionItem, splitBuildPurchases } from "./purchase-progression";
-import { splitSkillSequence } from "./skill-sequence";
+import { firstTalentChoices, splitSkillSequence } from "./skill-sequence";
 import { getItemById } from "@/lib/queries/items";
 
 const lastingUpgrades=new Set(["moon_shard","aghanims_shard","aghanims_shard_roshan","ultimate_scepter","ultimate_scepter_2","ultimate_scepter_roshan"]);
@@ -37,15 +37,12 @@ export function summarizeObservedBuild(heroId:number, recent:readonly HistoryMat
   for (const row of rows) {
     const {starting,progression}=splitBuildPurchases(row.purchases);
     openings.push(starting.map(p=>p.itemId).sort((a,b)=>a-b));
-    const {skills,talents}=splitSkillSequence(heroId,row.skills);
+    const {skills}=splitSkillSequence(heroId,row.skills);
     skillOrders.push(skills.length>=10?skills.slice(0,10).map(s=>s.id):[]);
-    const firstByTier=new Set<number>();
-    for(const t of talents){
-      if(t.tier===null || firstByTier.has(t.tier))continue;
-      firstByTier.add(t.tier);
-      const picks=talentFrequency.get(t.tier)??new Map<number,number>();
-      picks.set(t.id,(picks.get(t.id)??0)+1);
-      talentFrequency.set(t.tier,picks);
+    for(const [tier,id] of firstTalentChoices(heroId,row.skills)){
+      const picks=talentFrequency.get(tier)??new Map<number,number>();
+      picks.set(id,(picks.get(id)??0)+1);
+      talentFrequency.set(tier,picks);
     }
     const first=new Map<number,number>();
     for(const p of progression)if(!first.has(p.itemId))first.set(p.itemId,p.second??60*p.minute);
@@ -62,8 +59,11 @@ export function summarizeObservedBuild(heroId:number, recent:readonly HistoryMat
   const items=[...itemFrequency].map(([id,{count,times}])=>({id,count,time:median(times),timed:times.length}))
     .filter(item=>item.count>=2).sort((a,b)=>b.count-a.count || (a.time??Infinity)-(b.time??Infinity) || a.id-b.id).slice(0,6);
   const firstTalents=[...talentFrequency].sort(([a],[b])=>a-b).flatMap(([tier,picks])=>{
-    const max=Math.max(...picks.values());
-    return [...picks].filter(([,n])=>n===max).map(([id,count])=>({tier,id,count}));
+    // A amostra chega da partida mais recente à mais antiga. Em empate,
+    // mantém a primeira opção observada, nunca marca as duas como escolhidas.
+    let best:{id:number;count:number}|undefined;
+    for(const [id,count] of picks) if(!best||count>best.count) best={id,count};
+    return best?[{tier,...best}]:[];
   });
   const opening=repeated(openings);
   const skills=repeated(skillOrders)??repeated(skillOrders.filter(ids=>ids.length===10).map(ids=>ids.slice(0,6)));

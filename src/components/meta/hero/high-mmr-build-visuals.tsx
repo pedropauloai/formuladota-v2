@@ -1,11 +1,12 @@
 import Image from "next/image";
 import { cn } from "@/lib/utils";
 import { heroAbilities } from "@/lib/dota/hero-meta/catalogs";
-import { splitSkillSequence } from "@/lib/dota/hero-meta/skill-sequence";
+import { firstTalentChoices, splitSkillSequence } from "@/lib/dota/hero-meta/skill-sequence";
 import { getAbilityById } from "@/lib/queries/abilities";
 import { AbilityIcon, ItemIcon, talentText } from "./hero-parts";
 
-const treeIcon = "https://cdn.cloudflare.steamstatic.com/apps/dota2/images/dota_react/icons/talents.svg";
+// Texturas originais do HUD da Valve: panorama/images/hud/reborn/statbranch_button_*.
+const nativeHud = "/dota/talentos-hud";
 
 export function InitialPurchases({ ids, en }: { ids: readonly number[]; en: boolean }) {
   return (
@@ -28,43 +29,45 @@ export function InitialPurchases({ ids, en }: { ids: readonly number[]; en: bool
   );
 }
 
-function TalentIcon({ size = 24 }: { size?: number }) {
-  return <Image src={treeIcon} width={size} height={size} alt="" unoptimized className="shrink-0 object-contain" />;
-}
-
 const treeLevels = [25,20,15,10] as const;
 const talentName=(id:number,heroId:number,en:boolean)=>
   (en ? getAbilityById(id)?.dname : talentText(heroId,id)) ?? (en ? "Talent" : "Talento");
 
+function TalentIcon({size=24,picks=[]}:{size?:number;picks?:{level:number;side:"left"|"right"}[]}) {
+  return <span className="relative inline-block shrink-0" style={{width:size,height:size}} aria-hidden="true">
+    <Image src={nativeHud+"/bg.png"} width={size} height={size} className="absolute inset-0 size-full" alt="" unoptimized />
+    <Image src={nativeHud+"/bg_all_off.png"} width={size} height={size} className="absolute inset-0 size-full" alt="" unoptimized />
+    {picks.map(({level,side})=><Image key={level} data-talent-level={level} data-pick={side}
+      src={nativeHud+"/pip"+level+".png"} width={size} height={size} alt="" unoptimized
+      style={side==="left"?{transform:level===25?`scaleX(-1) translateX(${size/62}px)`:"scaleX(-1)"}:undefined}
+      className="absolute inset-0 size-full" />)}
+  </span>;
+}
+
 export function CompactTalentTree({ids,heroId,en}:{ids:readonly number[];heroId:number;en:boolean}) {
   const tree=heroAbilities(heroId)?.talents??[];
   if(!tree.length)return null;
-  const picked=new Set(ids);
-  const name=en?"Talents":"Talentos";
-  return <section className="grid w-fit gap-1 rounded border border-border-subtle px-2.5 py-2 lg:min-w-24" data-talent-compact>
-    <h4 className="text-xs font-semibold text-text-display">{name}</h4>
-    {treeLevels.map(level=>{
-      const [left,right]=tree.filter(t=>t.level===level);
-      const l=!!left&&picked.has(left.id), r=!!right&&picked.has(right.id);
-      const detail=[left&&l?talentName(left.id,heroId,en):null,right&&r?talentName(right.id,heroId,en):null].filter(Boolean).join(" · ");
-      return <div key={level} title={detail || (en?"Not picked":"Não escolhido")} data-talent-level={level} data-pick={l?(r?"both":"left"):(r?"right":"none")}
-        className="grid grid-cols-[1rem_2.25rem_1rem] items-center gap-0.5 text-center">
-        <svg aria-hidden="true" viewBox="0 0 16 10" fill="none" className={cn("size-4",l?"text-gold":"text-text-muted/45")}>
-          <path d="M15 8H11L7 3H2" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round"/><circle cx="2" cy="3" r="1.5" fill="currentColor"/>
-        </svg>
-        <span className="text-xs tabular-nums text-text-muted">{level}</span>
-        <svg aria-hidden="true" viewBox="0 0 16 10" fill="none" className={cn("size-4 -scale-x-100",r?"text-gold":"text-text-muted/45")}>
-          <path d="M15 8H11L7 3H2" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round"/><circle cx="2" cy="3" r="1.5" fill="currentColor"/>
-        </svg>
-        <span className="sr-only">{detail || (en?"Not picked":"Não escolhido")}</span>
-      </div>;
-    })}
+  const selected=firstTalentChoices(heroId,ids);
+  const active=treeLevels.flatMap(level=>{
+    const [left,right]=tree.filter(t=>t.level===level);
+    const id=selected.get(level);
+    if(id==null)return [];
+    const side=id===left?.id?"left":id===right?.id?"right":null;
+    return side?[{level,side,name:talentName(id,heroId,en)} as const]:[];
+  });
+  const label=en?"Talents":"Talentos";
+  const description=active.map(t=>t.level+": "+t.name).join(" · ");
+  return <section className="grid w-fit min-w-16 justify-items-center gap-1" data-talent-compact>
+    <h4 className="text-xs font-semibold text-text-display">{label}</h4>
+    <span role="img" aria-label={description||label} title={description||label} className="flex">
+      <TalentIcon size={58} picks={active}/>
+    </span>
   </section>;
 }
 
 export function SkillProgression({ ids, heroId, en, fullTree = false }: { ids: readonly number[]; heroId: number; en: boolean; fullTree?: boolean }) {
-  const { skills, talents } = splitSkillSequence(heroId, ids);
-  const chosen = new Set(talents.map(t=>t.id));
+  const { skills } = splitSkillSequence(heroId, ids);
+  const chosen = new Set(firstTalentChoices(heroId,ids).values());
   const tree = heroAbilities(heroId)?.talents ?? [];
   const name=(id:number)=>talentName(id,heroId,en);
   return (
