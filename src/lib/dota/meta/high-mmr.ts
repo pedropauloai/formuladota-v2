@@ -52,12 +52,28 @@ const detail = z.object({
     player_slot: z.number().int().refine((s) => (s >= 0 && s <= 4) || (s >= 128 && s <= 132)),
   })).length(10),
 });
-export function liveCandidates(data: unknown, now: number): HighMmrState["pending"] {
+export function scanLive(data: unknown, now: number) {
   if (!Array.isArray(data)) throw new Error("Feed público de partidas em formato inesperado");
-  return data.flatMap((value) => {
+  const rejeitadas = { modo_ou_lobby: 0, mmr_ausente_ou_fora: 0, outros_requisitos: 0 };
+  const candidates: HighMmrState["pending"] = [];
+  for (const value of data) {
     const r = live.safeParse(value);
-    return r.success ? [{id: r.data.match_id, mmr: r.data.average_mmr, seen: now}] : [];
-  });
+    if (r.success) {
+      candidates.push({id: r.data.match_id, mmr: r.data.average_mmr, seen: now});
+      continue;
+    }
+    // Uma entrada entra em só um grupo. Primeiro modo/lobby, depois MMR;
+    // payload inteiro malformado e demais requisitos ficam no terceiro grupo.
+    const fields = new Set(r.error.issues.map(issue => issue.path[0]));
+    if (fields.has("lobby_type") || fields.has("game_mode")) rejeitadas.modo_ou_lobby++;
+    else if (fields.has("average_mmr")) rejeitadas.mmr_ausente_ou_fora++;
+    else rejeitadas.outros_requisitos++;
+  }
+  return { candidates, rejeitadas };
+}
+
+export function liveCandidates(data: unknown, now: number): HighMmrState["pending"] {
+  return scanLive(data, now).candidates;
 }
 
 export function finishedMatch(raw: unknown, candidate: HighMmrState["pending"][number], now: number): HighMmrMatch | null {

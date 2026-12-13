@@ -3,6 +3,18 @@ import type { HighMmrMatch, HighMmrState } from "./high-mmr";
 
 type Pending = HighMmrState["pending"][number];
 
+/** Classifica IDs do snapshot, sem contar repetições nem confundir admissão com persistência. */
+export function countDiscovery(live: readonly Pending[], queuedBefore: ReadonlySet<string>, archived: ReadonlySet<string>) {
+  const ids = new Set(live.map(p => p.id));
+  const counts = {elegiveis_unicos: ids.size, ja_arquivados: 0, ja_na_fila: 0, novos_candidatos: 0};
+  for (const id of ids) {
+    if (archived.has(id)) counts.ja_arquivados++;
+    else if (queuedBefore.has(id)) counts.ja_na_fila++;
+    else counts.novos_candidatos++;
+  }
+  return counts;
+}
+
 /** Preserva a ordem e as datas de retentativa; conta as causas sem registrar IDs ou erros brutos. */
 export async function settleDetails(
   queue: Map<string, Pending>,

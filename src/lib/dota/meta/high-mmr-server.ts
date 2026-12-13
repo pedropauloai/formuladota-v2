@@ -6,9 +6,9 @@ import { serverEnv } from "@/lib/env";
 import { fetchStratzQuery } from "../stratz-fetch";
 import { openDotaJson } from "../opendota-fetch";
 import { fetchValvePatches } from "../hero-meta/valve-fetch";
-import { finishedMatch, highMmrMatch, highMmrPending, highMmrState, highMmrSummary, liveCandidates, positionsFromStratz, sampleWindow } from "./high-mmr";
+import { finishedMatch, highMmrMatch, highMmrPending, highMmrState, highMmrSummary, scanLive, positionsFromStratz, sampleWindow } from "./high-mmr";
 import { getSummaries } from "./store";
-import { settleDetails } from "./high-mmr-telemetry";
+import { countDiscovery, settleDetails } from "./high-mmr-telemetry";
 
 const KEY = "meta_7000_opendota_archive_v1";
 const LEGACY_KEY = "meta_7000_opendota_v1";
@@ -85,14 +85,20 @@ export async function refreshHighMmr(now = new Date()) {
     const previousQueue = [...pending, ...previous.pending];
     const queue = new Map(previousQueue.filter(p => seconds-p.seen < 8*3600).map(p => [p.id,p]));
     const expired = new Set(previousQueue.filter(p => !queue.has(p.id)).map(p => p.id)).size;
-    const live = liveCandidates(raw, seconds);
+    const { candidates: live, rejeitadas } = scanLive(raw, seconds);
+    const queuedBefore = new Set(queue.keys());
     for (const p of live) if (!queue.has(p.id)) queue.set(p.id,p);
     const archive = service.from("dota_meta_7000_matches");
+    const archived = new Set<string>();
     if (queue.size) {
       const found = await archive.select("match_id").in("match_id", [...queue.keys()]);
       if (found.error) throw found.error;
-      for (const m of found.data ?? []) queue.delete(m.match_id);
+      for (const m of found.data ?? []) {
+        archived.add(m.match_id);
+        queue.delete(m.match_id);
+      }
     }
+    const discovery = countDiscovery(live, queuedBefore, archived);
     // A primeira rodada também consegue aproveitar partidas recém-encerradas ainda no feed.
     const nowEligible = [...queue.values()].filter(p => (seconds-p.seen >= 30*60 || !age(row?.refreshed_at)) && (!p.attempted || seconds-p.attempted >= 30*60));
     const batch = nowEligible.sort((a,b) => (a.attempted ?? 0)-(b.attempted ?? 0) || a.seen-b.seen).slice(0, age(row?.refreshed_at) ? 6 : 12);
@@ -119,7 +125,8 @@ export async function refreshHighMmr(now = new Date()) {
     return {
       partidas: summary?.total ?? 0, fila: data.pending.length, posicoes: enriched.confirmadas, aceitas: complete.length,
       diagnostico: {
-        feed: Array.isArray(raw) ? raw.length : 0, elegiveis: live.length, prontas_para_consulta: nowEligible.length,
+        feed: Array.isArray(raw) ? raw.length : 0, elegiveis: live.length, descoberta: {...discovery, rejeitadas},
+        prontas_para_consulta: nowEligible.length,
         fila_expiradas: expired, fila_descartadas_por_limite: queue.size - data.pending.length,
         detalhes: diagnostics, funcoes: enriched,
       },
