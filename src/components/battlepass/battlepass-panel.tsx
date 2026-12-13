@@ -103,8 +103,7 @@ export function BattlepassPanel({ initial, hasSteam, returningSubscription, read
       aria-label={t("panelLabel")}
       tone="shine"
       shadow="gold"
-      wrapperClassName="h-full"
-      className="flex h-full scroll-mt-24 flex-col gap-5 p-5 md:p-6"
+      className="flex scroll-mt-24 flex-col gap-5 p-5 md:p-6"
       data-bp-estado={readFailed ? undefined : (view?.state ?? "nenhum")}
       data-bp-ate={view?.state === "ativo" ? view.until : undefined}
       data-bp-renova={view?.state === "ativo" ? String(view.renews) : undefined}
