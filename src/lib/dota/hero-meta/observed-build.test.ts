@@ -17,7 +17,7 @@ describe("build mais usada por função e patch",()=>{
       items:[{id:1,count:2,time:660,timed:2},{id:609,count:2,time:1200,timed:2}],firstTalents:[{tier:10,id:1266,count:2}]});
   });
   it("não inventa repetição quando só uma partida serviu",()=>{
-    expect(summarizeObservedBuild(34,[history("1",data)])).toMatchObject({sample:1,opening:null,skills:null,items:[],firstTalents:[{tier:10,id:1266,count:1}]});
+    expect(summarizeObservedBuild(34,[history("1",data)])).toMatchObject({sample:1,opening:{ids:[42,44],count:1},skills:null,skillPath:[5150,5152,5150,5152,5150,5153,5150,5152,5152,5153],items:[{id:1,count:1},{id:609,count:1}],firstTalents:[{tier:10,id:1266,count:1}]});
   });
   it("calcula cada nível separado mesmo quando poucas partidas chegam ao fim, com um único vencedor em empate",()=>{
     const results=summarizeObservedBuild(34,[

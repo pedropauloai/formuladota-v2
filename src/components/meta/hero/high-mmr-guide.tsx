@@ -8,13 +8,15 @@ import { cn } from "@/lib/utils";
 import { panel, plate } from "@/components/v2";
 import { POSITION_ICON } from "@/lib/dota/hero-assets";
 import { dicaHeroi } from "@/lib/dota/dicas/alvo";
+import { tinkerBlueprint } from "@/lib/dota/hero-meta/tinker-blueprint";
+import { TinkerBlueprint } from "./tinker-blueprint";
 import { heroById, type CatalogHero } from "@/lib/dota/hero-meta/url-state";
 import type { loadHighMmrGuide } from "@/lib/dota/hero-meta/high-mmr-guide";
 import { splitBuildPurchases } from "@/lib/dota/hero-meta/purchase-progression";
 import type { HistoryMatch } from "@/lib/dota/hero-meta/high-mmr-build-data";
 import { pageLocale, roleKey } from "../meta-header";
 import { ItemIcon, PanelTitle } from "./hero-parts";
-import { CompactTalentTree, InitialPurchases, ObservedSkills, SkillProgression } from "./high-mmr-build-visuals";
+import { CompactTalentTree, InitialPurchases, SkillProgression } from "./high-mmr-build-visuals";
 
 type Guide = Awaited<ReturnType<typeof loadHighMmrGuide>>;
 const positions = ["1", "2", "3", "4", "5"] as const;
@@ -28,35 +30,30 @@ function MatchLink({ id, label }: { id: string; label: string }) {
   );
 }
 
-function ObservedBuild({ build, heroId, en, number, recommendations }: {build:NonNullable<Guide["metaBuild"]>;heroId:number;en:boolean;number:Intl.NumberFormat;recommendations:Guide["talents"]}) {
-  const count=(n:number)=>number.format(n)+"/"+number.format(build.sample);
+function ObservedBuild({ build, heroId, en, recommendations }: {
+  build:NonNullable<Guide["metaBuild"]>; heroId:number; en:boolean; recommendations:Guide["talents"];
+}) {
   const sortedItems=[...build.items].sort((a,b)=>(a.time??Infinity)-(b.time??Infinity) || b.count-a.count);
-  const note=(n:number,tied:boolean)=>count(n)+(en ? " matches" : " partidas")+(tied ? (en ? " · tied" : " · empate") : "");
   return (
-    <div className="grid gap-4" data-meta-build-sample={build.sample}>
-      <p className="text-sm text-text-muted">{en
-        ? `${number.format(build.sample)} matches with build data`
-        : `${number.format(build.sample)} partidas com build`}</p>
-      {build.opening && <MatchBlock label={en ? "Most repeated opening purchases" : "Compras iniciais mais repetidas"}>
-        <p className="mb-2 text-xs text-text-muted">{note(build.opening.count,build.opening.tied)}</p>
+    <div className="grid gap-4">
+      {build.opening && <MatchBlock label={en ? "Starting items" : "Itens iniciais"}>
         <InitialPurchases ids={build.opening.ids} en={en}/>
       </MatchBlock>}
-      {!!sortedItems.length && <MatchBlock label={en ? "Most frequent build items" : "Itens mais frequentes na build"}>
-
-        <ul className="flex flex-wrap gap-3">
+      {!!sortedItems.length && <MatchBlock label={en ? "Items from matches" : "Itens das partidas"}>
+        <ul className="flex flex-wrap gap-2">
           {sortedItems.map(item=><li key={item.id} className="grid min-w-16 justify-items-center gap-1 rounded border border-border-subtle p-1.5">
             <ItemIcon id={item.id} />
-            <span className="text-xs font-semibold tabular-nums text-text-display">{count(item.count)}</span>
             {item.time!==null && item.timed>=2 && <span title={en ? "Median purchase time" : "Tempo mediano de compra"} className="text-xs tabular-nums text-text-muted">{clock(item.time)}</span>}
           </li>)}
         </ul>
       </MatchBlock>}
-      <ObservedSkills order={build.skills?.ids} talentIds={build.firstTalents.map(t => t.id)} recommendations={recommendations}
-        detail={build.skills ? note(build.skills.count, build.skills.tied) : undefined} heroId={heroId} en={en} />
+      {!!build.skillPath.length && <MatchBlock label={en ? "Ability order from matches" : "Ordem de habilidades das partidas"}>
+        <SkillProgression ids={build.skillPath} heroId={heroId} en={en} />
+      </MatchBlock>}
+      <SkillProgression ids={[]} heroId={heroId} en={en} fullTree recommendations={recommendations}/>
     </div>
   );
 }
-
 function clock(seconds: number): string {
   return Math.floor(seconds / 60) + ":" + String(seconds % 60).padStart(2, "0");
 }
@@ -172,6 +169,7 @@ export async function HighMmrGuide({ hero, data, slug }: { hero: CatalogHero; da
     getTranslations("meta"), getTranslations("metaHero"), getTranslations("battlepass"), pageLocale(), minhasPartidasOn().catch(() => false),
   ]);
   const en = locale.startsWith("en");
+  const blueprint=tinkerBlueprint(hero.id,data.position,data.patch);
   const number = new Intl.NumberFormat(locale);
   const count = data.verifiedCount;
   const confirmed = en ? `${number.format(count)} verified in this role` : `${number.format(count)} ${count === 1 ? "partida confirmada" : "partidas confirmadas"} na função`;
@@ -225,12 +223,11 @@ export async function HighMmrGuide({ hero, data, slug }: { hero: CatalogHero; da
       <section id="build" className={cn(panel("neutral"), "min-w-0 scroll-mt-20")}>
         <PanelTitle>{en ? "Suggested build" : "Build sugerida"}</PanelTitle>
         <div className="grid gap-4 p-3 sm:p-4">
-          {data.metaBuild && data.metaBuild.sample >= 2
-            ? <ObservedBuild build={data.metaBuild} heroId={hero.id} en={en} number={number} recommendations={data.talents} />
-            : <div className="grid gap-3">
-              <p className="text-sm text-text-muted">{en ? "Limited sample" : "Amostra pequena"}</p>
-              <SkillProgression ids={data.metaBuild?.firstTalents.map(t=>t.id)??[]} heroId={hero.id} en={en} fullTree recommendations={data.talents} />
-            </div>}
+          {blueprint
+            ? <TinkerBlueprint build={blueprint} en={en}/>
+            : data.metaBuild
+              ? <ObservedBuild build={data.metaBuild} heroId={hero.id} en={en} recommendations={data.talents} />
+              : <SkillProgression ids={[]} heroId={hero.id} en={en} fullTree recommendations={data.talents} />}
         </div>
       </section>
 

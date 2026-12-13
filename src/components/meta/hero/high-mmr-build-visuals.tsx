@@ -10,10 +10,10 @@ import { AbilityIcon, ItemIcon, talentText } from "./hero-parts";
 // Texturas originais do HUD da Valve: panorama/images/hud/reborn/statbranch_button_*.
 const nativeHud = "/dota/talentos-hud";
 
-export function InitialPurchases({ ids, en }: { ids: readonly number[]; en: boolean }) {
+export function InitialPurchases({ ids, en, planned = false }: { ids: readonly number[]; en: boolean; planned?:boolean }) {
   return (
     <div className="grid max-w-80 gap-2">
-      <div className="grid grid-cols-6 gap-1.5" aria-label={en ? "Six inventory positions; purchases recorded at the start, not a snapshot" : "Seis espaços; compras registradas no início, não um retrato do inventário"}>
+      <div className="grid grid-cols-6 gap-1.5" aria-label={planned ? (en ? "Suggested starting items" : "Itens iniciais sugeridos") : en ? "Six inventory positions; purchases recorded at the start, not a snapshot" : "Seis espaços; compras registradas no início, não um retrato do inventário"}>
         {Array.from({length: 6}, (_, i) => ids[i]).map((id,i) => (
           <div data-starting-slot={i + 1} className="grid min-w-0 place-items-center rounded border border-border-subtle bg-bg-deep/55 py-1" key={i}>
             {id ? <ItemIcon id={id} size="sm" /> : <span aria-hidden="true" className="h-[22px] w-[30px]" />}
@@ -24,9 +24,9 @@ export function InitialPurchases({ ids, en }: { ids: readonly number[]; en: bool
         <span className="text-xs text-text-muted">{en ? "Other opening purchases" : "Outras compras no início"}</span>
         {ids.slice(6).map((id,i)=><ItemIcon key={i} id={id} size="sm" />)}
       </div>}
-      <p className="text-xs text-text-muted">{ids.length
+      {!planned && <p className="text-xs text-text-muted">{ids.length
         ? (en ? "Purchases recorded before or at 0:00" : "Compras registradas até 0:00")
-        : (en ? "No opening purchases recorded" : "Sem compras iniciais registradas")}</p>
+        : (en ? "No opening purchases recorded" : "Sem compras iniciais registradas")}</p>}
     </div>
   );
 }
@@ -98,7 +98,7 @@ export function ObservedSkills({ order, talentIds, detail, heroId, en, recommend
   );
 }
 
-export function SkillProgression({ ids, heroId, en, fullTree = false, recommendations }: { ids: readonly number[]; heroId: number; en: boolean; fullTree?: boolean; recommendations?: readonly TalentRecommendation[] }) {
+export function SkillProgression({ ids, heroId, en, fullTree = false, recommendations, editorial = false }: { ids: readonly number[]; heroId: number; en: boolean; fullTree?: boolean; recommendations?: readonly TalentRecommendation[]; editorial?: boolean }) {
   const { skills } = splitSkillSequence(heroId, ids);
   const chosen = firstTalentChoices(heroId,ids);
   const tree = heroAbilities(heroId)?.talents ?? [];
@@ -112,7 +112,7 @@ export function SkillProgression({ ids, heroId, en, fullTree = false, recommenda
   return (
     <div className="grid min-w-0 gap-3">
       {!!skills.length && <ol className="flex flex-wrap gap-2" aria-label={en ? "Skill points in order" : "Pontos de habilidade em ordem"}>
-        {skills.map(({id,kind},i)=><li className="grid justify-items-center gap-1" key={i}>
+        {skills.map(({id,kind},i)=><li className="grid justify-items-center gap-1" key={i} data-skill-level={editorial ? i+1:undefined} data-skill-id={editorial?id:undefined}>
           {kind === "ability" ? <AbilityIcon heroId={heroId} id={id} size={28} /> :
             <span className="grid size-7 place-items-center rounded bg-bg-deep text-xs text-text-muted"
               title={kind === "attributes" ? (en ? "+2 to all attributes" : "+2 para todos os atributos") : (en ? "Unidentified ability" : "Habilidade não identificada")}>{kind === "attributes" ? "+2" : "?"}</span>}
@@ -120,7 +120,7 @@ export function SkillProgression({ ids, heroId, en, fullTree = false, recommenda
         </li>)}
       </ol>}
       {fullTree && tree.length > 0 && <section className="grid gap-2">
-        <h4 className="flex items-center gap-2 text-sm font-semibold text-text-display"><TalentIcon />{en ? "Talent tree" : "Árvore de talentos"}</h4>
+        <h4 className="flex items-center gap-2 text-sm font-semibold text-text-display"><TalentIcon />{editorial ? (en ? "Suggested talents" : "Talentos sugeridos") : (en ? "Talent tree" : "Árvore de talentos")}</h4>
         <div className="grid gap-1.5">
           {treeLevels.map(level=><div key={level} data-meta-talent-level={level} data-meta-talent-choice={chosen.has(level) ? sources.get(level)==="hero"||sources.get(level)==="guide" ? "suggested" : "recorded" : "unrecorded"} className="grid grid-cols-[minmax(0,1fr)_2.25rem_minmax(0,1fr)] items-stretch gap-1.5">
             {[0,1].map(side=>{
@@ -130,8 +130,8 @@ export function SkillProgression({ ids, heroId, en, fullTree = false, recommenda
               const suggested=picked && (source==="hero" || source==="guide");
               return <div key={side} data-meta-talent-selected={picked ? (side ? "right" : "left") : undefined} data-meta-talent-source={picked?source:undefined} className={cn("flex min-w-0 items-center rounded border p-2 text-xs leading-snug sm:text-sm", side ? "col-start-3 row-start-1" : "col-start-1 row-start-1 justify-end text-right",
                 picked ? "border-gold/60 bg-gold/10 text-text-display" : "border-border-subtle text-text-muted", suggested && "border-dashed")}>
-                {branch && <span>{picked && !suggested && <span className="sr-only">{en ? "Selected: " : "Escolhido: "}</span>}{name(branch.id)}
-                  {suggested && <span className="mt-0.5 block text-[10px] font-semibold text-gold">{source==="hero"
+                {branch && <span>{picked && (!suggested || editorial) && <span className="sr-only">{editorial ? (en?"Suggested: ":"Sugerido: ") : (en ? "Selected: " : "Escolhido: ")}</span>}{name(branch.id)}
+                  {suggested && !editorial && <span className="mt-0.5 block text-[10px] font-semibold text-gold">{source==="hero"
                     ? (en ? "Suggested · other role" : "Sugestão · outra função")
                     : (en ? "Guide suggestion" : "Sugestão do guia")}</span>}</span>}
               </div>;
