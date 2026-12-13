@@ -2,10 +2,10 @@
 // o plano (mensal ou anual), para o PPA saber o que vendeu e o que devolver.
 
 import { BATTLEPASS, formatBrl } from "./config";
-import { planoPriceCents, type Plano } from "./plano";
+import type { Plano } from "./plano";
 
 export type BattlepassEvent =
-  | { kind: "assinou_cartao"; userId: string; isTest: boolean; plano: Plano }
+  | { kind: "assinou_cartao"; userId: string; isTest: boolean; plano: Plano; amountCents: number }
   | { kind: "renovou_cartao"; userId: string; isTest: boolean; plano: Plano; amountCents: number }
   | { kind: "pagou_pix"; userId: string; isTest: boolean; plano: Plano; amountCents: number; until: string }
   | { kind: "reembolso"; userId: string; isTest: boolean; totalCents: number; mpPaymentIds: string[]; planos: Plano[] }
@@ -30,7 +30,7 @@ export function eventText(event: BattlepassEvent, name: string): string {
   const who = safe(name);
   switch (event.kind) {
     case "assinou_cartao":
-      return `${who} assinou o Battlepass ${event.plano} no cartão (${formatBrl(planoPriceCents(event.plano))} ${UNIDADE[event.plano]}).`;
+      return `${who} assinou o Battlepass ${event.plano} no cartão (${formatBrl(event.amountCents)} ${UNIDADE[event.plano]}).`;
     case "renovou_cartao":
       return `${who} renovou o Battlepass ${event.plano} no cartão (${formatBrl(event.amountCents)}).`;
     case "pagou_pix":

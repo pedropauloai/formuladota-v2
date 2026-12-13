@@ -72,9 +72,9 @@ Cada uma com o porquê em uma linha.
 
 ## Quando o PPA mudar o preço
 
-- Trocar `priceCents` e `annualCents` em `src/lib/battlepass/config.ts`. A tela, o Pix, a assinatura nova no cartão, os avisos e a descrição da página leem de lá; `pnpm test` confere que o anual continua 10 vezes o mensal.
+- Trocar `priceCents` e `annualCents` em `src/lib/battlepass/config.ts`. A tela, o Pix, a assinatura nova no cartão e a descrição da página leem de lá; `pnpm test` confere que o anual continua 10 vezes o mensal.
 - Assinatura de cartão que já existe continua com o valor de quando foi criada: o Mercado Pago guarda o valor em cada assinatura. Para cobrar o preço novo de quem já assina, cada assinatura precisa de um `PUT /preapproval/{id}` com o valor novo (e o aviso ao assinante antes); isso não é feito sozinho.
-- O Pix sempre cobra o preço do momento em que é gerado.
+- O Pix sempre cobra o preço do momento em que é gerado. Os avisos de venda e renovação mostram o valor da cobrança aprovada, não o preço atual do catálogo.
 
 ## A oferta (decidida pelo Pedro em 19/11/2026)
 
