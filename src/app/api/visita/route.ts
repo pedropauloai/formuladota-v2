@@ -16,7 +16,7 @@ import {
   serializeOrigin,
 } from "@/lib/loja/attribution";
 import { allowRequest, clientIp } from "@/lib/loja/rate-limit";
-import { pageviewPath } from "@/lib/funil/paginas";
+import { isReportDetailPath, pageviewPath, RELATORIO_ABERTO } from "@/lib/funil/paginas";
 
 const bodySchema = z.object({
   sessionId: z.string().regex(/^[A-Za-z0-9_-]{8,64}$/),
@@ -44,6 +44,18 @@ export async function POST(request: Request): Promise<Response> {
   if (!parsed.success) return new NextResponse(null, { status: 400 });
 
   const url = new URL(parsed.data.url);
+  // Relatório aberto só grava a categoria. Nada de URL detalhada, UTM, referrer, cookie ou origem de entrada.
+  if (url.pathname === RELATORIO_ABERTO) {
+    const isTest = !publicEnv.NEXT_PUBLIC_SITE_URL.startsWith("https://");
+    const { error } = await createServiceClient().from("site_pageviews").upsert(
+      { session_id: parsed.data.sessionId, path: RELATORIO_ABERTO, is_test: isTest },
+      { onConflict: "session_id,path", ignoreDuplicates: true },
+    );
+    if (error) console.error("[visita] gravar abertura de relatório falhou:", error.message);
+    return new NextResponse(null, { status: 204, headers: { "x-visita": error ? "falhou" : "gravada" } });
+  }
+  // Compatibilidade com beacons de versões anteriores: não armazenar o caminho com o ID.
+  if (isReportDetailPath(url.pathname)) return new NextResponse(null, { status: 204, headers: { "x-visita": "ignorada" } });
   const current = originFromUrl(url, parsed.data.referrer, siteHosts());
   const origin = mergeOrigin(originFromCookieHeader(request.headers.get("cookie")), current);
   // Fora do domínio de produção (localhost, teste de ponta a ponta) a visita não conta no painel.

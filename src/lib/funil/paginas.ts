@@ -4,6 +4,14 @@
 
 const PATH_MAX = 300;
 
+// Chave de métrica, não uma URL de relatório nem uma prova de autorização.
+export const RELATORIO_ABERTO = "/minhas-partidas/relatorio-aberto";
+
+/** Páginas de detalhe nunca vão para o coletor global, inclusive erro e prévia. */
+export function isReportDetailPath(path: string): boolean {
+  return path.replace(/\/+$/, "").startsWith("/minhas-partidas/");
+}
+
 /** Caminhos da fila da party: /party e o nome dela em espanhol. */
 const QUEUE_PATHS = new Set(["/fila", "/party", "/grupo"]);
 

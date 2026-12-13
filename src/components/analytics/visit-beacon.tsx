@@ -6,7 +6,7 @@
 
 import { useEffect } from "react";
 import { usePathname, useSearchParams } from "next/navigation";
-import { pageviewPath, shouldSendPageview } from "@/lib/funil/paginas";
+import { isReportDetailPath, pageviewPath, RELATORIO_ABERTO, shouldSendPageview } from "@/lib/funil/paginas";
 
 const KEY = "fd_visita";
 const PAGES_KEY = "fd_paginas";
@@ -24,6 +24,18 @@ function readSentPaths(): string[] {
   }
 }
 
+function sessionIdForTab(): string {
+  const existing = window.sessionStorage.getItem(KEY);
+  if (existing) return existing;
+  const id = newSessionId();
+  window.sessionStorage.setItem(KEY,id);
+  return id;
+}
+
+function rememberPath(sent: string[], path: string) {
+  if (!sent.includes(path)) window.sessionStorage.setItem(PAGES_KEY, JSON.stringify([...sent,path].slice(-100)));
+}
+
 export function VisitBeacon() {
   const pathname = usePathname();
   const params = useSearchParams();
@@ -31,15 +43,13 @@ export function VisitBeacon() {
   useEffect(() => {
     try {
       const hasCampaign = /[?&]utm_[a-z]+=/i.test(window.location.search);
-      const path = pageviewPath(new URL(window.location.href));
+      const url = new URL(window.location.href);
+      if (isReportDetailPath(url.pathname)) return;
+      const path = pageviewPath(url);
       const sent = readSentPaths();
       if (!shouldSendPageview(sent, path, hasCampaign)) return;
-      let sessionId = window.sessionStorage.getItem(KEY);
-      if (!sessionId) {
-        sessionId = newSessionId();
-        window.sessionStorage.setItem(KEY, sessionId);
-      }
-      if (!sent.includes(path)) window.sessionStorage.setItem(PAGES_KEY, JSON.stringify([...sent, path].slice(-100)));
+      const sessionId = sessionIdForTab();
+      rememberPath(sent,path);
       void fetch("/api/visita", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
@@ -51,5 +61,28 @@ export function VisitBeacon() {
       // Aba anônima sem sessionStorage: a visita fica sem contar, e o site segue igual.
     }
   }, [pathname, historicoConta]);
+  return null;
+}
+
+// Só é montado pelo servidor junto com um relatório que a conta já pode ver.
+export function ReportOpenedBeacon() {
+  useEffect(() => {
+    try {
+      const sent = readSentPaths();
+      if (!shouldSendPageview(sent,RELATORIO_ABERTO,false)) return;
+      const sessionId = sessionIdForTab();
+      rememberPath(sent,RELATORIO_ABERTO);
+      void fetch("/api/visita", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        credentials: "omit",
+        referrerPolicy: "no-referrer",
+        keepalive: true,
+        body: JSON.stringify({ sessionId, url: new URL(RELATORIO_ABERTO,window.location.origin).href, referrer: null }),
+      }).catch(() => undefined);
+    } catch {
+      // A leitura não depende de armazenamento nem do envio de métricas.
+    }
+  }, []);
   return null;
 }
