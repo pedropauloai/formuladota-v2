@@ -8,6 +8,8 @@ import { SITE_URL, localizedUrls } from "@/lib/seo";
 import { getActiveProducts } from "@/lib/loja/catalog";
 import { getFeatureFlags } from "@/lib/queries/feature-flags";
 import { LIGA_PATHS } from "@/lib/liga";
+import { getHighMmr } from "@/lib/dota/meta/high-mmr-server";
+import { metaHeroSitemapPaths } from "@/lib/dota/hero-meta/sitemap";
 
 // Espelho de PUBLIC_PATHS (src/lib/supabase/middleware.ts), só com as páginas que existem.
 // /cookies saiu: dava 404.
@@ -41,11 +43,25 @@ async function productPaths(): Promise<string[]> {
   }
 }
 
+async function heroPaths(): Promise<string[]> {
+  try {
+    const sample = await getHighMmr();
+    return metaHeroSitemapPaths(sample.byPosition);
+  } catch (err) {
+    console.error("[sitemap] fichas do meta:", err instanceof Error ? err.message : err);
+    return [];
+  }
+}
+
 export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
-  const [products, { fila_competitiva }] = await Promise.all([productPaths(), getFeatureFlags()]);
+  const [products, { fila_competitiva }, heroes] = await Promise.all([productPaths(), getFeatureFlags(), heroPaths()]);
   // Sem a liga, Ranking, Times e Torneios levam à home: o robô não precisa delas.
   const fixed = fila_competitiva ? PUBLIC_ROUTES : PUBLIC_ROUTES.filter((r) => !LIGA_PATHS.includes(r.path));
-  const routes = [...fixed, ...products.map((path) => ({ path, priority: 0.8 }))];
+  const routes = [
+    ...fixed,
+    ...products.map((path) => ({ path, priority: 0.8 })),
+    ...heroes.map((path) => ({ path, priority: 0.6 })),
+  ];
   return routes.map(({ path, priority }) => ({
     url: SITE_URL + path,
     changeFrequency: "weekly",
