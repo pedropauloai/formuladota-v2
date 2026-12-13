@@ -1,7 +1,7 @@
 import { createElement } from "react";
 import { renderToStaticMarkup } from "react-dom/server";
 import { expect, it } from "vitest";
-import { CompactTalentTree, InitialPurchases, SkillProgression } from "./high-mmr-build-visuals";
+import { CompactTalentTree, InitialPurchases, ObservedSkills, SkillProgression } from "./high-mmr-build-visuals";
 
 it("mostra seis espaços sem simular itens que o registro não trouxe", () => {
   const html = renderToStaticMarkup(createElement(InitialPurchases,{ids:[16,20,38],en:false}));
@@ -43,4 +43,21 @@ it("mostra os quatro níveis até para Bex e Bogg", () => {
   const str = renderToStaticMarkup(createElement(SkillProgression,{ids:[],heroId:150,en:false,fullTree:true}));
   expect(str.match(/data-meta-talent-level=/g)).toHaveLength(4);
   expect(str).toContain("Horrores Cósmicos");
+});
+
+it("não promete uma ordem repetida se só observou talentos", () => {
+  const html = renderToStaticMarkup(createElement(ObservedSkills, { talentIds: [7898], heroId: 34, en: false }));
+  expect(html).toContain(">Talentos<");
+  expect(html).not.toContain("Ordem de habilidades mais repetida");
+  expect(html.match(/data-meta-talent-level=/g)).toHaveLength(4);
+  expect(html.match(/Escolhido:/g)).toHaveLength(1);
+});
+
+it("exibe a ordem e a contagem quando ela realmente se repete", () => {
+  const html = renderToStaticMarkup(createElement(ObservedSkills, {
+    order: [5150, 5152], talentIds: [7898], detail: "2/5 partidas", heroId: 34, en: false,
+  }));
+  expect(html).toContain("Ordem de habilidades mais repetida");
+  expect(html).toContain("2/5 partidas");
+  expect(html.match(/Escolhido:/g)).toHaveLength(1);
 });

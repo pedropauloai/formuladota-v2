@@ -65,6 +65,21 @@ export function CompactTalentTree({ids,heroId,en}:{ids:readonly number[];heroId:
   </section>;
 }
 
+export function ObservedSkills({ order, talentIds, detail, heroId, en }: {
+  order?: readonly number[]; talentIds: readonly number[]; detail?: string; heroId: number; en: boolean;
+}) {
+  const hasOrder = !!order?.length;
+  return (
+    <div className="min-w-0">
+      <p className="mb-2 text-sm font-semibold text-text-display">{hasOrder
+        ? (en ? "Most repeated skill order" : "Ordem de habilidades mais repetida")
+        : (en ? "Talents" : "Talentos")}</p>
+      {hasOrder && detail && <p className="mb-2 text-xs text-text-muted">{detail}</p>}
+      <SkillProgression ids={[...(order ?? []), ...talentIds]} heroId={heroId} en={en} fullTree />
+    </div>
+  );
+}
+
 export function SkillProgression({ ids, heroId, en, fullTree = false }: { ids: readonly number[]; heroId: number; en: boolean; fullTree?: boolean }) {
   const { skills } = splitSkillSequence(heroId, ids);
   const chosen = new Set(firstTalentChoices(heroId,ids).values());
