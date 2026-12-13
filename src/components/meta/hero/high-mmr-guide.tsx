@@ -1,6 +1,6 @@
 import { canReadReplay3DAssets } from "@/lib/dota/replay-3d/access";
-import { TinkerStage } from "./hero-stage";
-import { showHeroStage } from "./hero-stage-policy";
+import { TinkerClient } from "./tinker-client";
+import { showTinkerClient } from "./hero-stage-policy";
 import { minhasPartidasOn } from "@/lib/analise/flag";
 import Image from "next/image";
 import { Fragment, type ReactNode } from "react";
@@ -172,7 +172,7 @@ export async function HighMmrGuide({ hero, data, slug }: { hero: CatalogHero; da
     getTranslations("meta"), getTranslations("metaHero"), getTranslations("battlepass"), pageLocale(), minhasPartidasOn().catch(() => false),
   ]);
   const en = locale.startsWith("en");
-  const stageOn = showHeroStage(hero.id,hero.id===34 && await canReadReplay3DAssets());
+  const clientOn = showTinkerClient(hero.id,hero.id===34 && await canReadReplay3DAssets());
   const blueprint=tinkerBlueprint(hero.id,data.position,data.patch);
   const number = new Intl.NumberFormat(locale);
   const count = data.verifiedCount;
@@ -188,52 +188,49 @@ export async function HighMmrGuide({ hero, data, slug }: { hero: CatalogHero; da
   );
   const refreshed = data.updatedAt ? labelDate(data.updatedAt, locale) : "";
 
+  const roles=(
+    <nav aria-label={tm("filterRole")} className="flex flex-wrap gap-1.5">
+      {positions.map((position) => {
+        const active = Number(position) === data.position;
+        const n = data.counts[Number(position) - 1] ?? 0;
+        return (
+          <Link key={position} href={`/meta/${slug}?position=${position}`} aria-current={active ? "page" : undefined}
+            className={cn(plate({ kind: "tab", small: true }), "min-h-10 gap-1.5 px-2 text-sm sm:px-3 sm:text-base", active && "border-gold/70 text-gold")}>
+            <Image src={POSITION_ICON[position]} alt="" width={18} height={18} className="size-[18px] object-contain" aria-hidden />
+            <span>{tm(roleKey(position))}</span>
+            <span className="font-body text-xs normal-case tracking-normal text-text-muted tabular-nums">{number.format(n)}</span>
+          </Link>
+        );
+      })}
+    </nav>
+  );
+
   return (
     <>
       <header className="flex min-w-0 flex-col gap-3">
         <Link href="/meta" className="inline-flex w-fit items-center gap-1 text-xs font-semibold uppercase tracking-wide text-text-faded hover:text-text-display">
           <ChevronLeft size={14} aria-hidden /> {t("back")}
         </Link>
-        <div className={cn(panel("neutral"), "grid min-w-0 gap-4 p-3 sm:p-4")}>
-          <div className={cn("min-w-0", stageOn ? "grid items-stretch gap-3 md:grid-cols-[minmax(14rem,0.8fr)_minmax(0,1.4fr)] md:gap-5" : "flex items-center gap-3 sm:gap-5")}>
-            {!stageOn && <Image src={hero.image_full} alt="" width={224} height={126} unoptimized priority
-              className="aspect-video h-auto w-[94px] shrink-0 rounded-sm object-cover ring-1 ring-white/10 sm:w-40" />}
-            <div className={cn("min-w-0",stageOn && "md:grid md:content-center md:gap-4 lg:px-4")}>
-              <div className={cn(stageOn && "md:border-l-2 md:border-brand-primary/70 md:pl-4")}>
+        {clientOn ? <TinkerClient poster={hero.image_full} patch={data.patch} en={en}
+          role={tm(roleKey(positions[data.position-1]??"2"))} count={confirmed} build={blueprint}
+          buildTab={buildTab} matchesTab={matchesTab} report={report} roles={roles}/>
+        : <div className={cn(panel("neutral"), "grid min-w-0 gap-4 p-3 sm:p-4")}>
+          <div className="flex min-w-0 items-center gap-3 sm:gap-5">
+            <Image src={hero.image_full} alt="" width={224} height={126} unoptimized priority
+              className="aspect-video h-auto w-[94px] shrink-0 rounded-sm object-cover ring-1 ring-white/10 sm:w-40" />
+            <div className="min-w-0">
               <p className="mb-1 text-xs font-semibold uppercase tracking-wider text-gold">{data.patch ? `Patch ${data.patch} · ` : ""}7.000+ MMR</p>
-              <h1 {...dicaHeroi(hero.id)} className={cn("break-words font-display-condensed text-3xl uppercase leading-none text-text-display sm:text-5xl",stageOn && "text-4xl lg:text-6xl")}>{hero.name_en}</h1>
+              <h1 {...dicaHeroi(hero.id)} className="break-words font-display-condensed text-3xl uppercase leading-none text-text-display sm:text-5xl">{hero.name_en}</h1>
               <p className="mt-1.5 text-xs text-text-muted sm:text-sm">{confirmed}</p>
-              </div>
-              {stageOn && blueprint&&<div className="hidden items-center gap-2.5 md:flex md:pl-4" aria-label={en?"First purchases":"Primeiras compras"}>
-                <span className="font-display-condensed text-xs font-semibold uppercase tracking-wide text-text-muted">{en?"First purchases":"Primeiras compras"}</span>
-                {[blueprint.first,...blueprint.core].map((id,i)=><span key={id} className="flex items-center gap-1.5">
-                  {i>0&&<ArrowUpRight size={12} aria-hidden className="rotate-45 text-text-muted"/>}<ItemIcon id={id} size="sm"/>
-                </span>)}
-              </div>}
-              {stageOn&&<nav aria-label={en?"Hero guide sections":"Seções da ficha"} className="hidden flex-wrap items-center gap-2 md:flex md:pl-4">{buildTab}{matchesTab}{report}</nav>}
             </div>
-            {stageOn && <TinkerStage poster={hero.image_full} en={en}/>}
           </div>
-          <nav aria-label={tm("filterRole")} className="flex flex-wrap gap-1.5">
-            {positions.map((position) => {
-              const active = Number(position) === data.position;
-              const n = data.counts[Number(position) - 1] ?? 0;
-              return (
-                <Link key={position} href={`/meta/${slug}?position=${position}`} aria-current={active ? "page" : undefined}
-                  className={cn(plate({ kind: "tab", small: true }), "min-h-10 gap-1.5 px-2 text-sm sm:px-3 sm:text-base", active && "border-gold/70 text-gold")}>
-                  <Image src={POSITION_ICON[position]} alt="" width={18} height={18} className="size-[18px] object-contain" aria-hidden />
-                  <span>{tm(roleKey(position))}</span>
-                  <span className="font-body text-xs normal-case tracking-normal text-text-muted tabular-nums">{number.format(n)}</span>
-                </Link>
-              );
-            })}
-          </nav>
-        </div>
+          {roles}
+        </div>}
       </header>
 
-      <nav aria-label={en ? "Hero guide sections" : "Seções da ficha"} className={cn("flex flex-wrap gap-2",stageOn && "md:hidden")}>
+      {!clientOn&&<nav aria-label={en ? "Hero guide sections" : "Seções da ficha"} className="flex flex-wrap gap-2">
         {buildTab}{matchesTab}{report&&<span className="sm:ml-auto">{report}</span>}
-      </nav>
+      </nav>}
 
       <section id="build" className={cn(panel("neutral"), "min-w-0 scroll-mt-20")}>
         <PanelTitle>{en ? "Suggested build" : "Build sugerida"}</PanelTitle>
