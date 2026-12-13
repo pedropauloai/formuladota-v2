@@ -1,7 +1,8 @@
 "use client";
 
-import { ChevronLeft, X } from "lucide-react";
-import { Link } from "@/i18n/navigation";
+import { X } from "lucide-react";
+import { HeroArrow } from "./hero-arrow";
+import type { HeroNeighbors } from "@/lib/dota/hero-meta/url-state";
 import { createContext, useEffect, useLayoutEffect, useRef, useState, type MouseEvent, type ReactNode } from "react";
 import styles from "./tinker-client.module.css";
 
@@ -9,7 +10,7 @@ type Section="build"|"partidas";
 export const HeroPanelOpen=createContext(false);
 const sectionFromHash=(hash:string):Section|null=>hash==="#build"?"build":hash==="#partidas"?"partidas":null;
 
-export function TinkerClientFrame({children,build,matches,en,page,position,roles}:{children:ReactNode;build:ReactNode;matches:ReactNode;en:boolean;page:number;position:number;roles:ReactNode}){
+export function TinkerClientFrame({children,build,matches,en,page,position,roles,neighbors}:{children:ReactNode;build:ReactNode;matches:ReactNode;en:boolean;page:number;position:number;roles:ReactNode;neighbors?:HeroNeighbors|null}){
   const frame=useRef<HTMLDivElement>(null);
   const scroller=useRef<HTMLDivElement>(null), trigger=useRef<HTMLElement|null>(null);
   const shown=useRef<Section|null>(null), scrollByPanel=useRef<Partial<Record<Section,number>>>({});
@@ -103,7 +104,8 @@ export function TinkerClientFrame({children,build,matches,en,page,position,roles
       onKeyDown={e=>{if(e.key==="Escape" && section && !e.defaultPrevented){e.preventDefault();close();}}}
       data-fixed-hero data-hero-client="tinker">
       <header className={styles.subnav}>
-        <Link href="/meta" className={styles.back}><ChevronLeft size={15} aria-hidden/><span>{en?"All heroes":"Todos os heróis"}</span></Link>
+        {neighbors && <HeroArrow hero={neighbors.previous} direction="previous" en={en} className={styles.previousHero}/>}
+        {neighbors && <HeroArrow hero={neighbors.next} direction="next" en={en} className={styles.nextHero}/>}
         <nav className={styles.primaryTabs} aria-label={en?"Hero sections":"Seções do herói"}>
           {tabs.map(({key,href,label},i)=><span key={href}>
             {i>0&&<span aria-hidden="true" className={styles.separator}>/</span>}
@@ -118,7 +120,7 @@ export function TinkerClientFrame({children,build,matches,en,page,position,roles
         <div className={styles.sceneLayer} inert={section!==null}>{children}</div>
         <div className={styles.panelLayer} hidden={!section} data-hero-panel-layer>
           <button type="button" tabIndex={-1} aria-label={en?"Close details":"Fechar detalhes"} className={styles.sceneShade} data-hero-shade onClick={close}/>
-          <section aria-labelledby="tinker-detail-title" className={styles.innerPanel} data-hero-panel>
+          <section aria-labelledby="tinker-detail-title" className={styles.innerPanel} data-hero-panel data-panel-section={section}>
             <header className={styles.dialogHead}>
               <h2 id="tinker-detail-title">{title}</h2>
               <button type="button" aria-label={en?"Close panel":"Fechar painel"} onClick={close}><X size={20}/></button>

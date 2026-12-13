@@ -1,3 +1,4 @@
+import { HeroArrow } from "./hero-arrow";
 import { canReadReplay3DAssets } from "@/lib/dota/replay-3d/access";
 import { TinkerClient } from "./tinker-client";
 import { TinkerClientFrame } from "./tinker-client-frame";
@@ -14,7 +15,7 @@ import { POSITION_ICON } from "@/lib/dota/hero-assets";
 import { dicaHeroi } from "@/lib/dota/dicas/alvo";
 import { tinkerBlueprint } from "@/lib/dota/hero-meta/tinker-blueprint";
 import { TinkerBlueprint } from "./tinker-blueprint";
-import { heroById, type CatalogHero } from "@/lib/dota/hero-meta/url-state";
+import { heroById, type CatalogHero, type HeroNeighbors } from "@/lib/dota/hero-meta/url-state";
 import type { loadHighMmrGuide } from "@/lib/dota/hero-meta/high-mmr-guide";
 import { splitBuildPurchases } from "@/lib/dota/hero-meta/purchase-progression";
 import type { HistoryMatch } from "@/lib/dota/hero-meta/high-mmr-build-data";
@@ -168,7 +169,7 @@ function labelDate(timestamp: number | string, locale: string): string {
   return new Intl.DateTimeFormat(locale, { day: "2-digit", month: "short", hour: "2-digit", minute: "2-digit", timeZone: "America/Sao_Paulo" }).format(date);
 }
 
-export async function HighMmrGuide({ hero, data, slug }: { hero: CatalogHero; data: Guide; slug: string }) {
+export async function HighMmrGuide({ hero, data, slug, neighbors }: { hero: CatalogHero; data: Guide; slug: string; neighbors: HeroNeighbors | null }) {
   const [tm, t, tb, locale, partidasOn] = await Promise.all([
     getTranslations("meta"), getTranslations("metaHero"), getTranslations("battlepass"), pageLocale(), minhasPartidasOn().catch(() => false),
   ]);
@@ -208,7 +209,7 @@ export async function HighMmrGuide({ hero, data, slug }: { hero: CatalogHero; da
 
   const buildPanel=(
     <section id="build" className={cn(panel("neutral"), "min-w-0 scroll-mt-20")}>
-        <PanelTitle>{en ? "Suggested build" : "Build sugerida"}</PanelTitle>
+        {!(blueprint && clientOn) && <PanelTitle>{en ? "Suggested build" : "Build sugerida"}</PanelTitle>}
         <div className="grid gap-4 p-3 sm:p-4">
           {clientOn&&report&&<div className="md:hidden">{report}</div>}
           {blueprint
@@ -243,7 +244,7 @@ export async function HighMmrGuide({ hero, data, slug }: { hero: CatalogHero; da
     </>
   );
 
-  if(clientOn)return <TinkerClientFrame en={en} page={data.page} position={data.position} roles={roles} build={buildPanel} matches={matchesPanel}>
+  if(clientOn)return <TinkerClientFrame en={en} page={data.page} position={data.position} roles={roles} neighbors={neighbors} build={buildPanel} matches={matchesPanel}>
     <TinkerClient poster={hero.image_full} patch={data.patch} en={en}
       role={tm(roleKey(positions[data.position-1]??"2"))} count={confirmed} build={blueprint}
       report={report}/>
@@ -252,9 +253,13 @@ export async function HighMmrGuide({ hero, data, slug }: { hero: CatalogHero; da
   return (
     <>
       <header className="flex min-w-0 flex-col gap-3">
+        <div className="grid grid-cols-[1fr_auto_1fr] items-center gap-2">
+          {neighbors ? <HeroArrow hero={neighbors.previous} direction="previous" en={en} className="justify-self-start"/> : <span/>}
         <Link href="/meta" className="inline-flex w-fit items-center gap-1 text-xs font-semibold uppercase tracking-wide text-text-faded hover:text-text-display">
           <ChevronLeft size={14} aria-hidden /> {t("back")}
         </Link>
+          {neighbors && <HeroArrow hero={neighbors.next} direction="next" en={en} className="justify-self-end"/>}
+        </div>
         <div className={cn(panel("neutral"), "grid min-w-0 gap-4 p-3 sm:p-4")}>
           <div className="flex min-w-0 items-center gap-3 sm:gap-5">
             <Image src={hero.image_full} alt="" width={224} height={126} unoptimized priority

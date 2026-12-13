@@ -520,3 +520,15 @@
 @media (prefers-reduced-motion: reduce) {
   .fd-guia-escurece, .fd-guia-seta, .fd-guia-seta-cima { animation: none; }
 }
+
+/* Só a ficha desliza entre heróis; cabeçalho, chat e navegação global ficam no lugar. */
+html[data-hero-flight] [data-meta-hero-content] { view-transition-name: fd-hero-guide; }
+html[data-hero-flight]::view-transition-old(root) { animation: none; opacity: 0; }
+html[data-hero-flight]::view-transition-new(root),
+html[data-hero-flight]::view-transition-group(fd-hero-guide) { animation: none; }
+html[data-hero-flight="next"] { --hero-enter: 16%; --hero-leave: -16%; }
+html[data-hero-flight="previous"] { --hero-enter: -16%; --hero-leave: 16%; }
+html[data-hero-flight]::view-transition-old(fd-hero-guide) { animation: fd-hero-leave 210ms ease-in both; }
+html[data-hero-flight]::view-transition-new(fd-hero-guide) { animation: fd-hero-enter 260ms cubic-bezier(.2,.65,.3,1) both; }
+@keyframes fd-hero-enter { from { transform: translateX(var(--hero-enter)); opacity: 0; } to { transform: translateX(0); opacity: 1; } }
+@keyframes fd-hero-leave { from { transform: translateX(0); opacity: 1; } to { transform: translateX(var(--hero-leave)); opacity: 0; } }

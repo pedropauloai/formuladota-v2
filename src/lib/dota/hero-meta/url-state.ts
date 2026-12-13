@@ -32,6 +32,21 @@ export interface CatalogHero {
 
 const HEROES = heroesCatalog as CatalogHero[];
 
+export type HeroNeighbor = { name: string; slug: string };
+export type HeroNeighbors = { previous: HeroNeighbor; next: HeroNeighbor };
+const nameOrder = new Intl.Collator("en", { sensitivity: "base" });
+const alphabetical = [...HEROES].sort((a, b) => nameOrder.compare(a.name_en, b.name_en) || a.id - b.id);
+const indexById = new Map(alphabetical.map((hero, index) => [hero.id, index]));
+const neighbor = (hero: CatalogHero): HeroNeighbor => ({ name: hero.name_en, slug: heroSlug(hero.name_en) });
+
+export function heroNeighbors(id: number): HeroNeighbors | null {
+  const index = indexById.get(id);
+  if (index === undefined || alphabetical.length < 2) return null;
+  const previous = alphabetical[(index + alphabetical.length - 1) % alphabetical.length];
+  const next = alphabetical[(index + 1) % alphabetical.length];
+  return previous && next ? { previous: neighbor(previous), next: neighbor(next) } : null;
+}
+
 const BY_SLUG = new Map<string, CatalogHero>();
 for (const h of HEROES) {
   BY_SLUG.set(heroSlug(h.name_en), h);
