@@ -10,7 +10,7 @@ import { EmptyState } from "@/components/ui/empty-state";
 import { HighMmrGuide } from "@/components/meta/hero/high-mmr-guide";
 import { currentPatchName } from "@/lib/dota/hero-meta/page-data";
 import { loadHighMmrGuide } from "@/lib/dota/hero-meta/high-mmr-guide";
-import { heroBySlug, heroSlug } from "@/lib/dota/hero-meta/url-state";
+import { heroBySlug, heroNeighbors, heroSlug } from "@/lib/dota/hero-meta/url-state";
 
 export const dynamic = "force-dynamic";
 
@@ -42,6 +42,8 @@ async function loadSafe(heroId: number, position: number | null, page: number) {
 export default async function HeroMetaPage(props: Props) {
   const hero = heroBySlug((await props.params).heroi);
   if (!hero) notFound();
+  const slug=heroSlug(hero.name_en);
+  const neighbors=heroNeighbors(hero.id);
   const { position, pagina } = await props.searchParams;
   const requestedPosition = typeof position === "string" && /^[1-5]$/.test(position) ? Number(position) : null;
   const candidatePage = typeof pagina === "string" && /^\d{1,10}$/.test(pagina) ? Number(pagina) : 1;
@@ -50,10 +52,10 @@ export default async function HeroMetaPage(props: Props) {
 
   return (
     <ClientShell currentRoute="/meta">
-      <div className={cn(v2Page, "overflow-x-clip", hero.id===34 && "[container-type:inline-size]")}>
+      <div data-meta-hero-content={slug} className={cn(v2Page, "overflow-x-clip", hero.id===34 && "[container-type:inline-size]")}>
         <div className="mx-auto flex w-full max-w-7xl flex-col gap-4 px-3 pb-28 pt-4 sm:px-6 lg:px-8 [&:has([data-hero-client])]:pt-0 [&:has([data-fixed-hero])]:pb-0">
           {data ? (
-            <HighMmrGuide data={data} hero={hero} slug={heroSlug(hero.name_en)} />
+            <HighMmrGuide data={data} hero={hero} slug={slug} neighbors={neighbors} />
           ) : (
             <EmptyState title={tm("error")} icon={<BarChart3 />} principle="random" />
           )}

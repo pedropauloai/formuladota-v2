@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { heroBySlug, heroHref, heroSlug, parseHeroState } from "./url-state";
+import { heroBySlug, heroHref, heroNeighbors, heroSlug, parseHeroState } from "./url-state";
 
 describe("endereço da ficha do herói", () => {
   it("o nome em inglês vira o endereço, sem acento, apóstrofo nem espaço", () => {
@@ -42,4 +42,16 @@ describe("link da lista para a ficha", () => {
     expect(heroPageHref("Nature's Prophet", "la", "all")).toBe("/meta/natures-prophet?faixa=la");
     expect(heroPageHref("Tinker", "imm", "2")).toBe("/meta/tinker?position=2&faixa=imm");
   });
+});
+
+it("navega pelos nomes do catálogo, incluindo o retorno nas pontas", () => {
+  expect(heroNeighbors(34)).toEqual({
+    previous: { name: "Timbersaw", slug: "timbersaw" },
+    next: { name: "Tiny", slug: "tiny" },
+  });
+  const first=heroBySlug("abaddon")!;
+  const last=heroBySlug("zeus")!;
+  expect(heroNeighbors(first.id)?.previous.slug).toBe("zeus");
+  expect(heroNeighbors(last.id)?.next.slug).toBe("abaddon");
+  expect(heroNeighbors(-1)).toBeNull();
 });

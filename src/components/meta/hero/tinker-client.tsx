@@ -48,6 +48,12 @@ export function TinkerClient({poster,patch,en,role,count,build,report}:{
           <div className={styles.purchases}>{[build.first,...build.core].map((id,i)=><span key={id}>
             {i>0&&<ArrowRight size={13} aria-hidden/>}<ItemIcon id={id}/>
           </span>)}</div>
+          <h2>{en?"Midgame upgrades":"Evolução da build"}</h2>
+          <div className={styles.purchases}>{build.midgame.map((id,i)=><span key={id}>
+            {i>0&&<ArrowRight size={13} aria-hidden/>}<ItemIcon id={id}/>
+          </span>)}</div>
+          <h2>{en?"Situational items":"Itens situacionais"}</h2>
+          <div className={styles.slots}>{build.situations.map(({items})=><ItemIcon key={items[0]} id={items[0]} size="sm"/>)}</div>
         </section>}
         <div className={styles.report}>{report}</div>
       </aside>

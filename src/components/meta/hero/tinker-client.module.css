@@ -196,7 +196,10 @@
   min-width:0;display:grid;grid-template-rows:auto auto minmax(0,1fr);
   background:#101313;overflow:clip;
 }
-.subnav .back {position:absolute;left:clamp(.5rem,2.2vw,2rem);}
+.previousHero,.nextHero {position:absolute;top:50%;transform:translateY(-50%);}
+.previousHero {left:clamp(.3rem,2.2vw,2rem);}
+.nextHero {right:clamp(.3rem,2.2vw,2rem);}
+.innerPanel[data-panel-section="build"] {width:min(88rem,100%);}
 .roles {z-index:1;position:relative;background:#13191c;}
 .roles nav {max-width:78rem;margin:0 auto;}
 .viewport {position:relative;min-height:0;isolation:isolate;overflow:clip;}
@@ -283,3 +286,5 @@
 
 
 .dialogScroll:focus {outline:none;}
+
+.slots { flex-wrap:wrap; }
