@@ -8,6 +8,8 @@ import { useEffect } from "react";
 import { usePathname, useSearchParams } from "next/navigation";
 import { isReportDetailPath, pageviewPath, RELATORIO_ABERTO, shouldSendPageview } from "@/lib/funil/paginas";
 
+import { createVisitDelivery } from "@/lib/funil/entrega-visita";
+
 const KEY = "fd_visita";
 const PAGES_KEY = "fd_paginas";
 
@@ -32,9 +34,12 @@ function sessionIdForTab(): string {
   return id;
 }
 
-function rememberPath(sent: string[], path: string) {
-  if (!sent.includes(path)) window.sessionStorage.setItem(PAGES_KEY, JSON.stringify([...sent,path].slice(-100)));
-}
+const deliver = createVisitDelivery({
+  rememberPath(path) {
+    const sent = readSentPaths();
+    if (!sent.includes(path)) window.sessionStorage.setItem(PAGES_KEY, JSON.stringify([...sent, path].slice(-100)));
+  },
+});
 
 export function VisitBeacon() {
   const pathname = usePathname();
@@ -46,17 +51,15 @@ export function VisitBeacon() {
       const url = new URL(window.location.href);
       if (isReportDetailPath(url.pathname)) return;
       const path = pageviewPath(url);
-      const sent = readSentPaths();
-      if (!shouldSendPageview(sent, path, hasCampaign)) return;
+      if (!shouldSendPageview(readSentPaths(), path, hasCampaign)) return;
       const sessionId = sessionIdForTab();
-      rememberPath(sent,path);
-      void fetch("/api/visita", {
+      void deliver(path, () => fetch("/api/visita", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
         credentials: "same-origin",
         keepalive: true,
         body: JSON.stringify({ sessionId, url: window.location.href, referrer: document.referrer || null }),
-      }).catch(() => undefined);
+      }));
     } catch {
       // Aba anônima sem sessionStorage: a visita fica sem contar, e o site segue igual.
     }
@@ -68,18 +71,16 @@ export function VisitBeacon() {
 export function ReportOpenedBeacon() {
   useEffect(() => {
     try {
-      const sent = readSentPaths();
-      if (!shouldSendPageview(sent,RELATORIO_ABERTO,false)) return;
+      if (!shouldSendPageview(readSentPaths(), RELATORIO_ABERTO, false)) return;
       const sessionId = sessionIdForTab();
-      rememberPath(sent,RELATORIO_ABERTO);
-      void fetch("/api/visita", {
+      void deliver(RELATORIO_ABERTO, () => fetch("/api/visita", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
         credentials: "omit",
         referrerPolicy: "no-referrer",
         keepalive: true,
         body: JSON.stringify({ sessionId, url: new URL(RELATORIO_ABERTO,window.location.origin).href, referrer: null }),
-      }).catch(() => undefined);
+      }));
     } catch {
       // A leitura não depende de armazenamento nem do envio de métricas.
     }
