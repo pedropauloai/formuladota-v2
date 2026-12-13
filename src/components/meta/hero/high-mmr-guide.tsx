@@ -14,7 +14,7 @@ import { splitBuildPurchases } from "@/lib/dota/hero-meta/purchase-progression";
 import type { HistoryMatch } from "@/lib/dota/hero-meta/high-mmr-build-data";
 import { pageLocale, roleKey } from "../meta-header";
 import { ItemIcon, PanelTitle } from "./hero-parts";
-import { CompactTalentTree, InitialPurchases, SkillProgression } from "./high-mmr-build-visuals";
+import { CompactTalentTree, InitialPurchases, ObservedSkills, SkillProgression } from "./high-mmr-build-visuals";
 
 type Guide = Awaited<ReturnType<typeof loadHighMmrGuide>>;
 const positions = ["1", "2", "3", "4", "5"] as const;
@@ -51,10 +51,8 @@ function ObservedBuild({ build, heroId, en, number }: {build:NonNullable<Guide["
           </li>)}
         </ul>
       </MatchBlock>}
-      <MatchBlock label={en ? "Most repeated skill order" : "Ordem de habilidades mais repetida"}>
-        {build.skills && <p className="mb-2 text-xs text-text-muted">{note(build.skills.count,build.skills.tied)}</p>}
-        <SkillProgression ids={[...(build.skills?.ids??[]),...build.firstTalents.map(t=>t.id)]} heroId={heroId} en={en} fullTree/>
-      </MatchBlock>
+      <ObservedSkills order={build.skills?.ids} talentIds={build.firstTalents.map(t => t.id)}
+        detail={build.skills ? note(build.skills.count, build.skills.tied) : undefined} heroId={heroId} en={en} />
     </div>
   );
 }
