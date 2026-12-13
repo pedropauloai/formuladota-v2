@@ -10,7 +10,7 @@ type Section="build"|"partidas";
 export const HeroPanelOpen=createContext(false);
 const sectionFromHash=(hash:string):Section|null=>hash==="#build"?"build":hash==="#partidas"?"partidas":null;
 
-export function TinkerClientFrame({children,build,matches,en,page,position,roles,neighbors}:{children:ReactNode;build:ReactNode;matches:ReactNode;en:boolean;page:number;position:number;roles:ReactNode;neighbors?:HeroNeighbors|null}){
+export function HeroClientFrame({slug,children,build,matches,en,page,position,roles,neighbors}:{slug:string;children:ReactNode;build:ReactNode;matches:ReactNode;en:boolean;page:number;position:number;roles:ReactNode;neighbors?:HeroNeighbors|null}){
   const frame=useRef<HTMLDivElement>(null);
   const scroller=useRef<HTMLDivElement>(null), trigger=useRef<HTMLElement|null>(null);
   const shown=useRef<Section|null>(null), scrollByPanel=useRef<Partial<Record<Section,number>>>({});
@@ -102,7 +102,7 @@ export function TinkerClientFrame({children,build,matches,en,page,position,roles
   return <HeroPanelOpen.Provider value={section!==null}>
     <div ref={frame} className={styles.frame} onClick={openLink}
       onKeyDown={e=>{if(e.key==="Escape" && section && !e.defaultPrevented){e.preventDefault();close();}}}
-      data-fixed-hero data-hero-client="tinker">
+      data-fixed-hero data-hero-client={slug}>
       <header className={styles.subnav}>
         {neighbors && <HeroArrow hero={neighbors.previous} direction="previous" en={en} className={styles.previousHero}/>}
         {neighbors && <HeroArrow hero={neighbors.next} direction="next" en={en} className={styles.nextHero}/>}

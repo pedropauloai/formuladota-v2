@@ -1,8 +1,9 @@
 import type { ReactNode } from "react";
 import { ArrowRight, Gauge, Heart, Droplet, Zap, Swords, WandSparkles } from "lucide-react";
 import { AbilityIcon, ItemIcon } from "./hero-parts";
-import { TinkerClientMedia } from "./tinker-client-media";
+import { HeroClientMedia } from "./tinker-client-media";
 import type { tinkerBlueprint } from "@/lib/dota/hero-meta/tinker-blueprint";
+import { heroAbilities } from "@/lib/dota/hero-meta/catalogs";
 import styles from "./tinker-client.module.css";
 
 const abilityOrder=[5150,5152,1744,4646,909,5153];
@@ -12,20 +13,21 @@ const baseStats=[
   {pt:"Inteligência",en:"Intelligence",number:"30",ptGain:"3,3",enGain:"3.3",Icon:WandSparkles,className:"intellect"},
 ] as const;
 
-export function TinkerClient({poster,patch,en,role,count,build,report}:{
-  poster:string;patch:string;en:boolean;role:string;count:string;build:ReturnType<typeof tinkerBlueprint>;
-  report:ReactNode;
+export function HeroClient({heroId,name,poster,render,patch,en,role,count,build,observed,report}:{
+  heroId:number;name:string;poster:string;render:string|null;patch:string;en:boolean;role:string;count:string;
+  build:ReturnType<typeof tinkerBlueprint>;observed?:{opening:readonly number[];items:readonly number[]};report:ReactNode;
 }){
-  const statsVerified=/^7\.42a$/i.test(patch.trim());
-  return <section className={styles.scene} aria-label={en?"Tinker profile":"Ficha do Tinker"}>
-      <TinkerClientMedia poster={poster} en={en}/>
+  const skills=heroId===34?abilityOrder:(heroAbilities(heroId)?.abilities??[]).slice(0,7);
+  const statsVerified=heroId===34&&/^7\.42a$/i.test(patch.trim());
+  return <section className={styles.scene} aria-label={en?`Hero profile: ${name}`:`Ficha: ${name}`}>
+      <HeroClientMedia key={heroId} poster={poster} render={render} en={en}/>
       <aside className={styles.left} aria-label={en?"Hero details":"Detalhes do herói"}>
         <p className={styles.patch}>{patch ? "Patch "+patch+" · " : ""}7.000+ MMR</p>
-        <h1 className={styles.title}>Tinker</h1>
+        <h1 className={styles.title} data-long-name={name.length>14?"true":undefined}>{name}</h1>
         <div className={styles.role}><WandSparkles size={16} aria-hidden/> {role}</div>
-        <div className={styles.abilities} aria-label={en?"Abilities":"Habilidades"}>
-          {abilityOrder.map(id=><AbilityIcon size={39} key={id} heroId={34} id={id}/>)}
-        </div>
+        {!!skills.length && <div className={styles.abilities} aria-label={en?"Abilities":"Habilidades"}>
+          {skills.map(id=><AbilityIcon size={39} key={id} heroId={heroId} id={id}/>)}
+        </div>}
         {statsVerified&&<><dl className={styles.attrs}>
           {baseStats.map(({pt,en:english,number,ptGain,enGain,Icon,className})=><div key={pt} className={styles[className]}>
             <dt><Icon size={14} aria-hidden/>{en?english:pt}</dt>
@@ -54,6 +56,16 @@ export function TinkerClient({poster,patch,en,role,count,build,report}:{
           </span>)}</div>
           <h2>{en?"Situational items":"Itens situacionais"}</h2>
           <div className={styles.slots}>{build.situations.map(({items})=><ItemIcon key={items[0]} id={items[0]} size="sm"/>)}</div>
+        </section>}
+        {!build && observed && (!!observed.opening.length || !!observed.items.length) && <section className={styles.kit}>
+          {!!observed.opening.length && <>
+            <h2>{en?"Starting items":"Itens iniciais"}</h2>
+            <div className={styles.slots}>{observed.opening.map((id,i)=><ItemIcon key={i} id={id} size="sm"/>)}</div>
+          </>}
+          {!!observed.items.length && <>
+            <h2>{en?"Items from matches":"Itens das partidas"}</h2>
+            <div className={styles.slots}>{observed.items.map(id=><ItemIcon key={id} id={id} size="sm"/>)}</div>
+          </>}
         </section>}
         <div className={styles.report}>{report}</div>
       </aside>

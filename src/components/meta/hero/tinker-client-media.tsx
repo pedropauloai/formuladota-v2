@@ -6,11 +6,8 @@ import { useCallback, useContext, useEffect, useRef, useState } from "react";
 import styles from "./tinker-client.module.css";
 import { HeroPanelOpen } from "./tinker-client-frame";
 
-// Vídeo com fundo transparente usado pelo site oficial do Dota 2.
-// Não é o modelo do replay e não pretende reproduzir um conjunto equipado.
-export const tinkerValveRender="https://cdn.cloudflare.steamstatic.com/apps/dota2/videos/dota_react/heroes/renders/tinker.webm";
-
-export function TinkerClientMedia({poster,en}:{poster:string;en:boolean}){
+// Portal oficial tem renders WebM transparentes e retratos estáticos independentes.
+export function HeroClientMedia({poster,render,en}:{poster:string;render:string|null;en:boolean}){
   const occluded=useContext(HeroPanelOpen);
   const [requested,setRequested]=useState(false);
   const [frame,setFrame]=useState(false);
@@ -40,7 +37,7 @@ export function TinkerClientMedia({poster,en}:{poster:string;en:boolean}){
     const io=new IntersectionObserver(([entry])=>{
       visible.current=entry?.isIntersecting??false;
       if(timer!==undefined)window.clearTimeout(timer);
-      if(visible.current&&large.matches&&!reduce.matches&&!economy&&!manual.current){
+      if(render&&visible.current&&large.matches&&!reduce.matches&&!economy&&!manual.current){
         timer=window.setTimeout(()=>{
           if(visible.current&&!document.hidden&&!manual.current&&!reduce.matches)setRequested(true);
         },700);
@@ -58,7 +55,7 @@ export function TinkerClientMedia({poster,en}:{poster:string;en:boolean}){
       document.removeEventListener("visibilitychange",update);
       reduce.removeEventListener("change",onPreference);
     };
-  },[update]);
+  },[render,update]);
 
   const toggle=()=>{
     manual.current=true;
@@ -70,13 +67,13 @@ export function TinkerClientMedia({poster,en}:{poster:string;en:boolean}){
 
   return <div ref={container} className={styles.media} data-client-media={failed?"poster":playing?"playing":frame?"paused":requested?"loading":"poster"}>
     <Image src={poster} width={512} height={288} alt="" aria-hidden="true" className={styles.poster} unoptimized priority />
-    {requested&&!failed&&<video className={styles.video} ref={media} src={tinkerValveRender} playsInline muted loop preload="auto"
+    {render&&requested&&!failed&&<video className={styles.video} ref={media} src={render} playsInline muted loop preload="auto"
       aria-hidden="true" onCanPlay={update} onPlaying={()=>{setFrame(true);setPlaying(true);}} onPause={()=>setPlaying(false)}
       onError={()=>{setFrame(false);setPlaying(false);setFailed(true);setRequested(false);}} />}
-    <button type="button" className={styles.motion} onClick={toggle}
+    {render && <button type="button" className={styles.motion} onClick={toggle}
       aria-label={playing?(en?"Pause hero animation":"Pausar animação do herói"):(en?"Animate hero":"Animar herói")}>
       {playing?<Pause size={14}/>:<Play size={14}/>}
       {playing?(en?"Pause":"Pausar"):(en?"Animate":"Animar")}
-    </button>
+    </button>}
   </div>;
 }

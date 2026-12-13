@@ -288,3 +288,5 @@
 .dialogScroll:focus {outline:none;}
 
 .slots { flex-wrap:wrap; }
+
+.title[data-long-name] {font-size:clamp(1.9rem,3.4vw,3.6rem);overflow-wrap:break-word;}
