@@ -203,7 +203,7 @@ describe("confirmação local de pagamento do Battle Pass pelo webhook", () => {
     expect(await active()).toBe(false);
   });
 
-  it.each([["mensal", 8990, 31], ["anual", 89900, 366]] as const)("cartão %s só libera após a cobrança aprovada", async (plan, cents, days) => {
+  it.each([["mensal", 4700, 31], ["anual", 59900, 366]] as const)("cartão %s só libera após a cobrança aprovada", async (plan, cents, days) => {
     await provision("mp", plan);
     const start = Date.now();
     const paidAt = new Date(start).toISOString();
@@ -229,11 +229,41 @@ describe("confirmação local de pagamento do Battle Pass pelo webhook", () => {
     await event("subscription_authorized_payment", String(authPay));
     expect(await expiry()).toEqual(expiryBefore);
     expect(await ledger()).toEqual(paid);
-    expect(m.notice).toHaveBeenCalledTimes(1);
+    expect(m.notice).toHaveBeenCalledExactlyOnceWith({
+      kind: "assinou_cartao", userId: buyer, isTest: true, plano: plan, amountCents: cents,
+    });
     await db.query("update subscriptions set next_payment_date = now() - interval '2 days' where id=$1", [sub]);
     expect(await active()).toBe(true);
     await db.query("update subscriptions set next_payment_date = now() - interval '4 days' where id=$1", [sub]);
     expect(await active()).toBe(false);
+  });
+
+  it("uma rodada de renovação usa a cobrança nova mais recente em um único aviso", async () => {
+    await provision("mp", "mensal");
+    await db.query("update subscriptions set status='authorized', next_payment_date = now() + interval '1 day' where id=$1", [sub]);
+    const start = Date.now();
+    const next = new Date(start + 31 * 86_400_000).toISOString();
+    const charges = [
+      { authorizedId: 40023, paymentId: 40013, amount: 59, approvedAt: new Date(start).toISOString() },
+      { authorizedId: 40024, paymentId: 40012, amount: 47, approvedAt: new Date(start).toISOString() },
+      { authorizedId: 40025, paymentId: 40014, amount: 63, approvedAt: new Date(start - 86_400_000).toISOString() },
+    ];
+    const invoices = charges.map(({ authorizedId, paymentId, amount, approvedAt }) => {
+      mp("/v1/payments/" + paymentId, { id: paymentId, status: "approved", currency_id: "BRL", transaction_amount: amount, date_approved: approvedAt });
+      return { id: authorizedId, preapproval_id: preapproval, status: "processed", payment: { id: paymentId, status: "approved" } };
+    });
+    mp("/preapproval/" + preapproval, { id: preapproval, status: "authorized", next_payment_date: next });
+    const search = "/authorized_payments/search?preapproval_id=" + preapproval + "&limit=50";
+    mp(search, { results: invoices });
+    await event("subscription_preapproval", preapproval);
+    const paid = await ledger();
+    expect(paid).toHaveLength(3);
+    mp(search, { results: invoices.toReversed() });
+    await event("subscription_preapproval", preapproval);
+    expect(await ledger()).toEqual(paid);
+    expect(m.notice).toHaveBeenCalledExactlyOnceWith({
+      kind: "renovou_cartao", userId: buyer, isTest: true, plano: "mensal", amountCents: 4700,
+    });
   });
 });
 

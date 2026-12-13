@@ -6,8 +6,8 @@ import { createServiceClient } from "@/lib/supabase/service";
 import { getPaymentDetail, isTestMode } from "@/lib/mercadopago";
 import { publicEnv } from "@/lib/env";
 import { DAY_MS } from "./config";
-import { chargeFrom } from "./charge";
-import { planoPeriodDays, planoPriceCents, type Plano } from "./plano";
+import { chargeFrom, type Charge } from "./charge";
+import { planoPeriodDays, type Plano } from "./plano";
 import {
   cancelBattlepassPreapproval,
   checkoutUrlOf,
@@ -103,10 +103,10 @@ async function approvedCharge(item: MpAuthorizedPayment) {
   return chargeFrom({ ...item, payment: { id: paymentId, status: item.payment.status } }, detail.data);
 }
 
-/** Grava as cobranças aprovadas que ainda não estão no livro. Devolve quantas entraram. */
-async function recordCharges(row: SubscriptionRow, preapproval: MpPreapproval): Promise<number> {
+/** Grava as cobranças aprovadas que ainda não estão no livro. Devolve a mais recente dentre as que entraram. */
+async function recordCharges(row: SubscriptionRow, preapproval: MpPreapproval): Promise<Charge | null> {
   const periodMs = planoPeriodDays(planoOf(row.plano)) * DAY_MS;
-  if (!row.mp_preapproval_id) return 0;
+  if (!row.mp_preapproval_id) return null;
   const charges = await listAuthorizedPayments(row.mp_preapproval_id);
   if (!charges.success) throw new Error(`listar cobranças falhou: ${charges.error}`);
   const { data: known, error: knownError } = await createServiceClient()
@@ -116,7 +116,7 @@ async function recordCharges(row: SubscriptionRow, preapproval: MpPreapproval): 
     .not("mp_authorized_payment_id", "is", null);
   if (knownError) throw new Error(`ler cobranças gravadas falhou: ${knownError.message}`);
   const recorded = new Set((known ?? []).map((k) => k.mp_authorized_payment_id));
-  let added = 0;
+  let latest: Charge | null = null;
   for (const item of charges.data) {
     if (recorded.has(item.id)) continue;
     const charge = await approvedCharge(item);
@@ -132,9 +132,15 @@ async function recordCharges(row: SubscriptionRow, preapproval: MpPreapproval): 
       p_gateway: { authorized_payment: item.id, status: item.status ?? null, payment_status: item.payment?.status ?? null },
     });
     if (error) throw new Error(`gravar cobrança falhou: ${error.message}`);
-    if (data === true) added += 1;
+    if (data !== true) continue;
+    const paidAt = Date.parse(charge.paidAt);
+    const previousPaidAt = latest ? Date.parse(latest.paidAt) : null;
+    if (!latest || previousPaidAt === null || paidAt > previousPaidAt ||
+      (paidAt === previousPaidAt && charge.authorizedId > latest.authorizedId)) {
+      latest = charge;
+    }
   }
-  return added;
+  return latest;
 }
 
 export type SyncResult = "ativou" | "renovou" | "cancelou" | "pausou" | "nada";
@@ -168,14 +174,14 @@ export async function syncCardSubscription(row: SubscriptionRow): Promise<SyncRe
       .in("status", ["pending", "paused"]);
     if (error) throw new Error(`autorizar assinatura falhou: ${error.message}`);
   }
-  const added = await recordCharges(row, preapproval);
-  if (added === 0) return "nada";
+  const latest = await recordCharges(row, preapproval);
+  if (!latest) return "nada";
   const plano = planoOf(row.plano);
   if (wasActive) {
-    void notifyBattlepass({ kind: "renovou_cartao", userId: row.user_id, isTest: row.is_test, plano, amountCents: planoPriceCents(plano) });
+    void notifyBattlepass({ kind: "renovou_cartao", userId: row.user_id, isTest: row.is_test, plano, amountCents: latest.amountCents });
     return "renovou";
   }
-  void notifyBattlepass({ kind: "assinou_cartao", userId: row.user_id, isTest: row.is_test, plano });
+  void notifyBattlepass({ kind: "assinou_cartao", userId: row.user_id, isTest: row.is_test, plano, amountCents: latest.amountCents });
   return "ativou";
 }
 

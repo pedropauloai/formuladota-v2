@@ -4,9 +4,9 @@ import { eventText } from "./notify-text";
 const base = { userId: "u1", isTest: false };
 
 describe("aviso do Battlepass no Discord", () => {
-  it("a venda no cartão diz o plano e o preço dele", () => {
-    expect(eventText({ ...base, kind: "assinou_cartao", plano: "mensal" }, "Fulano")).toBe("Fulano assinou o Battlepass mensal no cartão (R$ 89,90 por mês).");
-    expect(eventText({ ...base, kind: "assinou_cartao", plano: "anual" }, "Fulano")).toBe("Fulano assinou o Battlepass anual no cartão (R$ 899,00 por ano).");
+  it("a venda no cartão diz o plano e o valor efetivamente cobrado", () => {
+    expect(eventText({ ...base, kind: "assinou_cartao", plano: "mensal", amountCents: 4700 }, "Fulano")).toBe("Fulano assinou o Battlepass mensal no cartão (R$ 47,00 por mês).");
+    expect(eventText({ ...base, kind: "assinou_cartao", plano: "anual", amountCents: 59900 }, "Fulano")).toBe("Fulano assinou o Battlepass anual no cartão (R$ 599,00 por ano).");
   });
 
   it("a renovação no cartão diz o plano", () => {
@@ -33,6 +33,6 @@ describe("aviso do Battlepass no Discord", () => {
   });
 
   it("nome do jogador vai como texto, sem formatação nem menção", () => {
-    expect(eventText({ ...base, kind: "assinou_cartao", plano: "mensal" }, "@everyone *x*")).toContain(String.raw`\@everyone \*x\*`);
+    expect(eventText({ ...base, kind: "assinou_cartao", plano: "mensal", amountCents: 4700 }, "@everyone *x*")).toContain(String.raw`\@everyone \*x\*`);
   });
 });
