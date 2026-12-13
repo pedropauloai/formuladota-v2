@@ -18,17 +18,37 @@ export function HeroArrow({hero, direction, en, className}:{
   return <Link href={href} scroll={false} aria-label={`${label}: ${hero.name}`} title={hero.name}
     className={cn("inline-flex min-h-10 min-w-9 items-center justify-center gap-1 px-1 text-text-muted hover:text-text-display focus-visible:outline-2 focus-visible:outline-brand-primary min-[550px]:px-2", className)}
     onNavigate={event=>{
-      if(!document.startViewTransition || matchMedia("(prefers-reduced-motion: reduce)").matches)return;
-      event.preventDefault();
+      if(matchMedia("(prefers-reduced-motion: reduce)").matches)return;
       const token=++flight, root=document.documentElement;
+      const enter=(target:HTMLElement)=>{
+        if(token===flight)target.animate(
+          [{transform:`translateX(${direction==="next"?16:-16}%)`,opacity:0},{transform:"translateX(0)",opacity:1}],
+          {duration:260,easing:"cubic-bezier(.2,.65,.3,1)"},
+        );
+      };
+      function observeDestination(onArrival:(target:HTMLElement)=>void, onExpiry:()=>void){
+        const observer=new MutationObserver(()=>{
+          const target=document.querySelector<HTMLElement>(`[data-meta-hero-content="${hero.slug}"]`);
+          if(!target)return;
+          clearTimeout(expiry);observer.disconnect();onArrival(target);
+        });
+        observer.observe(document.body,{subtree:true,childList:true,attributes:true,attributeFilter:["data-meta-hero-content"]});
+        const expiry=setTimeout(()=>{observer.disconnect();onExpiry();},8000);
+      }
+      if(!document.startViewTransition){
+        observeDestination(enter,()=>{});
+        return; // Next Link mantém a navegação no mesmo documento.
+      }
+      event.preventDefault();
       root.dataset.heroFlight=direction;
       const motion=document.startViewTransition(()=>new Promise<void>(resolve=>{
-        const clear=()=>{observer.disconnect();clearTimeout(timer);resolve();};
-        const observer=new MutationObserver(()=>{
-          if(document.querySelector(`[data-meta-hero-content="${hero.slug}"]`))clear();
-        });
-        observer.observe(document.getElementById("site-content")??document.body,{subtree:true,childList:true,attributes:true,attributeFilter:["data-meta-hero-content"]});
-        const timer=setTimeout(()=>{motion.skipTransition();clear();},1500);
+        let skipped=false;
+        const budget=setTimeout(()=>{skipped=true;motion.skipTransition();resolve();},1500);
+        observeDestination(target=>{
+          clearTimeout(budget);
+          if(skipped)enter(target);
+          resolve();
+        },()=>{clearTimeout(budget);resolve();});
         router.push(href,{scroll:false});
       }));
       void motion.finished.catch(()=>{}).finally(()=>{
