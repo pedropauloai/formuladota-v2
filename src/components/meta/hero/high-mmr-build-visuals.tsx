@@ -1,4 +1,5 @@
 import Image from "next/image";
+import { Tooltip } from "@/components/ui/tooltip";
 import { cn } from "@/lib/utils";
 import { heroAbilities } from "@/lib/dota/hero-meta/catalogs";
 import { firstTalentChoices, splitSkillSequence } from "@/lib/dota/hero-meta/skill-sequence";
@@ -31,7 +32,7 @@ export function InitialPurchases({ ids, en }: { ids: readonly number[]; en: bool
 
 const treeLevels = [25,20,15,10] as const;
 const talentName=(id:number,heroId:number,en:boolean)=>
-  (en ? getAbilityById(id)?.dname : talentText(heroId,id)) ?? (en ? "Talent" : "Talento");
+  ((!en && talentText(heroId,id)) || getAbilityById(id)?.dname) ?? (en ? "Talent" : "Talento");
 
 function TalentIcon({size=24,picks=[]}:{size?:number;picks?:{level:number;side:"left"|"right"}[]}) {
   return <span className="relative inline-block shrink-0" style={{width:size,height:size}} aria-hidden="true">
@@ -53,15 +54,31 @@ export function CompactTalentTree({ids,heroId,en}:{ids:readonly number[];heroId:
     const id=selected.get(level);
     if(id==null)return [];
     const side=id===left?.id?"left":id===right?.id?"right":null;
-    return side?[{level,side,name:talentName(id,heroId,en)} as const]:[];
+    return side?[{level,side} as const]:[];
   });
-  const label=en?"Talents":"Talentos";
-  const description=active.map(t=>t.level+": "+t.name).join(" · ");
+  const label=en?"Talent tree":"Árvore de talentos";
+  const details = <span className="grid gap-1.5" data-meta-talent-tooltip>
+    <span className="font-semibold text-text-display">{label}</span>
+    {treeLevels.map(level => {
+      const pair = tree.filter(t => t.level === level);
+      const pick = selected.get(level);
+      return <span key={level} className="grid grid-cols-[minmax(0,1fr)_1.5rem_minmax(0,1fr)] items-center gap-1.5">
+        {pair.map((t, i) => <span key={t.id} className={cn("row-start-1 rounded px-1 py-0.5", i === 0 ? "col-start-1 text-right" : "col-start-3",
+          t.id === pick ? "bg-gold/15 font-semibold text-gold" : "text-text-muted")} data-tooltip-pick={t.id === pick ? (i === 0 ? "left" : "right") : undefined}>
+          {t.id === pick && <span className="sr-only">{en ? "Selected: " : "Escolhido: "}</span>}{talentName(t.id,heroId,en)}
+        </span>)}
+        <span className="col-start-2 row-start-1 text-center font-semibold text-text-display">{level}</span>
+      </span>;
+    })}
+    {active.length === 0 && <span className="text-text-muted">{en ? "No choices recorded" : "Sem talentos registrados"}</span>}
+  </span>;
   return <section className="grid w-fit min-w-16 justify-items-center gap-1" data-talent-compact>
     <h4 className="text-xs font-semibold text-text-display">{label}</h4>
-    <span role="img" aria-label={description||label} title={description||label} className="flex">
-      <TalentIcon size={58} picks={active}/>
-    </span>
+    <Tooltip content={details} className="rounded-sm" contentClassName="w-[min(20rem,calc(100vw-1rem))] max-w-none">
+      <span role="img" aria-label={label} className="flex">
+        <TalentIcon size={58} picks={active}/>
+      </span>
+    </Tooltip>
   </section>;
 }
 

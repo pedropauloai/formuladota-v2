@@ -15,7 +15,7 @@ describe("nomes oficiais em português do datafeed da Valve", () => {
   it("o número do talento vem do valor que ele soma na habilidade", () => {
     expect(texto?.talents["6152"]).toBe("+50 de dano para Laser");
     expect(texto?.talents["1266"]).toBe("+1s de duração para Marcha das Máquinas");
-    expect(texto?.talents["1797"]).toBe("-0,25s de duração do Desarme");
+    expect(texto?.talents["1797"]).toBe("-0,25 s de tempo de canalização do Rearm");
   });
 
   it("o número que está no próprio talento", () => {

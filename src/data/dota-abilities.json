@@ -6469,6 +6469,11 @@
     "dname": "+1 Proximity Mines Max Charges",
     "img": null
   },
+  "1956": {
+    "name": "special_bonus_hp_regen_4_5",
+    "dname": "+4.5 Health Regen",
+    "img": null
+  },
   "1957": {
     "name": "special_bonus_unique_bex_cosmic_horrors_health",
     "dname": "+175 Cosmic Horror Health",

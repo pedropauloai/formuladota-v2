@@ -28,7 +28,7 @@ it("renderiza o ícone oficial e separa os talentos dos pontos das habilidades",
 
 it("usa os pips originais e não marca o segundo talento do mesmo nível", () => {
   const html = renderToStaticMarkup(createElement(CompactTalentTree,{ids:[1266,6152,7898,1797],heroId:34,en:false}));
-  for (const [level, side] of [[10,"left"],[15,"right"],[25,"left"]]) {
+  for (const [level, side] of [[10,"right"],[15,"left"],[25,"right"]]) {
     expect(html).toContain(`data-talent-level="${level}" data-pick="${side}"`);
     expect(html).toContain(`/dota/talentos-hud/pip${level}.png`);
   }
@@ -89,4 +89,14 @@ it("confere os dois lados de nível 25 de todos os heróis do catálogo", () => 
       expect(compact).toContain('data-talent-level="25" data-pick="' + side + '"');
     }
   }
+});
+
+it("exibe Rearm à esquerda e não coloca dica de navegador no ícone de partida", () => {
+  const full = renderToStaticMarkup(createElement(SkillProgression, { ids: [1797], heroId: 34, en: false, fullTree: true }));
+  expect(full).toMatch(/data-meta-talent-selected="left"[^>]*>[\s\S]*?-0,25 s de tempo de canalização do Rearm/);
+  expect(full).not.toContain("Desarme");
+  const compact = renderToStaticMarkup(createElement(CompactTalentTree, { ids: [1797], heroId: 34, en: false }));
+  expect(compact).toContain('data-talent-level="25" data-pick="left"');
+  expect(compact).toContain('tabindex="0"');
+  expect(compact).not.toContain('title=');
 });

@@ -1,79 +1,79 @@
 /**
- * Catálogo das habilidades de cada herói, com o nível de cada talento (10, 15, 20 e 25).
- * Fonte: OpenDota /constants/hero_abilities (habilidades e talentos por nome, com o nível do talento de 1 a 4)
- * e /constants/ability_ids (id da Valve para cada nome) + /constants/heroes (nome interno para o id do herói).
- * Saída: src/data/dota-hero-abilities.json, { [heroId]: { abilities: [id...], talents: [[id, nível]...] } }.
- *
- * Uso: pnpm gen:hero-abilities. Regerar a cada patch, junto do gen:abilities (talento novo ganha id novo).
- * Usado pela ficha do herói no /meta (árvore de talentos e ordem das habilidades).
+ * Regerar ao atualizar o patch: pnpm gen:hero-abilities /caminho/para/scripts/npc/heroes
+ * Use os arquivos extraídos do VPK do cliente Steam com Source 2 Viewer (-f scripts/npc/heroes/).
+ * OpenDota dá os IDs e a lista de habilidades. Para talentos, o HUD da Valve coloca
+ * Upgrade1/3/5/7 à direita e Upgrade2/4/6/8 à esquerda. Não use a ordem da OpenDota
+ * para decidir o lado: ela não é garantida nem constante.
  */
-
-import { writeFileSync, mkdirSync } from "fs";
-import { resolve, dirname } from "path";
-import { fileURLToPath } from "url";
-
-interface HeroAbilitiesEntry {
-  abilities?: string[];
-  talents?: Array<{ name?: string; level?: number }>;
-}
-
-interface OpenDotaHero {
-  id?: number;
-  name?: string;
-}
+import { readFileSync, readdirSync, writeFileSync } from "node:fs";
+import { resolve } from "node:path";
 
 type Catalog = Record<string, { abilities: number[]; talents: Array<[number, number]> }>;
+type Hero = { id?: number; name?: string };
+type Ability = { name: string; dname: string; img: string | null };
 
-// O nível do talento na OpenDota vai de 1 a 4; no jogo, 10, 15, 20 e 25.
-const TALENT_LEVELS: Record<number, number> = { 1: 10, 2: 15, 3: 20, 4: 25 };
+const root = resolve(import.meta.dirname, "..");
+const output = resolve(root, "src/data/dota-hero-abilities.json");
+const abilitiesFile = resolve(root, "src/data/dota-abilities.json");
 
-async function fetchJson<T>(path: string): Promise<T> {
-  const res = await fetch(`https://api.opendota.com/api${path}`);
-  if (!res.ok) throw new Error(`${path} retornou ${res.status}: ${res.statusText}`);
+async function get<T>(url: string): Promise<T> {
+  const res = await fetch(url, { signal: AbortSignal.timeout(15000) });
+  if (!res.ok) throw new Error(url + " respondeu " + res.status);
   return res.json() as Promise<T>;
 }
 
-function entryOf(entry: HeroAbilitiesEntry, idOf: Map<string, number>): Catalog[string] {
-  const abilities = (entry.abilities ?? []).flatMap((name) => {
-    const id = idOf.get(name);
-    return id ? [id] : [];
-  });
-  const talents = (entry.talents ?? []).flatMap((t): Array<[number, number]> => {
-    const id = t.name ? idOf.get(t.name) : undefined;
-    const level = t.level ? TALENT_LEVELS[t.level] : undefined;
-    return id && level ? [[id, level]] : [];
-  });
-  return { abilities, talents };
-}
-
-async function main(): Promise<void> {
-  console.log("Buscando habilidades por herói na OpenDota API...");
+async function main() {
+  const dir = process.argv[2];
+  if (!dir) throw new Error("Informe o diretório scripts/npc/heroes extraído do cliente Steam. Sem os slots da Valve não há como verificar os lados.");
+  const known = JSON.parse(readFileSync(output, "utf8")) as Catalog;
+  const previousAbilities = JSON.parse(readFileSync(abilitiesFile, "utf8")) as Record<string, Ability>;
+  const ids = new Map(Object.entries(previousAbilities).flatMap(([id, a]) =>
+    /^\d+$/.test(id) ? [[a.name, Number(id)] as const] : [],
+  ));
+  const base = "https://api.opendota.com/api/constants/";
   const [byHero, abilityIds, heroes] = await Promise.all([
-    fetchJson<Record<string, HeroAbilitiesEntry>>("/constants/hero_abilities"),
-    fetchJson<Record<string, string>>("/constants/ability_ids"),
-    fetchJson<Record<string, OpenDotaHero>>("/constants/heroes"),
+    get<Record<string, { abilities?: string[] }>>(base + "hero_abilities"),
+    get<Record<string, string>>(base + "ability_ids"),
+    get<Record<string, Hero>>(base + "heroes"),
   ]);
-  const idOf = new Map(Object.entries(abilityIds).map(([id, name]) => [name, Number(id)]));
-  const heroIdOf = new Map(Object.values(heroes).flatMap((h) => (h.name && h.id ? [[h.name, h.id] as const] : [])));
+  for (const [id, name] of Object.entries(abilityIds)) if (/^\d+$/.test(id)) ids.set(name, Number(id));
 
+  const files = new Map<number, string>();
+  for (const file of readdirSync(dir)) {
+    if (!/^npc_dota_hero_.+\.txt$/.test(file)) continue;
+    const text = readFileSync(resolve(dir, file), "utf8");
+    const heroId = text.match(/^\s*"HeroID"\s+"(\d+)"/m)?.[1];
+    if (heroId) files.set(Number(heroId), text);
+  }
   const catalog: Catalog = {};
-  for (const [name, entry] of Object.entries(byHero)) {
-    const heroId = heroIdOf.get(name);
-    if (heroId) catalog[String(heroId)] = entryOf(entry, idOf);
+  for (const hero of Object.values(heroes)) {
+    const { id, name } = hero;
+    if (!id || !name || !byHero[name]) continue;
+    const original = files.get(id);
+    if (!original) throw new Error("Herói ausente dos arquivos da Valve: " + name);
+    const slots = [...original.matchAll(/^\s*"Ability(\d+)"\s+"(special_bonus_[^"]+)"/gm)]
+      .map(([, slot, talent]) => ({ slot: Number(slot), talent: talent! })).sort((a, b) => a.slot - b.slot);
+    if (slots.length !== 8 || new Set(slots.map(s => s.talent)).size !== 8) {
+      throw new Error("O cliente não trouxe oito talentos distintos para " + name);
+    }
+    const levels = [10, 15, 20, 25];
+    // Slots do jogo vêm direita, esquerda. O catálogo armazena esquerda, direita.
+    const talents = levels.flatMap((level, i) => [slots[i * 2 + 1]!, slots[i * 2]!].map(({ talent }): [number, number] => {
+      const abilityId = ids.get(talent);
+      if (!abilityId) throw new Error("Sem ID de talento: " + talent + " (" + name + "). Confira o datafeed da Valve e atualize dota-abilities.json.");
+      return [abilityId, level];
+    }));
+    const abilities = (byHero[name].abilities ?? []).flatMap(a => ids.get(a) ?? []);
+    catalog[String(id)] = { abilities, talents };
   }
-
-  const count = Object.keys(catalog).length;
-  if (count < 120) {
-    console.error(`Aviso: apenas ${count} heróis. Esperado >=120. Verifique a API.`);
-    process.exit(1);
-  }
-  const outPath = resolve(dirname(fileURLToPath(import.meta.url)), "../src/data/dota-hero-abilities.json");
-  mkdirSync(dirname(outPath), { recursive: true });
-  writeFileSync(outPath, JSON.stringify(catalog) + "\n", "utf-8");
-  console.log(`Gerados ${count} heróis em src/data/dota-hero-abilities.json`);
+  if (Object.keys(known).some(id => !catalog[id])) throw new Error("Heróis do catálogo atual ficaram de fora; a geração foi cancelada.");
+  writeFileSync(output, "{\n" + Object.entries(catalog).map(([id, entry]) =>
+    "  " + JSON.stringify(id) + ": " + JSON.stringify(entry),
+  ).join(",\n") + "\n}\n", "utf8");
+  console.log("Habilidades e lados da árvore verificados para " + Object.keys(catalog).length + " heróis.");
 }
 
-main().catch((err) => {
-  console.error("Erro inesperado em gen-hero-abilities:", err);
-  process.exit(1);
+main().catch((error: unknown) => {
+  console.error(error);
+  process.exitCode = 1;
 });

@@ -78,12 +78,12 @@ describe("montagem da build (Tinker no meio, Divino e Imortal, semana de 26/11)"
   it("talentos por nível, com a escolha e o selo só de mais escolhido; talento sem dado fica sem número", () => {
     const nivel10 = build.talents.find((t) => t.level === 10);
     expect(nivel10?.talents.map((t) => [t.id, t.matches, t.top])).toEqual([
-      [1266, 430, false],
-      [1675, 7756, true],
+      [1675, 7756, true], // esquerda no jogo
+      [1266, 430, false], // direita no jogo
     ]);
-    expect(nivel10?.talents[1]?.winRate).toBeCloseTo(adjustedWinRate(3804, 7756, (mid.wins / mid.matches) * 100), 6);
+    expect(nivel10?.talents.find(t => t.id === 1675)?.winRate).toBeCloseTo(adjustedWinRate(3804, 7756, (mid.wins / mid.matches) * 100), 6);
     const nivel15 = build.talents.find((t) => t.level === 15);
-    expect(nivel15?.talents[0]).toMatchObject({ id: 1795, matches: 0, share: null, winRate: null, top: false });
+    expect(nivel15?.talents.find(t => t.id === 1795)).toMatchObject({ id: 1795, matches: 0, share: null, winRate: null, top: false });
   });
 
   it("ordem de maximizar e primeiro ponto pelo nível mediano", () => {
