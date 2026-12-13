@@ -30,3 +30,16 @@ jobs:
       - run: pnpm build
       # O mesmo pacote que vai para a Cloudflare; falha se o OpenNext não conseguir montar o Worker.
       - run: pnpm cf:build
+      - name: Registrar evidência do pacote Cloudflare
+        shell: bash
+        run: |
+          worker=.open-next/worker.js
+          test -s "$worker"
+          commit="$(git rev-parse HEAD)"
+          checksum="$(sha256sum -- "$worker" | cut -d ' ' -f 1)"
+          {
+            printf '### Pacote Cloudflare verificado no CI\n\n'
+            printf -- '- Commit do checkout: `%s`\n' "$commit"
+            printf -- '- SHA-256 de `%s`: `%s`\n\n' "$worker" "$checksum"
+            printf 'Evidência do build no CI; não identifica a versão publicada na Cloudflare.\n'
+          } >> "$GITHUB_STEP_SUMMARY"
