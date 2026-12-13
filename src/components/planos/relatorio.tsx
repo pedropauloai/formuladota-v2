@@ -11,6 +11,8 @@ import { Link } from "@/i18n/navigation";
 import { replayUrl } from "@/lib/dota/timeline/replay-links";
 import { CAPTURAS } from "./capturas";
 import { Tela } from "./tela";
+import { LinkRelatorioGratis } from "./atalho";
+import type { AcaoRelatorioGratis } from "@/lib/analise/acao-planos";
 
 const PARTES: readonly { chave: "Errors" | "Wins" | "Task" | "Trend"; icon: LucideIcon; cor: string }[] = [
   { chave: "Errors", icon: TriangleAlert, cor: "text-brand-text" },
@@ -32,7 +34,7 @@ export function AtalhoRelatorio() {
   );
 }
 
-export function BeneficioRelatorio({ mostrarRelatorioGratis }: { mostrarRelatorioGratis: boolean }) {
+export function BeneficioRelatorio({ acaoGratis }: { acaoGratis: AcaoRelatorioGratis | null }) {
   const t = useTranslations("battlepass");
   const rt = useTranslations("planos.report");
   return (
@@ -43,12 +45,7 @@ export function BeneficioRelatorio({ mostrarRelatorioGratis }: { mostrarRelatori
         </h2>
         <p className={SECTION_LEAD}>{t("reportLead")}</p>
         <div className="flex flex-wrap items-center gap-x-3 gap-y-2">
-          {mostrarRelatorioGratis && (
-            <Link href="/minhas-partidas" prefetch={false} className={cn(plate({ kind: "cta" }), "gap-2 whitespace-normal")} data-bp-testar-relatorio>
-              {t("freeReportCta")}
-              <ArrowRight size={14} className="shrink-0" aria-hidden="true" />
-            </Link>
-          )}
+          {acaoGratis && <LinkRelatorioGratis acao={acaoGratis} className={cn(plate({ kind: "cta" }), "gap-2 whitespace-normal")} />}
           <Link href={replayUrl(PARTIDA_EXEMPLO)} className={cn(plate({ kind: "ghost" }), "gap-2 whitespace-normal")} data-bp-replay-exemplo>
             <Play size={16} className="shrink-0" aria-hidden="true" />
             {rt("replay")}

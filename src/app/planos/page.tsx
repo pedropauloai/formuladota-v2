@@ -17,6 +17,8 @@ import { BATTLEPASS } from "@/lib/battlepass/config";
 import { battlepassVendaOn } from "@/lib/battlepass/flag";
 import type { Plano } from "@/lib/battlepass/plano";
 import { minhasPartidasOn } from "@/lib/analise/flag";
+import { acessoDe, relatorioGratisDe } from "@/lib/analise/pagina-server";
+import { acaoRelatorioGratis } from "@/lib/analise/acao-planos";
 import { formatPrice } from "@/lib/loja/money";
 import { getActiveProduct } from "@/lib/loja/catalog";
 import { PARTY_PRODUCT_SLUG, getViewerSteam } from "@/lib/loja/fila/server";
@@ -131,10 +133,14 @@ export default async function PlanosPage({ searchParams }: { searchParams: Searc
   }
   const returning = user && typeof params.assinatura === "string" && UUID.test(params.assinatura) ? params.assinatura : null;
   const buying = !mine.failed && (state === "nenhum" || state === "encerrado");
+  const userId = user?.id ?? null;
+  const acaoGratis = onSale && partidasOn && !mine.failed && state !== "ativo"
+    ? await acaoRelatorioGratis((await acessoDe(userId)).estado, () => relatorioGratisDe(userId))
+    : null;
   const aside = (
     <>
       {state === "ativo" && <AtalhoAssinante partidas={partidasOn} shards={!!shards} />}
-      {state === "nenhum" && partidasOn && !mine.failed && <AtalhoGratis />}
+      {acaoGratis && <AtalhoGratis acao={acaoGratis} />}
     </>
   );
   return (
@@ -153,7 +159,7 @@ export default async function PlanosPage({ searchParams }: { searchParams: Searc
         quickAccess={<AtalhoRelatorio />}
         aside={aside}
       />
-      <BeneficioRelatorio mostrarRelatorioGratis={state === "nenhum" && partidasOn && !mine.failed} />
+      <BeneficioRelatorio acaoGratis={acaoGratis} />
       <BeneficioLive />
       <BeneficioShards seatCents={seatCents} />
       <BeneficioSelo />
