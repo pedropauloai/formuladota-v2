@@ -1,3 +1,4 @@
+import { minhasPartidasOn } from "@/lib/analise/flag";
 import Image from "next/image";
 import { Fragment, type ReactNode } from "react";
 import { ArrowUpRight, ChevronLeft, ChevronRight, Clock3 } from "lucide-react";
@@ -169,7 +170,9 @@ function labelDate(timestamp: number | string, locale: string): string {
 }
 
 export async function HighMmrGuide({ hero, data, slug }: { hero: CatalogHero; data: Guide; slug: string }) {
-  const [tm, t, locale] = await Promise.all([getTranslations("meta"), getTranslations("metaHero"), pageLocale()]);
+  const [tm, t, tb, locale, partidasOn] = await Promise.all([
+    getTranslations("meta"), getTranslations("metaHero"), getTranslations("battlepass"), pageLocale(), minhasPartidasOn().catch(() => false),
+  ]);
   const en = locale.startsWith("en");
   const number = new Intl.NumberFormat(locale);
   const count = data.verifiedCount;
@@ -213,6 +216,12 @@ export async function HighMmrGuide({ hero, data, slug }: { hero: CatalogHero; da
       <nav aria-label={en ? "Hero guide sections" : "Seções da ficha"} className="flex flex-wrap gap-2">
         <a href="#build" className={cn(plate({ kind: "tab", small: true }), "min-h-9 px-3 text-base text-gold")}>{t("tabBuild")}</a>
         <a href="#partidas" className={cn(plate({ kind: "tab", small: true }), "min-h-9 px-3 text-base")}>{t("tabMatches")}</a>
+        {partidasOn && (
+          <Link href="/minhas-partidas" prefetch={false}
+            className={cn(plate({ kind: "ghost", small: true }), "min-h-9 px-3 text-sm sm:ml-auto")}>
+            {tb("freeReportCta")}
+          </Link>
+        )}
       </nav>
 
       <section id="build" className={cn(panel("neutral"), "min-w-0 scroll-mt-20")}>
