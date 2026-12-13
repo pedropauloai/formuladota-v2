@@ -1,14 +1,15 @@
 import { createElement } from "react";
 import { renderToStaticMarkup } from "react-dom/server";
-import { expect,it } from "vitest";
+import { expect,it,vi } from "vitest";
 import { tinkerBlueprint } from "@/lib/dota/hero-meta/tinker-blueprint";
 import { TinkerClient } from "./tinker-client";
+
+vi.mock("@/i18n/navigation",()=>({Link:(props:{href:string;className?:string;children?:import("react").ReactNode})=>createElement("a",props)}));
 
 it("mostra identidade, atributos, build e navegação sem baixar mídia no HTML inicial",()=>{
   const html=renderToStaticMarkup(createElement(TinkerClient,{
     poster:"/placeholder.png",patch:"7.42a",en:false,role:"Mid",count:"8 partidas confirmadas",
     build:tinkerBlueprint(34,2,"7.42a"),
-    buildTab:createElement("a",{href:"#build"},"Build"),matchesTab:createElement("a",{href:"#partidas"},"Partidas"),
     report:null,roles:null,
   }));
   expect(html).toContain('data-client-media="poster"');

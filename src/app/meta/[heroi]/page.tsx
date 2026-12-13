@@ -50,8 +50,8 @@ export default async function HeroMetaPage(props: Props) {
 
   return (
     <ClientShell currentRoute="/meta">
-      <div className={cn(v2Page, "overflow-x-clip")}>
-        <div className="mx-auto flex w-full max-w-7xl flex-col gap-4 px-3 pb-28 pt-4 sm:px-6 lg:px-8">
+      <div className={cn(v2Page, "overflow-x-clip", hero.id===34 && "[container-type:inline-size]")}>
+        <div className="mx-auto flex w-full max-w-7xl flex-col gap-4 px-3 pb-28 pt-4 sm:px-6 lg:px-8 [&:has([data-hero-client])]:pt-0 [&:has([data-fixed-hero])]:pb-0">
           {data ? (
             <HighMmrGuide data={data} hero={hero} slug={heroSlug(hero.name_en)} />
           ) : (

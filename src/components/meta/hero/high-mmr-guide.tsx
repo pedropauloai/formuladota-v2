@@ -1,5 +1,6 @@
 import { canReadReplay3DAssets } from "@/lib/dota/replay-3d/access";
 import { TinkerClient } from "./tinker-client";
+import { TinkerClientFrame } from "./tinker-client-frame";
 import { showTinkerClient } from "./hero-stage-policy";
 import { minhasPartidasOn } from "@/lib/analise/flag";
 import Image from "next/image";
@@ -194,7 +195,7 @@ export async function HighMmrGuide({ hero, data, slug }: { hero: CatalogHero; da
         const active = Number(position) === data.position;
         const n = data.counts[Number(position) - 1] ?? 0;
         return (
-          <Link key={position} href={`/meta/${slug}?position=${position}`} aria-current={active ? "page" : undefined}
+          <Link key={position} href={`/meta/${slug}?position=${position}`} aria-current={active ? "page" : undefined} aria-label={tm(roleKey(position))+" · "+number.format(n)}
             className={cn(plate({ kind: "tab", small: true }), "min-h-10 gap-1.5 px-2 text-sm sm:px-3 sm:text-base", active && "border-gold/70 text-gold")}>
             <Image src={POSITION_ICON[position]} alt="" width={18} height={18} className="size-[18px] object-contain" aria-hidden />
             <span>{tm(roleKey(position))}</span>
@@ -205,36 +206,11 @@ export async function HighMmrGuide({ hero, data, slug }: { hero: CatalogHero; da
     </nav>
   );
 
-  return (
-    <>
-      <header className="flex min-w-0 flex-col gap-3">
-        <Link href="/meta" className="inline-flex w-fit items-center gap-1 text-xs font-semibold uppercase tracking-wide text-text-faded hover:text-text-display">
-          <ChevronLeft size={14} aria-hidden /> {t("back")}
-        </Link>
-        {clientOn ? <TinkerClient poster={hero.image_full} patch={data.patch} en={en}
-          role={tm(roleKey(positions[data.position-1]??"2"))} count={confirmed} build={blueprint}
-          buildTab={buildTab} matchesTab={matchesTab} report={report} roles={roles}/>
-        : <div className={cn(panel("neutral"), "grid min-w-0 gap-4 p-3 sm:p-4")}>
-          <div className="flex min-w-0 items-center gap-3 sm:gap-5">
-            <Image src={hero.image_full} alt="" width={224} height={126} unoptimized priority
-              className="aspect-video h-auto w-[94px] shrink-0 rounded-sm object-cover ring-1 ring-white/10 sm:w-40" />
-            <div className="min-w-0">
-              <p className="mb-1 text-xs font-semibold uppercase tracking-wider text-gold">{data.patch ? `Patch ${data.patch} · ` : ""}7.000+ MMR</p>
-              <h1 {...dicaHeroi(hero.id)} className="break-words font-display-condensed text-3xl uppercase leading-none text-text-display sm:text-5xl">{hero.name_en}</h1>
-              <p className="mt-1.5 text-xs text-text-muted sm:text-sm">{confirmed}</p>
-            </div>
-          </div>
-          {roles}
-        </div>}
-      </header>
-
-      {!clientOn&&<nav aria-label={en ? "Hero guide sections" : "Seções da ficha"} className="flex flex-wrap gap-2">
-        {buildTab}{matchesTab}{report&&<span className="sm:ml-auto">{report}</span>}
-      </nav>}
-
-      <section id="build" className={cn(panel("neutral"), "min-w-0 scroll-mt-20")}>
+  const buildPanel=(
+    <section id="build" className={cn(panel("neutral"), "min-w-0 scroll-mt-20")}>
         <PanelTitle>{en ? "Suggested build" : "Build sugerida"}</PanelTitle>
         <div className="grid gap-4 p-3 sm:p-4">
+          {clientOn&&report&&<div className="md:hidden">{report}</div>}
           {blueprint
             ? <TinkerBlueprint build={blueprint} en={en}/>
             : data.metaBuild
@@ -242,8 +218,10 @@ export async function HighMmrGuide({ hero, data, slug }: { hero: CatalogHero; da
               : <SkillProgression ids={[]} heroId={hero.id} en={en} fullTree recommendations={data.talents} />}
         </div>
       </section>
-
-      <section id="partidas" className={cn(panel("neutral"), "min-w-0 scroll-mt-20")}>
+  );
+  const matchesPanel=(
+    <>
+    <section id="partidas" className={cn(panel("neutral"), "min-w-0 scroll-mt-20")}>
         <PanelTitle aside={en ? `${number.format(data.detailed)} of ${number.format(count)} with build details` : `${number.format(data.detailed)} de ${number.format(count)} com detalhes da build`}>{t("tabMatches")}</PanelTitle>
         {matches.length ? (
 
@@ -262,6 +240,41 @@ export async function HighMmrGuide({ hero, data, slug }: { hero: CatalogHero; da
         {en ? "MMR is the lobby average. Match details: STRATZ." : "O MMR é a média do lobby. Detalhes das partidas: STRATZ."}
         {refreshed && <span>{en ? "Updated" : "Atualizado"}: {refreshed}</span>}
       </footer>
+    </>
+  );
+
+  if(clientOn)return <TinkerClientFrame en={en} page={data.page} position={data.position} build={buildPanel} matches={matchesPanel}>
+    <TinkerClient poster={hero.image_full} patch={data.patch} en={en}
+      role={tm(roleKey(positions[data.position-1]??"2"))} count={confirmed} build={blueprint}
+      report={report} roles={roles}/>
+  </TinkerClientFrame>;
+
+  return (
+    <>
+      <header className="flex min-w-0 flex-col gap-3">
+        <Link href="/meta" className="inline-flex w-fit items-center gap-1 text-xs font-semibold uppercase tracking-wide text-text-faded hover:text-text-display">
+          <ChevronLeft size={14} aria-hidden /> {t("back")}
+        </Link>
+        <div className={cn(panel("neutral"), "grid min-w-0 gap-4 p-3 sm:p-4")}>
+          <div className="flex min-w-0 items-center gap-3 sm:gap-5">
+            <Image src={hero.image_full} alt="" width={224} height={126} unoptimized priority
+              className="aspect-video h-auto w-[94px] shrink-0 rounded-sm object-cover ring-1 ring-white/10 sm:w-40" />
+            <div className="min-w-0">
+              <p className="mb-1 text-xs font-semibold uppercase tracking-wider text-gold">{data.patch ? `Patch ${data.patch} · ` : ""}7.000+ MMR</p>
+              <h1 {...dicaHeroi(hero.id)} className="break-words font-display-condensed text-3xl uppercase leading-none text-text-display sm:text-5xl">{hero.name_en}</h1>
+              <p className="mt-1.5 text-xs text-text-muted sm:text-sm">{confirmed}</p>
+            </div>
+          </div>
+          {roles}
+        </div>
+      </header>
+
+      <nav aria-label={en ? "Hero guide sections" : "Seções da ficha"} className="flex flex-wrap gap-2">
+        {buildTab}{matchesTab}{report&&<span className="sm:ml-auto">{report}</span>}
+      </nav>
+
+      {buildPanel}
+      {matchesPanel}
     </>
   );
 }

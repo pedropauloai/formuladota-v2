@@ -2,13 +2,13 @@
   --warm: #c6a96e;
   --paper: #e9eced;
   --muted: #bbc5c8;
-  overflow: hidden;
-  border: 1px solid #34383b;
-  border-radius: 3px;
+  overflow: clip;
   background: #101313;
-  box-shadow: 0 18px 52px #0008;
+  /* O contêiner da rota mede a página real, sem contar a barra de rolagem. */
+  width: 100cqw;
+  margin-inline: calc((100% - 100cqw) / 2);
 }
-.tabs {
+.chrome {
   display:flex;
   gap: 1.15rem;
   flex-wrap:wrap;
@@ -16,11 +16,15 @@
   min-height: 3rem;
   padding: .45rem clamp(.65rem,3vw,2rem);
   position:relative;
+  justify-content:space-between;
   z-index:2;
-  border-bottom:1px solid #73707842;
   background:linear-gradient(106deg,#0d1316 0%,#222830 48%,#171718 100%);
   box-shadow:0 10px 22px #0009;
 }
+.tabs {display:flex;align-items:center;gap:1rem;min-height:2.3rem;}
+.tabLink {color:#aebcc0;font-size:.75rem;font-weight:700;letter-spacing:.12em;text-transform:uppercase;padding:.15rem 0;}
+.tabLink:hover {color:#fff;}
+.tabLink:focus-visible {outline:2px solid #f0c67d;outline-offset:3px;}
 .active {
   border-bottom: 1px solid #c3a373;
   padding: .25rem 0;
@@ -167,7 +171,7 @@
 .slots>span {padding:.15rem;background:#0c100f;border:1px solid #7c817166;}
 .purchases>span {display:inline-flex;align-items:center;gap:.29rem;}
 .report {margin-top:.75rem;}
-.roles {position:relative;z-index:2;padding:.6rem clamp(.65rem,2.4vw,1.5rem);border-top:1px solid #7272675c;background:#101415;}
+.roles {position:relative;z-index:2;}
 @media(max-width:899px){
   .scene {grid-template-columns:1fr 1fr;gap:1rem;min-height:0;padding:1.1rem .85rem;}
   .media {position:relative;grid-row:2;grid-column:1 / -1;inset:auto;height:clamp(14rem,73vw,22rem);}
@@ -184,11 +188,6 @@
   .video,.poster{object-position:center 35%;padding-bottom:2.4rem;}
 }
 @media(min-width:1280px) {
-  .client {
-    --spread:min(calc(100vw - 3rem),118rem);
-    width:var(--spread);
-    margin-inline:calc((100% - var(--spread)) / 2);
-  }
   .scene {min-height:clamp(35rem,69vh,49rem);}
   .media {inset:-7% 10% 0;}
   .video {transform:scale(1.08);transform-origin:50% 63%;}
@@ -196,3 +195,130 @@
 @media(min-width:900px) {
   .scene::after {bottom:3rem;inset-inline:28%;}
 }
+
+.back {
+  color:#b0b9bf;
+  display:inline-flex;
+  align-items:center;
+  gap:.28rem;
+  font-size:.68rem;
+  text-transform:uppercase;
+  letter-spacing:.04em;
+  font-weight:650;
+}
+.back:hover {color:#fff;}
+.back:focus-visible {outline:2px solid #f0c67d;outline-offset:2px;}
+@media(max-width:600px){
+  .tabs { gap:.7rem; }
+  .back span { position:absolute;width:1px;height:1px;padding:0;overflow:hidden;clip:rect(0,0,0,0);white-space:nowrap; }
+}
+/* Ficha principal fixa; os painéis acima dela têm sua própria área de rolagem. */
+:global(html):has(.frame) {overflow:hidden;overscroll-behavior:none;}
+.frame {
+  height:var(--hero-client-height,calc(100dvh - 3.75rem));
+  min-width:0;
+}
+.client {
+  display:grid;
+  grid-template-rows:auto minmax(0,1fr);
+  height:100%;
+}
+.scene {min-height:0;overflow:clip;}
+.roles nav {max-width:78rem;margin:0 auto;}
+.dialog {
+  position:fixed;
+  inset:0;
+  margin:auto;
+  padding:0;
+  width:min(73rem,calc(100vw - 1.8rem));
+  height:min(82dvh,55rem);
+  max-width:none;
+  max-height:none;
+  overflow:hidden;
+  border:1px solid #a9b0b944;
+  border-radius:.38rem;
+  background:#101618;
+  color:#eef0f1;
+  box-shadow:0 1.7rem 7rem #000b;
+}
+.dialog::backdrop {background:#06090cd9;backdrop-filter:blur(5px) saturate(.78);}
+.dialogSurface {height:100%;display:grid;grid-template-rows:auto minmax(0,1fr);}
+.dialogHead {
+  display:flex;
+  justify-content:space-between;
+  gap:1rem;
+  align-items:center;
+  padding:.55rem .8rem .55rem 1.2rem;
+  background:linear-gradient(105deg,#252d34,#171c1f);
+  border-bottom:1px solid #a9b0b935;
+}
+.dialogHead h2 {
+  margin:0;
+  text-transform:uppercase;
+  letter-spacing:.16em;
+  font-size:1rem;
+  font-weight:750;
+}
+.dialogHead button {
+  display:grid;
+  min-height:2.75rem;
+  min-width:2.75rem;
+  place-items:center;
+  color:var(--color-text-display,#f6f4ee);
+  cursor:pointer;
+}
+.dialogHead button:hover {background:#ffffff12;}
+.dialogHead button:focus-visible {outline:2px solid #ebbf75;outline-offset:2px;}
+.dialogScroll {
+  min-height:0;
+  overflow:auto;
+  overscroll-behavior:contain;
+  scrollbar-gutter:stable;
+  padding:.75rem;
+}
+@media(max-width:899px){
+  .chrome {gap:.22rem;align-items:flex-start;}
+  .tabs {gap:.62rem;}
+  .roles nav {height:auto;gap:.22rem;}
+  .roles nav a {min-height:2.1rem;min-width:2.1rem;padding:0 .42rem;justify-content:center;}
+  .roles nav a span {display:none;}
+  .right {display:none;}
+  .scene {
+    grid-template-rows:auto minmax(0,1fr);
+    padding:.68rem .85rem .5rem;
+    gap:.55rem;
+  }
+  .media {height:auto;min-height:0;align-self:stretch;}
+  .left .title {margin:.35rem 0 .42rem;}
+  .abilities {margin:.46rem 0 .5rem;}
+  .attrs {padding-top:.44rem;}
+  .dialog {width:calc(100vw - .8rem);height:calc(100dvh - .8rem);}
+  .dialogScroll {padding:.42rem;}
+}
+@media (max-width:899px) and (max-height:790px) {
+  .right .kit,.right .eyebrow,.right .count {display:none;}
+  .right .report {margin:.15rem 0 0;}
+  .attrs {padding-top:.28rem;}
+  .left .vitals {margin-top:.38rem;}
+}
+@media (max-width:899px) and (max-height:575px) {
+  .left .attrs,.left .vitals,.right {display:none;}
+  .scene {grid-template-rows:auto minmax(0,1fr);}
+  .tabs {min-height:2.65rem;}
+}
+/* Mantém o controle fora da faixa fixa do chat/CTA do FORMULADOTA. */
+@media(min-width:900px) {
+  .motion {bottom:5.5rem;}
+}
+@media(max-width:899px) {
+  .motion {top:.18rem;right:.1rem;bottom:auto;left:auto;transform:none;}
+  .video,.poster {padding-bottom:0;}
+}
+
+
+.panelTabs {display:flex;align-items:center;gap:clamp(.65rem,2vw,1.4rem);}
+.panelTabs a {font-weight:700;color:#acbac4;letter-spacing:.1em;text-transform:uppercase;font-size:.78rem;padding:.45rem .12rem;border-bottom:1px solid transparent;}
+.panelTabs a:hover,.panelTabs a[aria-current] {color:#fff1d4;}
+.panelTabs a[aria-current] {border-color:#ddb674;}
+.panelTabs a:focus-visible {outline:2px solid #ebbf75;outline-offset:3px;}
+.dialogScroll:focus {outline:none;}

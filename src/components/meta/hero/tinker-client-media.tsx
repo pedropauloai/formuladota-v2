@@ -2,14 +2,16 @@
 
 import Image from "next/image";
 import { Pause, Play } from "lucide-react";
-import { useCallback, useEffect, useRef, useState } from "react";
+import { useCallback, useContext, useEffect, useRef, useState } from "react";
 import styles from "./tinker-client.module.css";
+import { HeroPanelOpen } from "./tinker-client-frame";
 
 // Vídeo com fundo transparente usado pelo site oficial do Dota 2.
 // Não é o modelo do replay e não pretende reproduzir um conjunto equipado.
 export const tinkerValveRender="https://cdn.cloudflare.steamstatic.com/apps/dota2/videos/dota_react/heroes/renders/tinker.webm";
 
 export function TinkerClientMedia({poster,en}:{poster:string;en:boolean}){
+  const occluded=useContext(HeroPanelOpen);
   const [requested,setRequested]=useState(false);
   const [frame,setFrame]=useState(false);
   const [playing,setPlaying]=useState(false);
@@ -22,9 +24,11 @@ export function TinkerClientMedia({poster,en}:{poster:string;en:boolean}){
   const update=useCallback(()=>{
     const video=media.current;
     if(!video)return;
-    if(visible.current && !document.hidden && wants.current) void video.play().catch(()=>setPlaying(false));
+    if(visible.current && !document.hidden && wants.current && !occluded) void video.play().catch(()=>setPlaying(false));
     else video.pause();
-  },[]);
+  },[occluded]);
+
+  useEffect(()=>{ update(); },[update]);
 
   useEffect(()=>{
     const node=container.current;
