@@ -18,6 +18,8 @@ import {
 import { allowRequest, clientIp } from "@/lib/loja/rate-limit";
 import { isReportDetailPath, pageviewPath, RELATORIO_ABERTO } from "@/lib/funil/paginas";
 
+import { isNonProductionVisit, visitWriteResult } from "@/lib/funil/entrega-visita";
+
 const bodySchema = z.object({
   sessionId: z.string().regex(/^[A-Za-z0-9_-]{8,64}$/),
   url: z.string().url().max(2000),
@@ -44,22 +46,21 @@ export async function POST(request: Request): Promise<Response> {
   if (!parsed.success) return new NextResponse(null, { status: 400 });
 
   const url = new URL(parsed.data.url);
+  const isTest = isNonProductionVisit(new URL(request.url), new URL(publicEnv.NEXT_PUBLIC_SITE_URL), url);
   // Relatório aberto só grava a categoria. Nada de URL detalhada, UTM, referrer, cookie ou origem de entrada.
   if (url.pathname === RELATORIO_ABERTO) {
-    const isTest = !publicEnv.NEXT_PUBLIC_SITE_URL.startsWith("https://");
     const { error } = await createServiceClient().from("site_pageviews").upsert(
       { session_id: parsed.data.sessionId, path: RELATORIO_ABERTO, is_test: isTest },
       { onConflict: "session_id,path", ignoreDuplicates: true },
     );
     if (error) console.error("[visita] gravar abertura de relatório falhou:", error.message);
-    return new NextResponse(null, { status: 204, headers: { "x-visita": error ? "falhou" : "gravada" } });
+    return new NextResponse(null, { status: 204, headers: { "x-visita": visitWriteResult(error) } });
   }
   // Compatibilidade com beacons de versões anteriores: não armazenar o caminho com o ID.
   if (isReportDetailPath(url.pathname)) return new NextResponse(null, { status: 204, headers: { "x-visita": "ignorada" } });
   const current = originFromUrl(url, parsed.data.referrer, siteHosts());
   const origin = mergeOrigin(originFromCookieHeader(request.headers.get("cookie")), current);
   // Fora do domínio de produção (localhost, teste de ponta a ponta) a visita não conta no painel.
-  const isTest = !publicEnv.NEXT_PUBLIC_SITE_URL.startsWith("https://");
   const db = createServiceClient();
 
   const { error } = await db
@@ -91,7 +92,7 @@ export async function POST(request: Request): Promise<Response> {
     );
   if (pageError) console.error("[visita] gravar página falhou:", pageError.message);
 
-  const response = new NextResponse(null, { status: 204, headers: { "x-visita": error ? "falhou" : "gravada" } });
+  const response = new NextResponse(null, { status: 204, headers: { "x-visita": visitWriteResult(error, pageError) } });
   response.cookies.set(ORIGIN_COOKIE, serializeOrigin(origin), {
     path: "/",
     maxAge: ORIGIN_MAX_AGE_S,
