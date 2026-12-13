@@ -24,16 +24,26 @@ export interface Acesso {
 export const acessoDe = cache(async (userId: string | null): Promise<Acesso> => {
   const chave = await minhasPartidasOn();
   if (!chave || !userId) return { estado: estadoDeAcesso({ chave, logado: !!userId, assinante: false, temSteam: false, relatorios: 0, temGratis: false }), userId, accountId: null };
-  const supabase = createServiceClient();
-  const [assinante, { data: steam }, { data: relatorios }] = await Promise.all([
-    hasActiveBattlepass(userId),
-    supabase.from("steam_links").select("steam_id_64").eq("user_id", userId).maybeSingle(),
-    supabase.from("relatorios_partida").select("gratis").eq("user_id", userId).limit(50),
-  ]);
-  const accountId = steam?.steam_id_64 ? contaDaSteam(steam.steam_id_64) : null;
-  const lista = relatorios ?? [];
-  const estado = estadoDeAcesso({ chave, logado: true, assinante, temSteam: accountId !== null, relatorios: lista.length, temGratis: lista.some((r) => r.gratis) });
-  return { estado, userId, accountId };
+  const indisponivel = (): Acesso => ({
+    estado: estadoDeAcesso({ chave, logado: true, assinante: false, temSteam: false, relatorios: 0, temGratis: false, leituraFalhou: true }),
+    userId,
+    accountId: null,
+  });
+  try {
+    const supabase = createServiceClient();
+    const [assinante, steam, relatorios] = await Promise.all([
+      hasActiveBattlepass(userId),
+      supabase.from("steam_links").select("steam_id_64").eq("user_id", userId).maybeSingle(),
+      supabase.from("relatorios_partida").select("gratis").eq("user_id", userId).limit(50),
+    ]);
+    if (steam.error || relatorios.error) return indisponivel();
+    const accountId = steam.data?.steam_id_64 ? contaDaSteam(steam.data.steam_id_64) : null;
+    const lista = relatorios.data ?? [];
+    const estado = estadoDeAcesso({ chave, logado: true, assinante, temSteam: accountId !== null, relatorios: lista.length, temGratis: lista.some((r) => r.gratis) });
+    return { estado, userId, accountId };
+  } catch {
+    return indisponivel();
+  }
 });
 
 export interface PartidaDaLista extends ResumoPartida {

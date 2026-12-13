@@ -43,3 +43,17 @@ describe("podeVerRelatorio", () => {
     expect(podeVerRelatorio({ tipo: "desligada" }, { gratis: true })).toBe(false);
   });
 });
+
+describe("leitura indisponível", () => {
+  const entrada = { chave: true, logado: true, assinante: false, temSteam: true, relatorios: 0, temGratis: false };
+  it("não confunde falha de consulta com falta de histórico nem oferece relatório grátis", () => {
+    const estado = estadoDeAcesso({ ...entrada, leituraFalhou: true });
+    expect(estado).toEqual({ tipo: "indisponivel" });
+    expect(podeVerRelatorio(estado, { gratis: true })).toBe(false);
+    expect(estadoDeAcesso(entrada)).toEqual({ tipo: "lista", gratis: "disponivel" });
+  });
+  it("mantém visitantes e chave desligada como estados próprios", () => {
+    expect(estadoDeAcesso({ ...entrada, logado: false, leituraFalhou: true })).toEqual({ tipo: "visitante" });
+    expect(estadoDeAcesso({ ...entrada, chave: false, leituraFalhou: true })).toEqual({ tipo: "desligada" });
+  });
+});

@@ -53,6 +53,13 @@ function Gratis({ estado, gratisId, t }: { estado: EstadoAcesso; gratisId: strin
 
 export async function ExplicacaoMinhasPartidas({ estado, gratisId }: { estado: EstadoAcesso; gratisId: string | null }) {
   const t = await getTranslations("minhasPartidas");
+  if (estado.tipo === "indisponivel") {
+    return (
+      <Panel className="px-6 py-7 md:px-8" role="status" data-explicacao={estado.tipo}>
+        <p className="font-body text-base text-text-body">{t("acessoIndisponivel")}</p>
+      </Panel>
+    );
+  }
   return (
     <Panel className="space-y-6 px-6 py-7 md:px-8" data-explicacao={estado.tipo} data-gratis={estado.tipo === "sem_assinatura" ? estado.gratis : ""}>
       <div className="space-y-2">

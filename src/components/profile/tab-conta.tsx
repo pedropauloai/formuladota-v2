@@ -99,7 +99,7 @@ export async function TabConta({ userId }: { userId: string }) {
       ) : acesso.estado.tipo === "lista" && acesso.userId ? (
         <Conteudo userId={acesso.userId} modo="lista" gratis={acesso.estado.gratis} gratisId={await relatorioGratisDe(acesso.userId)} />
       ) : (
-        <ExplicacaoMinhasPartidas estado={acesso.estado} gratisId={await relatorioGratisDe(acesso.userId)} />
+        <ExplicacaoMinhasPartidas estado={acesso.estado} gratisId={acesso.estado.tipo === "indisponivel" ? null : await relatorioGratisDe(acesso.userId)} />
       )}
     </div>
   );
