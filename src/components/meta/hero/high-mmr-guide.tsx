@@ -1,3 +1,4 @@
+import { dicaHeroi } from "@/lib/dota/dicas/alvo";
 import { canReadReplay3DAssets } from "@/lib/dota/replay-3d/access";
 import { HeroClient } from "./tinker-client";
 import { HeroClientFrame } from "./tinker-client-frame";
