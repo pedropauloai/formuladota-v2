@@ -883,7 +883,7 @@
   },
   "metaHero": {
     "metaTitle": "{hero} build in {patch}: items, skills and talents | FORMULADOTA",
-    "metaDescription": "The {hero} build at the top and in your medal bracket: items with the purchase minute, skill order, talents, matchups and recent top-bracket matches. Data by STRATZ.",
+    "metaDescription": "Explore {hero} builds by role in Dota 2: items, skill order, talents, and recent matches with a 7,000+ average MMR.",
     "back": "All heroes",
     "notFound": "Hero not found.",
     "complexity": "Complexity",

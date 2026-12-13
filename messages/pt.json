@@ -883,7 +883,7 @@
   },
   "metaHero": {
     "metaTitle": "Build do {hero} no {patch}: itens, habilidades e talentos | FORMULADOTA",
-    "metaDescription": "A build do {hero} no topo e na sua faixa de medalha: itens com o minuto da compra, ordem das habilidades, talentos, confrontos e as partidas recentes do topo. Dados da STRATZ.",
+    "metaDescription": "Veja a build de {hero} por função no Dota 2: itens, habilidades, talentos e partidas recentes com média de 7.000+ MMR.",
     "back": "Todos os heróis",
     "notFound": "Herói não encontrado.",
     "complexity": "Complexidade",
