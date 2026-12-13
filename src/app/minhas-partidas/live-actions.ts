@@ -25,6 +25,7 @@ export async function pedirAnaliseNaLive(input: { id: string; nota?: string }): 
   const user = await getCurrentUser();
   if (!user) return { ok: false, motivo: "sem_battlepass" };
   const acesso = await acessoDe(user.id);
+  if (acesso.estado.tipo === "indisponivel") return { ok: false, motivo: "falhou" };
   if (acesso.estado.tipo !== "assinante") return { ok: false, motivo: "sem_battlepass" };
   try {
     const { resultado } = await pedirNaLive(user.id, Number(lido.data.id), nota);

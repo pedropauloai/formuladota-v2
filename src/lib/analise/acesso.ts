@@ -13,11 +13,13 @@ export interface EntradaAcesso {
   /** Relatórios guardados da pessoa (grátis ou de quando assinava). */
   relatorios: number;
   temGratis: boolean;
+  leituraFalhou?: boolean;
 }
 
 export type EstadoAcesso =
   | { tipo: "desligada" }
   | { tipo: "visitante" }
+  | { tipo: "indisponivel" }
   | { tipo: "sem_steam" }
   | { tipo: "assinante" }
   | { tipo: "lista"; gratis: "disponivel" | "usado" }
@@ -26,6 +28,7 @@ export type EstadoAcesso =
 export function estadoDeAcesso(e: EntradaAcesso): EstadoAcesso {
   if (!e.chave) return { tipo: "desligada" };
   if (!e.logado) return { tipo: "visitante" };
+  if (e.leituraFalhou) return { tipo: "indisponivel" };
   if (e.assinante) return e.temSteam ? { tipo: "assinante" } : { tipo: "sem_steam" };
   if (!e.temSteam) return { tipo: "sem_assinatura", gratis: "sem_steam" };
   // Logado com a Steam e sem assinar: vê a lista simples. O grátis continua valendo uma vez.

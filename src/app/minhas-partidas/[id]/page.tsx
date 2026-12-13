@@ -49,7 +49,7 @@ export default async function RelatorioDaPartidaPage({ params }: { params: Promi
   const user = await getCurrentUser();
   const acesso = await acessoDe(user?.id ?? null);
   if (acesso.estado.tipo === "desligada") notFound();
-  const guardado = user ? await relatorioGuardado(user.id, Number(id)) : null;
+  const guardado = user && acesso.estado.tipo !== "indisponivel" ? await relatorioGuardado(user.id, Number(id)) : null;
   const pode = podeVerRelatorio(acesso.estado, guardado ? { gratis: guardado.gratis } : null);
   const relatorio = user && pode ? await relatorioParaMostrar(user.id, Number(id), { gratis: guardado?.gratis ?? false }) : null;
   const study = relatorio ? await studyParaErros(relatorio.relatorio) : {};
@@ -65,7 +65,7 @@ export default async function RelatorioDaPartidaPage({ params }: { params: Promi
             live={acesso.estado.tipo === "assinante" && user ? <LiveDaPartida userId={user.id} relatorio={relatorio.relatorio} /> : undefined}
           />
         ) : (
-          <ExplicacaoMinhasPartidas estado={acesso.estado} gratisId={await relatorioGratisDe(acesso.userId)} />
+          <ExplicacaoMinhasPartidas estado={acesso.estado} gratisId={acesso.estado.tipo === "indisponivel" ? null : await relatorioGratisDe(acesso.userId)} />
         )}
       </div>
     </ClientShell>

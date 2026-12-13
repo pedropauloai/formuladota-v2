@@ -36,6 +36,7 @@ export async function pedirRelatorioGratis(): Promise<ResultadoGratis> {
   const user = await getCurrentUser();
   if (!user) return { ok: false, motivo: "sem_acesso" };
   const acesso = await acessoDe(user.id);
+  if (acesso.estado.tipo === "indisponivel") return { ok: false, motivo: "falhou" };
   if ((acesso.estado.tipo !== "sem_assinatura" && acesso.estado.tipo !== "lista") || acesso.estado.gratis !== "disponivel" || !acesso.accountId) return { ok: false, motivo: "sem_acesso" };
   const now = new Date();
   try {

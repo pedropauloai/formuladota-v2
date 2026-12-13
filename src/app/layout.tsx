@@ -42,6 +42,7 @@ import { DicasDota } from "@/components/dicas/dicas-dota";
 //   2. PostHog, funil/retenção, init em src/instrumentation-client.ts (NEXT_PUBLIC_POSTHOG_KEY)
 import { GoogleAnalytics } from "@next/third-parties/google";
 // Visita por origem (UTM) gravada no próprio banco: o número do checkpoint da loja.
+import { Suspense } from "react";
 import { VisitBeacon } from "@/components/analytics/visit-beacon";
 
 const siteUrl = process.env.NEXT_PUBLIC_SITE_URL ?? "http://localhost:3000";
@@ -161,7 +162,7 @@ export default async function RootLayout({
         {process.env.NEXT_PUBLIC_GA_MEASUREMENT_ID ? (
           <GoogleAnalytics gaId={process.env.NEXT_PUBLIC_GA_MEASUREMENT_ID} />
         ) : null}
-        <VisitBeacon />
+        <Suspense fallback={null}><VisitBeacon /></Suspense>
       </body>
     </html>
   );

@@ -5,7 +5,7 @@
 // nova (utm_*), para o cookie de origem acompanhar o último link clicado. Não identifica ninguém.
 
 import { useEffect } from "react";
-import { usePathname } from "next/navigation";
+import { usePathname, useSearchParams } from "next/navigation";
 import { pageviewPath, shouldSendPageview } from "@/lib/funil/paginas";
 
 const KEY = "fd_visita";
@@ -26,6 +26,8 @@ function readSentPaths(): string[] {
 
 export function VisitBeacon() {
   const pathname = usePathname();
+  const params = useSearchParams();
+  const historicoConta = pathname === "/me" && params.get("tab") === "conta";
   useEffect(() => {
     try {
       const hasCampaign = /[?&]utm_[a-z]+=/i.test(window.location.search);
@@ -48,6 +50,6 @@ export function VisitBeacon() {
     } catch {
       // Aba anônima sem sessionStorage: a visita fica sem contar, e o site segue igual.
     }
-  }, [pathname]);
+  }, [pathname, historicoConta]);
   return null;
 }
