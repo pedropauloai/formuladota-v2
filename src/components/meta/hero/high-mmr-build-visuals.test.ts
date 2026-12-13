@@ -100,3 +100,17 @@ it("exibe Rearm à esquerda e não coloca dica de navegador no ícone de partida
   expect(compact).toContain('tabindex="0"');
   expect(compact).not.toContain('title=');
 });
+
+it("build sugerida preenche 25, sem marcar escolha inexistente numa partida", () => {
+  const ids=[1675,6152,413];
+  const guide=renderToStaticMarkup(createElement(ObservedSkills,{
+    talentIds:ids,heroId:34,en:false,recommendations:[{tier:25,id:1797,source:"guide"}],
+  }));
+  expect(guide.match(/data-meta-talent-selected=/g)).toHaveLength(4);
+  expect(guide).toContain('data-meta-talent-level="25" data-meta-talent-choice="suggested"');
+  expect(guide).toContain('data-meta-talent-selected="left" data-meta-talent-source="guide"');
+  expect(guide).toContain("Sugestão do guia");
+  expect(guide).not.toContain("Nível 25 sem escolha registrada");
+  const match=renderToStaticMarkup(createElement(CompactTalentTree,{ids,heroId:34,en:false}));
+  expect(match).not.toContain('data-talent-level="25"');
+});

@@ -28,7 +28,7 @@ function MatchLink({ id, label }: { id: string; label: string }) {
   );
 }
 
-function ObservedBuild({ build, heroId, en, number }: {build:NonNullable<Guide["metaBuild"]>;heroId:number;en:boolean;number:Intl.NumberFormat}) {
+function ObservedBuild({ build, heroId, en, number, recommendations }: {build:NonNullable<Guide["metaBuild"]>;heroId:number;en:boolean;number:Intl.NumberFormat;recommendations:Guide["talents"]}) {
   const count=(n:number)=>number.format(n)+"/"+number.format(build.sample);
   const sortedItems=[...build.items].sort((a,b)=>(a.time??Infinity)-(b.time??Infinity) || b.count-a.count);
   const note=(n:number,tied:boolean)=>count(n)+(en ? " matches" : " partidas")+(tied ? (en ? " · tied" : " · empate") : "");
@@ -51,7 +51,7 @@ function ObservedBuild({ build, heroId, en, number }: {build:NonNullable<Guide["
           </li>)}
         </ul>
       </MatchBlock>}
-      <ObservedSkills order={build.skills?.ids} talentIds={build.firstTalents.map(t => t.id)}
+      <ObservedSkills order={build.skills?.ids} talentIds={build.firstTalents.map(t => t.id)} recommendations={recommendations}
         detail={build.skills ? note(build.skills.count, build.skills.tied) : undefined} heroId={heroId} en={en} />
     </div>
   );
@@ -223,13 +223,13 @@ export async function HighMmrGuide({ hero, data, slug }: { hero: CatalogHero; da
       </nav>
 
       <section id="build" className={cn(panel("neutral"), "min-w-0 scroll-mt-20")}>
-        <PanelTitle>{en ? "Most played build" : "Build mais usada"}</PanelTitle>
+        <PanelTitle>{en ? "Suggested build" : "Build sugerida"}</PanelTitle>
         <div className="grid gap-4 p-3 sm:p-4">
           {data.metaBuild && data.metaBuild.sample >= 2
-            ? <ObservedBuild build={data.metaBuild} heroId={hero.id} en={en} number={number} />
+            ? <ObservedBuild build={data.metaBuild} heroId={hero.id} en={en} number={number} recommendations={data.talents} />
             : <div className="grid gap-3">
               <p className="text-sm text-text-muted">{en ? "Limited sample" : "Amostra pequena"}</p>
-              <SkillProgression ids={data.metaBuild?.firstTalents.map(t=>t.id)??[]} heroId={hero.id} en={en} fullTree />
+              <SkillProgression ids={data.metaBuild?.firstTalents.map(t=>t.id)??[]} heroId={hero.id} en={en} fullTree recommendations={data.talents} />
             </div>}
         </div>
       </section>
