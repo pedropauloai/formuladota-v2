@@ -174,7 +174,7 @@ describe("confirmação local de pagamento do Battle Pass pelo webhook", () => {
     return (await db.query("select next_payment_date from subscriptions where id=$1", [sub])).rows[0];
   }
   async function active(id = buyer, test = true) {
-    return (await db.query<{active:boolean}>("select battlepass_ativo($1,$2) as active", [id, test])).rows[0].active;
+    return (await db.query<{active:boolean}>("select battlepass_ativo($1,$2) as active", [id, test])).rows[0]?.active;
   }
 
   it.each([["mensal", 8990, 30], ["anual", 89900, 365]] as const)("Pix %s libera o período comprado só uma vez", async (plan, cents, days) => {
