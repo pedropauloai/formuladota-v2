@@ -6,8 +6,9 @@ import { serverEnv } from "@/lib/env";
 import { fetchStratzQuery } from "../stratz-fetch";
 import { openDotaJson } from "../opendota-fetch";
 import { fetchValvePatches } from "../hero-meta/valve-fetch";
-import { finishedMatch, highMmrMatch, highMmrPending, highMmrState, highMmrSummary, liveCandidates, positionsFromStratz, sampleWindow, type HighMmrMatch } from "./high-mmr";
+import { finishedMatch, highMmrMatch, highMmrPending, highMmrState, highMmrSummary, liveCandidates, positionsFromStratz, sampleWindow } from "./high-mmr";
 import { getSummaries } from "./store";
+import { settleDetails } from "./high-mmr-telemetry";
 
 const KEY = "meta_7000_opendota_archive_v1";
 const LEGACY_KEY = "meta_7000_opendota_v1";
@@ -21,7 +22,7 @@ const ROLE_BATCH = 16;
 
 async function enrichPositions(db: Service, seconds: number, patchStart: number) {
   const apiKey = serverEnv.STRATZ_API_KEY;
-  if (!apiKey) return 0;
+  if (!apiKey) return { consultadas: 0, ausentes: 0, confirmadas: 0, estado: "sem_chave" };
   const result = await db.from("dota_meta_7000_matches")
     .select("match_id,start_epoch,lobby_mmr,picks")
     .is("positions", null).gte("start_epoch", patchStart).lte("start_epoch", seconds)
@@ -32,15 +33,17 @@ async function enrichPositions(db: Service, seconds: number, patchStart: number)
     const m = highMmrMatch.safeParse({id:r.match_id, start:r.start_epoch, mmr:r.lobby_mmr, picks:r.picks});
     return m.success ? [m.data] : [];
   });
-  if (!candidates.length) return 0;
+  if (!candidates.length) return { consultadas: 0, ausentes: 0, confirmadas: 0, estado: "sem_pendencias" };
   const query = '{' + candidates.map((m,i) => 'm'+i+': match(id:'+m.id+') { id players { heroId position } }').join(' ') + '}';
   const reply = await fetchStratzQuery(apiKey, query, 5_000, 0).catch(() => null);
   const data = (reply?.body as {data?: Record<string, unknown>} | undefined)?.data;
-  if (!data) return 0; // Uma falha do STRATZ não impede arquivar as partidas já confirmadas.
+  // Uma falha do STRATZ não impede arquivar as partidas já confirmadas.
+  if (!data) return { consultadas: candidates.length, ausentes: 0, confirmadas: 0, estado: "sem_resposta_valida" };
   const updates = candidates.map((m,i) => ({id:m.id, attempted:seconds, positions:positionsFromStratz(data['m'+i],m) ?? null}));
   const write = await db.rpc("dota_meta_7000_set_roles", {p_updates:updates});
   if (write.error) throw write.error;
-  return updates.filter(m=>m.positions).length;
+  const confirmadas = updates.filter(m=>m.positions).length;
+  return { consultadas: candidates.length, ausentes: candidates.length - confirmadas, confirmadas, estado: "ok" };
 }
 const EMPTY = {pending: [] as z.infer<typeof queueSchema>, legacyAt: null};
 const age = (at: string | null | undefined) => at ? Date.parse(at) : 0;
@@ -79,8 +82,11 @@ export async function refreshHighMmr(now = new Date()) {
     if (imported.error) throw imported.error;
     if (prior?.error) throw prior.error;
     const pending = queueSchema.safeParse(prior?.data?.pending).data ?? [];
-    const queue = new Map([...pending, ...previous.pending].filter(p => seconds-p.seen < 8*3600).map(p => [p.id,p]));
-    for (const p of liveCandidates(raw, seconds)) if (!queue.has(p.id)) queue.set(p.id,p);
+    const previousQueue = [...pending, ...previous.pending];
+    const queue = new Map(previousQueue.filter(p => seconds-p.seen < 8*3600).map(p => [p.id,p]));
+    const expired = new Set(previousQueue.filter(p => !queue.has(p.id)).map(p => p.id)).size;
+    const live = liveCandidates(raw, seconds);
+    for (const p of live) if (!queue.has(p.id)) queue.set(p.id,p);
     const archive = service.from("dota_meta_7000_matches");
     if (queue.size) {
       const found = await archive.select("match_id").in("match_id", [...queue.keys()]);
@@ -90,17 +96,9 @@ export async function refreshHighMmr(now = new Date()) {
     // A primeira rodada também consegue aproveitar partidas recém-encerradas ainda no feed.
     const nowEligible = [...queue.values()].filter(p => (seconds-p.seen >= 30*60 || !age(row?.refreshed_at)) && (!p.attempted || seconds-p.attempted >= 30*60));
     const batch = nowEligible.sort((a,b) => (a.attempted ?? 0)-(b.attempted ?? 0) || a.seen-b.seen).slice(0, age(row?.refreshed_at) ? 6 : 12);
-    const details = await Promise.allSettled(batch.map(async p => {
+    const { complete, diagnostics } = await settleDetails(queue, batch, seconds, async p => {
       const data = await openDotaJson<unknown>(`/matches/${p.id}`, {timeoutMs: 7_000});
       return finishedMatch(data,p,seconds);
-    }));
-    // Se o placar ainda não foi indexado, manda o ID para o fim da fila sem perder a primeira observação.
-    const complete: HighMmrMatch[] = [];
-    batch.forEach((p,i) => {
-      const d = details[i];
-      queue.delete(p.id);
-      if (d?.status === "fulfilled" && d.value) complete.push(d.value);
-      else queue.set(p.id,{...p,attempted:seconds});
     });
     if (complete.length) {
       const inserted = await archive.upsert(complete.map(m => ({match_id:m.id, start_epoch:m.start, lobby_mmr:m.mmr, picks:m.picks})), {
@@ -109,7 +107,7 @@ export async function refreshHighMmr(now = new Date()) {
       if (inserted.error) throw inserted.error;
     }
     const patchStart = patch ? Math.floor(Date.parse(patch.startedAt)/1000) : seconds;
-    const enriched = patch ? await enrichPositions(service, seconds, patchStart) : 0;
+    const enriched = patch ? await enrichPositions(service, seconds, patchStart) : { consultadas: 0, ausentes: 0, confirmadas: 0, estado: "sem_patch" };
     const rollup = patch ? await service.rpc("dota_meta_7000_summary",{p_from:patchStart, p_until:seconds}) : null;
     if (rollup?.error) throw rollup.error;
     const summary = patch && rollup?.data && typeof rollup.data === "object" ?
@@ -117,7 +115,15 @@ export async function refreshHighMmr(now = new Date()) {
     const data = {pending: [...queue.values()].slice(-250), legacyAt:imported.data, ...(summary ? {summary} : {})};
     const write = await db.update({data: data as unknown as Json, refreshed_at: stamp, last_error: null}).eq("key",KEY).eq("last_attempt_at",stamp);
     if (write.error) throw write.error;
-    return {partidas: summary?.total ?? 0, fila: data.pending.length, posicoes: enriched, aceitas: complete.length};
+    // Só contagens na resposta interna do cron. Não muda os alertas nem grava novos dados.
+    return {
+      partidas: summary?.total ?? 0, fila: data.pending.length, posicoes: enriched.confirmadas, aceitas: complete.length,
+      diagnostico: {
+        feed: Array.isArray(raw) ? raw.length : 0, elegiveis: live.length, prontas_para_consulta: nowEligible.length,
+        fila_expiradas: expired, fila_descartadas_por_limite: queue.size - data.pending.length,
+        detalhes: diagnostics, funcoes: enriched,
+      },
+    };
   } catch (err) {
     await db.update({last_error: "A coleta pública não terminou; mantida a última amostra válida."}).eq("key",KEY).eq("last_attempt_at",stamp);
     throw err;
