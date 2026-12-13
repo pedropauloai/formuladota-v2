@@ -1,3 +1,6 @@
+import { canReadReplay3DAssets } from "@/lib/dota/replay-3d/access";
+import { TinkerStage } from "./hero-stage";
+import { showHeroStage } from "./hero-stage-policy";
 import { minhasPartidasOn } from "@/lib/analise/flag";
 import Image from "next/image";
 import { Fragment, type ReactNode } from "react";
@@ -169,11 +172,20 @@ export async function HighMmrGuide({ hero, data, slug }: { hero: CatalogHero; da
     getTranslations("meta"), getTranslations("metaHero"), getTranslations("battlepass"), pageLocale(), minhasPartidasOn().catch(() => false),
   ]);
   const en = locale.startsWith("en");
+  const stageOn = showHeroStage(hero.id,hero.id===34 && await canReadReplay3DAssets());
   const blueprint=tinkerBlueprint(hero.id,data.position,data.patch);
   const number = new Intl.NumberFormat(locale);
   const count = data.verifiedCount;
   const confirmed = en ? `${number.format(count)} verified in this role` : `${number.format(count)} ${count === 1 ? "partida confirmada" : "partidas confirmadas"} na função`;
   const { matches } = data;
+  const buildTab = <a href="#build" className={cn(plate({ kind: "tab", small: true }), "min-h-9 px-3 text-base text-gold")}>{t("tabBuild")}</a>;
+  const matchesTab = <a href="#partidas" className={cn(plate({ kind: "tab", small: true }), "min-h-9 px-3 text-base")}>{t("tabMatches")}</a>;
+  const report = partidasOn && (
+    <Link href="/minhas-partidas" prefetch={false}
+      className={cn(plate({ kind: "ghost", small: true }), "min-h-9 gap-1 px-3 text-sm")}>
+      {tb("freeReportCta")}<ArrowUpRight size={14} aria-hidden/>
+    </Link>
+  );
   const refreshed = data.updatedAt ? labelDate(data.updatedAt, locale) : "";
 
   return (
@@ -183,14 +195,24 @@ export async function HighMmrGuide({ hero, data, slug }: { hero: CatalogHero; da
           <ChevronLeft size={14} aria-hidden /> {t("back")}
         </Link>
         <div className={cn(panel("neutral"), "grid min-w-0 gap-4 p-3 sm:p-4")}>
-          <div className="flex min-w-0 items-center gap-3 sm:gap-5">
-            <Image src={hero.image_full} alt="" width={224} height={126} unoptimized priority
-              className="aspect-video h-auto w-[94px] shrink-0 rounded-sm object-cover ring-1 ring-white/10 sm:w-40" />
-            <div className="min-w-0">
+          <div className={cn("min-w-0", stageOn ? "grid items-stretch gap-3 md:grid-cols-[minmax(14rem,0.8fr)_minmax(0,1.4fr)] md:gap-5" : "flex items-center gap-3 sm:gap-5")}>
+            {!stageOn && <Image src={hero.image_full} alt="" width={224} height={126} unoptimized priority
+              className="aspect-video h-auto w-[94px] shrink-0 rounded-sm object-cover ring-1 ring-white/10 sm:w-40" />}
+            <div className={cn("min-w-0",stageOn && "md:grid md:content-center md:gap-4 lg:px-4")}>
+              <div className={cn(stageOn && "md:border-l-2 md:border-brand-primary/70 md:pl-4")}>
               <p className="mb-1 text-xs font-semibold uppercase tracking-wider text-gold">{data.patch ? `Patch ${data.patch} · ` : ""}7.000+ MMR</p>
-              <h1 {...dicaHeroi(hero.id)} className="break-words font-display-condensed text-3xl uppercase leading-none text-text-display sm:text-5xl">{hero.name_en}</h1>
+              <h1 {...dicaHeroi(hero.id)} className={cn("break-words font-display-condensed text-3xl uppercase leading-none text-text-display sm:text-5xl",stageOn && "text-4xl lg:text-6xl")}>{hero.name_en}</h1>
               <p className="mt-1.5 text-xs text-text-muted sm:text-sm">{confirmed}</p>
+              </div>
+              {stageOn && blueprint&&<div className="hidden items-center gap-2.5 md:flex md:pl-4" aria-label={en?"First purchases":"Primeiras compras"}>
+                <span className="font-display-condensed text-xs font-semibold uppercase tracking-wide text-text-muted">{en?"First purchases":"Primeiras compras"}</span>
+                {[blueprint.first,...blueprint.core].map((id,i)=><span key={id} className="flex items-center gap-1.5">
+                  {i>0&&<ArrowUpRight size={12} aria-hidden className="rotate-45 text-text-muted"/>}<ItemIcon id={id} size="sm"/>
+                </span>)}
+              </div>}
+              {stageOn&&<nav aria-label={en?"Hero guide sections":"Seções da ficha"} className="hidden flex-wrap items-center gap-2 md:flex md:pl-4">{buildTab}{matchesTab}{report}</nav>}
             </div>
+            {stageOn && <TinkerStage poster={hero.image_full} en={en}/>}
           </div>
           <nav aria-label={tm("filterRole")} className="flex flex-wrap gap-1.5">
             {positions.map((position) => {
@@ -209,15 +231,8 @@ export async function HighMmrGuide({ hero, data, slug }: { hero: CatalogHero; da
         </div>
       </header>
 
-      <nav aria-label={en ? "Hero guide sections" : "Seções da ficha"} className="flex flex-wrap gap-2">
-        <a href="#build" className={cn(plate({ kind: "tab", small: true }), "min-h-9 px-3 text-base text-gold")}>{t("tabBuild")}</a>
-        <a href="#partidas" className={cn(plate({ kind: "tab", small: true }), "min-h-9 px-3 text-base")}>{t("tabMatches")}</a>
-        {partidasOn && (
-          <Link href="/minhas-partidas" prefetch={false}
-            className={cn(plate({ kind: "ghost", small: true }), "min-h-9 px-3 text-sm sm:ml-auto")}>
-            {tb("freeReportCta")}
-          </Link>
-        )}
+      <nav aria-label={en ? "Hero guide sections" : "Seções da ficha"} className={cn("flex flex-wrap gap-2",stageOn && "md:hidden")}>
+        {buildTab}{matchesTab}{report&&<span className="sm:ml-auto">{report}</span>}
       </nav>
 
       <section id="build" className={cn(panel("neutral"), "min-w-0 scroll-mt-20")}>
