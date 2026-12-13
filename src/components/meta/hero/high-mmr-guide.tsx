@@ -243,10 +243,10 @@ export async function HighMmrGuide({ hero, data, slug }: { hero: CatalogHero; da
     </>
   );
 
-  if(clientOn)return <TinkerClientFrame en={en} page={data.page} position={data.position} build={buildPanel} matches={matchesPanel}>
+  if(clientOn)return <TinkerClientFrame en={en} page={data.page} position={data.position} roles={roles} build={buildPanel} matches={matchesPanel}>
     <TinkerClient poster={hero.image_full} patch={data.patch} en={en}
       role={tm(roleKey(positions[data.position-1]??"2"))} count={confirmed} build={blueprint}
-      report={report} roles={roles}/>
+      report={report}/>
   </TinkerClientFrame>;
 
   return (

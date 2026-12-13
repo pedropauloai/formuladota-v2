@@ -1,6 +1,5 @@
 import type { ReactNode } from "react";
-import { Link } from "@/i18n/navigation";
-import { ChevronLeft, ArrowRight, Gauge, Heart, Droplet, Zap, Swords, WandSparkles } from "lucide-react";
+import { ArrowRight, Gauge, Heart, Droplet, Zap, Swords, WandSparkles } from "lucide-react";
 import { AbilityIcon, ItemIcon } from "./hero-parts";
 import { TinkerClientMedia } from "./tinker-client-media";
 import type { tinkerBlueprint } from "@/lib/dota/hero-meta/tinker-blueprint";
@@ -13,22 +12,12 @@ const baseStats=[
   {pt:"Inteligência",en:"Intelligence",number:"30",ptGain:"3,3",enGain:"3.3",Icon:WandSparkles,className:"intellect"},
 ] as const;
 
-export function TinkerClient({poster,patch,en,role,count,build,report,roles}:{
+export function TinkerClient({poster,patch,en,role,count,build,report}:{
   poster:string;patch:string;en:boolean;role:string;count:string;build:ReturnType<typeof tinkerBlueprint>;
-  report:ReactNode;roles:ReactNode;
+  report:ReactNode;
 }){
   const statsVerified=/^7\.42a$/i.test(patch.trim());
-  return <section className={styles.client} data-hero-client="tinker" aria-label={en?"Tinker profile":"Ficha do Tinker"}>
-    <header className={styles.chrome}>
-      <nav className={styles.tabs} aria-label={en?"Hero sections":"Seções do herói"}>
-      <Link href="/meta" className={styles.back}><ChevronLeft size={15} aria-hidden/><span>{en?"All heroes":"Todos os heróis"}</span></Link>
-      <span className={styles.active} aria-current="page">{en?"Overview":"Visão geral"}</span>
-      <a href="#build" className={styles.tabLink}>{en?"Build":"Build"}</a>
-      <a href="#partidas" className={styles.tabLink}>{en?"Matches":"Partidas"}</a>
-      </nav>
-      <div className={styles.roles}>{roles}</div>
-    </header>
-    <div className={styles.scene}>
+  return <section className={styles.scene} aria-label={en?"Tinker profile":"Ficha do Tinker"}>
       <TinkerClientMedia poster={poster} en={en}/>
       <aside className={styles.left} aria-label={en?"Hero details":"Detalhes do herói"}>
         <p className={styles.patch}>{patch ? "Patch "+patch+" · " : ""}7.000+ MMR</p>
@@ -62,6 +51,5 @@ export function TinkerClient({poster,patch,en,role,count,build,report,roles}:{
         </section>}
         <div className={styles.report}>{report}</div>
       </aside>
-    </div>
   </section>;
 }

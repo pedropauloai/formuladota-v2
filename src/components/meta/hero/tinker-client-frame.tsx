@@ -1,6 +1,7 @@
 "use client";
 
-import { X } from "lucide-react";
+import { ChevronLeft, X } from "lucide-react";
+import { Link } from "@/i18n/navigation";
 import { createContext, useEffect, useLayoutEffect, useRef, useState, type MouseEvent, type ReactNode } from "react";
 import styles from "./tinker-client.module.css";
 
@@ -8,8 +9,8 @@ type Section="build"|"partidas";
 export const HeroPanelOpen=createContext(false);
 const sectionFromHash=(hash:string):Section|null=>hash==="#build"?"build":hash==="#partidas"?"partidas":null;
 
-export function TinkerClientFrame({children,build,matches,en,page,position}:{children:ReactNode;build:ReactNode;matches:ReactNode;en:boolean;page:number;position:number}){
-  const frame=useRef<HTMLDivElement>(null), dialog=useRef<HTMLDialogElement>(null);
+export function TinkerClientFrame({children,build,matches,en,page,position,roles}:{children:ReactNode;build:ReactNode;matches:ReactNode;en:boolean;page:number;position:number;roles:ReactNode}){
+  const frame=useRef<HTMLDivElement>(null);
   const scroller=useRef<HTMLDivElement>(null), trigger=useRef<HTMLElement|null>(null);
   const shown=useRef<Section|null>(null), scrollByPanel=useRef<Partial<Record<Section,number>>>({});
   const panelDepth=useRef(0);
@@ -55,15 +56,12 @@ export function TinkerClientFrame({children,build,matches,en,page,position}:{chi
     if(changedPage)scrollByPanel.current={};
     metrics.current={page,position};
     shown.current=section;
-    const overlay=dialog.current;
-    if(!overlay)return;
     if(section){
-      if(!overlay.open)overlay.showModal();
       if(scroller.current){
         scroller.current.scrollTop=scrollByPanel.current[section]??0;
         scroller.current.focus({preventScroll:true});
       }
-    }else if(overlay.open)overlay.close();
+    }
   },[section,page,position]);
 
   function close(){
@@ -95,27 +93,43 @@ export function TinkerClientFrame({children,build,matches,en,page,position}:{chi
     setSection(next);
   }
 
+  const tabs=[
+    {key:null, href:".", label:en?"Overview":"Visão geral"},
+    {key:"build",href:"#build",label:"Build"},
+    {key:"partidas",href:"#partidas",label:en?"Matches":"Partidas"},
+  ] as const;
   return <HeroPanelOpen.Provider value={section!==null}>
-    <div ref={frame} className={styles.frame} onClick={openLink} data-fixed-hero>
-      {children}
-      <dialog ref={dialog} className={styles.dialog} aria-labelledby="tinker-detail-title"
-        onCancel={e=>{e.preventDefault();close();}}
-        onClick={e=>{if(e.target===e.currentTarget)close();}}>
-        <div className={styles.dialogSurface}>
-          <header className={styles.dialogHead}>
-            <h2 id="tinker-detail-title" className="sr-only">{title}</h2>
-            <nav aria-label={en?"Hero details":"Detalhes do herói"} className={styles.panelTabs}>
-              <a href="#build" aria-current={section==="build"?"page":undefined}>Build</a>
-              <a href="#partidas" aria-current={section==="partidas"?"page":undefined}>{en?"Matches":"Partidas"}</a>
-            </nav>
-            <button type="button" aria-label={en?"Close details":"Fechar detalhes"} onClick={close}><X size={20}/></button>
-          </header>
-          <div ref={scroller} className={styles.dialogScroll} data-hero-panel-scroll tabIndex={-1}>
-            <div hidden={section!=="build"}>{build}</div>
-            <div hidden={section!=="partidas"}>{matches}</div>
-          </div>
+    <div ref={frame} className={styles.frame} onClick={openLink}
+      onKeyDown={e=>{if(e.key==="Escape" && section && !e.defaultPrevented){e.preventDefault();close();}}}
+      data-fixed-hero data-hero-client="tinker">
+      <header className={styles.subnav}>
+        <Link href="/meta" className={styles.back}><ChevronLeft size={15} aria-hidden/><span>{en?"All heroes":"Todos os heróis"}</span></Link>
+        <nav className={styles.primaryTabs} aria-label={en?"Hero sections":"Seções do herói"}>
+          {tabs.map(({key,href,label},i)=><span key={href}>
+            {i>0&&<span aria-hidden="true" className={styles.separator}>/</span>}
+            {key===null
+              ?<button type="button" onClick={section?close:undefined} aria-current={section===null?"page":undefined}>{label}</button>
+              :<a href={href} aria-current={section===key?"page":undefined}>{label}</a>}
+          </span>)}
+        </nav>
+      </header>
+      <div className={styles.roles}>{roles}</div>
+      <div className={styles.viewport}>
+        <div className={styles.sceneLayer} inert={section!==null}>{children}</div>
+        <div className={styles.panelLayer} hidden={!section} data-hero-panel-layer>
+          <button type="button" tabIndex={-1} aria-label={en?"Close details":"Fechar detalhes"} className={styles.sceneShade} data-hero-shade onClick={close}/>
+          <section aria-labelledby="tinker-detail-title" className={styles.innerPanel} data-hero-panel>
+            <header className={styles.dialogHead}>
+              <h2 id="tinker-detail-title">{title}</h2>
+              <button type="button" aria-label={en?"Close panel":"Fechar painel"} onClick={close}><X size={20}/></button>
+            </header>
+            <div ref={scroller} className={styles.dialogScroll} data-hero-panel-scroll tabIndex={-1}>
+              <div hidden={section!=="build"}>{build}</div>
+              <div hidden={section!=="partidas"}>{matches}</div>
+            </div>
+          </section>
         </div>
-      </dialog>
+      </div>
     </div>
   </HeroPanelOpen.Provider>;
 }
