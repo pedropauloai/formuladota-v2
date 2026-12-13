@@ -6,6 +6,15 @@ describe("pageviewPath", () => {
     expect(pageviewPath(new URL("https://www.formuladota.com.br/party?utm_source=ig#fila"))).toBe("/party");
   });
 
+  it("distingue apenas o Histórico da conta, sem guardar parâmetros livres", () => {
+    expect(pageviewPath(new URL("https://www.formuladota.com.br/me?tab=conta&utm_source=live#topo"))).toBe("/me?tab=conta");
+    expect(pageviewPath(new URL("https://www.formuladota.com.br/me/?tab=conta"))).toBe("/me?tab=conta");
+    expect(pageviewPath(new URL("https://www.formuladota.com.br/me?tab=historico"))).toBe("/me");
+    expect(pageviewPath(new URL("https://www.formuladota.com.br/planos?tab=conta"))).toBe("/planos");
+    expect(shouldSendPageview(["/me"], "/me?tab=conta", false)).toBe(true);
+    expect(shouldSendPageview(["/me?tab=conta"], "/me?tab=conta", false)).toBe(false);
+  });
+
   it("tira a barra do fim, menos na raiz", () => {
     expect(pageviewPath(new URL("https://www.formuladota.com.br/loja/"))).toBe("/loja");
     expect(pageviewPath(new URL("https://www.formuladota.com.br/"))).toBe("/");
