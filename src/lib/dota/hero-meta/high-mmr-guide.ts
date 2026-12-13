@@ -4,6 +4,7 @@ import { summarizeObservedBuild } from "./observed-build";
 import { createServiceClient } from "@/lib/supabase/service";
 import { getHighMmr } from "../meta/high-mmr-server";
 import { highMmrHistory, type HistoryMatch } from "./high-mmr-build-data";
+import { alternateTalentRole, suggestTalents, type TalentRecommendation } from "./suggested-talents";
 
 export type { HighMmrGuideMatch } from "./high-mmr-build-data";
 export interface HighMmrGuide {
@@ -13,6 +14,7 @@ export interface HighMmrGuide {
   matches: HistoryMatch[];
   example: HistoryMatch | null;
   metaBuild?: ReturnType<typeof summarizeObservedBuild> | null;
+  talents: TalentRecommendation[];
   detailed: number;
   page: number;
   pages: number;
@@ -55,5 +57,17 @@ export async function loadHighMmrGuide(heroId: number, requestedPosition?: numbe
     console.warn("[meta] build observada indisponível");
     return null;
   }) : null;
-  return {...base,...history,verifiedCount:total,metaBuild:observed};
+  const roleTalents=observed?.firstTalents??[];
+  const alternate=alternateTalentRole(heroId,position,counts,roleTalents);
+  // Só consulta outra função se faltar um nível, com uma página de partidas
+  // 7k+ do mesmo patch e cache compartilhado entre as fichas do herói.
+  const fallback=alternate===null ? [] : await unstable_cache(async ()=>{
+    const {data,error}=await db.rpc("dota_meta_7000_hero_history",{
+      p_hero:heroId,p_position:alternate,p_start:summary.start,p_now:now,p_page:1,
+    });
+    if(error) throw error;
+    return summarizeObservedBuild(heroId,highMmrHistory.parse(data).matches).firstTalents;
+  },["meta-7000-alternate-talents-v1",String(heroId),String(alternate),String(summary.start)],{revalidate:900})().catch(()=>[]);
+  const talents=suggestTalents(heroId,position,roleTalents,fallback,observed?.skills?.ids);
+  return {...base,...history,verifiedCount:total,metaBuild:observed,talents};
 }

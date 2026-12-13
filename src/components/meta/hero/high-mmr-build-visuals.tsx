@@ -1,6 +1,7 @@
 import Image from "next/image";
 import { Tooltip } from "@/components/ui/tooltip";
 import { cn } from "@/lib/utils";
+import type { TalentRecommendation } from "@/lib/dota/hero-meta/suggested-talents";
 import { heroAbilities } from "@/lib/dota/hero-meta/catalogs";
 import { firstTalentChoices, splitSkillSequence } from "@/lib/dota/hero-meta/skill-sequence";
 import { getAbilityById } from "@/lib/queries/abilities";
@@ -82,8 +83,8 @@ export function CompactTalentTree({ids,heroId,en}:{ids:readonly number[];heroId:
   </section>;
 }
 
-export function ObservedSkills({ order, talentIds, detail, heroId, en }: {
-  order?: readonly number[]; talentIds: readonly number[]; detail?: string; heroId: number; en: boolean;
+export function ObservedSkills({ order, talentIds, detail, heroId, en, recommendations }: {
+  order?: readonly number[]; talentIds: readonly number[]; detail?: string; heroId: number; en: boolean; recommendations?: readonly TalentRecommendation[];
 }) {
   const hasOrder = !!order?.length;
   return (
@@ -92,15 +93,21 @@ export function ObservedSkills({ order, talentIds, detail, heroId, en }: {
         ? (en ? "Most repeated skill order" : "Ordem de habilidades mais repetida")
         : (en ? "Talents" : "Talentos")}</p>
       {hasOrder && detail && <p className="mb-2 text-xs text-text-muted">{detail}</p>}
-      <SkillProgression ids={[...(order ?? []), ...talentIds]} heroId={heroId} en={en} fullTree />
+      <SkillProgression ids={[...(order ?? []), ...talentIds]} heroId={heroId} en={en} fullTree recommendations={recommendations} />
     </div>
   );
 }
 
-export function SkillProgression({ ids, heroId, en, fullTree = false }: { ids: readonly number[]; heroId: number; en: boolean; fullTree?: boolean }) {
+export function SkillProgression({ ids, heroId, en, fullTree = false, recommendations }: { ids: readonly number[]; heroId: number; en: boolean; fullTree?: boolean; recommendations?: readonly TalentRecommendation[] }) {
   const { skills } = splitSkillSequence(heroId, ids);
   const chosen = firstTalentChoices(heroId,ids);
   const tree = heroAbilities(heroId)?.talents ?? [];
+  const sources = new Map<number,TalentRecommendation["source"]>();
+  for (const {tier,id,source} of recommendations??[]) {
+    if (!tree.some(t=>t.level===tier&&t.id===id)) continue;
+    chosen.set(tier,id);
+    sources.set(tier,source);
+  }
   const name=(id:number)=>talentName(id,heroId,en);
   return (
     <div className="grid min-w-0 gap-3">
@@ -115,12 +122,18 @@ export function SkillProgression({ ids, heroId, en, fullTree = false }: { ids: r
       {fullTree && tree.length > 0 && <section className="grid gap-2">
         <h4 className="flex items-center gap-2 text-sm font-semibold text-text-display"><TalentIcon />{en ? "Talent tree" : "Árvore de talentos"}</h4>
         <div className="grid gap-1.5">
-          {treeLevels.map(level=><div key={level} data-meta-talent-level={level} data-meta-talent-choice={chosen.has(level) ? "recorded" : "unrecorded"} className="grid grid-cols-[minmax(0,1fr)_2.25rem_minmax(0,1fr)] items-stretch gap-1.5">
+          {treeLevels.map(level=><div key={level} data-meta-talent-level={level} data-meta-talent-choice={chosen.has(level) ? sources.get(level)==="hero"||sources.get(level)==="guide" ? "suggested" : "recorded" : "unrecorded"} className="grid grid-cols-[minmax(0,1fr)_2.25rem_minmax(0,1fr)] items-stretch gap-1.5">
             {[0,1].map(side=>{
               const branch = tree.filter(t=>t.level===level)[side];
-              return <div key={side} data-meta-talent-selected={branch && chosen.get(level) === branch.id ? (side ? "right" : "left") : undefined} className={cn("flex min-w-0 items-center rounded border p-2 text-xs leading-snug sm:text-sm", side ? "col-start-3 row-start-1" : "col-start-1 row-start-1 justify-end text-right",
-                branch && chosen.get(level) === branch.id ? "border-gold/60 bg-gold/10 text-text-display" : "border-border-subtle text-text-muted")}>
-                {branch && <span>{chosen.get(level) === branch.id && <span className="sr-only">{en ? "Selected: " : "Escolhido: "}</span>}{name(branch.id)}</span>}
+              const picked=branch && chosen.get(level)===branch.id;
+              const source=sources.get(level);
+              const suggested=picked && (source==="hero" || source==="guide");
+              return <div key={side} data-meta-talent-selected={picked ? (side ? "right" : "left") : undefined} data-meta-talent-source={picked?source:undefined} className={cn("flex min-w-0 items-center rounded border p-2 text-xs leading-snug sm:text-sm", side ? "col-start-3 row-start-1" : "col-start-1 row-start-1 justify-end text-right",
+                picked ? "border-gold/60 bg-gold/10 text-text-display" : "border-border-subtle text-text-muted", suggested && "border-dashed")}>
+                {branch && <span>{picked && !suggested && <span className="sr-only">{en ? "Selected: " : "Escolhido: "}</span>}{name(branch.id)}
+                  {suggested && <span className="mt-0.5 block text-[10px] font-semibold text-gold">{source==="hero"
+                    ? (en ? "Suggested · other role" : "Sugestão · outra função")
+                    : (en ? "Guide suggestion" : "Sugestão do guia")}</span>}</span>}
               </div>;
             })}
             <span className="col-start-2 row-start-1 grid place-items-center text-sm font-bold tabular-nums text-gold">{level}</span>
