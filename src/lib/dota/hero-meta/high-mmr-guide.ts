@@ -20,23 +20,6 @@ export interface HighMmrGuide {
   updatedAt: string | null;
 }
 
-// A mesma fonte do histórico, num limite fixo de trabalho. A primeira página
-// vem à parte para atualizar o histórico independentemente do cache da build.
-const metaBuild = unstable_cache(async (heroId:number, position:number, patchStart:number) => {
-  const db=createServiceClient();
-  const now=Math.floor(Date.now()/1000);
-  const page=async (n:number)=>{
-    const {data,error}=await db.rpc("dota_meta_7000_hero_history",{
-      p_hero:heroId,p_position:position,p_start:patchStart,p_now:now,p_page:n,
-    });
-    if(error)throw error;
-    return highMmrHistory.parse(data);
-  };
-  const first=await page(1);
-  const other=await Promise.all(Array.from({length:Math.min(first.pages,5)-1},(_,i)=>page(i+2)));
-  return summarizeObservedBuild(heroId,[...first.matches,...other.flatMap(p=>p.matches)].slice(0,100));
-},["meta-7000-observed-build-v3"],{revalidate:900});
-
 export async function loadHighMmrGuide(heroId: number, requestedPosition?: number | null, requestedPage = 1): Promise<HighMmrGuide> {
   const summary = await getHighMmr();
   const counts = Array.from({length:5}, (_,i)=>summary.byPosition?.[i]?.find(h=>h.id===heroId)?.picks ?? 0);
@@ -44,13 +27,31 @@ export async function loadHighMmrGuide(heroId: number, requestedPosition?: numbe
   const position = typeof requestedPosition === "number" && Number.isInteger(requestedPosition) &&
     requestedPosition >= 1 && requestedPosition <= 5 ? requestedPosition : best;
   const base = {patch:summary.patch ?? "",position,counts,verifiedCount:counts[position-1] ?? 0,updatedAt:summary.at};
-  const {data,error} = await createServiceClient().rpc("dota_meta_7000_hero_history",{
-    p_hero:heroId,p_position:position,p_start:summary.start,p_now:Math.floor(Date.now()/1000),p_page:requestedPage,
-  });
-  if (error) throw error;
-  const {total,...history} = highMmrHistory.parse(data);
+  const db = createServiceClient();
+  const now = Math.floor(Date.now()/1000);
+  // A lista continua fresca. Só compartilha a Promise com o cálculo da build dentro deste request.
+  const reads = new Map<number, Promise<ReturnType<typeof highMmrHistory.parse>>>();
+  const readPage = (page: number) => {
+    const previous = reads.get(page);
+    if (previous) return previous;
+    const read = async () => {
+      const {data,error} = await db.rpc("dota_meta_7000_hero_history",{
+        p_hero:heroId,p_position:position,p_start:summary.start,p_now:now,p_page:page,
+      });
+      if (error) throw error;
+      return highMmrHistory.parse(data);
+    };
+    const pending = read();
+    reads.set(page,pending);
+    return pending;
+  };
+  const {total,...history} = await readPage(requestedPage);
   counts[position-1] = total;
-  const observed = total ? await metaBuild(heroId,position,summary.start).catch(()=>{
+  const observed = total ? await unstable_cache(async () => {
+    const first = await readPage(1);
+    const other = await Promise.all(Array.from({length:Math.min(first.pages,5)-1},(_,i)=>readPage(i+2)));
+    return summarizeObservedBuild(heroId,[...first.matches,...other.flatMap(p=>p.matches)].slice(0,100));
+  }, ["meta-7000-observed-build-v4",String(heroId),String(position),String(summary.start)], {revalidate:900})().catch(()=>{
     console.warn("[meta] build observada indisponível");
     return null;
   }) : null;
