@@ -94,9 +94,14 @@ export function Tooltip({
   // Posição fixa fica defasada se a página rolar/redimensionar — esconde.
   useEffect(() => {
     if (!trigger) return
+    const onEscape = (event: KeyboardEvent) => {
+      if (event.key === "Escape") hide()
+    }
+    document.addEventListener("keydown", onEscape)
     window.addEventListener("scroll", hide, { capture: true, passive: true })
     window.addEventListener("resize", hide, { passive: true })
     return () => {
+      document.removeEventListener("keydown", onEscape)
       window.removeEventListener("scroll", hide, { capture: true })
       window.removeEventListener("resize", hide)
     }

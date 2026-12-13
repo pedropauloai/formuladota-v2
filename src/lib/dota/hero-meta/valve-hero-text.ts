@@ -61,13 +61,17 @@ function fallbackNumbers(text: string | null): number[] {
 function talentText(talent: ValveAbility, abilities: ValveAbility[], fallback?: TalentFallback): string | null {
   if (typeof talent.name_loc !== "string" || !talent.name_loc.trim() || typeof talent.name !== "string") return null;
   const talentName = talent.name;
-  const resolved = [...talent.name_loc.matchAll(MARKER)].map(([, marker = ""]) => ownValue(talent, marker) ?? bonusValue(talentName, marker, abilities));
+  // O feed PT-BR confunde Rearm com desarme; a habilidade e o texto inglês confirmam canalização.
+  const template = talentName === "special_bonus_unique_tinker_rearm_channel_time"
+    ? "-{s:bonus_AbilityChannelTime} s de tempo de canalização do Rearm"
+    : talent.name_loc;
+  const resolved = [...template.matchAll(MARKER)].map(([, marker = ""]) => ownValue(talent, marker) ?? bonusValue(talentName, marker, abilities));
   const missing = resolved.filter((v) => v === null).length;
   const spare = missing > 0 && typeof talent.id === "number" ? fallbackNumbers(fallback?.(talent.id) ?? null) : [];
   // A reserva só entra quando ela tem exatamente um número para cada marcador que faltou.
   const fill = spare.length === missing ? spare : [];
   let i = 0;
-  return talent.name_loc
+  return template
     .replace(MARKER, () => {
       const value = resolved[i++] ?? null;
       const final = value ?? fill.shift() ?? null;

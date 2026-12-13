@@ -12,6 +12,7 @@ export interface HeroTalent {
 export interface HeroAbilitySet {
   /** Ids das habilidades, na ordem do jogo (a inata e as do Cetro e do Fragmento entram). */
   abilities: number[];
+  /** Dois por nível, esquerda antes da direita, de acordo com os slots do HUD. */
   talents: HeroTalent[];
 }
 

@@ -14,7 +14,12 @@ describe("catálogos que a ficha do herói usa", () => {
     expect(tinker?.abilities).toContain(5153); // Rearm
     expect(tinker?.talents).toHaveLength(8);
     expect(tinker?.talents.map((t) => t.level)).toEqual([10, 10, 15, 15, 20, 20, 25, 25]);
-    expect(tinker?.talents.map((t) => t.id)).toEqual([1266, 1675, 1795, 6152, 1796, 413, 7898, 1797]);
+    expect(tinker?.talents.map((t) => t.id)).toEqual([1675, 1266, 6152, 1795, 413, 1796, 1797, 7898]);
+  });
+
+  it("respeita as exceções observadas no arquivo do jogo (Lycan e Centaur)", () => {
+    expect(heroAbilities(77)?.talents.filter(t => t.level === 25).map(t => t.id)).toEqual([6140, 6685]);
+    expect(heroAbilities(96)?.talents.filter(t => t.level === 10).map(t => t.id)).toEqual([5917, 1956]);
   });
 
   it("herói fora do catálogo volta vazio", () => {
