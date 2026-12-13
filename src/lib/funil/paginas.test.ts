@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { isQueuePath, pageviewPath, shouldSendPageview } from "./paginas";
+import { isQueuePath, isReportDetailPath, pageviewPath, RELATORIO_ABERTO, shouldSendPageview } from "./paginas";
 
 describe("pageviewPath", () => {
   it("guarda só o caminho, sem query nem âncora", () => {
@@ -48,5 +48,20 @@ describe("shouldSendPageview", () => {
 
   it("campanha nova sempre manda, para o cookie de origem seguir o último link", () => {
     expect(shouldSendPageview(["/"], "/", true)).toBe(true);
+  });
+});
+
+describe("medição sem ID do relatório", () => {
+  it("exclui detalhes do beacon geral mas mantém a página de entrada", () => {
+    expect(isReportDetailPath("/minhas-partidas")).toBe(false);
+    expect(isReportDetailPath("/minhas-partidas/")).toBe(false);
+    expect(isReportDetailPath("/minhas-partidas/1234567")).toBe(true);
+    expect(isReportDetailPath("/minhas-partidas/%311234567/")).toBe(true);
+    expect(isReportDetailPath(RELATORIO_ABERTO)).toBe(true);
+    expect(isReportDetailPath("/meta/tinker")).toBe(false);
+  });
+  it("usa a mesma marca para duas aberturas na mesma aba, sem repetir", () => {
+    expect(shouldSendPageview(["/me?tab=conta"], RELATORIO_ABERTO, false)).toBe(true);
+    expect(shouldSendPageview([RELATORIO_ABERTO], RELATORIO_ABERTO, false)).toBe(false);
   });
 });

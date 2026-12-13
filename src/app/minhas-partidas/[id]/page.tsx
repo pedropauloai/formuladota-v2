@@ -16,6 +16,7 @@ import { studyParaErros } from "@/lib/analise/study-server";
 import { liveDaPessoaOuNada } from "@/lib/analise/live-server";
 import type { RelatorioPartida } from "@/lib/analise/relatorio/tipos";
 import { ExplicacaoMinhasPartidas } from "@/components/minhas-partidas/explicacao";
+import { ReportOpenedBeacon } from "@/components/analytics/visit-beacon";
 import { RelatorioView } from "@/components/minhas-partidas/relatorio-view";
 import { EstadoDaLive } from "@/components/minhas-partidas/live-estado";
 import { nomeDoHeroiNa } from "@/components/minhas-partidas/comum";
@@ -58,12 +59,15 @@ export default async function RelatorioDaPartidaPage({ params }: { params: Promi
     <ClientShell currentRoute="/minhas-partidas" hideRightSidebar>
       <div className={cn(v2Page, CONTEUDO)} data-minhas-partidas={acesso.estado.tipo}>
         {relatorio ? (
-          <RelatorioView
-            relatorio={relatorio.relatorio}
-            mostrarAssinar={acesso.estado.tipo !== "assinante"}
-            study={study}
-            live={acesso.estado.tipo === "assinante" && user ? <LiveDaPartida userId={user.id} relatorio={relatorio.relatorio} /> : undefined}
-          />
+          <>
+            <ReportOpenedBeacon />
+            <RelatorioView
+              relatorio={relatorio.relatorio}
+              mostrarAssinar={acesso.estado.tipo !== "assinante"}
+              study={study}
+              live={acesso.estado.tipo === "assinante" && user ? <LiveDaPartida userId={user.id} relatorio={relatorio.relatorio} /> : undefined}
+            />
+          </>
         ) : (
           <ExplicacaoMinhasPartidas estado={acesso.estado} gratisId={acesso.estado.tipo === "indisponivel" ? null : await relatorioGratisDe(acesso.userId)} />
         )}
