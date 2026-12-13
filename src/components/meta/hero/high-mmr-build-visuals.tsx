@@ -82,7 +82,7 @@ export function ObservedSkills({ order, talentIds, detail, heroId, en }: {
 
 export function SkillProgression({ ids, heroId, en, fullTree = false }: { ids: readonly number[]; heroId: number; en: boolean; fullTree?: boolean }) {
   const { skills } = splitSkillSequence(heroId, ids);
-  const chosen = new Set(firstTalentChoices(heroId,ids).values());
+  const chosen = firstTalentChoices(heroId,ids);
   const tree = heroAbilities(heroId)?.talents ?? [];
   const name=(id:number)=>talentName(id,heroId,en);
   return (
@@ -98,15 +98,18 @@ export function SkillProgression({ ids, heroId, en, fullTree = false }: { ids: r
       {fullTree && tree.length > 0 && <section className="grid gap-2">
         <h4 className="flex items-center gap-2 text-sm font-semibold text-text-display"><TalentIcon />{en ? "Talent tree" : "Árvore de talentos"}</h4>
         <div className="grid gap-1.5">
-          {treeLevels.map(level=><div key={level} data-meta-talent-level={level} className="grid grid-cols-[minmax(0,1fr)_2.25rem_minmax(0,1fr)] items-stretch gap-1.5">
+          {treeLevels.map(level=><div key={level} data-meta-talent-level={level} data-meta-talent-choice={chosen.has(level) ? "recorded" : "unrecorded"} className="grid grid-cols-[minmax(0,1fr)_2.25rem_minmax(0,1fr)] items-stretch gap-1.5">
             {[0,1].map(side=>{
               const branch = tree.filter(t=>t.level===level)[side];
-              return <div key={side} className={cn("flex min-w-0 items-center rounded border p-2 text-xs leading-snug sm:text-sm", side ? "col-start-3 row-start-1" : "col-start-1 row-start-1 justify-end text-right",
-                branch && chosen.has(branch.id) ? "border-gold/60 bg-gold/10 text-text-display" : "border-border-subtle text-text-muted")}>
-                {branch && <span>{chosen.has(branch.id) && <span className="sr-only">{en ? "Selected: " : "Escolhido: "}</span>}{name(branch.id)}</span>}
+              return <div key={side} data-meta-talent-selected={branch && chosen.get(level) === branch.id ? (side ? "right" : "left") : undefined} className={cn("flex min-w-0 items-center rounded border p-2 text-xs leading-snug sm:text-sm", side ? "col-start-3 row-start-1" : "col-start-1 row-start-1 justify-end text-right",
+                branch && chosen.get(level) === branch.id ? "border-gold/60 bg-gold/10 text-text-display" : "border-border-subtle text-text-muted")}>
+                {branch && <span>{chosen.get(level) === branch.id && <span className="sr-only">{en ? "Selected: " : "Escolhido: "}</span>}{name(branch.id)}</span>}
               </div>;
             })}
             <span className="col-start-2 row-start-1 grid place-items-center text-sm font-bold tabular-nums text-gold">{level}</span>
+            {level === 25 && !chosen.has(level) && <span className="col-span-3 row-start-2 text-center text-xs text-text-muted">
+              {en ? "No level 25 choice recorded" : "Nível 25 sem escolha registrada"}
+            </span>}
           </div>)}
         </div>
       </section>}
