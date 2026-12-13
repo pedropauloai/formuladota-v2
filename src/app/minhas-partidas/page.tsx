@@ -1,5 +1,5 @@
 // /minhas-partidas: a lista agora vive na aba Histórico da conta do perfil (/me?tab=conta) — esta rota só
-// redireciona quem entrou para lá, para não quebrar links e favoritos antigos. O relatório continua
+// manda quem já vinculou a Steam para lá. Quem está vinculando mantém o contexto do relatório. O relatório continua
 // em /minhas-partidas/<id>. Com a chave minhas_partidas desligada, 404 para todos, inclusive o admin
 // (antes do redirect). O visitante ainda vê aqui o que é e como assinar: o /me exige login e o
 // redirecionar direto para lá jogaria fora a explicação.
@@ -11,8 +11,9 @@ import { getCurrentUser } from "@/lib/supabase/server";
 import { ClientShell } from "@/components/client-shell/shell";
 import { v2Page } from "@/components/v2";
 import { cn } from "@/lib/utils";
-import { acessoDe, relatorioGratisDe } from "@/lib/analise/pagina-server";
+import { acessoDe } from "@/lib/analise/pagina-server";
 import { ExplicacaoMinhasPartidas } from "@/components/minhas-partidas/explicacao";
+import { rotaDepoisDoLoginParaRelatorio } from "@/lib/analise/retorno-relatorio";
 
 export const dynamic = "force-dynamic";
 
@@ -27,14 +28,15 @@ export default async function MinhasPartidasPage() {
   const user = await getCurrentUser();
   const acesso = await acessoDe(user?.id ?? null);
   if (acesso.estado.tipo === "desligada") notFound();
-  if (!user) {
+  const destino = rotaDepoisDoLoginParaRelatorio(acesso.estado);
+  if (!destino) {
     return (
       <ClientShell currentRoute="/minhas-partidas" hideRightSidebar>
         <div className={cn(v2Page, CONTEUDO)}>
-          <ExplicacaoMinhasPartidas estado={acesso.estado} gratisId={await relatorioGratisDe(acesso.userId)} />
+          <ExplicacaoMinhasPartidas estado={acesso.estado} gratisId={null} />
         </div>
       </ClientShell>
     );
   }
-  redirect("/me?tab=conta");
+  redirect(destino);
 }

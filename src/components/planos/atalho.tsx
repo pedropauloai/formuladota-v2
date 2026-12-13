@@ -21,7 +21,7 @@ export function AtalhoGratis() {
           <p className="font-display-condensed text-[1.45rem] uppercase leading-[0.95] text-text-display">{t("freeReportTitle")}</p>
           <p className="font-body text-sm leading-snug text-text-muted">{t("freeReportText")}</p>
         </div>
-        <Link href="/me?tab=conta" className={plate({ kind: "ghost", small: true })}>
+        <Link href="/minhas-partidas" className={plate({ kind: "ghost", small: true })}>
           {t("freeReportCta")}
           <ArrowRight size={14} aria-hidden="true" />
         </Link>

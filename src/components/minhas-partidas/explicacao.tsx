@@ -9,6 +9,7 @@ import { Panel, plate } from "@/components/v2";
 import { signInWithDiscordReturning } from "@/app/login/actions";
 import type { EstadoAcesso } from "@/lib/analise/acesso";
 import { RelatorioGratis } from "./relatorio-gratis";
+import { PAGINA_RELATORIO, VINCULAR_STEAM_PARA_RELATORIO } from "@/lib/analise/retorno-relatorio";
 
 type T = Awaited<ReturnType<typeof getTranslations>>;
 
@@ -38,7 +39,7 @@ function Gratis({ estado, gratisId, t }: { estado: EstadoAcesso; gratisId: strin
   }
   if (estado.gratis === "sem_steam") {
     return (
-      <Link href="/vincular/steam" className={plate({ kind: "ghost" })}>
+      <Link href={VINCULAR_STEAM_PARA_RELATORIO} className={plate({ kind: "ghost" })}>
         {t("vincularSteam")}
       </Link>
     );
@@ -62,14 +63,14 @@ export async function ExplicacaoMinhasPartidas({ estado, gratisId }: { estado: E
       <div className="flex flex-wrap items-start gap-3">
         {estado.tipo === "visitante" && (
           <form action={signInWithDiscordReturning}>
-            <input type="hidden" name="next" value="/me?tab=conta" />
+            <input type="hidden" name="next" value={PAGINA_RELATORIO} />
             <button type="submit" className={plate({ kind: "brand" })}>
               {t("entrar")}
             </button>
           </form>
         )}
         {estado.tipo === "sem_steam" ? (
-          <Link href="/vincular/steam" className={plate({ kind: "cta" })}>
+          <Link href={VINCULAR_STEAM_PARA_RELATORIO} className={plate({ kind: "cta" })}>
             {t("vincularSteam")}
           </Link>
         ) : (
