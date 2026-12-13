@@ -32,7 +32,7 @@ export function AtalhoRelatorio() {
   );
 }
 
-export function BeneficioRelatorio() {
+export function BeneficioRelatorio({ mostrarRelatorioGratis }: { mostrarRelatorioGratis: boolean }) {
   const t = useTranslations("battlepass");
   const rt = useTranslations("planos.report");
   return (
@@ -42,7 +42,13 @@ export function BeneficioRelatorio() {
           {t("reportTitle")}
         </h2>
         <p className={SECTION_LEAD}>{t("reportLead")}</p>
-        <div className="flex flex-wrap items-center gap-x-4 gap-y-2">
+        <div className="flex flex-wrap items-center gap-x-3 gap-y-2">
+          {mostrarRelatorioGratis && (
+            <Link href="/minhas-partidas" prefetch={false} className={cn(plate({ kind: "cta" }), "gap-2 whitespace-normal")} data-bp-testar-relatorio>
+              {t("freeReportCta")}
+              <ArrowRight size={14} className="shrink-0" aria-hidden="true" />
+            </Link>
+          )}
           <Link href={replayUrl(PARTIDA_EXEMPLO)} className={cn(plate({ kind: "ghost" }), "gap-2 whitespace-normal")} data-bp-replay-exemplo>
             <Play size={16} className="shrink-0" aria-hidden="true" />
             {rt("replay")}
