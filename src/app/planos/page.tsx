@@ -153,7 +153,7 @@ export default async function PlanosPage({ searchParams }: { searchParams: Searc
         quickAccess={<AtalhoRelatorio />}
         aside={aside}
       />
-      <BeneficioRelatorio />
+      <BeneficioRelatorio mostrarRelatorioGratis={state === "nenhum" && partidasOn && !mine.failed} />
       <BeneficioLive />
       <BeneficioShards seatCents={seatCents} />
       <BeneficioSelo />
