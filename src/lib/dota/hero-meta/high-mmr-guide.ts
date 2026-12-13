@@ -53,7 +53,7 @@ export async function loadHighMmrGuide(heroId: number, requestedPosition?: numbe
     const first = await readPage(1);
     const other = await Promise.all(Array.from({length:Math.min(first.pages,5)-1},(_,i)=>readPage(i+2)));
     return summarizeObservedBuild(heroId,[...first.matches,...other.flatMap(p=>p.matches)].slice(0,100));
-  }, ["meta-7000-observed-build-v4",String(heroId),String(position),String(summary.start)], {revalidate:900})().catch(()=>{
+  }, ["meta-7000-observed-build-v5",String(heroId),String(position),String(summary.start)], {revalidate:900})().catch(()=>{
     console.warn("[meta] build observada indisponível");
     return null;
   }) : null;
