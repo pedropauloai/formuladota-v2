@@ -52,3 +52,17 @@ Exemplo de comando (substitua pelo instante confirmado):
 psql -X -v ON_ERROR_STOP=1 -v inicio='2026-12-14T03:00:00-03:00' -f scripts/funil/relatorio-semanal.sql
 bash scripts/funil/testar-relatorio-semanal.sh   # fixture PostgreSQL isolada e sem rede
 ```
+
+## Piloto de tráfego do YouTube
+
+Depois de publicar o link da descrição, passe a hora real com fuso em `inicio` para
+`scripts/funil/piloto-youtube.sql`. A consulta é somente leitura e usa a primeira visita gravada por
+aba em `site_visits`: rota `/minhas-partidas` e UTMs `youtube / organic / relatorio_gratis / corrida_patrimonio`.
+Reutilizar uma aba já contada não cria outra entrada. A janela tem 168 horas, com fim exclusivo.
+Abertura real de relatório e chegada a qualquer idioma de Planos contam separadamente, apenas depois
+da entrada na mesma aba. Isso não identifica uma pessoa, não distingue relatório novo de existente
+e não atribui receita. Não rode antes de confirmar a publicação; uma janela incompleta retorna
+contagens vazias, não zeros. Use apenas acesso de leitura já autorizado.
+
+`bash scripts/funil/testar-piloto-youtube.sh` verifica o recorte, a ordem, a deduplicação por aba,
+o descarte de testes e as janelas vazia e incompleta, em PostgreSQL local sem rede.
