@@ -11,5 +11,5 @@ it("confere dados oficiais no patch correto, sem reaproveitar números de outro"
 
 it("não apresenta porcentagem para amostra curta ou incoerente",()=>{
   expect(verifiedWinRate(6,8)).toBe(.75);
-  for(const pair of [[null,10],[0,0],[1,1],[9,8],[-1,8],[.7,8]] as const)expect(verifiedWinRate(...pair)).toBeNull();
+  for(const pair of [[null,10],[0,0],[1,1],[9,8],[-1,8],[.7,8]] as const)expect(verifiedWinRate(pair[0],pair[1])).toBeNull();
 });
