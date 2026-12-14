@@ -1,3 +1,4 @@
+// Roteiro histórico, bloqueado antes de ler o ambiente. Use pnpm battlepass:checkout:local.
 // Battlepass de ponta a ponta no localhost, contra o sandbox do Mercado Pago, o banco real (linhas
 // is_test) e o canal de teste do Discord (avisos [TESTE], fora do canal das vendas reais). Falha alto no primeiro ponto errado.
 // Rodar: pnpm battlepass:e2e  (sobe o servidor na 3102, ou reaproveita com BATTLEPASS_E2E_PORT)
@@ -21,6 +22,10 @@
 // do cartão se prova com a primeira assinatura real (DoD, "o que o percentual não significa").
 
 import { randomUUID } from "node:crypto";
+import { bloquearCheckoutLegado } from "./checkout-legado-bloqueado.mjs";
+
+// A execução antiga lê .env.local e pode usar banco real, mesmo com o gateway em teste.
+bloquearCheckoutLegado();
 
 process.env.LOJA_E2E_PORT ??= process.env.BATTLEPASS_E2E_PORT ?? "3102";
 const comum = await import("../loja/e2e-comum.mjs");

@@ -1,5 +1,7 @@
 # Definição de pronto (DoD)
 
+> Os comandos legados de checkout do Battle Pass citados abaixo são históricos. Use pnpm battlepass:checkout:local para o teste sem credenciais e consulte o [roteiro de homologação](battlepass/homologacao-checkout.md).
+
 Cada critério se responde com sim ou não por quem não leu o código: um comando que passa ou falha, um comportamento observável em produção, ou uma decisão escrita com data. Presença de arquivo ou de palavra não conta.
 
 ## Loja (frente aberta em 06/11/2026)

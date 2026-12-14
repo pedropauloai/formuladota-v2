@@ -2,6 +2,12 @@
 
 **Estado: não executada.** Os [testes locais do checkout](../../src/app/planos/checkout-local.test.ts) e [do webhook](../../src/app/api/webhooks/mercadopago/checkout-confirmacao.test.ts) já cobrem o código com dados simulados. Este roteiro verifica o que só o Mercado Pago externo pode confirmar, **sem dinheiro real e sem acesso a produção**. Não execute os scripts antigos de E2E de loja/Battle Pass neste trabalho: eles não garantem a separação do banco e dos avisos.
 
+## Teste local sem credenciais
+
+Execute **pnpm battlepass:checkout:local** sem carregar arquivo de ambiente. O comando usa respostas simuladas e PostgreSQL descartável em memória. Não abre o gateway, não cria cobranças e não dispara avisos. Abrange criação do checkout, confirmação, acesso, conciliação e o bloqueio dos dois roteiros legados do Battle Pass. Não prova liquidação ou instalação no ambiente externo.
+
+**Roteiros históricos:** os dois comandos antigos do Battle Pass recusam a execução antes de carregar o ambiente. Registros anteriores de execução são histórico, não instrução para rodar agora. O verificador de produção é outro roteiro: pode usar o banco e o provedor reais, e não faz parte deste teste.
+
 ## 1. Pré-verificação: qualquer falha bloqueia a execução
 
 - **Banco e autenticação:** crie uma instância descartável de Supabase (por exemplo, [stack local da CLI](https://supabase.com/docs/guides/local-development/overview)), sem vínculo com projeto remoto, incluída somente na rede do ambiente de homologação. Aplique as migrations do SHA escolhido desde um banco vazio. Não use backup ou dados de produção. Crie usuários fictícios apenas no Auth desse banco e confirme `battlepass_ativo` falso para eles e nenhuma assinatura ou cobrança prévia. Habilite `battlepass_venda` só no banco descartável. Use sessões emitidas nesse Auth, nunca cookies reais do site. Banco, storage, painel e Auth ficam privados; apenas a interface de homologação e a rota do webhook, se necessárias, recebem HTTPS.

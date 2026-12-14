@@ -1,5 +1,7 @@
 # Battlepass FORMULADOTA
 
+> Os comandos legados de checkout do Battle Pass citados abaixo são históricos. Use pnpm battlepass:checkout:local para o teste sem credenciais e consulte o [roteiro de homologação](homologacao-checkout.md).
+
 **Decisões do PPA em 02/12/2026, à tarde (a oferta de hoje):**
 
 - **Preço:** R$ 89,90 por mês ou R$ 899 por ano ("pode ser 89.90"). O anual custa 10 vezes o mensal, o formato "2 meses grátis". Os dois preços moram só em `src/lib/battlepass/config.ts` (`priceCents` e `annualCents`): a tela, a cobrança e os avisos leem de lá, e `plano.test.ts` falha se o anual deixar de ser 10 vezes o mensal (os "2 meses grátis" da tela deixariam de ser verdade).
