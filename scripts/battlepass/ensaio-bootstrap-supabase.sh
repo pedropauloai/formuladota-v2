@@ -104,6 +104,11 @@ printf 'Migrations aplicadas: '
 grep -c '^FD_MIGRATION ' "$log"
 [ "$(pg -Atc "select (select count(*) from public.subscriptions) + (select count(*) from public.subscription_payments)" </dev/null)" = 0 ] || { echo "Base deveria estar sem assinaturas e pagamentos."; exit 10; }
 echo "Nenhuma assinatura nem cobrança; teste externo não executado."
+if [ "${1:-}" = "--com-analise" ]; then
+ pg -q < scripts/battlepass/fixture-analise-ao-vivo.sql
+ [ "$(pg -Atc "select (select count(*) from public.analise_live_pedidos) + (select count(*) from public.subscriptions) + (select count(*) from public.subscription_payments)" </dev/null)" = 0 ] || { echo "O ensaio deixou dados."; exit 13; }
+ echo "O rollback removeu todos os pedidos, assinaturas e pagamentos de teste."
+fi
 if [ "${1:-}" = "--com-auth" ] || { [ "${1:-}" = "--com-planos" ] || [ "${1:-}" = "--com-cliques" ]; }; then
 
 at=

@@ -189,3 +189,14 @@ Denominador fechado: **8 critérios**.
 - A reprodução do STRATZ (heróis no minimapa) para a ranked importada: gastaria a cota da STRATZ que o meta usa.
 - Análise na live: avisar a pessoa (Discord ou e-mail) quando o PPA decidir; hoje ela vê o estado na página.
 - Análise na live: a pessoa cancelar o próprio pedido; hoje o PPA recusa, e a recusa devolve o direito.
+
+## Ensaio do banco sem produção ou Discord
+
+`bash scripts/battlepass/ensaio-bootstrap-supabase.sh --com-analise` monta a base descartável,
+com rede desativada, sem portas publicadas e sem tarefas agendadas. Um assinante e um admin
+fictícios percorrem pedido, recusa, novo pedido, entrega, inclusão posterior do VOD e
+bloqueio de outro pedido na mesma janela. O rollback é conferido no fim.
+
+Esse ensaio roda as funções reais do banco sobre um conjunto fixo de migrations. Não
+valida interface no navegador, acesso autenticado em produção, entrega de avisos ou compra
+no provedor. Não substitui um pedido real.
