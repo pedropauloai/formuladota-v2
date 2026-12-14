@@ -14,7 +14,10 @@ export function prepararConsulta(nome, inicio, agora = Date.now()) {
     throw new Error("Informe o instante de publicação com segundos e fuso em ISO 8601.");
   }
   const data = new Date(inicio);
-  if (!Number.isFinite(+data) || +data + 168 * 3600_000 > agora) {
+  const textoLocal = inicio.slice(0, 19);
+  const calendario = new Date(textoLocal + "Z");
+  if (!Number.isFinite(+calendario) || calendario.toISOString().slice(0, 19) !== textoLocal
+    || !Number.isFinite(+data) || +data + 168 * 3600_000 > agora) {
     throw new Error("Informe um instante válido com 168 horas completas.");
   }
   // O psql usa um envelope próprio; a API documenta SELECT parametrizado.

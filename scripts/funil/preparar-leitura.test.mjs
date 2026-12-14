@@ -24,5 +24,6 @@ test("rejeita consulta fora da lista, fuso ausente e entradas inválidas", () =>
   assert.throws(() => prepararConsulta("../segredos", inicio, fim), /semanal ou youtube/);
   assert.throws(() => prepararConsulta("semanal", "2026-12-14T03:07:00", fim), /com segundos e fuso/);
   assert.throws(() => prepararConsulta("youtube", "2026-99-14T03:07:00Z", fim), /instante válido/);
+  assert.throws(() => prepararConsulta("youtube", "2026-02-30T03:07:00Z", fim), /instante válido/);
   assert.throws(() => prepararConsulta("youtube", inicio + "' OR true", fim), /ISO 8601/);
 });
