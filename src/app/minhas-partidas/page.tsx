@@ -11,7 +11,7 @@ import { getCurrentUser } from "@/lib/supabase/server";
 import { ClientShell } from "@/components/client-shell/shell";
 import { v2Page } from "@/components/v2";
 import { cn } from "@/lib/utils";
-import { languageAlternates, pagePreview } from "@/lib/seo";
+import { pagePreview } from "@/lib/seo";
 import { acessoDe } from "@/lib/analise/pagina-server";
 import { ExplicacaoMinhasPartidas } from "@/components/minhas-partidas/explicacao";
 import { rotaDepoisDoLoginParaRelatorio } from "@/lib/analise/retorno-relatorio";
@@ -22,8 +22,8 @@ const CONTEUDO = "mx-auto w-full max-w-6xl space-y-6 overflow-x-clip px-4 py-6 m
 
 export async function generateMetadata(): Promise<Metadata> {
   const t = await getTranslations("minhasPartidas");
-  const path = "/minhas-partidas";
-  return pagePreview({ title: t("metaTitle"), description: t("metaDescription"), path, alternates: languageAlternates(path) });
+  // O idioma muda por cookie, sem URLs distintas para anunciar à busca.
+  return pagePreview({ title: t("metaTitle"), description: t("metaDescription"), path: "/minhas-partidas" });
 }
 
 export default async function MinhasPartidasPage() {
