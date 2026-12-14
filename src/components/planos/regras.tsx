@@ -17,7 +17,7 @@ const REGRAS: readonly { chave: string; icon: LucideIcon }[] = [
   { chave: "ruleNoMmr", icon: Scale },
 ];
 
-const PERGUNTAS = ["Ranked", "Ai", "Live", "Shards"] as const;
+const PERGUNTAS = ["Gerenciar", "Ranked", "Ai", "Live", "Shards"] as const;
 
 export function RegrasEPerguntas() {
   const t = useTranslations("battlepass");
@@ -53,7 +53,8 @@ export function RegrasEPerguntas() {
                 {t(`faq${p}Q`)}
                 <Plus size={18} className="shrink-0 text-gold transition-transform group-open:rotate-45 motion-reduce:transition-none" aria-hidden="true" />
               </summary>
-              <p className="max-w-2xl pb-5 font-body text-sm leading-relaxed text-text-body md:text-base">{t(`faq${p}A`)}</p>
+              <p className="max-w-2xl pb-5 font-body text-sm leading-relaxed text-text-body md:text-base">{p === "Gerenciar" ? t("faqGerenciarA", { reembolso: t("refundCta") }) : t(`faq${p}A`)}
+                {p === "Gerenciar" && <a href="#assinar" className={cn(textLink, "mt-2 block w-fit")}>{t("faqGerenciarLink")}</a>}</p>
             </details>
           ))}
         </div>
