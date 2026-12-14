@@ -104,3 +104,55 @@ printf 'Migrations aplicadas: '
 grep -c '^FD_MIGRATION ' "$log"
 [ "$(pg -Atc "select (select count(*) from public.subscriptions) + (select count(*) from public.subscription_payments)" </dev/null)" = 0 ] || { echo "Base deveria estar sem assinaturas e pagamentos."; exit 10; }
 echo "Nenhuma assinatura nem cobrança; teste externo não executado."
+if [ "${1:-}" = "--com-auth" ]; then
+
+at=
+rest=
+trap 'for job in "$at" "$rest" "$rt" "$cid"; do if [ -n "$job" ]; then docker rm -f "$job" </dev/null >/dev/null 2>&1 || true; fi; done; docker stop -t 8 "$n" </dev/null >/dev/null 2>&1 || true; rm -f -- "$log"' EXIT
+docker exec "$n" psql -X -U supabase_admin -d postgres -v ON_ERROR_STOP=1 -q -c "alter role supabase_auth_admin password 'auth-staging-fixture-only'; alter role authenticator password 'rest-staging-fixture-only';" </dev/null
+local_jwt=fd-staging-synthetic-key-2026-offline-only-000000000
+at=$(docker run -d --pull never --network "container:$n" --name "$n-auth" --label fd.sandbox=checkout-auth \
+ -e GOTRUE_API_HOST=127.0.0.1 -e GOTRUE_API_PORT=9999 -e API_EXTERNAL_URL=http://127.0.0.1:9999 \
+ -e GOTRUE_SITE_URL=https://checkout-fixture.invalid -e GOTRUE_DB_DRIVER=postgres \
+ -e GOTRUE_DB_DATABASE_URL=postgresql://supabase_auth_admin:auth-staging-fixture-only@127.0.0.1:5432/postgres \
+ -e GOTRUE_JWT_SECRET="$local_jwt" -e GOTRUE_JWT_ADMIN_ROLES=service_role -e GOTRUE_JWT_DEFAULT_GROUP_NAME=authenticated \
+ -e GOTRUE_EXTERNAL_EMAIL_ENABLED=true -e GOTRUE_MAILER_AUTOCONFIRM=true -e GOTRUE_DISABLE_SIGNUP=false \
+ public.ecr.aws/supabase/gotrue:v2.196.0)
+rest=$(docker run -d --pull never --network "container:$n" --name "$n-rest" --label fd.sandbox=checkout-rest \
+ -e PGRST_DB_URI=postgresql://authenticator:rest-staging-fixture-only@127.0.0.1:5432/postgres -e PGRST_DB_SCHEMAS=public \
+ -e PGRST_DB_ANON_ROLE=anon -e PGRST_JWT_SECRET="$local_jwt" -e PGRST_SERVER_HOST=127.0.0.1 \
+ public.ecr.aws/supabase/postgrest:v16.2)
+if ! docker exec -i -e FIXTURE_JWT="$local_jwt" "$cid" node >"$log" 2>&1 <<'NODE'
+const assert = require("node:assert/strict");
+const crypto = require("node:crypto");
+const sign = role => {
+ const encode = o => Buffer.from(JSON.stringify(o)).toString("base64url");
+ const h=encode({alg:"HS256",typ:"JWT"}), p=encode({role,exp:Math.floor(Date.now()/1000)+90});
+ return h+"."+p+"."+crypto.createHmac("sha256",process.env.FIXTURE_JWT).update(h+"."+p).digest("base64url");
+};
+const post = (url,body) => fetch(url,{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify(body)});
+(async()=>{
+ const auth="http://127.0.0.1:9999";
+ const rest="http://127.0.0.1:3000";
+ for(let i=0;i<35;i++){
+  const ready=await Promise.all([fetch(auth+"/health"),fetch(rest+"/")]).then(r=>r.every(x=>x.ok)).catch(()=>false);
+  if(ready)break; if(i===34)throw Error("Auth ou PostgREST não ficou disponível no endereço isolado");
+  await new Promise(r=>setTimeout(r,1000));
+ }
+ const creds={email:"comprador-checkout@local.invalid",password:"fixture-only-not-real-2026-X"};
+ const user=await post(auth+"/signup",creds);
+ assert(user.ok,"Criação do usuário fictício: HTTP "+user.status);
+ const login=await post(auth+"/token?grant_type=password",creds);
+ assert(login.ok,"Login do usuário fictício: HTTP "+login.status);
+ const verified=await login.json();
+ assert.equal(typeof verified.access_token,"string");
+ const paid=await fetch(rest+"/subscriptions?select=id", {headers:{Authorization:"Bearer "+sign("service_role")}});
+ assert(paid.ok,"Consulta local ao livro: HTTP "+paid.status);assert.deepEqual(await paid.json(),[]);
+ console.log("Auth local: login fictício OK. PostgREST local: zero assinaturas. Sem gateway externo e sem expor dados.");
+})().catch(e=>{console.error(e.message);process.exitCode=1});
+NODE
+then
+ tail -8 "$log"; exit 12
+fi
+cat "$log"
+fi
