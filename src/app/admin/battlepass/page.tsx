@@ -1,12 +1,13 @@
 // /admin/battlepass: quem assina, como paga e em que plano, até quando vale, quando cai o próximo bônus de Shards, o
-// que falta devolver na garantia e o placar do teste de 30 dias. Leitura pela RLS de admin; o layout /admin barra
-// quem não é admin.
+// que falta devolver na garantia e o placar do teste de 30 dias. A página verifica o admin antes de qualquer leitura.
+// A recorrência usa uma projeção agregada distinta; a lista mantém a leitura anterior pela sessão.
 
 import { createClient } from "@/lib/supabase/server";
+import { createServiceClient } from "@/lib/supabase/service";
 import { getIdentityMap } from "@/lib/queries/identities";
 import { formatBrl } from "@/lib/battlepass/config";
 import { buildAdminView, type AdminPaymentRow, type AdminSubscriptionRow } from "@/lib/battlepass/admin-view";
-import { medirRecorrencia, META_BATTLEPASS_CENTS } from "@/lib/battlepass/admin-recorrencia";
+import { medirRecorrencia, META_BATTLEPASS_CENTS, type AssinaturaRecorrencia, type PagamentoRecorrencia } from "@/lib/battlepass/admin-recorrencia";
 import { requireAdminPage } from "@/lib/auth/admin-page";
 import { UserAvatar } from "@/components/ui/avatar";
 import { UserHoverCard } from "@/components/profile/user-hover-card";
@@ -30,15 +31,41 @@ function Card({ title, value, hint }: { title: string; value: string; hint?: str
   );
 }
 
+// Só chamada abaixo, depois do requireAdminPage da própria rota. A sessão comum só lista
+// as próprias assinaturas pela RLS, então não serve para calcular o total da loja.
+async function lerRecorrenciaDaLoja(now: Date) {
+  try {
+    const supabase = createServiceClient();
+    const iso = now.toISOString();
+    const [s, p] = await Promise.all([
+      supabase.from("subscriptions")
+        .select("id,user_id,status,provider,tier,next_payment_date,cancelled_at,is_test", { count: "exact" })
+        .eq("tier", "battlepass").eq("is_test", false).in("provider", ["mp", "pix"])
+        .in("status", ["authorized", "cancelled"]).gt("next_payment_date", iso)
+        .order("id").limit(1000).returns<AssinaturaRecorrencia[]>(),
+      supabase.from("subscription_payments")
+        .select("subscription_id,user_id,status,plano,paid_amount_cents,paid_at,refund_requested_at,period_start,period_end,is_test", { count: "exact" })
+        .eq("status", "pago").eq("is_test", false).or(`period_end.gt.${iso},period_end.is.null`)
+        .order("id").limit(1000).returns<PagamentoRecorrencia[]>(),
+    ]);
+    if (!s.error && !p.error) {
+      return medirRecorrencia(s.data ?? [], p.data ?? [], { assinaturas: s.count, pagamentos: p.count }, now);
+    }
+  } catch {
+    // Falha de leitura não vira zero nem derruba o restante do painel.
+  }
+  return { estado: "indisponivel" } as const;
+}
+
 export default async function AdminBattlepassPage({ searchParams }: { searchParams: SearchParams }) {
   await requireAdminPage();
   const showTests = (await searchParams).testes === "1";
   const supabase = await createClient();
-  const count = !showTests ? { count: "exact" as const } : undefined;
-  const [subs, payments] = await Promise.all([
+  const now = new Date();
+  const [subs, payments, recorrencia] = await Promise.all([
     supabase
       .from("subscriptions")
-      .select("id, user_id, status, provider, tier, plano, next_payment_date, started_at, cancelled_at, is_test, created_at", count)
+      .select("id, user_id, status, provider, tier, plano, next_payment_date, started_at, cancelled_at, is_test, created_at")
       .eq("tier", "battlepass")
       .eq("is_test", showTests)
       .order("created_at", { ascending: false })
@@ -46,18 +73,16 @@ export default async function AdminBattlepassPage({ searchParams }: { searchPara
       .returns<AdminSubscriptionRow[]>(),
     supabase
       .from("subscription_payments")
-      .select("id, subscription_id, user_id, method, status, plano, amount_cents, paid_amount_cents, mp_payment_id, paid_at, refund_requested_at, period_start, period_end, is_test", count)
+      .select("id, subscription_id, user_id, method, status, plano, amount_cents, paid_amount_cents, mp_payment_id, paid_at, refund_requested_at, period_start, period_end, is_test")
       .eq("is_test", showTests)
       .order("created_at", { ascending: false })
       .limit(2000)
       .returns<AdminPaymentRow[]>(),
+    showTests ? Promise.resolve(null) : lerRecorrenciaDaLoja(now),
   ]);
   const failed = subs.error ?? payments.error;
   if (failed) throw new Error(`ler o Battlepass falhou: ${failed.message}`);
-  const now = new Date();
   const view = buildAdminView(subs.data ?? [], payments.data ?? [], now);
-  const recorrencia = !showTests ? medirRecorrencia(subs.data ?? [], payments.data ?? [],
-    { assinaturas: subs.count, pagamentos: payments.count }, now) : null;
   const identities = await getIdentityMap(supabase, [...new Set([...view.members.map((m) => m.userId), ...view.refunds.map((r) => r.userId)])]);
   const who = (id: string) => {
     const name = identities.get(id)?.name ?? "Jogador";

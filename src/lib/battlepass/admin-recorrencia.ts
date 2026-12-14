@@ -2,6 +2,9 @@ import type { AdminPaymentRow, AdminSubscriptionRow } from "./admin-view";
 import { isPlano, type Plano } from "./plano";
 
 export const META_BATTLEPASS_CENTS = 100_000;
+export type AssinaturaRecorrencia = Pick<AdminSubscriptionRow, "id" | "user_id" | "status" | "provider" | "tier" | "next_payment_date" | "cancelled_at" | "is_test">;
+export type PagamentoRecorrencia = Pick<AdminPaymentRow, "subscription_id" | "user_id" | "status" | "plano" | "paid_amount_cents" | "paid_at" | "refund_requested_at" | "period_start" | "period_end" | "is_test">;
+
 type Snapshot =
   | { estado: "indisponivel" }
   | { estado: "confirmado"; mrrCents: number; pagantes: number; mensal: number; anual: number };
@@ -9,8 +12,8 @@ type Snapshot =
 const time = (iso: string | null) => (iso ? Date.parse(iso) : Number.NaN);
 
 export function medirRecorrencia(
-  assinaturas: readonly AdminSubscriptionRow[],
-  pagamentos: readonly AdminPaymentRow[],
+  assinaturas: readonly AssinaturaRecorrencia[],
+  pagamentos: readonly PagamentoRecorrencia[],
   contagem: { assinaturas: number | null; pagamentos: number | null },
   agora: Date
 ): Snapshot {
