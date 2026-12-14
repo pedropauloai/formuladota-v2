@@ -29,3 +29,26 @@ Conta só sessões do Brasil; as de fora do Brasil (muito robô que passa no fil
 
 - `pnpm test` (inclui `src/lib/funil/paginas.test.ts`: o caminho gravado, o que conta como fila e quando a aba manda de novo).
 - `node scripts/funil/e2e-paginas.mjs`: entra pela home, vai à fila, volta, e confere as duas linhas gravadas como teste para a mesma sessão; apaga o que criou.
+
+## Relatório de partida: comparação por sessão
+
+O roteiro acima mede a **party**. Para o relatório e o Battle Pass, use `scripts/funil/relatorio-semanal.sql`
+com uma conexão PostgreSQL de leitura já autorizada; nunca passe dados dos jogadores ou credenciais na saída.
+A consulta não cria tabela, não grava evento e não muda o site.
+
+- Passe em `inicio` o horário de publicação confirmado, com fuso. São exatamente 168 horas, fim exclusivo.
+  Se a janela ainda não fechou, a consulta retorna `janela_completa = false` e deixa as contagens vazias.
+- Rode uma vez para a publicação do atalho das fichas e outra para a publicação do atalho da home.
+  Leia `ficha_meta` da primeira janela e `home` da segunda. Não some os dois grupos: a mesma aba pode visitar ambos.
+- Em cada grupo, a demonstração, o Histórico da conta e o sinal de relatório aberto devem ter ocorrido **depois** do
+  ponto de partida na mesma aba. Empates não provam ordem. `via_demonstracao` é o subconjunto que passou pela demonstração
+  entre o ponto de partida e o relatório. Abrir um relatório não pressupõe que ele seja novo ou grátis.
+- A primeira passagem por um caminho é a única registrada por aba. A sequência é um limite do que conseguimos observar,
+  não uma contagem de cliques nem uma prova da origem de uma assinatura. Pagamento confirmado continua em leitura separada.
+
+Exemplo de comando (substitua pelo instante confirmado):
+
+```sh
+psql -X -v ON_ERROR_STOP=1 -v inicio='2026-12-14T03:00:00-03:00' -f scripts/funil/relatorio-semanal.sql
+bash scripts/funil/testar-relatorio-semanal.sh   # fixture PostgreSQL isolada e sem rede
+```
