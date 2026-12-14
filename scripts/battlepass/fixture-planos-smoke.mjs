@@ -1,7 +1,7 @@
-const assert=require("node:assert/strict");
-const {createServerClient}=require("@supabase/ssr");
-const https=require("node:https");
-const fs=require("node:fs");
+import assert from "node:assert/strict";
+import {createServerClient} from "@supabase/ssr";
+import https from "node:https";
+import fs from "node:fs";
 const browser=new Map();
 const supabase=createServerClient("http://127.0.0.1:8010",process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY,{
  cookies:{getAll:()=>Array.from(browser,([name,value])=>({name,value})),setAll:(all)=>all.forEach(({name,value})=>browser.set(name,value))}

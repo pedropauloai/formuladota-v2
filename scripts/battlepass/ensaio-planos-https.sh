@@ -27,8 +27,8 @@ git archive HEAD | tar -x -C "$sandbox"
 test -z "$(find "$sandbox" -name '.env*' -type f ! -name '.env.example' -print -quit)"
 ln -s "$repo/node_modules" "$sandbox/node_modules"
 openssl req -x509 -newkey rsa:2048 -noenc -days 1 -subj /CN=checkout-fixture.invalid -addext subjectAltName=DNS:checkout-fixture.invalid -keyout "$sandbox/fixture.key" -out "$sandbox/fixture.crt" 2>/dev/null
-cp -- "$repo/scripts/battlepass/fixture-planos-gateway.cjs" "$sandbox/fixture-gateway.cjs"
-cp -- "$repo/scripts/battlepass/fixture-planos-smoke.cjs" "$sandbox/fixture-smoke.cjs"
+cp -- "$repo/scripts/battlepass/fixture-planos-gateway.mjs" "$sandbox/fixture-gateway.mjs"
+cp -- "$repo/scripts/battlepass/fixture-planos-smoke.mjs" "$sandbox/fixture-smoke.mjs"
 cd "$sandbox"
 nodebin=$(command -v node)
 clean=(env -i PATH="/opt/node/bin:/usr/bin:/bin" HOME="$sandbox" NEXT_TELEMETRY_DISABLED=1)
@@ -40,7 +40,7 @@ anon=$(make_jwt anon)
 service=$(make_jwt service_role)
 unset FIXTURE_JWT
 docker exec "$ns" psql -X -U postgres -v ON_ERROR_STOP=1 -q -c "update public.feature_flags set enabled=true where key='battlepass_venda'" </dev/null
-setsid nsenter -t "$pid" -n "${clean[@]}" "$nodebin" fixture-gateway.cjs >gateway.log 2>&1 &
+setsid nsenter -t "$pid" -n "${clean[@]}" "$nodebin" fixture-gateway.mjs >gateway.log 2>&1 &
 services+=("$!")
 setsid nsenter -t "$pid" -n "${clean[@]}" NEXT_PUBLIC_SITE_URL=https://checkout-fixture.invalid:3443 NEXT_PUBLIC_SUPABASE_URL=http://127.0.0.1:8010 NEXT_PUBLIC_SUPABASE_ANON_KEY="$anon" SUPABASE_SERVICE_ROLE_KEY="$service" "$nodebin" node_modules/next/dist/bin/next dev --webpack --hostname 127.0.0.1 --port 3443 --experimental-https --experimental-https-key fixture.key --experimental-https-cert fixture.crt >next.log 2>&1 &
 services+=("$!")
@@ -49,6 +49,6 @@ for i in $(seq 1 50); do
  if ! kill -0 "${services[1]}" 2>/dev/null; then tail -20 next.log; exit 5; fi
  sleep 1
 done
-if ! nsenter -t "$pid" -n "${clean[@]}" NEXT_PUBLIC_SUPABASE_ANON_KEY="$anon" "$nodebin" fixture-smoke.cjs; then tail -35 next.log; exit 6; fi
+if ! nsenter -t "$pid" -n "${clean[@]}" NEXT_PUBLIC_SUPABASE_ANON_KEY="$anon" "$nodebin" fixture-smoke.mjs; then tail -35 next.log; exit 6; fi
 test "$(docker exec "$ns" psql -X -U postgres -Atc 'select (select count(*) from subscriptions)+(select count(*) from subscription_payments)' </dev/null)" = 0
 echo "Zero assinaturas ou cobranças depois do teste HTTPS."

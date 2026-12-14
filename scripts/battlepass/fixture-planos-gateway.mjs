@@ -1,4 +1,4 @@
-const http = require("node:http");
+import http from "node:http";
 http.createServer((req,res)=>{
   const p = new URL(req.url,"http://127.0.0.1");
   const rule = [["/auth/v1",9999],["/rest/v1",3000]].find(([path])=>p.pathname.startsWith(path+"/"));
