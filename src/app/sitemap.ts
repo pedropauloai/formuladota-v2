@@ -43,12 +43,14 @@ async function productPaths(): Promise<string[]> {
 }
 
 export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
-  const [products, { fila_competitiva }] = await Promise.all([productPaths(), getFeatureFlags()]);
+  const [products, { fila_competitiva, minhas_partidas }] = await Promise.all([productPaths(), getFeatureFlags()]);
   const heroes = metaHeroSitemapPaths();
   // Sem a liga, Ranking, Times e Torneios levam à home: o robô não precisa delas.
   const fixed = fila_competitiva ? PUBLIC_ROUTES : PUBLIC_ROUTES.filter((r) => !LIGA_PATHS.includes(r.path));
   const routes = [
     ...fixed,
+    // Só a página pública de demonstração: relatórios individuais e Histórico exigem login.
+    ...(minhas_partidas ? [{ path: "/minhas-partidas", priority: 0.7 }] : []),
     ...products.map((path) => ({ path, priority: 0.8 })),
     ...heroes.map((path) => ({ path, priority: 0.6 })),
   ];
