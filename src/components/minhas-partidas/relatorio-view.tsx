@@ -10,6 +10,7 @@ import { cn } from "@/lib/utils";
 import { Panel, plate, textLink } from "@/components/v2";
 import { dicaEstatistica } from "@/lib/dota/dicas/alvo";
 import { partyMatchHref } from "@/lib/dota/match-href";
+import { heroById, heroHref, heroSlug } from "@/lib/dota/hero-meta/url-state";
 import { compararComBenchmark, STATS_BENCHMARK, type ComparativoBenchmark } from "@/lib/analise/benchmark-immortal";
 import { NOME_DA_ESTATISTICA, relogio } from "@/lib/analise/relatorio/textos";
 import type { Constatacao, RelatorioPartida } from "@/lib/analise/relatorio/tipos";
@@ -157,6 +158,10 @@ export async function RelatorioView({ relatorio, mostrarAssinar, live, study }: 
   const locale = await getLocale();
   const { resumo, partida } = relatorio;
   const heroiNome = nomeDoHeroiNa(partida.heroiId, locale);
+  const heroi = heroById(partida.heroiId);
+  // Usa a função exibida no relatório. Não inclui ID da partida, medalha ou data no link.
+  const position = Number.isInteger(partida.posicao) && partida.posicao >= 1 && partida.posicao <= 5 ? partida.posicao : null;
+  const hrefMeta = heroi ? heroHref(heroSlug(heroi.name_en), { position, faixa: null, tab: "build" }, {}) : "/meta";
   return (
     <article className="space-y-5" data-relatorio={partida.id} data-completo={partida.analisada ? "1" : "0"}>
       <header className="flex items-center gap-4">
@@ -186,7 +191,9 @@ export async function RelatorioView({ relatorio, mostrarAssinar, live, study }: 
       <Panel tone="gold" className="px-5 py-4" data-tarefa={resumo.tarefa.regra}>
         <h2 className={`mb-2 ${TITULO_SECAO}`}>{t("tarefa")}</h2>
         <p className="font-body text-base leading-relaxed text-text-display">{resumo.tarefa.texto}</p>
-        <Link href="/meta" className={cn(textLink, "mt-3 inline-block font-body text-sm")}>{meta("metaCta")}</Link>
+        <Link href={hrefMeta} prefetch={false} className={cn(textLink, "mt-3 inline-block font-body text-sm")}>
+          {heroi ? t("verFichaHeroi", { heroi: heroiNome }) : meta("metaCta")}
+        </Link>
       </Panel>
       {relatorio.comparativo && <Comparativo c={relatorio.comparativo} minutos={partida.duracaoS / 60} t={t} locale={locale} />}
       <section aria-labelledby="mp-todas" className="space-y-2">
