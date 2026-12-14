@@ -1,5 +1,7 @@
 # Loja de Shards (sprint 2a da progressão)
 
+> Os comandos legados de checkout do Battle Pass citados abaixo são históricos. Use pnpm battlepass:checkout:local para o teste sem credenciais e consulte o [roteiro de homologação](../battlepass/homologacao-checkout.md).
+
 Aberta em 02/12/2026. Plano da progressão: nota `gamificacao-moeda-e-analises.md` da central (seções 5, 6, 8b, 8c e 8d). Máquina de pagamento: [spec.md](spec.md). Saldo de partidas e fila: [fila-da-party.md](fila-da-party.md).
 
 ## O que faz

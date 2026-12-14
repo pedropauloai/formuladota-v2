@@ -27,6 +27,7 @@
     "loja:live-auto": "node scripts/loja/verificar-live-automatica.mjs",
     "loja:shards": "node scripts/loja/e2e-shards.mjs",
     "admin:painel": "node scripts/admin/e2e-painel.mjs",
+    "battlepass:checkout:local": "vitest run src/app/planos/checkout-local.test.ts src/app/api/webhooks/mercadopago/checkout-confirmacao.test.ts src/lib/battlepass/charge.test.ts src/lib/battlepass/checkout-legado.test.ts",
     "battlepass:e2e": "node scripts/battlepass/e2e.mjs",
     "battlepass:anual": "node scripts/battlepass/e2e-anual.mjs",
     "analise:e2e": "node scripts/analise/e2e.mjs",

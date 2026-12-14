@@ -1,3 +1,4 @@
+// Roteiro histórico, bloqueado antes de ler o ambiente. Use pnpm battlepass:checkout:local.
 // Plano anual e bônus de Shards do Battlepass de ponta a ponta no servidor local, contra o sandbox do Mercado Pago e o
 // banco real (linhas is_test). Spec: docs/battlepass/spec.md. Falha alto no primeiro erro. A venda de produção fica
 // desligada: o servidor local lê as linhas de teste por BATTLEPASS_FLAG_KEY e SHARDS_FLAG_KEY. Rodar: pnpm battlepass:anual
@@ -13,6 +14,10 @@ import { mkdirSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { randomUUID } from "node:crypto";
+import { bloquearCheckoutLegado } from "./checkout-legado-bloqueado.mjs";
+
+// A execução antiga lê .env.local e pode usar banco real, mesmo com o gateway em teste.
+bloquearCheckoutLegado();
 
 const FLAG = process.env.BATTLEPASS_FLAG_KEY ?? "battlepass_venda_e2e";
 const SHARDS_FLAG = process.env.SHARDS_FLAG_KEY ?? "loja_shards_bp_e2e";
