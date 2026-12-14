@@ -29,6 +29,7 @@ ln -s "$repo/node_modules" "$sandbox/node_modules"
 openssl req -x509 -newkey rsa:2048 -noenc -days 1 -subj /CN=checkout-fixture.invalid -addext subjectAltName=DNS:checkout-fixture.invalid -keyout "$sandbox/fixture.key" -out "$sandbox/fixture.crt" 2>/dev/null
 cp -- "$repo/scripts/battlepass/fixture-planos-gateway.mjs" "$sandbox/fixture-gateway.mjs"
 cp -- "$repo/scripts/battlepass/fixture-planos-smoke.mjs" "$sandbox/fixture-smoke.mjs"
+cp -- "$repo"/scripts/battlepass/fixture-checkout-*.mjs "$sandbox/"
 cd "$sandbox"
 nodebin=$(command -v node)
 clean=(env -i PATH="/opt/node/bin:/usr/bin:/bin" HOME="$sandbox" NEXT_TELEMETRY_DISABLED=1)
@@ -42,7 +43,15 @@ unset FIXTURE_JWT
 docker exec "$ns" psql -X -U postgres -v ON_ERROR_STOP=1 -q -c "update public.feature_flags set enabled=true where key='battlepass_venda'" </dev/null
 setsid nsenter -t "$pid" -n "${clean[@]}" "$nodebin" fixture-gateway.mjs >gateway.log 2>&1 &
 services+=("$!")
-setsid nsenter -t "$pid" -n "${clean[@]}" NEXT_PUBLIC_SITE_URL=https://checkout-fixture.invalid:3443 NEXT_PUBLIC_SUPABASE_URL=http://127.0.0.1:8010 NEXT_PUBLIC_SUPABASE_ANON_KEY="$anon" SUPABASE_SERVICE_ROLE_KEY="$service" "$nodebin" node_modules/next/dist/bin/next dev --webpack --hostname 127.0.0.1 --port 3443 --experimental-https --experimental-https-key fixture.key --experimental-https-cert fixture.crt >next.log 2>&1 &
+simulator=()
+if [ "${3:-}" = "--com-cliques" ]; then
+  test -x "${FD_CHROMIUM:-}"
+  # Confia só no hostname reservado deste test runner, só na cópia descartável.
+  grep -q '^const config: NextConfig = {' next.config.ts
+  sed -i '/^const config: NextConfig = {/a\  allowedDevOrigins: ["checkout-fixture.invalid"],' next.config.ts
+  simulator=(MP_ACCESS_TOKEN=TEST-formuladota-offline-only NODE_OPTIONS="--import=$sandbox/fixture-checkout-fetch.mjs")
+fi
+setsid nsenter -t "$pid" -n "${clean[@]}" "${simulator[@]}" NEXT_PUBLIC_SITE_URL=https://checkout-fixture.invalid:3443 NEXT_PUBLIC_SUPABASE_URL=http://127.0.0.1:8010 NEXT_PUBLIC_SUPABASE_ANON_KEY="$anon" SUPABASE_SERVICE_ROLE_KEY="$service" "$nodebin" node_modules/next/dist/bin/next dev --webpack --hostname 127.0.0.1 --port 3443 --experimental-https --experimental-https-key fixture.key --experimental-https-cert fixture.crt >next.log 2>&1 &
 services+=("$!")
 for i in $(seq 1 50); do
  if nsenter -t "$pid" -n "${clean[@]}" curl -sS --max-time 1 --cacert fixture.crt --resolve checkout-fixture.invalid:3443:127.0.0.1 https://checkout-fixture.invalid:3443/robots.txt >/dev/null 2>&1; then break; fi
@@ -52,3 +61,14 @@ done
 if ! nsenter -t "$pid" -n "${clean[@]}" NEXT_PUBLIC_SUPABASE_ANON_KEY="$anon" "$nodebin" fixture-smoke.mjs; then tail -35 next.log; exit 6; fi
 test "$(docker exec "$ns" psql -X -U postgres -Atc 'select (select count(*) from subscriptions)+(select count(*) from subscription_payments)' </dev/null)" = 0
 echo "Zero assinaturas ou cobranças depois do teste HTTPS."
+
+if [ "${3:-}" = "--com-cliques" ]; then
+  if ! nsenter -t "$pid" -n "${clean[@]}" NEXT_PUBLIC_SUPABASE_ANON_KEY="$anon" FD_CHROMIUM="$FD_CHROMIUM" LD_LIBRARY_PATH="${FD_CHROMIUM_LIBS:-}" "$nodebin" fixture-checkout-browser.mjs; then
+    tail -32 next.log
+    tail -12 gateway.log
+    exit 11
+  fi
+  test "$(docker exec "$ns" psql -X -U postgres -Atc "select count(*) from subscription_payments where is_test and status='pago'" </dev/null)" = 4
+  test "$(docker exec "$ns" psql -X -U postgres -Atc "select count(*) from subscription_payments where not is_test" </dev/null)" = 0
+  echo "Livro isolado: quatro cobranças fictícias, nenhuma linha real."
+fi
