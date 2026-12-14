@@ -27,6 +27,9 @@ export async function fixtureProvider(req, res, path) {
         assert.equal(phase,"approved");
         pix.public.status="approved";pix.public.date_approved=date();
       }
+      if(phase==="approved") return json(card
+        ? {type:"subscription_authorized_payment",id:String(card.charge.id)}
+        : {type:"payment",id:String(pix.public.id)});
       return json({ok:true});
     }
     if(req.headers.authorization!=="Bearer TEST-formuladota-offline-only")return json({error:"fixture credential required"},403);
@@ -49,6 +52,10 @@ export async function fixtureProvider(req, res, path) {
     if(path.pathname==="/fixture/mp/authorized_payments/search" && req.method==="GET") {
       const card=cards.get(path.searchParams.get("preapproval_id"));
       return json({results:card?.charge?[card.charge]:[]});
+    }
+    if(path.pathname.startsWith("/fixture/mp/authorized_payments/") && req.method==="GET") {
+      const charge=[...cards.values()].map(x=>x.charge).find(x=>x && String(x.id)===path.pathname.split("/").at(-1));
+      return charge?json(charge):json({},404);
     }
     if(path.pathname==="/fixture/mp/v1/payments" && req.method==="POST") {
       const body=await read();
