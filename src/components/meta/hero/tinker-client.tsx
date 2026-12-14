@@ -75,6 +75,7 @@ export function HeroClient({heroId,name,poster,render,patch,en,role,count,build,
             <a href="#partidas">{en?"History":"Histórico"}</a>
           </div>}
         </div> : <p className={styles.count}>{count}</p>}
+        {report&&<div className={styles.report}>{report}</div>}
         {build&&<section className={styles.kit}>
           <h2>{en?"Starting items":"Itens iniciais"}</h2>
           <div className={styles.slots}>{build.start.map((id,i)=><ItemIcon key={i} id={id} size="sm"/>)}</div>
@@ -99,7 +100,6 @@ export function HeroClient({heroId,name,poster,render,patch,en,role,count,build,
             <div className={styles.slots}>{observed.items.map(id=><ItemIcon key={id} id={id} size="sm"/>)}</div>
           </>}
         </section>}
-        <div className={styles.report}>{report}</div>
       </aside>
       {(stats||overview)&&<aside className={styles.mobileDigest} aria-label={en?"Hero at a glance":"Resumo do herói"}>
         {stats&&<dl>
