@@ -13,6 +13,6 @@ describe("sitemap das fichas do Meta", () => {
       expect(paths).toContain(`/meta/${slug}`);
       expect(heroBySlug(slug)?.id).toBe(hero.id);
     }
-    expect(paths.every(path=>/^\\/meta\\/[a-z0-9-]+$/.test(path))).toBe(true);
+    expect(paths.every(path=>path.startsWith("/meta/") && /^[a-z0-9-]+$/.test(path.slice(6)))).toBe(true);
   });
 });
