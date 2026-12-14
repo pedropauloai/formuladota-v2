@@ -37,10 +37,10 @@ export function LogoPlate({ label, href = "/dashboard" }: { label: string; href?
         <span className={styles.logoEmber} />
       </span>
       <Image
-        src="/brand/logo-horizontal-white.png"
+        src="/brand/logo-horizontal-white-topbar.webp"
         alt=""
-        width={1933}
-        height={400}
+        width={512}
+        height={106}
         priority
         className={cn(styles.logoImage, "h-7 w-auto xl:h-8 2xl:h-9")}
       />
