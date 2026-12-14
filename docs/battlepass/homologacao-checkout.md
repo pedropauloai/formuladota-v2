@@ -12,7 +12,11 @@ Execute **pnpm battlepass:checkout:local** sem carregar arquivo de ambiente. O c
 
 Rode `bash scripts/battlepass/ensaio-postgres-isolado.sh` a partir do repositório. Precisa do Docker local e da imagem Supabase Postgres 17.6.1.167 já disponível. O script não baixa imagens, não importa variáveis da loja, não publica portas, não monta diretórios do PC e encerra o banco temporário ao sair. Faz apenas duas provas de cartão com registros fictícios: autorização sem acesso, aprovação simulada com acesso e confirmação repetida sem duplicar nem mudar o prazo. Não valida Auth, webhook externo ou Mercado Pago.
 
-O ensaio completo de um banco vazio mostrou uma limitação anterior ao checkout: a migration 006 espera o cadastro histórico do treinador; depois de fornecer uma fixture local, a migration 011 de auditoria exige tabelas criadas adiante, incluindo `seasons` e `ficha_ledger`. Antes de subir a aplicação completa de homologação, use um bootstrap revisado e só de esquema ou corrija a ordem num ambiente descartável. Não use backup com clientes nem altere as migrations aplicadas em produção a partir deste ensaio.
+### Montagem do banco completo, sem acesso externo
+
+`bash scripts/battlepass/ensaio-bootstrap-supabase.sh` ensaia as 234 migrações do SHA `c6f7fd0` com PostgreSQL 17, Storage e Realtime do Supabase. As imagens oficiais precisam estar no cache local; a execução não baixa nada. Não há portas publicadas. Os containers compartilham um namespace sem rede, e o script confere que o cron está desativado antes de aplicar o histórico.
+
+O manifesto local repõe apenas dependências históricas: treinador fictício (006), ordem de 011/025 e 178/179/192, tabela vazia de debug (084), a coluna de lobby prevista nos tipos (123), recriação sem `CASCADE` da função de fila (134), definições de seed sem executar as inserções/limpeza (219) e a função de atualização de data (227). Não altera os arquivos de migração nem pretende reproduzir dados ou permissões da produção. O banco encerra ao fim, sem assinaturas ou pagamentos. A opção --com-auth também inicia o Auth e o PostgREST oficiais no namespace isolado, autentica um comprador fictício e verifica que não há assinaturas. Precisa das imagens GoTrue e PostgREST no cache. Ainda falta ligar a aplicação de homologação ao ambiente e validar o host HTTPS antes de qualquer pedido externo.
 
 ## 1. Pré-verificação: qualquer falha bloqueia a execução
 
