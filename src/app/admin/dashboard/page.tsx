@@ -8,6 +8,7 @@ import { getFeatureFlags } from "@/lib/queries/feature-flags";
 import { getIdentityMap } from "@/lib/queries/identities";
 import { createClient } from "@/lib/supabase/server";
 import { requireAdminPage } from "@/lib/auth/admin-page";
+import { lerMarcosAquisicao } from "@/lib/admin/painel/aquisicao";
 import { lerFilaCompetitiva, lerPainel } from "@/lib/admin/painel/dados";
 import { pendenciasDe } from "@/lib/admin/painel/pendencias";
 import { PERIODOS, resolverPeriodo, type Periodo } from "@/lib/admin/painel/periodo";
@@ -16,6 +17,7 @@ import { plate, v2Page } from "@/components/v2";
 import { Link } from "@/i18n/navigation";
 import { cn } from "@/lib/utils";
 import { FeatureFlagsPanel } from "./feature-flags-panel";
+import { MarcosAquisicao } from "./marcos-aquisicao";
 import { Bloco } from "./pecas";
 import { ComunidadeBloco, FilaCompetitiva, FilaDaParty, Lives, ParaResolver } from "./secoes-operacao";
 import { Compradores, Funil, PorServico, Receita, type CompradorTop } from "./secoes-vendas";
@@ -59,9 +61,10 @@ export default async function AdminDashboardPage({ searchParams }: { searchParam
   const teste = params.testes === "1";
   const periodo = resolverPeriodo(params.periodo, new Date());
   const flags = await getFeatureFlags();
-  const [painel, competitiva] = await Promise.all([
+  const [painel, competitiva, marcos] = await Promise.all([
     lerPainel(periodo, teste),
     flags.fila_competitiva ? lerFilaCompetitiva(periodo) : Promise.resolve(null),
+    lerMarcosAquisicao(periodo, teste),
   ]);
   const top = await topCompradores(painel.vendas);
 
@@ -88,6 +91,8 @@ export default async function AdminDashboardPage({ searchParams }: { searchParam
         <ComunidadeBloco comunidade={painel.comunidade} salaVoz={flags.sala_voz} className="xl:col-span-6" />
         {competitiva && <FilaCompetitiva partidas={competitiva.partidas} salas={competitiva.salas} className="xl:col-span-12" />}
       </div>
+
+      <MarcosAquisicao marcos={marcos} />
 
       <Bloco titulo="Funcionalidades" id="funcionalidades" atalho={{ href: POSTHOG, texto: "PostHog", externo: true }}>
         <FeatureFlagsPanel initial={flags} />
