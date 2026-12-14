@@ -2,6 +2,7 @@ import { readFileSync, readdirSync } from "node:fs";
 import { describe, expect, it } from "vitest";
 import { parseBuildWeek } from "@/lib/dota/hero-meta/stratz-build";
 import { assembleBuild } from "@/lib/dota/hero-meta/assemble";
+import { EXEMPLO_PUBLICO_RELATORIO } from "./exemplo-publico";
 import { metaItensDaBuild } from "./meta-itens";
 import { montarRelatorio, resumir } from "./montar";
 import { nomeDoItem } from "./nomes";
@@ -28,6 +29,16 @@ describe("metaItensDaBuild", () => {
 
 describe("montarRelatorio", () => {
   const r = montarRelatorio(M1, 0, { fonte: "ranked" }, { metaItens: META_MEIO, medianas: null });
+
+  it("a amostra pública em Minhas partidas corresponde ao farm medido no replay", () => {
+    const e = EXEMPLO_PUBLICO_RELATORIO;
+    expect(r.partida.id).toBe(e.id);
+    expect(r.resumo.erros.find((c) => c.id === "farm_10")).toMatchObject({
+      segundo: e.seg,
+      ouro: e.meta - e.ouro,
+      medida: { ouro: e.ouro, meta: e.meta },
+    });
+  });
 
   it("o cabeçalho da partida: herói, posição, função, faixa, resultado e nota", () => {
     expect(r.versao).toBe(RELATORIO_VERSAO);

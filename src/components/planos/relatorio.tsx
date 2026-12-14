@@ -8,6 +8,7 @@ import { cn } from "@/lib/utils";
 import { HexBadge, Panel, plate } from "@/components/v2";
 import { CARD_TITLE, SECTION_LEAD, SECTION_TITLE, WRAP } from "@/components/battlepass/layout";
 import { Link } from "@/i18n/navigation";
+import { EXEMPLO_PUBLICO_RELATORIO } from "@/lib/analise/relatorio/exemplo-publico";
 import { replayUrl } from "@/lib/dota/timeline/replay-links";
 import { CAPTURAS } from "./capturas";
 import { Tela } from "./tela";
@@ -20,9 +21,6 @@ const PARTES: readonly { chave: "Errors" | "Wins" | "Task" | "Trend"; icon: Luci
   { chave: "Task", icon: Crosshair, cor: "text-gold" },
   { chave: "Trend", icon: ChartLine, cor: "text-gold" },
 ];
-
-// O replay público da mesma partida usada na captura do relatório.
-const PARTIDA_EXEMPLO = "9112676726";
 
 export function AtalhoRelatorio() {
   const t = useTranslations("planos.report");
@@ -46,7 +44,7 @@ export function BeneficioRelatorio({ acaoGratis }: { acaoGratis: AcaoRelatorioGr
         <p className={SECTION_LEAD}>{t("reportLead")}</p>
         <div className="flex flex-wrap items-center gap-x-3 gap-y-2">
           {acaoGratis && <LinkRelatorioGratis acao={acaoGratis} className={cn(plate({ kind: "cta" }), "gap-2 whitespace-normal")} />}
-          <Link href={replayUrl(PARTIDA_EXEMPLO)} className={cn(plate({ kind: "ghost" }), "gap-2 whitespace-normal")} data-bp-replay-exemplo>
+          <Link href={replayUrl(EXEMPLO_PUBLICO_RELATORIO.id)} className={cn(plate({ kind: "ghost" }), "gap-2 whitespace-normal")} data-bp-replay-exemplo>
             <Play size={16} className="shrink-0" aria-hidden="true" />
             {rt("replay")}
             <ArrowRight size={14} className="shrink-0" aria-hidden="true" />

@@ -2,12 +2,14 @@
 // está logado pode pedir o relatório grátis da última ranked (uma vez) ou abrir o que já pediu; o assinante sem a Steam
 // vai vincular.
 
-import { getTranslations } from "next-intl/server";
-import { BarChart3, FileText, Radio, Swords } from "lucide-react";
+import { getFormatter, getTranslations } from "next-intl/server";
+import { BarChart3, Clock3, FileText, Play, Radio, Swords } from "lucide-react";
 import { Link } from "@/i18n/navigation";
 import { Panel, plate, textLink } from "@/components/v2";
 import { signInWithDiscordReturning } from "@/app/login/actions";
 import type { EstadoAcesso } from "@/lib/analise/acesso";
+import { EXEMPLO_PUBLICO_RELATORIO } from "@/lib/analise/relatorio/exemplo-publico";
+import { momentoAlvo, replayUrl } from "@/lib/dota/timeline/replay-links";
 import { RelatorioGratis } from "./relatorio-gratis";
 import { PAGINA_RELATORIO, VINCULAR_STEAM_PARA_RELATORIO } from "@/lib/analise/retorno-relatorio";
 
@@ -44,6 +46,29 @@ function Gratis({ estado, gratisId, t }: { estado: EstadoAcesso; gratisId: strin
   ) : null;
 }
 
+async function AmostraRelatorio({ t }: { t: T }) {
+  const e = EXEMPLO_PUBLICO_RELATORIO;
+  const fmt = await getFormatter();
+  return (
+    <section aria-labelledby="relatorio-amostra" className="max-w-xl space-y-2.5 border-l-2 border-gold/70 bg-black/20 px-3.5 py-3.5 sm:px-4" data-relatorio-amostra="">
+      <div className="flex flex-wrap items-baseline justify-between gap-x-3 gap-y-1">
+        <h2 id="relatorio-amostra" className="font-display-condensed text-xl uppercase leading-tight text-text-display">
+          {t("amostraTitulo")}
+        </h2>
+        <span className="font-body text-sm text-text-muted">{t("amostraPartida", { heroi: e.heroi })}</span>
+      </div>
+      <p className="flex items-start gap-2 font-body text-sm leading-relaxed text-text-body">
+        <Clock3 size={16} className="mt-0.5 shrink-0 text-gold" aria-hidden="true" />
+        {t("amostraFarm", { ouro: fmt.number(e.ouro), meta: fmt.number(e.meta) })}
+      </p>
+      <Link href={replayUrl(e.id, { t: momentoAlvo(e.seg), heroi: e.indiceReplay })} prefetch={false} className={textLink + " inline-flex min-h-11 items-center gap-2"} data-amostra-replay="">
+        <Play size={14} aria-hidden="true" />
+        {t("amostraReplay")}
+      </Link>
+    </section>
+  );
+}
+
 export async function ExplicacaoMinhasPartidas({ estado, gratisId }: { estado: EstadoAcesso; gratisId: string | null }) {
   const t = await getTranslations("minhasPartidas");
   if (estado.tipo === "indisponivel") {
@@ -78,6 +103,7 @@ export async function ExplicacaoMinhasPartidas({ estado, gratisId }: { estado: E
             {visitante ? t("entradaGratisRequisitos") : t("entradaGratisDepoisDiscord")}
           </p>
         </div>
+        {visitante && <AmostraRelatorio t={t} />}
         <div className="border-t border-white/10 pt-4">
           <Link href="/planos" className={textLink} data-assinar="">{t("entradaGratisPlanos")}</Link>
         </div>
