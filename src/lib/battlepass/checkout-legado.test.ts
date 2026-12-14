@@ -13,7 +13,7 @@ describe("roteiros históricos de checkout", () => {
       try {
         const fake = "MP_ACCESS_TOKEN=TEST-FIXTURE\nNEXT_PUBLIC_SUPABASE_URL=https://prod-looking.invalid\nSUPABASE_SERVICE_ROLE_KEY=ficticia\n";
         if (dotEnv) writeFileSync(join(cwd, ".env.local"), fake);
-        const result = spawnSync(process.execPath, [path], { cwd, env: {}, encoding: "utf8", timeout: 5000 });
+        const result = spawnSync(process.execPath, [path], { cwd, env: { NODE_ENV: "test" }, encoding: "utf8", timeout: 5000 });
         expect(result.error).toBeUndefined();
         expect(result.status).toBe(1);
         expect(result.stderr).toContain("Checkout legado bloqueado antes de carregar o ambiente.");
