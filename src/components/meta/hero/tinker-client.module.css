@@ -399,3 +399,12 @@
   .right .report {margin-bottom:.38rem;}
   .kit h2 {margin-bottom:.29rem;}
 }
+
+.mobileDigestLinks {display:grid;grid-template-columns:minmax(0,1fr) auto;gap:.35rem;align-items:center;}
+.mobileDigestLinks>a {min-height:2.75rem;text-wrap:balance;}
+.mobileReport a {
+  min-height:2.75rem;max-width:100%;padding-inline:.45rem;
+  font-size:.77rem;line-height:1.18;text-align:center;
+  text-decoration:none;white-space:normal;
+}
+@media(max-width:360px){.mobileDigestLinks {grid-template-columns:minmax(0,1fr) minmax(0,1fr);}}
