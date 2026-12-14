@@ -385,3 +385,17 @@
   .mobileDigest dl {gap:.2rem;}
   .mobileDigest dt {font-size:.73rem;}
 }
+
+.right .report {margin:0 0 .7rem;}
+@media(min-width:900px) and (max-height:790px){
+  .left .title {font-size:clamp(2.4rem,4.2vw,3.6rem);margin:.38rem 0 .48rem;}
+  .left .abilities {margin:.44rem 0 .54rem;}
+  .statBlock .attrs {line-height:1.2;gap:.25rem;margin-top:.32rem;padding-top:.45rem;}
+  .resource {margin:.48rem 0;}
+  .resource>div {line-height:1.22;padding-block:.18rem;}
+  .combat>div {line-height:1.15;padding-block:.1rem;}
+  .combat {row-gap:.16rem;}
+  .right .performance {margin-bottom:.4rem;}
+  .right .report {margin-bottom:.38rem;}
+  .kit h2 {margin-bottom:.29rem;}
+}
