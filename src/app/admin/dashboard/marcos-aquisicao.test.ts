@@ -1,4 +1,3 @@
-import { NextIntlClientProvider } from "next-intl";
 import { renderToStaticMarkup } from "react-dom/server";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import AdminDashboardPage from "./page";
@@ -7,6 +6,7 @@ import { resolverPeriodo } from "@/lib/admin/painel/periodo";
 
 const h = vi.hoisted(() => ({ guard: vi.fn(), from: vi.fn(), flags: vi.fn(), painel: vi.fn() }));
 vi.mock("server-only", () => ({}));
+vi.mock("next-intl", () => ({ useLocale: () => "pt-BR" }));
 vi.mock("@/lib/auth/admin-page", () => ({ requireAdminPage: h.guard }));
 vi.mock("@/lib/queries/feature-flags", () => ({ getFeatureFlags: h.flags }));
 vi.mock("@/lib/admin/painel/dados", () => ({ lerPainel: h.painel, lerFilaCompetitiva: vi.fn() }));
@@ -62,7 +62,7 @@ describe("marcos do Battle Pass no admin", () => {
 
   it("mostra marcos expansíveis, preserva zero e não apresenta indisponibilidade como resultado", async () => {
     const pagina = await AdminDashboardPage({ searchParams: Promise.resolve({}) });
-    const html = renderToStaticMarkup(<NextIntlClientProvider locale="pt-BR" timeZone="America/Sao_Paulo">{pagina}</NextIntlClientProvider>);
+    const html = renderToStaticMarkup(pagina);
     expect(html).toContain("Caminho até o Battle Pass");
     expect(html.match(/<summary\b/g)).toHaveLength(4);
     expect(html).toContain("1 sessão");
