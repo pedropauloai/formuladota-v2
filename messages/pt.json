@@ -5481,7 +5481,7 @@
     "vincularSteam": "Vincular a Steam",
     "amostraTitulo": "Exemplo de uma partida real",
     "amostraPartida": "{heroi} do PPA · ranqueada",
-    "amostraFarm": "Aos 10 min, o Tinker tinha {ouro} de patrimônio. A meta do relatório era {meta} de ouro.",
+    "amostraFarm": "Aos 10 min, o Tinker tinha acumulado {ouro} de ouro. A meta do relatório era {meta}.",
     "amostraReplay": "Ver esse momento no replay",
     "entradaGratisTitulo": "Relatório grátis da sua última ranked",
     "entradaGratisResumo": "Veja onde você perdeu vantagem e o que treinar na próxima partida.",

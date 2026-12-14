@@ -5481,7 +5481,7 @@
     "vincularSteam": "Link Steam",
     "amostraTitulo": "Example from a real match",
     "amostraPartida": "PPA’s {heroi} · ranked",
-    "amostraFarm": "At 10 min, Tinker had {ouro} net worth. The report’s target was {meta} gold.",
+    "amostraFarm": "At 10 min, Tinker had earned {ouro} gold. The report’s target was {meta}.",
     "amostraReplay": "See this moment in the replay",
     "entradaGratisTitulo": "Free report on your last ranked match",
     "entradaGratisResumo": "See where you lost your advantage and what to practice in your next match.",
