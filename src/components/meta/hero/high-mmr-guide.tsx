@@ -1,8 +1,8 @@
-import { HeroArrow } from "./hero-arrow";
+import { dicaHeroi } from "@/lib/dota/dicas/alvo";
 import { canReadReplay3DAssets } from "@/lib/dota/replay-3d/access";
-import { TinkerClient } from "./tinker-client";
-import { TinkerClientFrame } from "./tinker-client-frame";
-import { showTinkerClient } from "./hero-stage-policy";
+import { HeroClient } from "./tinker-client";
+import { HeroClientFrame } from "./tinker-client-frame";
+import { heroValveRender } from "./hero-stage-policy";
 import { minhasPartidasOn } from "@/lib/analise/flag";
 import Image from "next/image";
 import { Fragment, type ReactNode } from "react";
@@ -12,7 +12,6 @@ import { Link } from "@/i18n/navigation";
 import { cn } from "@/lib/utils";
 import { panel, plate } from "@/components/v2";
 import { POSITION_ICON } from "@/lib/dota/hero-assets";
-import { dicaHeroi } from "@/lib/dota/dicas/alvo";
 import { tinkerBlueprint } from "@/lib/dota/hero-meta/tinker-blueprint";
 import { TinkerBlueprint } from "./tinker-blueprint";
 import { heroById, type CatalogHero, type HeroNeighbors } from "@/lib/dota/hero-meta/url-state";
@@ -40,7 +39,8 @@ function ObservedBuild({ build, heroId, en, recommendations }: {
 }) {
   const sortedItems=[...build.items].sort((a,b)=>(a.time??Infinity)-(b.time??Infinity) || b.count-a.count);
   return (
-    <div className="grid gap-4">
+    <div className="grid min-w-0 gap-5 xl:grid-cols-2">
+      <div className="grid min-w-0 content-start gap-4">
       {build.opening && <MatchBlock label={en ? "Starting items" : "Itens iniciais"}>
         <InitialPurchases ids={build.opening.ids} en={en}/>
       </MatchBlock>}
@@ -52,10 +52,13 @@ function ObservedBuild({ build, heroId, en, recommendations }: {
           </li>)}
         </ul>
       </MatchBlock>}
+      </div>
+      <div className="grid min-w-0 content-start gap-4 xl:border-l xl:border-border-subtle xl:pl-4">
       {!!build.skillPath.length && <MatchBlock label={en ? "Ability order from matches" : "Ordem de habilidades das partidas"}>
         <SkillProgression ids={build.skillPath} heroId={heroId} en={en} />
       </MatchBlock>}
       <SkillProgression ids={[]} heroId={heroId} en={en} fullTree recommendations={recommendations}/>
+      </div>
     </div>
   );
 }
@@ -174,14 +177,15 @@ export async function HighMmrGuide({ hero, data, slug, neighbors }: { hero: Cata
     getTranslations("meta"), getTranslations("metaHero"), getTranslations("battlepass"), pageLocale(), minhasPartidasOn().catch(() => false),
   ]);
   const en = locale.startsWith("en");
-  const clientOn = showTinkerClient(hero.id,hero.id===34 && await canReadReplay3DAssets());
+  const render=heroValveRender(hero.id,await canReadReplay3DAssets());
+  const observedItems = data.metaBuild ? [...data.metaBuild.items]
+    .sort((a,b)=>(a.time??Infinity)-(b.time??Infinity)||b.count-a.count)
+    .slice(0,9).map(item=>item.id):[];
   const blueprint=tinkerBlueprint(hero.id,data.position,data.patch);
   const number = new Intl.NumberFormat(locale);
   const count = data.verifiedCount;
   const confirmed = en ? `${number.format(count)} verified in this role` : `${number.format(count)} ${count === 1 ? "partida confirmada" : "partidas confirmadas"} na função`;
   const { matches } = data;
-  const buildTab = <a href="#build" className={cn(plate({ kind: "tab", small: true }), "min-h-9 px-3 text-base text-gold")}>{t("tabBuild")}</a>;
-  const matchesTab = <a href="#partidas" className={cn(plate({ kind: "tab", small: true }), "min-h-9 px-3 text-base")}>{t("tabMatches")}</a>;
   const report = partidasOn && (
     <Link href="/minhas-partidas" prefetch={false}
       className={cn(plate({ kind: "ghost", small: true }), "min-h-9 gap-1 px-3 text-sm")}>
@@ -209,14 +213,17 @@ export async function HighMmrGuide({ hero, data, slug, neighbors }: { hero: Cata
 
   const buildPanel=(
     <section id="build" className={cn(panel("neutral"), "min-w-0 scroll-mt-20")}>
-        {!(blueprint && clientOn) && <PanelTitle>{en ? "Suggested build" : "Build sugerida"}</PanelTitle>}
+
         <div className="grid gap-4 p-3 sm:p-4">
-          {clientOn&&report&&<div className="md:hidden">{report}</div>}
+          {report&&<div className="min-[900px]:hidden">{report}</div>}
           {blueprint
             ? <TinkerBlueprint build={blueprint} en={en}/>
             : data.metaBuild
               ? <ObservedBuild build={data.metaBuild} heroId={hero.id} en={en} recommendations={data.talents} />
-              : <SkillProgression ids={[]} heroId={hero.id} en={en} fullTree recommendations={data.talents} />}
+              : <>
+                  <p className="text-sm text-text-muted">{en?"No item build recorded for this role yet.":"Ainda não há build de itens registrada para esta função."}</p>
+                  <SkillProgression ids={[]} heroId={hero.id} en={en} fullTree recommendations={data.talents} />
+                </>}
         </div>
       </section>
   );
@@ -244,42 +251,9 @@ export async function HighMmrGuide({ hero, data, slug, neighbors }: { hero: Cata
     </>
   );
 
-  if(clientOn)return <TinkerClientFrame en={en} page={data.page} position={data.position} roles={roles} neighbors={neighbors} build={buildPanel} matches={matchesPanel}>
-    <TinkerClient poster={hero.image_full} patch={data.patch} en={en}
+  return <HeroClientFrame key={hero.id} slug={slug} en={en} page={data.page} position={data.position} roles={roles} neighbors={neighbors} build={buildPanel} matches={matchesPanel}>
+    <HeroClient heroId={hero.id} name={hero.name_en} poster={hero.image_full} render={render} patch={data.patch} en={en}
       role={tm(roleKey(positions[data.position-1]??"2"))} count={confirmed} build={blueprint}
-      report={report}/>
-  </TinkerClientFrame>;
-
-  return (
-    <>
-      <header className="flex min-w-0 flex-col gap-3">
-        <div className="grid grid-cols-[1fr_auto_1fr] items-center gap-2">
-          {neighbors ? <HeroArrow hero={neighbors.previous} direction="previous" en={en} className="justify-self-start"/> : <span/>}
-        <Link href="/meta" className="inline-flex w-fit items-center gap-1 text-xs font-semibold uppercase tracking-wide text-text-faded hover:text-text-display">
-          <ChevronLeft size={14} aria-hidden /> {t("back")}
-        </Link>
-          {neighbors && <HeroArrow hero={neighbors.next} direction="next" en={en} className="justify-self-end"/>}
-        </div>
-        <div className={cn(panel("neutral"), "grid min-w-0 gap-4 p-3 sm:p-4")}>
-          <div className="flex min-w-0 items-center gap-3 sm:gap-5">
-            <Image src={hero.image_full} alt="" width={224} height={126} unoptimized priority
-              className="aspect-video h-auto w-[94px] shrink-0 rounded-sm object-cover ring-1 ring-white/10 sm:w-40" />
-            <div className="min-w-0">
-              <p className="mb-1 text-xs font-semibold uppercase tracking-wider text-gold">{data.patch ? `Patch ${data.patch} · ` : ""}7.000+ MMR</p>
-              <h1 {...dicaHeroi(hero.id)} className="break-words font-display-condensed text-3xl uppercase leading-none text-text-display sm:text-5xl">{hero.name_en}</h1>
-              <p className="mt-1.5 text-xs text-text-muted sm:text-sm">{confirmed}</p>
-            </div>
-          </div>
-          {roles}
-        </div>
-      </header>
-
-      <nav aria-label={en ? "Hero guide sections" : "Seções da ficha"} className="flex flex-wrap gap-2">
-        {buildTab}{matchesTab}{report&&<span className="sm:ml-auto">{report}</span>}
-      </nav>
-
-      {buildPanel}
-      {matchesPanel}
-    </>
-  );
+      observed={data.metaBuild?{opening:data.metaBuild.opening?.ids??[],items:observedItems}:undefined} report={report}/>
+  </HeroClientFrame>;
 }
