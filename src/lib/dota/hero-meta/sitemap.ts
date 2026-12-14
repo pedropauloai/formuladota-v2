@@ -1,16 +1,7 @@
-import { heroById, heroSlug } from "./url-state";
+import catalogue from "@/data/dota-heroes.json";
+import { heroSlug } from "./slug";
 
-type RoleRows = ReadonlyArray<ReadonlyArray<{ id: number; picks: number }>>;
-
-/** Uma URL canônica por herói, sem emitir fichas com amostra insuficiente. */
-export function metaHeroSitemapPaths(byPosition: RoleRows = []): string[] {
-  const paths = new Set<string>();
-  for (const role of byPosition) {
-    for (const row of role) {
-      if (row.picks < 2) continue;
-      const hero = heroById(row.id);
-      if (hero) paths.add(`/meta/${heroSlug(hero.name_en)}`);
-    }
-  }
-  return [...paths].sort();
+/** Cada ficha tem conteúdo próprio do herói, mesmo quando a amostra 7k+ ainda está crescendo. */
+export function metaHeroSitemapPaths(): string[] {
+  return [...new Set(catalogue.map(({name_en})=>`/meta/${heroSlug(name_en)}`))].sort();
 }
