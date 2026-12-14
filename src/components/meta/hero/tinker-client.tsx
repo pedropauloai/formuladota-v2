@@ -108,7 +108,10 @@ export function HeroClient({heroId,name,poster,render,patch,en,role,count,build,
           <div><dt>{en?"Damage":"Dano"}</dt><dd>{stats.damage_min}–{stats.damage_max}</dd></div>
           <div><dt>{en?"Armor":"Armadura"}</dt><dd>{fmt.format(stats.armor)}</dd></div>
         </dl>}
-        {overview&&<a href="#partidas">{overview.total} {en?"matches":"partidas"}{overview.winRate&&` · ${overview.winRate} ${en?"wins":"vitórias"}`} <ArrowRight size={14} aria-hidden/></a>}
+        <div className={styles.mobileDigestLinks}>
+          {overview&&<a href="#partidas">{overview.total} {en?"matches":"partidas"}{overview.winRate&&` · ${overview.winRate} ${en?"wins":"vitórias"}`} <ArrowRight size={14} aria-hidden/></a>}
+          {report&&<div className={styles.mobileReport} data-hero-mobile-report>{report}</div>}
+        </div>
       </aside>}
   </section>;
 }

@@ -219,7 +219,6 @@ export async function HighMmrGuide({ hero, data, slug, neighbors }: { hero: Cata
     <section id="build" className={cn(panel("neutral"), "min-w-0 scroll-mt-20")}>
 
         <div className="grid gap-4 p-3 sm:p-4">
-          {report&&<div className="min-[900px]:hidden">{report}</div>}
           {blueprint
             ? <TinkerBlueprint build={blueprint} en={en}/>
             : data.metaBuild
