@@ -104,7 +104,7 @@ printf 'Migrations aplicadas: '
 grep -c '^FD_MIGRATION ' "$log"
 [ "$(pg -Atc "select (select count(*) from public.subscriptions) + (select count(*) from public.subscription_payments)" </dev/null)" = 0 ] || { echo "Base deveria estar sem assinaturas e pagamentos."; exit 10; }
 echo "Nenhuma assinatura nem cobrança; teste externo não executado."
-if [ "${1:-}" = "--com-auth" ]; then
+if [ "${1:-}" = "--com-auth" ] || [ "${1:-}" = "--com-planos" ]; then
 
 at=
 rest=
@@ -155,4 +155,7 @@ then
  tail -8 "$log"; exit 12
 fi
 cat "$log"
+fi
+if [ "${1:-}" = "--com-planos" ]; then
+  bash scripts/battlepass/ensaio-planos-https.sh "$n" "$local_jwt"
 fi
