@@ -44,12 +44,14 @@ docker exec "$ns" psql -X -U postgres -v ON_ERROR_STOP=1 -q -c "update public.fe
 setsid nsenter -t "$pid" -n "${clean[@]}" "$nodebin" fixture-gateway.mjs >gateway.log 2>&1 &
 services+=("$!")
 simulator=()
+webhook_secret=
 if [ "${3:-}" = "--com-cliques" ]; then
   test -x "${FD_CHROMIUM:-}"
   # Confia só no hostname reservado deste test runner, só na cópia descartável.
   grep -q '^const config: NextConfig = {' next.config.ts
   sed -i '/^const config: NextConfig = {/a\  allowedDevOrigins: ["checkout-fixture.invalid"],' next.config.ts
-  simulator=(MP_ACCESS_TOKEN=TEST-formuladota-offline-only NODE_OPTIONS="--import=$sandbox/fixture-checkout-fetch.mjs")
+  if [ "${FD_CHECKOUT_WEBHOOK:-0}" = 1 ]; then webhook_secret=$(openssl rand -hex 24); fi
+  simulator=(MP_WEBHOOK_SECRET="$webhook_secret" MP_ACCESS_TOKEN=TEST-formuladota-offline-only NODE_OPTIONS="--import=$sandbox/fixture-checkout-fetch.mjs")
 fi
 setsid nsenter -t "$pid" -n "${clean[@]}" "${simulator[@]}" NEXT_PUBLIC_SITE_URL=https://checkout-fixture.invalid:3443 NEXT_PUBLIC_SUPABASE_URL=http://127.0.0.1:8010 NEXT_PUBLIC_SUPABASE_ANON_KEY="$anon" SUPABASE_SERVICE_ROLE_KEY="$service" "$nodebin" node_modules/next/dist/bin/next dev --webpack --hostname 127.0.0.1 --port 3443 --experimental-https --experimental-https-key fixture.key --experimental-https-cert fixture.crt >next.log 2>&1 &
 services+=("$!")
@@ -63,7 +65,7 @@ test "$(docker exec "$ns" psql -X -U postgres -Atc 'select (select count(*) from
 echo "Zero assinaturas ou cobranças depois do teste HTTPS."
 
 if [ "${3:-}" = "--com-cliques" ]; then
-  if ! nsenter -t "$pid" -n "${clean[@]}" NEXT_PUBLIC_SUPABASE_ANON_KEY="$anon" FD_CHROMIUM="$FD_CHROMIUM" LD_LIBRARY_PATH="${FD_CHROMIUM_LIBS:-}" "$nodebin" fixture-checkout-browser.mjs; then
+  if ! nsenter -t "$pid" -n "${clean[@]}" NEXT_PUBLIC_SUPABASE_ANON_KEY="$anon" FD_CHROMIUM="$FD_CHROMIUM" FD_FIXTURE_WEBHOOK_SECRET="$webhook_secret" LD_LIBRARY_PATH="${FD_CHROMIUM_LIBS:-}" "$nodebin" fixture-checkout-browser.mjs; then
     tail -32 next.log
     tail -12 gateway.log
     exit 11
