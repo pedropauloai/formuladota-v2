@@ -1,4 +1,4 @@
-import { describe, expect, it } from "vitest";
+import { describe, expect, it, vi } from "vitest";
 import { chargeFrom } from "./charge";
 
 const item = {
@@ -33,5 +33,41 @@ describe("cobrança do cartão", () => {
 
   it("sem data de aprovação, usa a data do débito", () => {
     expect(chargeFrom(item, { ...detail, date_approved: null })?.paidAt).toBe("2026-11-20T10:00:00.000-03:00");
+  });
+
+  describe("caracterização atual para conciliação (não define política de acesso)", () => {
+    it("preserva o valor do pagamento, mesmo quando difere do valor da fatura", () => {
+      const actual = chargeFrom(
+        { ...item, transaction_amount: 89.9 },
+        { ...detail, transaction_amount: 47 },
+      );
+      expect(actual?.amountCents).toBe(4700);
+    });
+
+    it("hoje aceita moeda ausente, assim como BRL explícito", () => {
+      expect(chargeFrom(item, { ...detail, currency_id: undefined })).toEqual(
+        chargeFrom(item, { ...detail, currency_id: "BRL" }),
+      );
+    });
+
+    it("quando nenhuma data chega, hoje usa a hora de processamento, não uma aprovação comprovada", () => {
+      vi.useFakeTimers();
+      try {
+        vi.setSystemTime(new Date("2026-12-01T13:00:00.000Z"));
+        const actual = chargeFrom(
+          { ...item, debit_date: undefined, date_created: undefined },
+          { ...detail, date_approved: undefined },
+        );
+        expect(actual?.paidAt).toBe("2026-12-01T13:00:00.000Z");
+      } finally {
+        vi.useRealTimers();
+      }
+    });
+
+    it("hoje devolve a data de aprovação malformada sem validar seu formato", () => {
+      const actual = chargeFrom(item, { ...detail, date_approved: "data-inválida" });
+      expect(actual?.paidAt).toBe("data-inválida");
+      expect(Date.parse(actual?.paidAt ?? "")).toBeNaN();
+    });
   });
 });
