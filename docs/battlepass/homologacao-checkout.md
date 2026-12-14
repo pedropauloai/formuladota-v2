@@ -8,6 +8,12 @@ Execute **pnpm battlepass:checkout:local** sem carregar arquivo de ambiente. O c
 
 **Roteiros históricos:** os dois comandos antigos do Battle Pass recusam a execução antes de carregar o ambiente. Registros anteriores de execução são histórico, não instrução para rodar agora. O verificador de produção é outro roteiro: pode usar o banco e o provedor reais, e não faz parte deste teste.
 
+## Ensaio no PostgreSQL descartável
+
+Rode `bash scripts/battlepass/ensaio-postgres-isolado.sh` a partir do repositório. Precisa do Docker local e da imagem Supabase Postgres 17.6.1.167 já disponível. O script não baixa imagens, não importa variáveis da loja, não publica portas, não monta diretórios do PC e encerra o banco temporário ao sair. Faz apenas duas provas de cartão com registros fictícios: autorização sem acesso, aprovação simulada com acesso e confirmação repetida sem duplicar nem mudar o prazo. Não valida Auth, webhook externo ou Mercado Pago.
+
+O ensaio completo de um banco vazio mostrou uma limitação anterior ao checkout: a migration 006 espera o cadastro histórico do treinador; depois de fornecer uma fixture local, a migration 011 de auditoria exige tabelas criadas adiante, incluindo `seasons` e `ficha_ledger`. Antes de subir a aplicação completa de homologação, use um bootstrap revisado e só de esquema ou corrija a ordem num ambiente descartável. Não use backup com clientes nem altere as migrations aplicadas em produção a partir deste ensaio.
+
 ## 1. Pré-verificação: qualquer falha bloqueia a execução
 
 - **Banco e autenticação:** crie uma instância descartável de Supabase (por exemplo, [stack local da CLI](https://supabase.com/docs/guides/local-development/overview)), sem vínculo com projeto remoto, incluída somente na rede do ambiente de homologação. Aplique as migrations do SHA escolhido desde um banco vazio. Não use backup ou dados de produção. Crie usuários fictícios apenas no Auth desse banco e confirme `battlepass_ativo` falso para eles e nenhuma assinatura ou cobrança prévia. Habilite `battlepass_venda` só no banco descartável. Use sessões emitidas nesse Auth, nunca cookies reais do site. Banco, storage, painel e Auth ficam privados; apenas a interface de homologação e a rota do webhook, se necessárias, recebem HTTPS.
