@@ -320,7 +320,7 @@
   .report {margin-top:.45rem;}
 }
 @media(max-width:899px){
-  .scene {grid-template-rows:auto minmax(0,1fr) auto;padding-bottom:3.55rem;}
+  .scene {grid-template-rows:auto minmax(0,1fr) auto;padding-bottom:5.35rem;}
   .statBlock {display:none;}
   .mobileDigest {display:grid;grid-column:1 / -1;grid-row:3;gap:.33rem;position:relative;z-index:1;}
   .mobileDigest dl {display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:.3rem;}
@@ -330,7 +330,7 @@
   .mobileDigest a {justify-self:start;display:inline-flex;align-items:center;gap:.27rem;}
 }
 @media(max-width:899px) and (max-height:480px) {
-  .scene {padding-bottom:2.7rem;}
+  .scene {padding-bottom:4.8rem;}
   .mobileDigest dl {display:none;}
 }
 
