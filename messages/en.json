@@ -364,6 +364,7 @@
     "ctaPlay": "Climb MMR",
     "ctaMatches": "View Matches",
     "whyLink": "How the spot works",
+    "reportLink": "See a sample match report",
     "pulso": "{count, plural, =0 {No PRO in queue right now} =1 {# PRO in queue right now} other {# PROs in queue right now}}",
     "ctaMmr": "How MMR works",
     "pillarImortalTitle": "On an Immortal's team",

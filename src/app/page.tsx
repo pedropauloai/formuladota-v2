@@ -53,6 +53,7 @@ export default async function HomePage() {
         prosOnlineCount={prosOnlineCount}
         showRankedComPro={showRankedComPro}
         showLiga={flags.fila_competitiva}
+        showRelatorio={flags.minhas_partidas}
       />
     </ClientShell>
   );

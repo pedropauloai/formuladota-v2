@@ -33,6 +33,8 @@ export interface HubCenterProps {
   showRankedComPro?: boolean;
   /** Flag fila_competitiva (a liga): o guia do MMR da liga (/mmr) só aparece com ela. */
   showLiga?: boolean;
+  /** Exibe a demonstração pública só quando Minhas partidas está disponível. */
+  showRelatorio?: boolean;
 }
 
 // Os 3 pilares da vaga: o time, o preço do dia e o revezamento. `id` casa com as chaves
@@ -125,7 +127,7 @@ function Doctrine() {
   );
 }
 
-function Actions({ isVisitor, showRankedComPro, showLiga, prosOnlineCount }: Required<HubCenterProps>) {
+function Actions({ isVisitor, showRankedComPro, showLiga, showRelatorio, prosOnlineCount }: Required<HubCenterProps>) {
   const t = useTranslations("capa");
   const play = useSound();
   // Logado: "Subir MMR" com a feature ligada, o guia do MMR com a liga; sem as duas, só o link da vaga.
@@ -149,6 +151,12 @@ function Actions({ isVisitor, showRankedComPro, showLiga, prosOnlineCount }: Req
         {t("whyLink")}
         <ArrowRight size={14} aria-hidden="true" />
       </Link>
+      {showRelatorio && (
+        <Link href="/minhas-partidas" className={textLink}>
+          {t("reportLink")}
+          <ArrowRight size={14} aria-hidden="true" />
+        </Link>
+      )}
       {/* Pulso de PROs online: só com a feature "Ranked com PRO" ligada ("0 online" não diz nada). */}
       {showRankedComPro && (
         <span className="font-display text-sm font-semibold text-text-muted hero:text-base" role="status">
@@ -159,7 +167,7 @@ function Actions({ isVisitor, showRankedComPro, showLiga, prosOnlineCount }: Req
   );
 }
 
-export function HubCenter({ isVisitor = false, prosOnlineCount, showRankedComPro = false, showLiga = false }: HubCenterProps) {
+export function HubCenter({ isVisitor = false, prosOnlineCount, showRankedComPro = false, showLiga = false, showRelatorio = false }: HubCenterProps) {
   const t = useTranslations("capa");
   const backdrop = useBackdrop();
   return (
@@ -181,7 +189,7 @@ export function HubCenter({ isVisitor = false, prosOnlineCount, showRankedComPro
         </header>
 
         {/* Promessa, ação, prova: a chamada vem logo depois do título, e os pilares justificam. */}
-        <Actions isVisitor={isVisitor} showRankedComPro={showRankedComPro} showLiga={showLiga} prosOnlineCount={prosOnlineCount} />
+        <Actions isVisitor={isVisitor} showRankedComPro={showRankedComPro} showLiga={showLiga} showRelatorio={showRelatorio} prosOnlineCount={prosOnlineCount} />
 
         <div className="grid gap-3 md:grid-cols-3 hero:gap-4">
           {PILLARS.map((p) => (
