@@ -1,5 +1,6 @@
 import { dicaHeroi } from "@/lib/dota/dicas/alvo";
 import { canReadReplay3DAssets } from "@/lib/dota/replay-3d/access";
+import { verifiedWinRate } from "@/lib/dota/hero-meta/hero-overview";
 import { HeroClient } from "./tinker-client";
 import { HeroClientFrame } from "./tinker-client-frame";
 import { heroValveRender } from "./hero-stage-policy";
@@ -186,6 +187,9 @@ export async function HighMmrGuide({ hero, data, slug, neighbors }: { hero: Cata
   const count = data.verifiedCount;
   const confirmed = en ? `${number.format(count)} verified in this role` : `${number.format(count)} ${count === 1 ? "partida confirmada" : "partidas confirmadas"} na função`;
   const { matches } = data;
+  const percent=verifiedWinRate(data.winsInRole,count);
+  const form=data.page===1?[...matches].sort((a,b)=>b.start-a.start).slice(0,5)
+    .map(match=>({win:match.win,label:labelDate(match.start,locale)})):[];
   const report = partidasOn && (
     <Link href="/minhas-partidas" prefetch={false}
       className={cn(plate({ kind: "ghost", small: true }), "min-h-9 gap-1 px-3 text-sm")}>
@@ -254,6 +258,7 @@ export async function HighMmrGuide({ hero, data, slug, neighbors }: { hero: Cata
   return <HeroClientFrame key={hero.id} slug={slug} en={en} page={data.page} position={data.position} roles={roles} neighbors={neighbors} build={buildPanel} matches={matchesPanel}>
     <HeroClient heroId={hero.id} name={hero.name_en} poster={hero.image_full} render={render} patch={data.patch} en={en}
       role={tm(roleKey(positions[data.position-1]??"2"))} count={confirmed} build={blueprint}
+      overview={{ total:number.format(count), winRate:percent===null?null:new Intl.NumberFormat(locale,{style:"percent",maximumFractionDigits:1}).format(percent), form }}
       observed={data.metaBuild?{opening:data.metaBuild.opening?.ids??[],items:observedItems}:undefined} report={report}/>
   </HeroClientFrame>;
 }

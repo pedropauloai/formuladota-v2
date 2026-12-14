@@ -19,6 +19,7 @@ export interface HighMmrGuide {
   page: number;
   pages: number;
   verifiedCount: number;
+  winsInRole: number | null;
   updatedAt: string | null;
 }
 
@@ -69,5 +70,9 @@ export async function loadHighMmrGuide(heroId: number, requestedPosition?: numbe
     return summarizeObservedBuild(heroId,highMmrHistory.parse(data).matches).firstTalents;
   },["meta-7000-alternate-talents-v1",String(heroId),String(alternate),String(summary.start)],{revalidate:900})().catch(()=>[]);
   const talents=suggestTalents(heroId,position,roleTalents,fallback,observed?.skills?.ids);
-  return {...base,...history,verifiedCount:total,metaBuild:observed,talents};
+  const roleRow=summary.byPosition?.[position-1]?.find(h=>h.id===heroId);
+  // A tabela do Meta e o histórico atualizam em momentos diferentes. Não
+  // divida vitórias de uma amostra pelo total de outra.
+  const winsInRole=roleRow && roleRow.picks===total && roleRow.wins<=total ? roleRow.wins : null;
+  return {...base,...history,verifiedCount:total,winsInRole,metaBuild:observed,talents};
 }
