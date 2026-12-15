@@ -1,0 +1,65 @@
+import { describe, expect, it, vi } from "vitest";
+
+const dados = vi.hoisted(() => ({ party: vi.fn(), ranked: vi.fn() }));
+vi.mock("next-intl/server", () => ({ getTranslations: async () => (key: string) => key }));
+vi.mock("next/navigation", () => ({ notFound: () => { throw new Error("404"); } }));
+vi.mock("@/components/client-shell/shell", () => ({ ClientShell: vi.fn() }));
+vi.mock("@/components/v2", () => ({ Panel: vi.fn() }));
+vi.mock("@/components/match/match-history-header", () => ({ PageTitle: vi.fn() }));
+vi.mock("@/components/match/match-screen", () => ({ MatchFrame: vi.fn() }));
+vi.mock("@/components/match/replay-screen", () => ({ ReplayScreen: vi.fn() }));
+vi.mock("@/lib/dota/replay-3d/access", () => ({ canWatchReplay3D: vi.fn() }));
+vi.mock("@/lib/dota/party-scoreboard-server", () => ({ loadPartyScoreboard: dados.party }));
+vi.mock("@/lib/dota/ranked-scoreboard-server", () => ({ loadRankedScoreboard: dados.ranked }));
+vi.mock("../site-match", () => ({ loadSiteMatch: vi.fn() }));
+vi.mock("../page", () => ({ siteMatchUuid: async () => null }));
+
+import ReplayPartidaPage, { generateMetadata } from "./page";
+import { EXEMPLO_PUBLICO_RELATORIO } from "@/lib/analise/relatorio/exemplo-publico";
+import { momentoAlvo, replayUrl } from "@/lib/dota/timeline/replay-links";
+
+describe("voltar do replay da amostra pública", () => {
+  const id = EXEMPLO_PUBLICO_RELATORIO.id;
+  const placar = { kind: "placar", scoreboard: {} };
+  const abrir = (partida: string, search: { origem?: string | string[]; t?: string; heroi?: string }) =>
+    ReplayPartidaPage({ params: Promise.resolve({ id: partida }), searchParams: Promise.resolve(search) });
+
+  it("preserva instante e herói no link e retorna à demonstração", async () => {
+    const e = EXEMPLO_PUBLICO_RELATORIO;
+    const link = replayUrl(e.id, { t: momentoAlvo(e.seg), heroi: e.indiceReplay, origem: "amostra" });
+    const url = new URL(link, "https://example.invalid");
+    dados.party.mockResolvedValue(placar);
+    const element = await abrir(id, Object.fromEntries(url.searchParams));
+    expect(element.props.backHref).toBe("/minhas-partidas");
+    expect(element.props.sp).toEqual({ t: 580, heroi: 0 });
+  });
+
+  it("não muda o voltar do replay comum nem aceita destino na query", async () => {
+    dados.party.mockResolvedValue(placar);
+    expect((await abrir(id, {})).props.backHref).toBe("/partidas");
+    expect((await abrir(id, { origem: "https://example.invalid" })).props.backHref).toBe("/partidas");
+    expect((await abrir(id, { origem: ["amostra", "qualquer"] })).props.backHref).toBe("/partidas");
+    expect((await abrir("123456789", { origem: "amostra" })).props.backHref).toBe("/partidas");
+  });
+
+  it("também retorna à demonstração quando a partida é resolvida como ranked", async () => {
+    dados.party.mockResolvedValue(null);
+    dados.ranked.mockResolvedValue(placar);
+    expect((await abrir(id, { origem: "amostra" })).props.backHref).toBe("/minhas-partidas");
+    expect((await abrir(id, {})).props.backHref).toBe("/me?tab=conta");
+  });
+});
+
+describe("canônico do replay editorial", () => {
+  it("retém uma URL estável sem fixar minuto, herói ou origem", async () => {
+    const id = EXEMPLO_PUBLICO_RELATORIO.id;
+    const metadata = await generateMetadata({ params: Promise.resolve({ id }) });
+    expect(metadata.alternates?.canonical).toBe(`/partida/historico/${id}/replay`);
+  });
+
+  it("não muda a indexação declarada dos outros replays", async () => {
+    const metadata = await generateMetadata({ params: Promise.resolve({ id: "123" }) });
+    expect(metadata.alternates).toBeUndefined();
+    expect(metadata.robots).toBeUndefined();
+  });
+});

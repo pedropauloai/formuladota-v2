@@ -61,7 +61,7 @@ async function AmostraRelatorio({ t }: { t: T }) {
         <Clock3 size={16} className="mt-0.5 shrink-0 text-gold" aria-hidden="true" />
         {t("amostraFarm", { ouro: fmt.number(e.ouro), meta: fmt.number(e.meta) })}
       </p>
-      <Link href={replayUrl(e.id, { t: momentoAlvo(e.seg), heroi: e.indiceReplay })} prefetch={false} className={textLink + " inline-flex min-h-11 items-center gap-2"} data-amostra-replay="">
+      <Link href={replayUrl(e.id, { t: momentoAlvo(e.seg), heroi: e.indiceReplay, origem: "amostra" })} prefetch={false} className={textLink + " inline-flex min-h-11 items-center gap-2"} data-amostra-replay="">
         <Play size={14} aria-hidden="true" />
         {t("amostraReplay")}
       </Link>

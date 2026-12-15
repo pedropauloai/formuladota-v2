@@ -34,7 +34,10 @@ const PUBLIC_ROUTES: { path: string; priority: number }[] = [
 
 async function productPaths(): Promise<string[]> {
   try {
-    return (await getActiveProducts()).map((p) => `/loja/${p.slug}`);
+    // A vaga da party redireciona para a fila. Só anuncie o destino público.
+    return [...new Set((await getActiveProducts()).map((p) =>
+      p.liveSeat === "party" ? "/fila" : `/loja/${p.slug}`,
+    ))];
   } catch (err) {
     // Sem os produtos o sitemap sai com as rotas fixas, em vez de dar erro ao robô.
     console.error("[sitemap] produtos da loja:", err instanceof Error ? err.message : err);
@@ -43,7 +46,8 @@ async function productPaths(): Promise<string[]> {
 }
 
 export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
-  const [products, { fila_competitiva, minhas_partidas }] = await Promise.all([productPaths(), getFeatureFlags()]);
+  const { fila_competitiva, minhas_partidas, loja } = await getFeatureFlags();
+  const products = loja ? await productPaths() : [];
   const heroes = metaHeroSitemapPaths();
   // Sem a liga, Ranking, Times e Torneios levam à home: o robô não precisa delas.
   const fixed = fila_competitiva ? PUBLIC_ROUTES : PUBLIC_ROUTES.filter((r) => !LIGA_PATHS.includes(r.path));

@@ -41,7 +41,9 @@ async function LiveDaPartida({ userId, relatorio }: { userId: string; relatorio:
 
 export async function generateMetadata(): Promise<Metadata> {
   const t = await getTranslations("minhasPartidas");
-  return { title: t("relatorioTitulo"), description: t("metaDescription") };
+  // A página pública é /minhas-partidas. O relatório por ID depende da sessão;
+  // o visitante vê a explicação, que não deve virar outra entrada na busca.
+  return { title: t("relatorioTitulo"), description: t("metaDescription"), robots: { index: false, follow: true } };
 }
 
 export default async function RelatorioDaPartidaPage({ params }: { params: Promise<{ id: string }> }) {
