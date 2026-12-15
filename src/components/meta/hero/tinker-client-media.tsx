@@ -5,6 +5,7 @@ import { Pause, Play } from "lucide-react";
 import { useCallback, useContext, useEffect, useRef, useState } from "react";
 import styles from "./tinker-client.module.css";
 import { HeroPanelOpen } from "./tinker-client-frame";
+import { heroAutoplayAllowed, heroSectionFromHash } from "./hero-panel-state";
 
 // Portal oficial tem renders WebM transparentes e retratos estáticos independentes.
 export function HeroClientMedia({poster,render,en}:{poster:string;render:string|null;en:boolean}){
@@ -21,7 +22,7 @@ export function HeroClientMedia({poster,render,en}:{poster:string;render:string|
   const update=useCallback(()=>{
     const video=media.current;
     if(!video)return;
-    if(visible.current && !document.hidden && wants.current && !occluded) void video.play().catch(()=>setPlaying(false));
+    if(visible.current && !document.hidden && wants.current && !occluded && heroSectionFromHash(window.location.hash) === null) void video.play().catch(()=>setPlaying(false));
     else video.pause();
   },[occluded]);
 
@@ -33,13 +34,17 @@ export function HeroClientMedia({poster,render,en}:{poster:string;render:string|
     const large=window.matchMedia("(min-width: 900px) and (pointer:fine)");
     const reduce=window.matchMedia("(prefers-reduced-motion: reduce)");
     const economy=(navigator as Navigator & {connection?:{saveData?:boolean}}).connection?.saveData;
+    const canAutoRequest=()=>heroAutoplayAllowed(
+      window.location.hash,occluded,visible.current,large.matches,reduce.matches,economy,manual.current,document.hidden,
+    );
     let timer:number|undefined;
     const io=new IntersectionObserver(([entry])=>{
       visible.current=entry?.isIntersecting??false;
       if(timer!==undefined)window.clearTimeout(timer);
-      if(render&&visible.current&&large.matches&&!reduce.matches&&!economy&&!manual.current){
+      // Build e Partidas cobrem a cena; não inicie o download automático atrás do painel.
+      if(render&&canAutoRequest()){
         timer=window.setTimeout(()=>{
-          if(visible.current&&!document.hidden&&!manual.current&&!reduce.matches)setRequested(true);
+          if(canAutoRequest())setRequested(true);
         },700);
       }
       update();
@@ -55,7 +60,7 @@ export function HeroClientMedia({poster,render,en}:{poster:string;render:string|
       document.removeEventListener("visibilitychange",update);
       reduce.removeEventListener("change",onPreference);
     };
-  },[render,update]);
+  },[render,update,occluded]);
 
   const toggle=()=>{
     manual.current=true;

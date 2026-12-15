@@ -23,6 +23,7 @@ it("mostra identidade, atributos, build e navegação sem baixar mídia no HTML 
   expect(html).toContain('href="#partidas"');
   expect(html.indexOf('aria-label="Seções do herói"')).toBeLessThan(html.indexOf("data-hero-panel-layer"));
   expect(html).toMatch(/hidden="" data-hero-panel-layer/);
+  expect(html).toContain('data-hero-panel-scroll="true" tabindex="-1" role="region" aria-labelledby="tinker-detail-title"');
   expect(html).not.toContain("<dialog");
   expect(html).not.toMatch(/<canvas|\.webm|Arraste para girar|XP/);
 });

@@ -285,7 +285,7 @@
 }
 
 
-.dialogScroll:focus {outline:none;}
+.dialogScroll:focus-visible {outline:2px solid #ebbf75;outline-offset:-2px;}
 
 .slots { flex-wrap:wrap; }
 
