@@ -1,0 +1,170 @@
+/* Nativo da pele 2.0. Não altera os limites do cartão, o link ou o alvo de clique. */
+.placa {
+  position: relative;
+  isolation: isolate;
+  container-type: inline-size;
+  display: flex;
+  align-items: center;
+  gap: .35em;
+  inline-size: 100%;
+  min-inline-size: 0;
+  line-height: 1.35;
+  color: var(--color-text-display);
+  box-sizing: border-box;
+}
+.nome {
+  white-space: nowrap;
+  min-inline-size: 0;
+  text-overflow: ellipsis;
+  overflow: hidden;
+}
+.placa:not([data-fd-acabamento="natural"]) {
+  padding: .13em .63em .13em .81em;
+  clip-path: polygon(.56em 0,100% 0,calc(100% - .56em) 100%,0 100%);
+  background: linear-gradient(163deg,var(--color-text-body),var(--color-text-faded) 20%,var(--color-bg-base) 51%,var(--color-text-faded) 70%,var(--color-bg-elevated));
+  text-shadow: 0 1px 2px var(--color-bg-deep);
+  font-family: var(--font-display);
+  font-weight: 700;
+}
+.placa:not([data-fd-acabamento="natural"])::before {
+  content: "";
+  position: absolute;
+  z-index: -1;
+  inset: 1px;
+  clip-path: inherit;
+  background:
+    repeating-linear-gradient(172deg,transparent 0 1px,color-mix(in srgb,var(--color-text-display) 4%,transparent) 1px 2px,transparent 2px 4px),
+    linear-gradient(110deg,var(--faixa) .57em,transparent .58em 61%,var(--encaixe)),
+    linear-gradient(180deg,var(--base-luz),var(--base-meio) 50%,var(--color-bg-deep) 100%);
+  pointer-events: none;
+}
+.placa[data-fd-acabamento="largada"] {
+  --base-luz: color-mix(in srgb,var(--color-brand-primary) 87%,var(--color-text-display));
+  --base-meio: var(--color-brand-primary-hover);
+  --faixa: var(--color-text-body);
+  --encaixe: var(--color-bg-base);
+}
+.placa[data-fd-acabamento="convergencia"] {
+  --base-luz: color-mix(in srgb,var(--color-bg-elevated) 74%,var(--color-text-display));
+  --base-meio: var(--color-bg-elevated);
+  --faixa: var(--color-brand-primary);
+  --encaixe: var(--color-brand-primary-deep);
+}
+.alhetas {
+  position: absolute;
+  right: .32em;
+  width: 2.35em;
+  pointer-events: none;
+  z-index: -1;
+}
+.placa:not([data-fd-acabamento="natural"]) .nome {
+  max-inline-size: calc(100% - 1.95em);
+  margin-inline-end: auto;
+}
+.tinta {
+  --sombra: var(--color-brand-primary-deep);
+  --corpo: var(--color-brand-primary);
+  --luz: var(--color-brand-text);
+}
+.aco {
+  --sombra: var(--color-text-faded);
+  --corpo: var(--color-text-muted);
+  --luz: var(--color-text-display);
+}
+.selo {
+  display: inline-block;
+  width: 1.5em;
+  height: 1.5em;
+  flex: none;
+  filter: drop-shadow(0 1px 1px var(--color-bg-deep));
+}
+.placa:not([data-fd-acabamento="natural"]) .selo {
+  background: radial-gradient(closest-side,var(--color-bg-deep) 64%,transparent);
+  margin-inline-end: 1.82em;
+}
+.placa .selo {
+  width: 1.35em;
+  height: 1.35em;
+}
+
+/* Com a medalha pública, sobram só 142 px no cartão. O apelido tem prioridade. */
+@container (width < 7.8em) {
+  .alhetas { display: none; }
+  .placa:not([data-fd-acabamento="natural"]) .selo { margin-inline-end: 0; }
+  .placa:not([data-fd-acabamento="natural"]) .nome { max-inline-size: 100%; }
+}
+
+/* A identidade está visível desde o primeiro quadro. Repouso por padrão.
+   Uma só passagem, por ação explícita. Nada montado no estado passivo. */
+.entrada {
+  display: none;
+}
+@media (prefers-reduced-motion: no-preference) {
+  .entrada {
+    display: block;
+    pointer-events: none;
+    position: absolute;
+    inset: 0;
+    overflow: hidden;
+    z-index: -1;
+    --tempo: var(--motion-duration-cinematic);
+  }
+  .trilha,
+  .trilha::before,
+  .trilha::after,
+  .encontro,
+  .encontro::before,
+  .encontro::after {
+    content: "";
+    display: block;
+    position: absolute;
+    inset: 0;
+  }
+  .trilha::before,
+  .trilha::after {
+    inset: 0 auto 0 0;
+    width: 48%;
+    background:
+      linear-gradient(90deg,transparent,var(--color-brand-primary) 56%,var(--color-gold-cream) 98%) 0 100% / 100% .08em no-repeat,
+      radial-gradient(ellipse 83% 42% at 80% 106%,var(--color-brand-text),transparent 67%);
+    transform-origin: right bottom;
+    animation: avancar var(--tempo) var(--motion-ease-soft-landing) both;
+  }
+  .trilha::after {
+    inset: 0 0 0 auto;
+    scale: -1 1;
+    transform-origin: center;
+  }
+  .encontro {
+    inset: auto auto -.44em calc(50% - 2.5em);
+    width: 5em;
+    height: 1em;
+    background: radial-gradient(ellipse closest-side,var(--color-gold-cream),var(--color-brand-text) 38%,transparent);
+    animation: juncao var(--tempo) ease-out both;
+  }
+  .encontro::before {
+    background: radial-gradient(ellipse closest-side,var(--color-gold-cream),transparent);
+    transform: rotate(-70deg) scale(.4,.14);
+  }
+  .encontro::after {
+    background: linear-gradient(110deg,transparent 36%,var(--color-gold-cream), transparent 64%);
+    inset: -2em 0 0;
+    animation: reflexo var(--tempo) ease-out both;
+  }
+}
+@keyframes avancar {
+  0% { transform: translateX(-104%); opacity: 0; }
+  28% { opacity: .86; }
+  49% { transform: translateX(4%); opacity: 1; }
+  73%, 100% { transform: translateX(4%); opacity: 0; }
+}
+@keyframes juncao {
+  0%, 32% { transform: scale(.2); opacity: 0; }
+  52% { transform: scale(1); opacity: 1; }
+  100% { transform: scale(1.8,.5); opacity: 0; }
+}
+@keyframes reflexo {
+  0%, 48% { opacity: 0; transform: translateX(0); }
+  58% { opacity: .22; }
+  100% { opacity: 0; transform: translateX(130%); }
+}
