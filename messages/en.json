@@ -2319,6 +2319,19 @@
       "reset": "180 days with no new violations resets your counter automatically — you return to normal status."
     }
   },
+  "cosmeticPreview": {
+    "shortcut": "Try cosmetics",
+    "title": "Cosmetic previews",
+    "lead": "Try the looks without buying or equipping anything.",
+    "back": "Back to plans",
+    "frameTitle": "Traçado frame",
+    "frameDetail": "Compare the avatar with and without the animated frame.",
+    "identityTitle": "Identity",
+    "identityDetail": "See how the details around your name look.",
+    "backgroundTitle": "Profile backgrounds",
+    "backgroundDetail": "Swap backgrounds and see how the profile looks.",
+    "portuguese": "Preview in Portuguese."
+  },
   "conduta": {
     "metaTitle": "Code of Conduct — FORMULADOTA",
     "metaDescription": "The Fórmula do Dota de Corrida — principles, anti-patterns, and a progressive moderation system.",
