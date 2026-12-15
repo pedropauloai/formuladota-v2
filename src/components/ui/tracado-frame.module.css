@@ -1,11 +1,26 @@
-.reflexo {
+.reflexo,
+.pulso,
+.feixe,
+.nucleo,
+.faisca {
   opacity: 0;
+}
+
+.reflexo {
   stroke-dasharray: 18 102;
   stroke-dashoffset: 18;
 }
 
-/* O passe percorre o canto em 720 ms; o restante do ciclo é ocioso.
-   Não existe animação sem a preferência explícita por movimento normal. */
+.feixe {
+  stroke-dasharray: 34 66;
+}
+
+.nucleo {
+  stroke-dasharray: 18 82;
+  stroke-dashoffset: -10;
+}
+
+/* Nenhuma animação é aplicada quando o aparelho pede movimento reduzido. */
 @media (prefers-reduced-motion: no-preference) {
   .reflexo {
     animation: passe 6s linear infinite;
@@ -14,27 +29,60 @@
   .reflexo + .reflexo {
     animation-delay: 80ms;
   }
+
+  .pulso {
+    animation: pulsar 3.8s ease-in-out infinite;
+  }
+
+  /* A soma de cada tracejado é 100: dá a volta sem uma janela sem luz.
+     A defasagem evita que os dois cabeçotes encontrem a emenda juntos. */
+  .feixe {
+    opacity: 0.52;
+    animation: percorrer 2.8s linear infinite;
+  }
+
+  .nucleo {
+    opacity: 0.74;
+    animation: conduzir 2.8s linear infinite;
+  }
+
+  .defasado > path {
+    animation-delay: -1.4s;
+  }
+
+  .faisca {
+    animation: faiscar 4s ease-in-out infinite;
+  }
+
+  .faisca + .faisca {
+    animation-delay: -2s;
+  }
 }
 
 @keyframes passe {
-  0% {
-    opacity: 0;
-    stroke-dashoffset: 18;
-  }
+  0% { opacity: 0; stroke-dashoffset: 18; }
+  2% { opacity: 0.52; stroke-dashoffset: -2; }
+  10% { opacity: 0.48; stroke-dashoffset: -80; }
+  12%, 100% { opacity: 0; stroke-dashoffset: -100; }
+}
 
-  2% {
-    opacity: 0.52;
-    stroke-dashoffset: -2;
-  }
+@keyframes pulsar {
+  0%, 100% { opacity: 0.3; }
+  50% { opacity: 0.54; }
+}
 
-  10% {
-    opacity: 0.48;
-    stroke-dashoffset: -80;
-  }
+@keyframes percorrer {
+  from { stroke-dashoffset: 0; }
+  to { stroke-dashoffset: -100; }
+}
 
-  12%,
-  100% {
-    opacity: 0;
-    stroke-dashoffset: -100;
-  }
+@keyframes conduzir {
+  from { stroke-dashoffset: -10; }
+  to { stroke-dashoffset: -110; }
+}
+
+@keyframes faiscar {
+  0%, 22% { opacity: 0; }
+  27% { opacity: 0.62; }
+  34%, 100% { opacity: 0; }
 }

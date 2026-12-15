@@ -35,4 +35,17 @@ describe("moldura Traçado", () => {
     expect(comReflexo.match(/pathLength="100"/g)).toHaveLength(2);
     expect(comReflexo).not.toContain("<canvas");
   });
+
+  it.each(["pulso", "feixe", "faiscas"] as const)("preset %s depende do controle de reprodução", (preset) => {
+    const props = { size: 72, alt: "Jogador de teste", fallback: "JT", level: 12, pct: 0.54, frame: { kind: "tracado" } as const, tracadoPreset: preset };
+    const parado = renderToStaticMarkup(createElement(XpAvatarRing, props));
+    const ativo = renderToStaticMarkup(createElement(XpAvatarRing, { ...props, tracadoReflexo: true }));
+    expect(parado).not.toMatch(/data-tracado-(pulso|feixe|faisca|reflexo)/);
+    if (preset === "pulso") expect(ativo).toContain("data-tracado-pulso");
+    else {
+      expect(ativo.match(/data-tracado-feixe/g)).toHaveLength(2);
+      expect(ativo.match(/data-tracado-faisca/g) ?? []).toHaveLength(preset === "faiscas" ? 2 : 0);
+    }
+    expect(ativo).not.toContain("<canvas");
+  });
 });
