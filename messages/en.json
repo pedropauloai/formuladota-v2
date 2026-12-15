@@ -5572,7 +5572,8 @@
     "liveErroCarencia": "The live analysis opens on day 8 of your subscription.",
     "liveErroSemBattlepass": "The live analysis comes with the Battlepass.",
     "liveErroPartida": "That match isn't one of yours.",
-    "liveErroFalhou": "Couldn't request it now. Try again."
+    "liveErroFalhou": "Couldn't request it now. Try again.",
+    "liveErroSemConfirmacao": "We couldn’t confirm the request. Refresh the page and check the queue before trying again."
   },
   "liga": {
     "metaTitle": "Free league, 24 hours | FORMULADOTA",

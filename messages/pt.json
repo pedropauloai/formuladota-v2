@@ -5572,7 +5572,8 @@
     "liveErroCarencia": "A análise na live abre no 8º dia da assinatura.",
     "liveErroSemBattlepass": "A análise na live vem com o Battlepass.",
     "liveErroPartida": "Essa partida não está entre as suas.",
-    "liveErroFalhou": "Não deu para pedir agora. Tente de novo."
+    "liveErroFalhou": "Não deu para pedir agora. Tente de novo.",
+    "liveErroSemConfirmacao": "Não deu para confirmar o envio. Atualize a página e confira a fila antes de tentar de novo."
   },
   "liga": {
     "metaTitle": "Liga grátis, 24 horas | FORMULADOTA",
