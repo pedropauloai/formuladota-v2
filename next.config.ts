@@ -129,6 +129,10 @@ const config: NextConfig = {
       // A fila da party mora em /fila desde 01/12/2026 (pedido do PPA); /party e o /grupo do espanhol levam para lá.
       { source: "/party", destination: "/fila", permanent: false },
       { source: "/grupo", destination: "/fila", permanent: false },
+      // Links de assinatura antigos em EN/ES: o slug decide o idioma e o Next preserva a query
+      // (plano anual, campanha). /assinatura segue no redirect de compatibilidade do Mercado Pago.
+      { source: "/subscription", destination: "/plans", permanent: true },
+      { source: "/suscripcion", destination: "/planes", permanent: true },
       // Link curto do Battlepass para a live (chat e QR). Antes do proxy: chega sem login e sem
       // passar pela sessão. A página fica no slug em português, o público da live.
       { source: "/battlepass", destination: "/planos?utm_source=live&utm_medium=chat&utm_campaign=battlepass", permanent: false },
