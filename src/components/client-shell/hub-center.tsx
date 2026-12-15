@@ -3,6 +3,7 @@
 // Home do client: a liga, a revisão de partidas e a coleção.
 // As chaves mudam o que é oferecido, não liberam acesso ao find nem ao relatório.
 
+import { signInWithDiscordReturning } from "@/app/login/actions";
 import { Link } from "@/i18n/navigation";
 import { ArrowRight, ChartNoAxesCombined, Palette, Swords, type LucideIcon } from "lucide-react";
 import { useEffect, useState } from "react";
@@ -57,7 +58,7 @@ function Backdrop({ kind }: { kind: Backdrop }) {
           <source src="https://cdn.steamstatic.com/apps/dota2/videos/dota_react/homepage/dota_montage_02.mp4" type="video/mp4" />
         </video>
       )}
-      <div className="absolute inset-0 bg-gradient-to-br from-bg-deep/90 via-bg-deep/72 to-bg-deep/92" />
+      <div className="absolute inset-0 bg-gradient-to-br from-bg-deep/90 via-bg-deep/85 to-bg-deep/92" />
       {/* Brasa da marca subindo do pé da tela, como o brilho atrás do logo da barra. */}
       <div className="absolute inset-x-0 bottom-0 h-2/3 bg-[radial-gradient(60%_70%_at_30%_100%,var(--color-brand-primary-glow),transparent_70%)]" />
     </div>
@@ -74,6 +75,35 @@ interface Portal {
   description: string;
   href: string;
   action: string;
+  signIn?: boolean;
+}
+
+function PortalAction({ portal, primary }: { portal: Portal; primary: boolean }) {
+  const className = cn(
+    primary ? cn(plate({ kind: "cta" }), "text-balance @max-[15rem]:px-2 @max-[15rem]:tracking-wide @max-[10rem]:text-sm") : textLink,
+    "inline-flex min-h-11 max-w-full items-center gap-2 whitespace-normal text-start",
+  );
+  const label = (
+    <>
+      {portal.action}
+      <ArrowRight size={14} aria-hidden="true" className="shrink-0 @max-[13rem]:hidden" />
+    </>
+  );
+  // /colecao é protegida: o middleware devolve visitantes à capa. O OAuth
+  // começa só no envio explícito, sem prefetch, mantendo o destino no retorno.
+  if (portal.signIn) {
+    return (
+      <form action={signInWithDiscordReturning}>
+        <input type="hidden" name="next" value={portal.href} />
+        <button type="submit" className={className}>{label}</button>
+      </form>
+    );
+  }
+  return (
+    <Link href={portal.href} className={className} data-home-primary={primary ? "" : undefined}>
+      {label}
+    </Link>
+  );
 }
 
 function PortalCard({ portal, primary, featured }: { portal: Portal; primary: boolean; featured: boolean }) {
@@ -83,17 +113,17 @@ function PortalCard({ portal, primary, featured }: { portal: Portal; primary: bo
       <Panel
         as="article"
         tone={featured ? "shine" : portal.id === "personalizar" ? "gold" : "neutral"}
-        className="flex h-full min-w-0 flex-col gap-2 px-4 pt-4 pb-2"
+        className="@container flex h-full min-w-0 flex-col gap-2 px-4 pt-4 pb-2 @min-[31rem]:@max-[36rem]:px-3"
         wrapperClassName="h-full"
         data-home-portal={portal.id}
       >
         <div className="flex min-w-0 items-center gap-3">
-          <HexBadge size={42} className="shrink-0">
+          <HexBadge size={42} className="shrink-0 @max-[13rem]:hidden">
             <Icon size={19} aria-hidden="true" className="text-gold-bright" />
           </HexBadge>
           <div className="min-w-0 space-y-0.5">
             <p className="text-xs font-semibold tracking-wide text-text-muted">{portal.detail}</p>
-            <h2 className="font-display-condensed text-[1.8rem] uppercase leading-none text-text-display">
+            <h2 className="font-display-condensed text-[1.8rem] @max-[10rem]:text-[1.5rem] uppercase leading-none text-text-display [overflow-wrap:anywhere]">
               {portal.title}
             </h2>
           </div>
@@ -102,17 +132,7 @@ function PortalCard({ portal, primary, featured }: { portal: Portal; primary: bo
           {portal.description}
         </p>
         <div className={primary ? "mt-1 mb-2" : undefined}>
-          <Link
-            href={portal.href}
-            className={cn(
-              primary ? plate({ kind: "cta" }) : textLink,
-              "inline-flex min-h-11 max-w-full items-center gap-2 whitespace-normal text-start",
-            )}
-            data-home-primary={primary ? "" : undefined}
-          >
-            {portal.action}
-            <ArrowRight size={14} aria-hidden="true" className="shrink-0" />
-          </Link>
+          <PortalAction portal={portal} primary={primary} />
         </div>
       </Panel>
     </li>
@@ -126,7 +146,7 @@ function usePortals({ isVisitor, showLiga, showRelatorio }: Pick<HubCenterProps,
     icon: Swords,
     title: t("playTitle"),
     detail: t(showLiga ? "playDetail" : "playPaused"),
-    description: t(showLiga ? "playLiveBody" : "playPreviewBody"),
+    description: t(showLiga ? "playRulesBody" : "playPreviewBody"),
     href: "/liga",
     action: t(showLiga ? "playRules" : "playPreview"),
   };
@@ -146,10 +166,11 @@ function usePortals({ isVisitor, showLiga, showRelatorio }: Pick<HubCenterProps,
     detail: t("styleDetail"),
     description: t("styleBody"),
     href: "/colecao",
+    signIn: isVisitor,
     action: t(isVisitor ? "styleSignIn" : "styleAction"),
   };
-  // Se a liga estiver liberada, o botão Jogar Dota no dock é a chamada principal e abre
-  // o menu nativo. A home não cria uma segunda ação para entrar na fila nem promete saúde do bot.
+  // A chave habilita o menu, não comprova que o bot esteja pronto. A porta da liga
+  // só explica as regras. Não anuncia fila aberta, não inicia nem duplica a busca.
   return showLiga ? [jogar, evoluir, personalizar] : [evoluir, jogar, personalizar];
 }
 
@@ -173,7 +194,7 @@ export function HubCenter({ isVisitor, showRankedComPro, showLiga, showRelatorio
           </p>
           <h1 className="font-display-condensed text-[clamp(2.25rem,8cqi,5.5rem)] uppercase leading-[0.87] text-text-display [text-shadow:0_4px_24px_var(--color-bg-deep)]">
             {t("headlineLead")}{" "}
-            <span className="block text-brand-primary [text-shadow:0_0_36px_var(--color-brand-primary-glow),0_4px_24px_var(--color-bg-deep)]">
+            <span className="block text-brand-text">
               {t("headlineEmphasis")}
             </span>
           </h1>
@@ -182,7 +203,7 @@ export function HubCenter({ isVisitor, showRankedComPro, showLiga, showRelatorio
           </p>
         </header>
 
-        <ul aria-label={t("portalsLabel")} className="grid gap-2.5 @min-[38rem]:grid-cols-3">
+        <ul aria-label={t("portalsLabel")} className="grid gap-2.5 @min-[31rem]:grid-cols-3">
           {portals.map((portal, index) => (
             <PortalCard key={portal.id} portal={portal} featured={index === 0} primary={!showLiga && index === 0} />
           ))}
