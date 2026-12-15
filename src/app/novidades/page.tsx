@@ -3,11 +3,12 @@ import { getTranslations } from "next-intl/server";
 import { ClientShell } from "@/components/client-shell/shell";
 import { NovidadesView } from "@/components/changelog/novidades-view";
 import { getPublishedChangelog } from "@/lib/queries/changelog";
-import { languageAlternates } from "@/lib/seo";
+import { pagePreview } from "@/lib/seo";
 
 export async function generateMetadata(): Promise<Metadata> {
   const t = await getTranslations("novidades");
-  return { title: t("metaTitle"), alternates: languageAlternates("/novidades") };
+  // A URL é compartilhada; cookie e Accept-Language continuam definindo a tradução.
+  return pagePreview({ title: t("metaTitle"), description: t("subtitle"), path: "/novidades" });
 }
 
 // /novidades — patch notes públicos do FORMULADOTA (o que mudou, no estilo das
