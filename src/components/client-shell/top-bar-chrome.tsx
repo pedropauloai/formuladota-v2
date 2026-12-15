@@ -29,9 +29,18 @@ export function plateClass(kind: PlateKind, tone: PlateTone = "neutral"): string
   );
 }
 
-export function LogoPlate({ label, href = "/dashboard" }: { label: string; href?: string }) {
+export function LogoPlate({
+  label,
+  href = "/dashboard",
+  staticPreview = false,
+}: { label: string; href?: string; staticPreview?: boolean }) {
   return (
-    <Link href={href} aria-label={label} className={styles.logo}>
+    <Link
+      href={href}
+      aria-label={label}
+      prefetch={staticPreview ? false : undefined}
+      className={cn(styles.logo, staticPreview && styles.logoStatic)}
+    >
       <span aria-hidden="true" className={styles.logoFrame} />
       <span aria-hidden="true" className={styles.logoFace}>
         <span className={styles.logoEmber} />
@@ -44,11 +53,13 @@ export function LogoPlate({ label, href = "/dashboard" }: { label: string; href?
         priority
         className={cn(styles.logoImage, "h-7 w-auto xl:h-8 2xl:h-9")}
       />
-      <span aria-hidden="true" className={styles.sparks}>
-        <span className={styles.spark} />
-        <span className={styles.spark} />
-        <span className={styles.spark} />
-      </span>
+      {!staticPreview && (
+        <span aria-hidden="true" className={styles.sparks}>
+          <span className={styles.spark} />
+          <span className={styles.spark} />
+          <span className={styles.spark} />
+        </span>
+      )}
     </Link>
   );
 }

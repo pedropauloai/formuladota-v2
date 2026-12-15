@@ -16,6 +16,7 @@ import { TIER_CONFIG, getTierForLevel, type Tier } from "@/lib/levels";
 import { useReducedMotion } from "@/lib/particles/hooks";
 import type { RingAsset, FrameAsset, RingEffectId } from "@/lib/cosmetics";
 import { ProgressTipGlow } from "@/components/ui/progress-tip-glow";
+import { TracadoFrame, type TracadoPreset } from "@/components/ui/tracado-frame";
 import { cn } from "@/lib/utils";
 
 // Cor (HEX — WebGL precisa) do brilho de progresso por efeito de anel equipado
@@ -48,6 +49,10 @@ interface Props {
   ringVariant?: RingAsset | null;
   /** Cosmético de moldura equipado. null/undefined/none = sem moldura. */
   frame?: FrameAsset | null;
+  /** Reflexo decorativo da Traçado; opt-in só no destaque com controle de reprodução/parada. */
+  tracadoReflexo?: boolean;
+  /** Variação de acabamento na superfície de destaque; não é dado de posse. */
+  tracadoPreset?: TracadoPreset;
   /**
    * Liga o BRILHO WebGL na ponta da barra (fagulhas + calda). Cada instância é 1 contexto
    * WebGL — caro e limitado pelo navegador (~10-16 por página). Por isso é OPT-IN: só nos
@@ -68,6 +73,8 @@ export function XpAvatarRing({
   size = 44,
   ringVariant,
   frame,
+  tracadoReflexo = false,
+  tracadoPreset,
   premiumEffect = false,
 }: Props) {
   const t = useTranslations("ui");
@@ -86,7 +93,7 @@ export function XpAvatarRing({
     ringVariant?.kind === "effect" ? EFFECT_COLOR[ringVariant.effect] : null;
 
   const frameColor =
-    frame && frame.kind !== "none"
+    frame && (frame.kind === "solid" || frame.kind === "animated")
       ? frame.color === "gold"
         ? "border-gold"
         : "border-brand-primary"
@@ -162,7 +169,8 @@ export function XpAvatarRing({
       style={{ width: box, height: box }}
       aria-label={t("xpRingAria", { level, pct: Math.round(clamped * 100) })}
     >
-      {/* Moldura equipada (frame) — borda decorativa ao redor do avatar. */}
+      {/* Moldura equipa somente a camada externa; o nível não depende dela. */}
+      {frame?.kind === "tracado" && <TracadoFrame reflexo={tracadoReflexo} preset={tracadoPreset} />}
       {frameColor && (
         <span
           aria-hidden="true"
