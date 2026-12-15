@@ -1,0 +1,75 @@
+"use client";
+
+import { useState } from "react";
+import { MiniProfilePanel } from "@/components/client-shell/mini-profile-panel";
+import { MedalPair } from "@/components/ui/medal-pair";
+import { XpAvatarRing } from "@/components/ui/xp-avatar-ring";
+import { Panel, plate, v2Page } from "@/components/v2";
+import type { FrameAsset } from "@/lib/cosmetics";
+import { cn } from "@/lib/utils";
+
+const TRACADO: FrameAsset = { kind: "tracado" };
+const NOME = "Jogador de teste";
+const NIVEL = 12;
+const XP = 0.54;
+const PATENTE = { rank: "legend", stars: 3 } as const;
+
+export function TracadoPreview() {
+  const [ativo, setAtivo] = useState(false);
+  const frame = ativo ? TRACADO : null;
+
+  return (
+    <div className={cn(v2Page, "mx-auto w-full max-w-4xl px-4 py-5 sm:px-8 sm:py-10")} data-tracado-previa data-ativo={ativo ? "sim" : "nao"}>
+      <div className="mb-5 flex flex-wrap items-end justify-between gap-3">
+        <div>
+          <p className="font-display text-xs font-semibold uppercase tracking-widest text-text-muted">Prévia local</p>
+          <h1 className="font-display-condensed text-4xl font-bold uppercase text-text-display">Moldura Traçado</h1>
+        </div>
+        <button
+          type="button"
+          aria-pressed={ativo}
+          aria-describedby="tracado-estado"
+          className={cn(plate({ kind: "ghost" }), "min-h-11 focus-visible:ring-2 focus-visible:ring-gold", ativo && "shadow-[inset_0_-2px_0_var(--color-brand-primary)]")}
+          onClick={() => setAtivo((atual) => !atual)}
+        >
+          Experimentar moldura
+        </button>
+      </div>
+      <Panel as="section" aria-label="Identidade no perfil" className="p-4 sm:p-6">
+        <p className="mb-4 font-display text-sm font-semibold uppercase tracking-widest text-text-muted">Perfil</p>
+        <div className="flex min-w-0 items-center gap-2.5 sm:gap-4" data-tracado-tamanho="72">
+          <XpAvatarRing alt={NOME} fallback="JT" level={NIVEL} pct={XP} size={72} frame={frame} />
+          <MedalPair dotaRank={PATENTE.rank} dotaStars={PATENTE.stars} size="lg" className="shrink-0" />
+          <p className="min-w-0 font-display text-xl font-bold leading-tight text-text-display sm:text-2xl">{NOME}</p>
+        </div>
+      </Panel>
+      <Panel as="section" aria-label="Identidade na lista" className="mt-3 p-4 sm:p-6">
+        <p className="mb-4 font-display text-sm font-semibold uppercase tracking-widest text-text-muted">Lista de jogadores</p>
+        <div className="flex items-center gap-2.5 px-1" data-tracado-tamanho="24">
+          <XpAvatarRing alt={NOME} fallback="JT" level={NIVEL} pct={XP} size={24} frame={frame} />
+          <MedalPair dotaRank={PATENTE.rank} dotaStars={PATENTE.stars} size="sm" className="shrink-0" />
+          <p className="font-display text-sm font-semibold text-text-display">{NOME}</p>
+        </div>
+      </Panel>
+      <p id="tracado-estado" role="status" className="mt-3 text-sm text-text-muted">
+        {ativo ? "Moldura aplicada na prévia." : "Sem moldura."}
+      </p>
+      <div inert aria-hidden="true">
+        <MiniProfilePanel
+          isVisitor={false}
+          persona={NOME}
+          avatar={null}
+          tag="FD"
+          isAdmin={false}
+          level={NIVEL}
+          xpPct={XP}
+          valveMedal={PATENTE}
+          initialExpanded={false}
+          currentUserId={null}
+          initialFriends={[]}
+          frame={frame}
+        />
+      </div>
+    </div>
+  );
+}

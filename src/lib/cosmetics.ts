@@ -74,7 +74,8 @@ export type SmokeAsset = { mid: string; hot: string };
 export type FrameAsset =
   | { kind: "none" }
   | { kind: "solid"; color: "brand" | "gold" }
-  | { kind: "animated"; color: "brand" | "gold" };
+  | { kind: "animated"; color: "brand" | "gold" }
+  | { kind: "tracado" };
 export type BadgeAsset = { icon: string; color: string };
 
 // requirement — como se desbloqueia.
@@ -197,6 +198,7 @@ export function asSmokeAsset(ref: Record<string, unknown>): SmokeAsset | null {
 }
 
 export function asFrameAsset(ref: Record<string, unknown>): FrameAsset {
+  if (ref.kind === "tracado") return { kind: "tracado" };
   if (
     (ref.kind === "solid" || ref.kind === "animated") &&
     (ref.color === "brand" || ref.color === "gold")

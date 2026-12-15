@@ -16,6 +16,7 @@ import { TIER_CONFIG, getTierForLevel, type Tier } from "@/lib/levels";
 import { useReducedMotion } from "@/lib/particles/hooks";
 import type { RingAsset, FrameAsset, RingEffectId } from "@/lib/cosmetics";
 import { ProgressTipGlow } from "@/components/ui/progress-tip-glow";
+import { TracadoFrame } from "@/components/ui/tracado-frame";
 import { cn } from "@/lib/utils";
 
 // Cor (HEX — WebGL precisa) do brilho de progresso por efeito de anel equipado
@@ -86,7 +87,7 @@ export function XpAvatarRing({
     ringVariant?.kind === "effect" ? EFFECT_COLOR[ringVariant.effect] : null;
 
   const frameColor =
-    frame && frame.kind !== "none"
+    frame && (frame.kind === "solid" || frame.kind === "animated")
       ? frame.color === "gold"
         ? "border-gold"
         : "border-brand-primary"
@@ -162,7 +163,8 @@ export function XpAvatarRing({
       style={{ width: box, height: box }}
       aria-label={t("xpRingAria", { level, pct: Math.round(clamped * 100) })}
     >
-      {/* Moldura equipada (frame) — borda decorativa ao redor do avatar. */}
+      {/* Moldura equipa somente a camada externa; o nível não depende dela. */}
+      {frame?.kind === "tracado" && <TracadoFrame />}
       {frameColor && (
         <span
           aria-hidden="true"

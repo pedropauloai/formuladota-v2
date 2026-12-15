@@ -1,0 +1,28 @@
+import { createElement } from "react";
+import { renderToStaticMarkup } from "react-dom/server";
+import { describe, expect, it, vi } from "vitest";
+import { asFrameAsset } from "@/lib/cosmetics";
+import { XpAvatarRing } from "./xp-avatar-ring";
+
+vi.mock("next-intl", () => ({ useTranslations: () => (key: string, params?: { level?: number }) => key + (params?.level ?? "") }));
+
+describe("moldura Traçado", () => {
+  it("preserva os formatos atuais do catálogo", () => {
+    expect(asFrameAsset({ kind: "solid", color: "gold" })).toEqual({ kind: "solid", color: "gold" });
+    expect(asFrameAsset({ kind: "animated", color: "brand" })).toEqual({ kind: "animated", color: "brand" });
+    expect(asFrameAsset({ kind: "sem-registro" })).toEqual({ kind: "none" });
+    expect(asFrameAsset({ kind: "tracado" })).toEqual({ kind: "tracado" });
+  });
+
+  it.each([24, 40, 72])("acrescenta só um SVG decorativo no avatar de %d px", (size) => {
+    const props = { size, alt: "Jogador de teste", fallback: "JT", level: 12, pct: 0.54 };
+    const original = renderToStaticMarkup(createElement(XpAvatarRing, props));
+    const moldura = renderToStaticMarkup(createElement(XpAvatarRing, { ...props, frame: { kind: "tracado" } }));
+    expect(original).not.toContain("data-moldura");
+    expect(moldura).toContain('data-moldura="tracado"');
+    expect(moldura).toContain('aria-hidden="true" focusable="false" data-moldura');
+    expect(moldura).not.toContain("<canvas");
+    expect(moldura).not.toContain("animate-pulse");
+    expect(moldura.replace(/<svg\b[^>]*data-moldura="tracado"[^>]*>.*?<\/svg>/, "")).toBe(original);
+  });
+});
