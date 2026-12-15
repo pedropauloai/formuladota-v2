@@ -6,6 +6,7 @@
 
 import { createClient } from "@/lib/supabase/server";
 import { xpProgress } from "@/lib/levels";
+import { matchRoomProgress, type MatchRoomProgress } from "@/lib/queue/match-room-progress";
 
 export interface ProposalMember {
   userId: string;
@@ -106,22 +107,20 @@ export async function declineMatchProposal(id: string): Promise<void> {
 }
 
 /**
- * ID da rota da partida: a URL canônica é /partida/[dota_match_id] — o ID real da
- * Valve, que no lobby de liga o bot grava junto com o steam_lobby_id, poucos
- * segundos após criar o lobby. Enquanto o bot não gravou, routeId vem null (o
- * overlay continua mostrando "criando lobby"). Após o timeout o caller cai pro id
- * interno (a página resolve dota_match_id, steam_lobby_id legado e UUID).
+ * Progresso informado pelo lobby no banco. Sem confirmação, a rota canônica ainda
+ * não existe. Quem espera pode abrir a sala interna e acompanhar a criação ou a falha.
  */
 export async function getMatchRouteId(
   lobbyId: string
-): Promise<{ routeId: string | null }> {
+): Promise<MatchRoomProgress> {
   const supabase = await createClient();
-  const { data } = await supabase
+  const { data, error } = await supabase
     .from("lobbies")
-    .select("dota_match_id")
+    .select("status, steam_lobby_id, dota_match_id, bot_error")
     .eq("id", lobbyId)
     .maybeSingle();
-  return { routeId: data?.dota_match_id ?? null };
+  if (error) throw new Error("Não foi possível verificar a sala.");
+  return matchRoomProgress(data);
 }
 
 /** Status da fila do bot pra um lobby que aguarda criação (migration 156). */

@@ -3,6 +3,7 @@ import Image from "next/image";
 import { Headphones } from "lucide-react";
 import { getTranslations } from "next-intl/server";
 import { createClient } from "@/lib/supabase/server";
+import { matchRoomProgress } from "@/lib/queue/match-room-progress";
 import { serverEnv } from "@/lib/env";
 import { ClientShell } from "@/components/client-shell/shell";
 import { MatchPasswordCard } from "./match-password-card";
@@ -71,7 +72,7 @@ export default async function PartidaPage({
   // steam_lobby_id). Resolve por ele primeiro; cai pra steam_lobby_id (legado) e,
   // se o param tem cara de UUID, pro id interno.
   const isUuid = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(id);
-  const cols = "id, name, status, game_mode, tier, created_by, dota_match_id, bot_error";
+  const cols = "id, name, status, game_mode, tier, created_by, steam_lobby_id, dota_match_id, bot_error";
   let { data: lobby } = await supabase
     .from("lobbies")
     .select(cols)
@@ -94,6 +95,9 @@ export default async function PartidaPage({
 
   if (!lobby) notFound();
   const lobbyUuid = lobby.id;
+  const room = matchRoomProgress(lobby);
+  const showRoomStatus = lobby.status === "open" || lobby.status === "cancelled" || room.phase === "unavailable";
+  const tPlacar = await getTranslations("scoreboard");
 
   // `role` é coluna nova (migration 059) — ainda não nos tipos gerados; cast no acesso.
   const lobbyPlayers = supabase.from("lobby_players") as unknown as {
@@ -187,7 +191,9 @@ export default async function PartidaPage({
   });
 
   // A senha da sala só para quem criou, quem está no elenco e o admin (senha_da_sala, migration 222).
-  const senha = user ? await senhaDaSala(supabase, lobbyUuid) : null;
+  const temSala = room.phase === "lobby_registered" || room.phase === "in_progress";
+  const senha = user && temSala ? await senhaDaSala(supabase, lobbyUuid) : null;
+  const senhaCard = senha ? <div className="my-4"><MatchPasswordCard password={senha} /></div> : null;
 
   // isAdmin (is_admin RPC). DESCARTAR = só admin.
   let isAdmin = false;
@@ -220,13 +226,16 @@ export default async function PartidaPage({
         <header className="mb-6 flex items-start justify-between gap-4">
           <div>
             <p className="font-display text-xs uppercase tracking-[0.25em] text-text-muted">
-              Partida FormulaDota
+              {tPlacar("histMatchLabel")}
             </p>
             <h1 className="font-display text-2xl font-bold uppercase tracking-wide text-text-display">
               {lobby.name}
             </h1>
             <p className="mt-1 font-body text-sm text-text-muted">
-              Modo: {lobby.game_mode} · Status: {lobby.status}
+              {lobby.game_mode === "all_pick" ? t("modeAllPick") :
+                lobby.game_mode === "captains_mode" ? t("modeCaptains") : lobby.game_mode}
+              {lobby.status === "in_progress" && " · " + tPlacar("roomPlaying")}
+              {lobby.status === "completed" && " · " + tPlacar("matchFinalized")}
             </p>
           </div>
           {isAdmin && (
@@ -247,17 +256,14 @@ export default async function PartidaPage({
           </div>
         )}
 
-        {/* Enquanto o bot não criou a sala no Dota (status 'open' sem dota_match_id)
-            OU deu erro: faixa de status com auto-refresh. Some quando a partida vai
-            ao ar. Fix do "travou por completo" (2026-07-04). */}
-        {(lobby.bot_error || (lobby.status === "open" && !lobby.dota_match_id)) && (
+        {/* A sala interna existe antes do lobby no Dota. Espera e falha não exibem senha. */}
+        {showRoomStatus ? (
           <div className="mb-4">
-            <MatchRoomStatus
-              lobbyId={lobbyUuid}
-              botError={(lobby.bot_error as string | null) ?? null}
-            />
+            <MatchRoomStatus key={lobbyUuid} lobbyId={lobbyUuid} initialPhase={room.phase} currentId={id}>
+              {senhaCard}
+            </MatchRoomStatus>
           </div>
-        )}
+        ) : senhaCard}
 
         {/* Canal de voz do SEU time — leva direto ao canal certo no Discord. */}
         {teamVoiceUrl && lobby.status === "in_progress" && (
@@ -274,12 +280,6 @@ export default async function PartidaPage({
             <Headphones size={16} aria-hidden="true" />
             Entrar na voz do seu time — {viewerTeamLabel}
           </a>
-        )}
-
-        {senha && (
-          <div className="mb-6">
-            <MatchPasswordCard password={senha} />
-          </div>
         )}
 
         <div className="grid grid-cols-1 gap-4 md:grid-cols-2">

@@ -268,12 +268,14 @@ export function PlayMenu({
       // usuário de volta pra partida a cada navegação. pushToMatchOnce trava isso.
       pushToMatchOnce(st.matchedLobbyId);
     } else if (st.status === "waiting") {
+      setActiveMatchId(null);
       // Passivo: outro membro do grupo iniciou a busca → reflete o "buscando"
       // (contador + heartbeat) mesmo sem eu ter clicado.
       setElapsed(st.waitingSeconds);
       setSearching(true);
     } else if (!st.inQueue) {
       setSearching(false);
+      setActiveMatchId(null);
       // Saiu da fila / partida encerrada → libera pra próxima partida empurrar.
       try {
         sessionStorage.removeItem("fd_pushed_match");
@@ -287,6 +289,30 @@ export function PlayMenu({
   // na match_queue do user (partida formada via try_form_match, fila cancelada)
   // refetcha o status. RLS self garante que só recebe push da própria linha.
   useQueueStatusRealtime(userId, syncQueueStatus);
+
+  // O bot muda a sala (não a match_queue) quando falha. Não manter «Voltar à partida»
+  // depois que o servidor confirmar o encerramento.
+  useEffect(() => {
+    if (!activeMatchId) return;
+    const supabase = createClient();
+    const sync = () => { void syncQueueStatus().catch(() => {}); };
+    const onEnded = (event: Event) => {
+      if ((event as CustomEvent<string>).detail === activeMatchId) sync();
+    };
+    window.addEventListener("fd:match-room-ended", onEnded);
+    const channel = supabase.channel(`queue-match-room-${activeMatchId}`)
+      .on("postgres_changes", { event: "UPDATE", schema: "public", table: "lobbies", filter: `id=eq.${activeMatchId}` },
+        ({ new: row }) => {
+          // A telemetria da partida em andamento também atualiza a linha.
+          if (row.status !== "open" && row.status !== "in_progress") sync();
+        })
+      // Cobre também uma falha que ocorreu antes de assinar ou durante uma desconexão.
+      .subscribe((status) => { if (status === "SUBSCRIBED") sync(); });
+    return () => {
+      window.removeEventListener("fd:match-room-ended", onEnded);
+      void supabase.removeChannel(channel);
+    };
+  }, [activeMatchId, syncQueueStatus]);
 
   function toggleRole(r: QueueRole) {
     setRoles((prev) => {
