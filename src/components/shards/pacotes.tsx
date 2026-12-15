@@ -7,11 +7,12 @@
 
 import { useEffect, useRef, useState, useTransition, type ReactNode } from "react";
 import { useRouter } from "next/navigation";
-import { useTranslations } from "next-intl";
+import { useLocale, useTranslations } from "next-intl";
 import { CheckCircle2, CreditCard, Gem, LogIn } from "lucide-react";
 import { Link } from "@/i18n/navigation";
 import { useSound } from "@/lib/sound/hooks";
 import { formatarNumero } from "@/lib/progresso/extrato";
+import { linkDeEntradaDosShards } from "@/lib/loja/shards/retorno";
 import type { Pacote } from "@/lib/loja/shards/pacotes";
 import type { PedidoDeShardsPendente } from "@/lib/loja/shards/server";
 import { comprarShards, conferirCompraDeShards } from "@/app/planos/shards-actions";
@@ -80,6 +81,7 @@ interface CartaoProps {
 
 function CartaoDoPacote({ pacote, destaque, logado, ocupado, pagamento, onComprar }: CartaoProps) {
   const t = useTranslations("shards");
+  const locale = useLocale();
   const [outroMeio, setOutroMeio] = useState(false);
   const comPagamento = pagamento !== null && !outroMeio;
   return (
@@ -93,7 +95,7 @@ function CartaoDoPacote({ pacote, destaque, logado, ocupado, pagamento, onCompra
       <p className="font-display-condensed text-[3.6rem] leading-[0.85] tabular-nums text-gold [text-shadow:0_0_24px_var(--fd-raw-gold-glow)]">{formatarNumero(pacote.shards)}</p>
       <Price cents={pacote.precoCents} className="text-[2rem]" />
       {!logado ? (
-        <a href={`/login?next=${encodeURIComponent("/planos")}`} className={plate({ kind: "brand", block: true })}>
+        <a href={linkDeEntradaDosShards("login", locale)} className={plate({ kind: "brand", block: true })}>
           <CtaWarp />
           <LogIn size={18} aria-hidden="true" /> {t("loginCta")}
         </a>

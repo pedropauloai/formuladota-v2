@@ -3,7 +3,10 @@
 
 const INTERNAL_PATH = /^\/(?![/\\])[A-Za-z0-9\-._~/?=&%]*$/;
 
+// Só a volta para Shards aceita âncora: os três destinos são fixos.
+const RETORNOS_SHARDS = new Set(["/planos#shards", "/plans#shards", "/planes#shards"]);
+
 export function safeInternalPath(value: unknown): string | null {
   if (typeof value !== "string" || value.length > 200) return null;
-  return INTERNAL_PATH.test(value) ? value : null;
+  return INTERNAL_PATH.test(value) || RETORNOS_SHARDS.has(value) ? value : null;
 }
