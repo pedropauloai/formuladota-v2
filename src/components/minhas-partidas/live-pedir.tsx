@@ -13,9 +13,12 @@ import { Dialog } from "@/components/ui/dialog";
 import { cn } from "@/lib/utils";
 import { plate } from "@/components/v2";
 import { ANALISE_LIVE } from "@/lib/analise/live";
-import { pedirAnaliseNaLive, type RespostaPedido } from "@/app/minhas-partidas/live-actions";
+import { pedirAnaliseNaLive } from "@/app/minhas-partidas/live-actions";
+import { confirmarPedidoNaLive } from "./live-pedir-resposta";
 
-const ERROS: Record<Exclude<RespostaPedido, { ok: true }>["motivo"], string> = {
+type Resposta = Awaited<ReturnType<typeof confirmarPedidoNaLive>>;
+
+const ERROS: Record<Exclude<Resposta, { ok: true }>["motivo"], string> = {
   pedido_aberto: "liveErroAberto",
   periodo_usado: "liveErroUsado",
   carencia: "liveErroCarencia",
@@ -23,6 +26,7 @@ const ERROS: Record<Exclude<RespostaPedido, { ok: true }>["motivo"], string> = {
   partida_alheia: "liveErroPartida",
   invalido: "liveErroFalhou",
   falhou: "liveErroFalhou",
+  sem_confirmacao: "liveErroSemConfirmacao",
 };
 
 interface Props {
@@ -46,7 +50,7 @@ export function PedirNaLive({ id, variante, resumo, carencia = null }: Props) {
   const enviar = () =>
     start(async () => {
       setErro(null);
-      const r = await pedirAnaliseNaLive({ id, nota });
+      const r = await confirmarPedidoNaLive(() => pedirAnaliseNaLive({ id, nota }));
       if (r.ok) {
         setAberto(false);
         router.refresh();

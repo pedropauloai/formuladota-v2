@@ -5572,7 +5572,8 @@
     "liveErroCarencia": "El análisis en vivo se abre en el 8.º día de la suscripción.",
     "liveErroSemBattlepass": "El análisis en directo viene con el Battlepass.",
     "liveErroPartida": "Esa partida no está entre las tuyas.",
-    "liveErroFalhou": "No se pudo pedir ahora. Inténtalo de nuevo."
+    "liveErroFalhou": "No se pudo pedir ahora. Inténtalo de nuevo.",
+    "liveErroSemConfirmacao": "No se pudo confirmar el envío. Actualiza la página y revisa la cola antes de volver a intentarlo."
   },
   "liga": {
     "metaTitle": "Liga gratis, 24 horas | FORMULADOTA",
