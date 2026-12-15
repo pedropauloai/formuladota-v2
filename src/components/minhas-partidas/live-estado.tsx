@@ -48,14 +48,16 @@ function Ultimo({ p, t, locale }: { p: PedidoLive; t: T; locale: string }) {
 
 interface Props {
   live: LiveDaPessoa;
+  /** No relatório: o pedido desta partida ou null. No Histórico, mantém o resumo geral. */
+  pedidoDaPartida?: PedidoLive | null;
   /** No relatório: a partida que o botão pede e o resumo dela para a confirmação. */
   pedir?: { id: string; resumo: string };
 }
 
-export async function EstadoDaLive({ live, pedir }: Props) {
+export async function EstadoDaLive({ live, pedir, pedidoDaPartida }: Props) {
   const t = await getTranslations("minhasPartidas");
   const locale = await getLocale();
-  const ultimo = live.pedidos[0] ?? null;
+  const ultimo = pedidoDaPartida === undefined ? live.pedidos[0] ?? null : pedidoDaPartida;
   const fim = live.janela && live.janelaAberta ? diaMes(live.janela.fim, locale) : null;
   const carencia = live.bloqueio === "carencia" && live.liberaEm ? t("liveCarencia", { data: diaMes(live.liberaEm, locale), hora: hora(live.liberaEm, locale) }) : null;
   return (
@@ -66,6 +68,9 @@ export async function EstadoDaLive({ live, pedir }: Props) {
       </h2>
       {ultimo && <Ultimo p={ultimo} t={t} locale={locale} />}
       <div className="ml-auto flex flex-wrap items-center gap-x-4 gap-y-2">
+        {live.bloqueio === "pedido_aberto" && pedidoDaPartida !== undefined && ultimo?.status !== "na_fila" && (
+          <p className="font-body text-sm text-text-muted">{t("liveErroAberto")}</p>
+        )}
         {live.pode && fim && <p className="font-body text-sm text-text-muted">{t("liveDisponivel", { data: fim })}</p>}
         {live.bloqueio === "periodo_usado" && fim && <p className="font-body text-sm text-text-muted">{t("liveProxima", { data: fim })}</p>}
         {carencia && <p className="font-body text-sm text-text-muted" data-live-carencia="">{carencia}</p>}

@@ -17,9 +17,14 @@ export function RelatorioGratis({ rotulo, nota, semRanked, falhou }: { rotulo: s
   const pedir = () =>
     start(async () => {
       setErro(null);
-      const r = await pedirRelatorioGratis();
-      if (r.ok) router.push(`/minhas-partidas/${r.id}`);
-      else setErro(r.motivo === "sem_ranked" ? semRanked : falhou);
+      try {
+        const r = await pedirRelatorioGratis();
+        if (r.ok) router.push(`/minhas-partidas/${r.id}`);
+        else setErro(r.motivo === "sem_ranked" ? semRanked : falhou);
+      } catch {
+        // A chamada pode falhar antes de o servidor devolver um resultado.
+        setErro(falhou);
+      }
     });
 
   return (

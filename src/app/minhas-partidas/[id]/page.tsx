@@ -36,7 +36,7 @@ async function LiveDaPartida({ userId, relatorio }: { userId: string; relatorio:
   const jaPedida = !!ultimoDaPartida && ultimoDaPartida.status !== "recusada";
   const resultado = p.vitoria === null ? null : p.vitoria ? t("vitoria") : t("derrota");
   const resumo = [nomeDoHeroiNa(p.heroiId, locale), resultado, t("partidaId", { id: p.id })].filter(Boolean).join(" · ");
-  return <EstadoDaLive live={live} pedir={jaPedida ? undefined : { id: p.id, resumo }} />;
+  return <EstadoDaLive live={live} pedidoDaPartida={ultimoDaPartida ?? null} pedir={jaPedida ? undefined : { id: p.id, resumo }} />;
 }
 
 export async function generateMetadata(): Promise<Metadata> {

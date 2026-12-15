@@ -34,7 +34,8 @@ export const acessoDe = cache(async (userId: string | null): Promise<Acesso> => 
     const [assinante, steam, relatorios] = await Promise.all([
       hasActiveBattlepass(userId),
       supabase.from("steam_links").select("steam_id_64").eq("user_id", userId).maybeSingle(),
-      supabase.from("relatorios_partida").select("gratis").eq("user_id", userId).limit(50),
+      // A elegibilidade só depende da existência de qualquer relatório, inclusive pago.
+      supabase.from("relatorios_partida").select("gratis").eq("user_id", userId).limit(1),
     ]);
     if (steam.error || relatorios.error) return indisponivel();
     const accountId = steam.data?.steam_id_64 ? contaDaSteam(steam.data.steam_id_64) : null;
