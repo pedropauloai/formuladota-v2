@@ -5,11 +5,12 @@
 
 import { useState, useTransition, type ReactNode } from "react";
 import { useRouter } from "next/navigation";
-import { useTranslations } from "next-intl";
+import { useLocale, useTranslations } from "next-intl";
 import { CheckCircle2, Gem, LogIn, Swords } from "lucide-react";
 import { Link } from "@/i18n/navigation";
 import { useSound } from "@/lib/sound/hooks";
 import { formatarNumero } from "@/lib/progresso/extrato";
+import { linkDeEntradaDosShards } from "@/lib/loja/shards/retorno";
 import { RARITY_META } from "@/lib/cosmetics";
 import { PRECO_PARTIDA_SHARDS, estadoDaTroca, type EstadoDaTroca } from "@/lib/loja/shards/trocas";
 import type { CosmeticoATroca, VitrineDeCosmeticos } from "@/lib/loja/shards/cosmeticos";
@@ -48,11 +49,12 @@ interface BotaoProps {
 /** O botão de cada troca: trocar (e confirmar no segundo toque), quanto falta, já é seu ou entrar. */
 function BotaoDaTroca({ estado, armado, ocupado, dados, onTrocar, curto = false }: BotaoProps) {
   const t = useTranslations("shards");
+  const locale = useLocale();
   if (estado.tipo === "fora") return null;
   if (estado.tipo === "tem") return <span className="block py-1.5 text-center text-sm text-text-faded">{t("owned")}</span>;
   if (estado.tipo === "entrar") {
     return (
-      <a href={`/login?next=${encodeURIComponent("/planos")}`} className={plate({ kind: "ghost", small: true, block: true })}>
+      <a href={linkDeEntradaDosShards("login", locale)} className={plate({ kind: "ghost", small: true, block: true })}>
         <LogIn size={14} aria-hidden="true" /> {t(curto ? "loginTradeShort" : "loginTrade")}
       </a>
     );
@@ -144,6 +146,7 @@ function useTroca(): Execucao {
 /** A partida na party: fica à vista enquanto a lista de cosméticos rola. */
 function CartaoDaPartida({ saldo, temSteam, troca }: { saldo: number | null; temSteam: boolean; troca: Execucao }) {
   const t = useTranslations("shards");
+  const locale = useLocale();
   const estado = estadoDaTroca({ preco: PRECO_PARTIDA_SHARDS, saldo, jaTem: false });
   return (
     <Panel tone="gold" shadow="gold" className="flex flex-col gap-4 p-5" wrapperClassName="self-start lg:sticky lg:top-4" data-shards-troca="partida">
@@ -156,7 +159,7 @@ function CartaoDaPartida({ saldo, temSteam, troca }: { saldo: number | null; tem
       </div>
       <Preco valor={PRECO_PARTIDA_SHARDS} className="text-[2.2rem]" />
       {saldo !== null && !temSteam ? (
-        <a href={`/vincular/steam?next=${encodeURIComponent("/planos")}`} className={plate({ kind: "ghost", small: true, block: true })}>
+        <a href={linkDeEntradaDosShards("steam", locale)} className={plate({ kind: "ghost", small: true, block: true })}>
           {t("steamCta")}
         </a>
       ) : (
