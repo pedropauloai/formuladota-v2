@@ -49,8 +49,10 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
   const { fila_competitiva, minhas_partidas, loja } = await getFeatureFlags();
   const products = loja ? await productPaths() : [];
   const heroes = metaHeroSitemapPaths();
-  // Sem a liga, Ranking, Times e Torneios levam à home: o robô não precisa delas.
-  const fixed = fila_competitiva ? PUBLIC_ROUTES : PUBLIC_ROUTES.filter((r) => !LIGA_PATHS.includes(r.path));
+  // Não anuncie as páginas que a chave fechada redireciona à home.
+  const fixed = PUBLIC_ROUTES.filter(({ path }) =>
+    (loja || path !== "/loja") && (fila_competitiva || !LIGA_PATHS.includes(path)),
+  );
   const routes = [
     ...fixed,
     // Só a página pública de demonstração: relatórios individuais e Histórico exigem login.
