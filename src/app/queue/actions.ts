@@ -137,7 +137,7 @@ export type QueueResult =
   | {
       success: false;
       error: string;
-      code?: "need_permission" | "in_match" | "no_rank" | "rate_limited" | "queue_paused" | "conduta";
+      code?: "need_permission" | "in_match" | "no_rank" | "rate_limited" | "queue_paused" | "queue_changed" | "conduta";
     };
 
 // Rate limit anti-spam: no máximo 1 entrada na fila a cada N ms por usuário. Barra o
@@ -357,17 +357,21 @@ export async function updateQueueRoles(
     return { success: false, error: "Selecione pelo menos 1 função." };
   }
 
+  if (!(await getFeatureFlags()).fila_competitiva) {
+    return { success: false, error: "A busca de partida está pausada.", code: "queue_paused" };
+  }
+
   const { data, error } = await supabase
     .from("match_queue")
     .update({ roles })
     .eq("user_id", user.id)
     .eq("status", "waiting")
+    .is("proposal_id", null)
     .select("id")
     .maybeSingle();
 
-  if (error || !data) {
-    return { success: false, error: "Erro ao trocar de função." };
-  }
+  if (error) return { success: false, error: "Erro ao trocar de função." };
+  if (!data) return { success: false, error: "A busca mudou. Confira a fila antes de trocar de função.", code: "queue_changed" };
 
   const { data: formed } = await supabase.rpc("try_form_match", {
     p_match_size: MATCH_SIZE,

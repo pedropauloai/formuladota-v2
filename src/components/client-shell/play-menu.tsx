@@ -134,6 +134,7 @@ export function PlayMenu({
   const [error, setError] = useState<string | null>(null);
   const [showQuiz, setShowQuiz] = useState(false);
   const [pending, startTransition] = useTransition();
+  const roleWrite = useRef(false);
   const [searching, setSearching] = useState(false);
   const [elapsed, setElapsed] = useState(0); // segundos da busca atual (contador na bottom-bar)
   // Painel "quem está findando" no contador de busca — EXPANDIDO por padrão.
@@ -267,12 +268,14 @@ export function PlayMenu({
       // usuário de volta pra partida a cada navegação. pushToMatchOnce trava isso.
       pushToMatchOnce(st.matchedLobbyId);
     } else if (st.status === "waiting") {
+      setActiveMatchId(null);
       // Passivo: outro membro do grupo iniciou a busca → reflete o "buscando"
       // (contador + heartbeat) mesmo sem eu ter clicado.
       setElapsed(st.waitingSeconds);
       setSearching(true);
     } else if (!st.inQueue) {
       setSearching(false);
+      setActiveMatchId(null);
       // Saiu da fila / partida encerrada → libera pra próxima partida empurrar.
       try {
         sessionStorage.removeItem("fd_pushed_match");
@@ -286,6 +289,30 @@ export function PlayMenu({
   // na match_queue do user (partida formada via try_form_match, fila cancelada)
   // refetcha o status. RLS self garante que só recebe push da própria linha.
   useQueueStatusRealtime(userId, syncQueueStatus);
+
+  // O bot muda a sala (não a match_queue) quando falha. Não manter «Voltar à partida»
+  // depois que o servidor confirmar o encerramento.
+  useEffect(() => {
+    if (!activeMatchId) return;
+    const supabase = createClient();
+    const sync = () => { void syncQueueStatus().catch(() => {}); };
+    const onEnded = (event: Event) => {
+      if ((event as CustomEvent<string>).detail === activeMatchId) sync();
+    };
+    window.addEventListener("fd:match-room-ended", onEnded);
+    const channel = supabase.channel(`queue-match-room-${activeMatchId}`)
+      .on("postgres_changes", { event: "UPDATE", schema: "public", table: "lobbies", filter: `id=eq.${activeMatchId}` },
+        ({ new: row }) => {
+          // A telemetria da partida em andamento também atualiza a linha.
+          if (row.status !== "open" && row.status !== "in_progress") sync();
+        })
+      // Cobre também uma falha que ocorreu antes de assinar ou durante uma desconexão.
+      .subscribe((status) => { if (status === "SUBSCRIBED") sync(); });
+    return () => {
+      window.removeEventListener("fd:match-room-ended", onEnded);
+      void supabase.removeChannel(channel);
+    };
+  }, [activeMatchId, syncQueueStatus]);
 
   function toggleRole(r: QueueRole) {
     setRoles((prev) => {
@@ -421,19 +448,29 @@ export function PlayMenu({
   // fila (updateQueueRoles) — preserva joined_at e o TEMPO de busca, sem custo de
   // permissão. A nova composição pode fechar partida na hora.
   function applyQueueRoles(next: QueueRole[]) {
-    setRoles(new Set(next));
+    if (queuePaused || pending || roleWrite.current) return;
+    roleWrite.current = true;
+    setError(null);
     startTransition(async () => {
-      const res = await updateQueueRoles(next);
-      if (!res.success) {
-        setError(res.error);
-        return;
+      try {
+        const res = await updateQueueRoles(next);
+        if (!res.success) {
+          setError(res.code === "queue_paused" ? t("queuePausedText") :
+            res.code === "queue_changed" ? t("queueRolesChanged") : t("queueRolesFailed"));
+          return;
+        }
+        setRoles(new Set(next));
+        if (res.matchedLobbyId) {
+          setSearching(false);
+          setSearchPanelOpen(false);
+          router.push(`/partida/${res.matchedLobbyId}`);
+        }
+        // Mesma busca: não reinicia o contador.
+      } catch {
+        setError(t("queueRolesFailed"));
+      } finally {
+        roleWrite.current = false;
       }
-      if (res.matchedLobbyId) {
-        setSearching(false);
-        setSearchPanelOpen(false);
-        router.push(`/partida/${res.matchedLobbyId}`);
-      }
-      // NÃO reseta o contador: é a mesma entry (update in place) → tempo preservado.
     });
   }
 
@@ -520,6 +557,7 @@ export function PlayMenu({
                 onToggleRole={toggleQueueRole}
                 onPickAll={() => applyQueueRoles(ROLES.map((r) => r.id))}
                 myRoles={Array.from(roles)}
+                roleEditsDisabled={pending || queuePaused}
               />
             </div>
           )}
@@ -561,6 +599,7 @@ export function PlayMenu({
               <X size={20} aria-hidden="true" />
             </button>
           </div>
+          {error && <p role="alert" className="px-3 pb-2 text-sm text-error">{error}</p>}
           </div>
         </div>
       )}

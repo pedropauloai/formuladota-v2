@@ -67,8 +67,8 @@ export default async function Image() {
             <div style={{ display: "flex", color: C.ouro }}>24 HORAS</div>
           </div>
           <div style={{ display: "flex", flexDirection: "column", gap: 6, fontSize: 28, color: C.apagado, maxWidth: 520 }}>
-            <div style={{ display: "flex" }}>Juntou 10 na fila, sai partida.</div>
-            <div style={{ display: "flex", color: C.texto }}>Volta com 50 Sim. Vote na página.</div>
+            <div style={{ display: "flex" }}>Escolha sua função. Teste a busca.</div>
+            <div style={{ display: "flex", color: C.texto }}>Meta: 50 votos Sim.</div>
           </div>
         </div>
         <div style={{ display: "flex", flexDirection: "column", justifyContent: "center", gap: 26, padding: 32, background: C.panel, border: `2px solid ${C.borda}`, borderRadius: 6 }}>

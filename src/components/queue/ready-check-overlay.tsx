@@ -123,10 +123,15 @@ export function ReadyCheckOverlay({
     const poll = async () => {
       tries += 1;
       try {
-        const { routeId } = await getMatchRouteId(confirmedLobby);
+        const { routeId, phase } = await getMatchRouteId(confirmedLobby);
         if (!alive) return;
-        if (routeId) {
-          router.push(`/partida/${routeId}`);
+        if (phase === "unavailable" || phase === "closed") {
+          router.replace(`/partida/${confirmedLobby}`);
+          setConfirmedLobby(null);
+          return;
+        }
+        if (routeId || phase === "in_progress") {
+          router.push(`/partida/${routeId ?? confirmedLobby}`);
           setConfirmedLobby(null); // dispensa o takeover "criando lobby" ao navegar
           return;
         }
