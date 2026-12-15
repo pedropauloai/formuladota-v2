@@ -34,6 +34,7 @@ export function BattlepassHero({ panel, aside, quickAccess }: { panel: ReactNode
         <header className="min-w-0 space-y-3 lg:col-start-1 lg:row-start-1">
           <Title className="text-[3rem] md:text-[4.25rem]" />
           <p className={LEAD}>{t("lead")}</p>
+          <p className="max-w-xl font-body text-sm leading-snug text-text-muted">{t("freeQueueNote")}</p>
           {quickAccess && <div className="max-w-sm">{quickAccess}</div>}
         </header>
         <div className="min-w-0 space-y-4 lg:col-start-2 lg:row-span-2 lg:row-start-1">

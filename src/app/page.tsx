@@ -15,8 +15,9 @@ import { languageAlternates, pagePreview } from "@/lib/seo";
 import { getCurrentUser } from "@/lib/supabase/server";
 import { ClientShell } from "@/components/client-shell/shell";
 import { HubCenter } from "@/components/client-shell/hub-center";
-import { getProsWithQueues } from "@/lib/queries/pros";
 import { getFeatureFlags } from "@/lib/queries/feature-flags";
+import { minhasPartidasOn } from "@/lib/analise/flag";
+import { battlepassVendaOn } from "@/lib/battlepass/flag";
 
 export async function generateMetadata() {
   const t = await getTranslations("misc2");
@@ -32,28 +33,22 @@ export async function generateMetadata() {
 // a marca como DINÂMICA e ignoraria o ISR declarado — o valor só enganava.
 
 export default async function HomePage() {
-  // Deduplicado por request (React.cache) — o ClientShell reaproveita.
-  const user = await getCurrentUser();
-  const isVisitor = user === null;
-
-  // A capa-tese só precisa do pulso da comunidade (PROs em fila) — leve.
-  // + feature flag AUTORITATIVA: com "ranked_com_pro" off, o CTA vira "Ver Partidas"
-  // pra TODOS, inclusive admin (Pedro 2026-07-02). Reative no painel pra testar.
-  const [prosWithQueues, flags] = await Promise.all([
-    getProsWithQueues(),
+  const [user, flags, showRelatorio, showBattlepass] = await Promise.all([
+    getCurrentUser(),
     getFeatureFlags(),
+    minhasPartidasOn(),
+    battlepassVendaOn(),
   ]);
-  const prosOnlineCount = prosWithQueues.filter((p) => p.coach.filaAberta).length;
-  const showRankedComPro = flags.ranked_com_pro;
 
   return (
-    <ClientShell currentRoute="/" immersive>
+    <ClientShell currentRoute="/" immersive partyCtaInPage={flags.loja}>
       <HubCenter
-        isVisitor={isVisitor}
-        prosOnlineCount={prosOnlineCount}
-        showRankedComPro={showRankedComPro}
+        isVisitor={user === null}
+        showRankedComPro={flags.ranked_com_pro}
         showLiga={flags.fila_competitiva}
-        showRelatorio={flags.minhas_partidas}
+        showRelatorio={showRelatorio}
+        showLoja={flags.loja}
+        showBattlepass={showBattlepass}
       />
     </ClientShell>
   );
