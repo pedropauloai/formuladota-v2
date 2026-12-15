@@ -1,18 +1,23 @@
-// "Do clique ao placar": os cinco passos de uma partida da liga, a fila enchendo até 10 (ilustração viva, porque a
-// busca está pausada) e a sala real de uma partida da liga de julho, com a prova de que já rodou assim.
+// "Do clique ao placar": os cinco passos de uma partida da liga, a prévia interativa do find por função e a sala real de uma partida da liga de julho, com a prova de que já rodou assim.
 
 import { getTranslations } from "next-intl/server";
 import { cn } from "@/lib/utils";
+import { ROLES } from "@/lib/queue/constants";
 import { HexBadge, panel } from "@/components/v2";
 import { CAPTURAS } from "./capturas";
-import { FilaAoVivo } from "./fila-ao-vivo";
+import { FindDemo } from "./find-demo";
 import { Tela } from "./tela";
 import { CARD_TITLE, SECTION_LEAD, SECTION_TITLE, WRAP } from "./layout";
 
 const PASSOS = [1, 2, 3, 4, 5] as const;
 
 export async function LigaPassos() {
-  const t = await getTranslations("liga");
+  const [t, roleText] = await Promise.all([getTranslations("liga"), getTranslations("playMenu")]);
+  const funcoes = ROLES.map(({ id, key, pos }) => {
+    const funcao = roleText(key);
+    return { role: id, pos: Number(pos), label: funcao,
+      selected: t("findDemoSelected", { funcao }), searching: t("findDemoSearching", { funcao }) };
+  });
   return (
     <section aria-labelledby="liga-passos" className={cn(WRAP, "space-y-6")}>
       <header className="space-y-3">
@@ -37,9 +42,10 @@ export async function LigaPassos() {
         </ol>
         <div className="min-w-0 space-y-5">
           <div className={cn(panel("neutral"), "p-4")}>
-            <FilaAoVivo
-              textos={{ rotulo: t("filaRotulo"), deDez: t("filaDeDez"), encontrada: t("filaEncontrada"), descricao: t("filaDescricao") }}
-            />
+            <FindDemo funcoes={funcoes} textos={{
+              title: t("findDemoTitle"), notice: t("findDemoNotice"), roles: t("findDemoRoles"),
+              start: t("findDemoStart"), stop: t("findDemoStop"),
+            }} />
           </div>
           <Tela captura={CAPTURAS.sala} alt={t("salaShotAlt")} legenda={t("salaCaption")} tamanhos="(min-width: 1024px) 55vw, 100vw" />
         </div>

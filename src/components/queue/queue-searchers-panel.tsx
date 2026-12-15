@@ -73,6 +73,7 @@ interface Props {
   onPickAll?: () => void;
   /** Funções que o próprio jogador filou (destaca as selecionadas no toggle). */
   myRoles?: QueueRole[];
+  roleEditsDisabled?: boolean;
 }
 
 export function QueueSearchersPanel({
@@ -80,6 +81,7 @@ export function QueueSearchersPanel({
   onToggleRole,
   onPickAll,
   myRoles,
+  roleEditsDisabled = false,
 }: Props) {
   const t = useTranslations("playMenu");
   const [searchers, setSearchers] = useState<QueueSearcher[]>([]);
@@ -301,6 +303,7 @@ export function QueueSearchersPanel({
                   key={r.id}
                   type="button"
                   onClick={() => onToggleRole(r.id)}
+                  disabled={roleEditsDisabled}
                   aria-pressed={on}
                   title={t(r.key)}
                   className={`flex w-full items-center gap-2 rounded-sm border px-2 py-1.5 transition-colors ${rowCls}`}
@@ -372,6 +375,7 @@ export function QueueSearchersPanel({
         <button
           type="button"
           onClick={onPickAll}
+          disabled={roleEditsDisabled}
           className="mt-2 flex w-full items-center justify-center gap-1.5 rounded-[var(--radius-md)] border border-gold/40 bg-gold/10 px-2.5 py-1.5 font-display text-sm font-bold uppercase tracking-wide text-gold transition-colors hover:bg-gold/20"
         >
           <Check size={14} aria-hidden="true" /> {t("anyRole")}

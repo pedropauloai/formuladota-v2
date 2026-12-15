@@ -134,6 +134,7 @@ export function PlayMenu({
   const [error, setError] = useState<string | null>(null);
   const [showQuiz, setShowQuiz] = useState(false);
   const [pending, startTransition] = useTransition();
+  const roleWrite = useRef(false);
   const [searching, setSearching] = useState(false);
   const [elapsed, setElapsed] = useState(0); // segundos da busca atual (contador na bottom-bar)
   // Painel "quem está findando" no contador de busca — EXPANDIDO por padrão.
@@ -421,19 +422,29 @@ export function PlayMenu({
   // fila (updateQueueRoles) — preserva joined_at e o TEMPO de busca, sem custo de
   // permissão. A nova composição pode fechar partida na hora.
   function applyQueueRoles(next: QueueRole[]) {
-    setRoles(new Set(next));
+    if (queuePaused || pending || roleWrite.current) return;
+    roleWrite.current = true;
+    setError(null);
     startTransition(async () => {
-      const res = await updateQueueRoles(next);
-      if (!res.success) {
-        setError(res.error);
-        return;
+      try {
+        const res = await updateQueueRoles(next);
+        if (!res.success) {
+          setError(res.code === "queue_paused" ? t("queuePausedText") :
+            res.code === "queue_changed" ? t("queueRolesChanged") : t("queueRolesFailed"));
+          return;
+        }
+        setRoles(new Set(next));
+        if (res.matchedLobbyId) {
+          setSearching(false);
+          setSearchPanelOpen(false);
+          router.push(`/partida/${res.matchedLobbyId}`);
+        }
+        // Mesma busca: não reinicia o contador.
+      } catch {
+        setError(t("queueRolesFailed"));
+      } finally {
+        roleWrite.current = false;
       }
-      if (res.matchedLobbyId) {
-        setSearching(false);
-        setSearchPanelOpen(false);
-        router.push(`/partida/${res.matchedLobbyId}`);
-      }
-      // NÃO reseta o contador: é a mesma entry (update in place) → tempo preservado.
     });
   }
 
@@ -520,6 +531,7 @@ export function PlayMenu({
                 onToggleRole={toggleQueueRole}
                 onPickAll={() => applyQueueRoles(ROLES.map((r) => r.id))}
                 myRoles={Array.from(roles)}
+                roleEditsDisabled={pending || queuePaused}
               />
             </div>
           )}
@@ -561,6 +573,7 @@ export function PlayMenu({
               <X size={20} aria-hidden="true" />
             </button>
           </div>
+          {error && <p role="alert" className="px-3 pb-2 text-sm text-error">{error}</p>}
           </div>
         </div>
       )}
