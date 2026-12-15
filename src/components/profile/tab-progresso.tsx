@@ -7,6 +7,7 @@ import { getLocale, getTranslations } from "next-intl/server";
 import { Gem } from "lucide-react";
 import { Panel } from "@/components/v2";
 import { XpAvatarRing } from "@/components/ui/xp-avatar-ring";
+import type { FrameAsset, RingAsset } from "@/lib/cosmetics";
 import { createClient } from "@/lib/supabase/server";
 import { displayName, displayAvatar } from "@/lib/identity";
 import { xpNoNivel } from "@/lib/levels";
@@ -22,11 +23,15 @@ interface TabProgressoProps {
   /** Identidade já resolvida (o perfil passa); omitida, o componente busca. */
   persona?: string;
   avatar?: string | null;
+  ringVariant?: RingAsset | null;
+  frame?: FrameAsset | null;
 }
 
 interface Identidade {
   persona: string;
   avatar: string | null;
+  ringVariant?: RingAsset | null;
+  frame?: FrameAsset | null;
 }
 
 async function lerIdentidade(userId: string): Promise<Identidade> {
@@ -51,7 +56,7 @@ async function lerXpPublico(userId: string): Promise<number> {
   return data?.total_xp_earned ?? 0;
 }
 
-export async function TabProgresso({ userId, isOwn, persona, avatar }: TabProgressoProps) {
+export async function TabProgresso({ userId, isOwn, persona, avatar, ringVariant, frame }: TabProgressoProps) {
   const [meu, extrato, recompensas, identidade, xpPublico, locale] = await Promise.all([
     isOwn ? lerMeuProgresso() : Promise.resolve(null),
     isOwn ? lerMeuExtrato() : Promise.resolve([] as LinhaExtrato[]),
@@ -67,7 +72,7 @@ export async function TabProgresso({ userId, isOwn, persona, avatar }: TabProgre
   return (
     <div className="space-y-5" data-progresso>
       <Panel as="section" className="grid gap-6 p-6 lg:grid-cols-[minmax(0,1fr)_auto] 2xl:p-8" aria-label={t("progressoAria")}>
-        <Nivel identidade={identidade} xpTotal={xpTotal} premioDoProximo={premioDoProximo} />
+        <Nivel identidade={{ ...identidade, ringVariant, frame }} xpTotal={xpTotal} premioDoProximo={premioDoProximo} />
         {isOwn && meu && <Saldo shards={meu.shards} />}
       </Panel>
       {isOwn && <Extrato linhas={extrato} locale={locale} />}
@@ -91,6 +96,8 @@ async function Nivel({ identidade, xpTotal, premioDoProximo }: { identidade: Ide
         fallback={identidade.persona.slice(0, 2).toUpperCase()}
         level={barra.level}
         pct={barra.pct}
+        ringVariant={identidade.ringVariant}
+        frame={identidade.frame}
         size={88}
         premiumEffect
       />

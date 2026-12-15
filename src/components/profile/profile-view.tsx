@@ -101,6 +101,8 @@ export async function ProfileView({
         valveMedal={valve}
         level={level}
         xpPct={xpPct}
+        ringVariant={equippedForBg.ring}
+        frame={equippedForBg.frame}
         editing={false}
         career={career}
         coachingReviews={[]}
