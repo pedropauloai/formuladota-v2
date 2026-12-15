@@ -118,9 +118,22 @@ export async function dadosDaPagina(userId: string, now = new Date()): Promise<D
   };
 }
 
-/** O ID da partida do relatório grátis da pessoa; null sem ele. */
+export type LeituraGratis = { ok: true; id: string | null } | { ok: false };
+
+/** Leitura nova, sem usar o snapshot de acessoDe. Só o gratuito do dono. */
+export async function lerRelatorioGratis(userId: string): Promise<LeituraGratis> {
+  try {
+    const { data, error } = await createServiceClient().from("relatorios_partida").select("dota_match_id").eq("user_id", userId).eq("gratis", true).maybeSingle();
+    if (error) return { ok: false };
+    return { ok: true, id: data ? String(data.dota_match_id) : null };
+  } catch {
+    return { ok: false };
+  }
+}
+
+/** O ID da partida do relatório grátis da pessoa; null sem ele ou com a leitura indisponível. */
 export async function relatorioGratisDe(userId: string | null): Promise<string | null> {
   if (!userId) return null;
-  const { data } = await createServiceClient().from("relatorios_partida").select("dota_match_id").eq("user_id", userId).eq("gratis", true).maybeSingle();
-  return data ? String(data.dota_match_id) : null;
+  const consulta = await lerRelatorioGratis(userId);
+  return consulta.ok ? consulta.id : null;
 }
