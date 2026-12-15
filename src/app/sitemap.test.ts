@@ -81,3 +81,42 @@ describe("sitemap da loja e as demais páginas públicas", () => {
     expect(paths).not.toContain("/fila");
   });
 });
+
+
+describe("variantes com URL canônica própria", () => {
+  it("anuncia cada idioma de Planos com o mesmo conjunto recíproco", async () => {
+    h.flags.mockResolvedValue({ loja: true, fila_competitiva: true, minhas_partidas: true });
+    const routes = await sitemap();
+    const urls = ["/planos", "/plans", "/planes"].map((path) => SITE_URL + path);
+    const plans = routes.filter(({ url }) => urls.includes(url));
+    expect(plans.map(({ url }) => url)).toEqual(urls);
+    for (const page of plans) {
+      expect(page.priority).toBe(0.8);
+      expect(page.alternates?.languages).toEqual({
+        "pt-BR": urls[0], en: urls[1], es: urls[2], "x-default": urls[1],
+      });
+    }
+  });
+
+  it("não anuncia slugs sem canônico próprio nem expande o Meta", async () => {
+    h.flags.mockResolvedValue({ loja: true, fila_competitiva: true, minhas_partidas: true });
+    const routes = await sitemap();
+    const urls = routes.map(({ url }) => url);
+    expect(new Set(urls).size).toBe(urls.length);
+    for (const [primary, ...aliases] of [
+      ["/metodologia", "/methodology"],
+      ["/partidas", "/matches"],
+      ["/codigo-de-conduta", "/code-of-conduct", "/codigo-de-conducta"],
+      ["/privacidade", "/privacy", "/privacidad"],
+    ]) {
+      expect(routes.find(({ url }) => url === SITE_URL + primary)).toMatchObject({ url: SITE_URL + primary });
+      expect(routes.find(({ url }) => url === SITE_URL + primary)?.alternates).toBeUndefined();
+      for (const alias of aliases) {
+        expect(urls).not.toContain(SITE_URL + alias);
+        expect(routes.some(({ alternates }) =>
+          Object.values(alternates?.languages ?? {}).includes(SITE_URL + alias))).toBe(false);
+      }
+    }
+    expect(urls.filter((url) => url.startsWith(SITE_URL + "/meta/"))).toHaveLength(128);
+  });
+});

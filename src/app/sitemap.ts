@@ -1,7 +1,6 @@
 // Sitemap das rotas PÚBLICAS (as gateadas por login não entram — o crawler
-// seria redirecionado). Cada rota lista as variantes de idioma (hreflang);
-// rotas com slug traduzido apontam URLs distintas (/torneios | /tournaments |
-// /torneos), as demais compartilham a URL.
+// seria redirecionado). As URLs de idiomas distintos só entram quando a página
+// declara a própria URL como canônica e os vínculos são recíprocos.
 
 import type { MetadataRoute } from "next";
 import { SITE_URL, localizedUrls } from "@/lib/seo";
@@ -32,6 +31,10 @@ const PUBLIC_ROUTES: { path: string; priority: number }[] = [
   { path: "/privacidade", priority: 0.3 },
 ];
 
+// Um slug traduzido não comprova que a página é uma variante canônica.
+// Planos está validada em PT, EN e ES; as demais não ganham novas entradas por inferência.
+const CANONICAL_LOCALE_GROUPS: ReadonlySet<string> = new Set(["/planos"]);
+
 async function productPaths(): Promise<string[]> {
   try {
     // A vaga da party redireciona para a fila. Só anuncie o destino público.
@@ -60,10 +63,16 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
     ...products.map((path) => ({ path, priority: 0.8 })),
     ...heroes.map((path) => ({ path, priority: 0.6 })),
   ];
-  return routes.map(({ path, priority }) => ({
-    url: SITE_URL + path,
-    changeFrequency: "weekly",
-    priority,
-    alternates: { languages: localizedUrls(path) },
-  }));
+  return routes.flatMap(({ path, priority }): MetadataRoute.Sitemap => {
+    const languages = localizedUrls(path);
+    const urls = [...new Set(Object.values(languages))];
+    const entry = { changeFrequency: "weekly" as const, priority };
+    if (CANONICAL_LOCALE_GROUPS.has(path)) {
+      // Cada variante tem a própria <loc> e o mesmo grupo completo de alternates.
+      const alternates = { languages: { ...languages, "x-default": languages.en } };
+      return urls.map((url) => ({ ...entry, url, alternates }));
+    }
+    const url = SITE_URL + path;
+    return [urls.length === 1 ? { ...entry, url, alternates: { languages } } : { ...entry, url }];
+  });
 }
