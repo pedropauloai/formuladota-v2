@@ -6,15 +6,16 @@ export interface Captura {
   src: string;
   largura: number;
   altura: number;
+  mobileSrc?: string;
 }
 
 export const CAPTURAS = {
   /** O Relatório FORMULADOTA de uma ranked real (partida 9112676726): o cabeçalho e os erros que mais custaram. */
-  relatorio: { src: "/planos/relatorio-formuladota.webp", largura: 1520, altura: 1081 },
+  relatorio: { src: "/planos/relatorio-formuladota.webp", mobileSrc: "/planos/relatorio-formuladota-960.webp", largura: 1520, altura: 1081 },
   /** O mesmo relatório: os acertos e a tarefa para a próxima partida. */
   acertosETarefa: { src: "/planos/relatorio-acertos-e-tarefa.webp", largura: 1520, altura: 719 },
   /** Minhas partidas: a tendência das 20 ranked importadas e a lista, com o placar, o relatório e o pedido na live. */
-  minhasPartidas: { src: "/planos/minhas-partidas.webp", largura: 1600, altura: 1571 },
+  minhasPartidas: { src: "/planos/minhas-partidas.webp", mobileSrc: "/planos/minhas-partidas-960.webp", largura: 1600, altura: 1571 },
   /** A confirmação do pedido de análise na live, aberta e fechada sem enviar. */
   analiseNaLive: { src: "/planos/analise-na-live.webp", largura: 992, altura: 632 },
   /** O HUD real do aplicativo Windows em simulação local; fundo de partida gravada pelo FORMULADOTA. */

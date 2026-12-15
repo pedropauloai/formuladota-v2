@@ -147,17 +147,10 @@ export async function getMetaData(faixa: Faixa, now = new Date()): Promise<MetaD
   const summary = summaryOf(rows.get(summaryKey(faixa)));
   if (!summary) return null;
   const summaryAt = rows.get(summaryKey(faixa))?.refreshed_at ?? now.toISOString();
-  let pro = proOf(rows.get(PRO_KEY));
-  let proAt = rows.get(PRO_KEY)?.refreshed_at ?? null;
-  if (!pro) {
-    // Sem o profissional a página segue: o bloco some em vez de derrubar a tela.
-    pro = await storePro(summary.patches, summary.lastDay, now).catch((err: unknown) => {
-      console.error("[meta] bloco profissional:", err instanceof Error ? err.message : err);
-      return null;
-    });
-    proAt = pro ? now.toISOString() : null;
-  }
-  return { summary, summaryAt, pro, proAt };
+  // A leitura pública não renova o bloco opcional; o cron é o único escritor.
+  const proRow = rows.get(PRO_KEY);
+  const pro = proOf(proRow);
+  return { summary, summaryAt, pro, proAt: pro ? proRow?.refreshed_at ?? null : null };
 }
 
 /** Renova uma faixa agora, sem olhar a hora (o roteiro de carga usa; o cron passa por refreshMeta). */
