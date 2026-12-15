@@ -2,6 +2,8 @@
 // manda a página de novo. Regra pura, sem banco: o beacon, a rota /api/visita e a leitura do funil
 // usam isto. Funil da home: docs/funil-da-home.md.
 
+import { internalizePath } from "@/i18n/pathnames";
+
 const PATH_MAX = 300;
 
 // Chave de métrica, não uma URL de relatório nem uma prova de autorização.
@@ -10,6 +12,18 @@ export const RELATORIO_ABERTO = "/minhas-partidas/relatorio-aberto";
 /** Páginas de detalhe nunca vão para o coletor global, inclusive erro e prévia. */
 export function isReportDetailPath(path: string): boolean {
   return path.replace(/\/+$/, "").startsWith("/minhas-partidas/");
+}
+
+const COSMETIC_PREVIEW_PATHS = new Set([
+  "/planos/moldura-previa",
+  "/planos/previa-identidade",
+  "/planos/previa-fundos",
+  "/planos/previa-cosmeticos",
+]);
+
+/** Demonstrações não alteram a atribuição comercial nem contam como visitas a Planos. */
+export function isUntrackedPreviewPath(path: string): boolean {
+  return COSMETIC_PREVIEW_PATHS.has(internalizePath(path.replace(/\/+$/, "").replace(/\.html$/, "")));
 }
 
 /** Caminhos da fila da party: /party e o nome dela em espanhol. */

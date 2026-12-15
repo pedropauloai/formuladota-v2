@@ -42,6 +42,23 @@ describe("confirmação de gravação do funil", () => {
     expect(upsert.mock.calls.every(([, row]) => row.is_test === true)).toBe(true);
   });
 
+  it("não altera o funil nem a origem nas prévias cosméticas; preserva Planos", async () => {
+    for (const path of [
+      "/planos/moldura-previa?utm_source=ig",
+      "/plans/previa-identidade",
+      "/planes/previa-fundos.html",
+      "/planos/previa-cosmeticos",
+    ]) {
+      const response = await post(path);
+      expect(response.status).toBe(204);
+      expect(response.headers.get("x-visita")).toBe("ignorada");
+      expect(response.headers.get("set-cookie")).toBeNull();
+    }
+    expect(upsert).not.toHaveBeenCalled();
+    expect((await post("/planos")).headers.get("x-visita")).toBe("gravada");
+    expect(upsert).toHaveBeenCalledWith("site_pageviews", expect.objectContaining({ path: "/planos", is_test: false }));
+  });
+
   it("registra abertura como categoria única, sem cookie; ignora detalhe antigo", async () => {
     const response = await post("/minhas-partidas/relatorio-aberto");
     expect(response.headers.get("x-visita")).toBe("gravada");

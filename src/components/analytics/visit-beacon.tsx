@@ -6,7 +6,7 @@
 
 import { useEffect } from "react";
 import { usePathname, useSearchParams } from "next/navigation";
-import { isReportDetailPath, pageviewPath, RELATORIO_ABERTO, shouldSendPageview } from "@/lib/funil/paginas";
+import { isReportDetailPath, isUntrackedPreviewPath, pageviewPath, RELATORIO_ABERTO, shouldSendPageview } from "@/lib/funil/paginas";
 
 import { createVisitDelivery } from "@/lib/funil/entrega-visita";
 
@@ -49,7 +49,7 @@ export function VisitBeacon() {
     try {
       const hasCampaign = /[?&]utm_[a-z]+=/i.test(window.location.search);
       const url = new URL(window.location.href);
-      if (isReportDetailPath(url.pathname)) return;
+      if (isReportDetailPath(url.pathname) || isUntrackedPreviewPath(url.pathname)) return;
       const path = pageviewPath(url);
       if (!shouldSendPageview(readSentPaths(), path, hasCampaign)) return;
       const sessionId = sessionIdForTab();

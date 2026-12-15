@@ -356,6 +356,10 @@
   transition: filter var(--motion-duration-standard) var(--motion-ease-soft-landing);
 }
 
+.logoStatic .logoEmber {
+  animation: none;
+}
+
 .logo:hover .logoEmber {
   filter: brightness(1.45);
 }

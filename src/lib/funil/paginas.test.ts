@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { isQueuePath, isReportDetailPath, pageviewPath, RELATORIO_ABERTO, shouldSendPageview } from "./paginas";
+import { isQueuePath, isReportDetailPath, isUntrackedPreviewPath, pageviewPath, RELATORIO_ABERTO, shouldSendPageview } from "./paginas";
 
 describe("pageviewPath", () => {
   it("guarda só o caminho, sem query nem âncora", () => {
@@ -64,4 +64,19 @@ describe("medição sem ID do relatório", () => {
     expect(shouldSendPageview(["/me?tab=conta"], RELATORIO_ABERTO, false)).toBe(true);
     expect(shouldSendPageview([RELATORIO_ABERTO], RELATORIO_ABERTO, false)).toBe(false);
   });
+});
+
+describe("prévia cosmética não participa do funil comercial", () => {
+  it.each(["planos", "plans", "planes"])("exclui as quatro prévias em /%s, inclusive se forem HTML", (slug) => {
+    for (const page of ["moldura-previa", "previa-identidade", "previa-fundos", "previa-cosmeticos"]) {
+      expect(isUntrackedPreviewPath(`/${slug}/${page}`)).toBe(true);
+      expect(isUntrackedPreviewPath(`/${slug}/${page}/`)).toBe(true);
+      expect(isUntrackedPreviewPath(`/${slug}/${page}.html`)).toBe(true);
+    }
+  });
+
+  it.each(["/planos", "/plans", "/planes", "/planos/checkout", "/planos/previa-fundos-outros.html", "/meta/tinker", "/minhas-partidas"])(
+    "continua contando %s",
+    (path) => expect(isUntrackedPreviewPath(path)).toBe(false),
+  );
 });

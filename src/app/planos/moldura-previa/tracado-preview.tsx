@@ -1,7 +1,6 @@
 "use client";
 
-import { useState } from "react";
-import { MiniProfilePanel } from "@/components/client-shell/mini-profile-panel";
+import { useEffect, useState } from "react";
 import { MedalPair } from "@/components/ui/medal-pair";
 import type { TracadoPreset } from "@/components/ui/tracado-frame";
 import { XpAvatarRing } from "@/components/ui/xp-avatar-ring";
@@ -10,7 +9,7 @@ import type { FrameAsset } from "@/lib/cosmetics";
 import { cn } from "@/lib/utils";
 
 const TRACADO: FrameAsset = { kind: "tracado" };
-const NOME = "Jogador de teste";
+const NOME = "Jogador de exemplo";
 const NIVEL = 12;
 const XP = 0.54;
 const PATENTE = { rank: "legend", stars: 3 } as const;
@@ -21,16 +20,26 @@ const OPCOES = [
 ] as const satisfies readonly { id: TracadoPreset; titulo: string; detalhe: string }[];
 
 export function TracadoPreview() {
-  const [ativo, setAtivo] = useState(false);
+  const [ativo, setAtivo] = useState(true);
   const [reflexo, setReflexo] = useState(false);
   const frame = ativo ? TRACADO : null;
+
+  useEffect(() => {
+    const preferencia = window.matchMedia("(prefers-reduced-motion: reduce)");
+    function ajustarMovimento() {
+      if (preferencia.matches) setReflexo(false);
+    }
+    preferencia.addEventListener("change", ajustarMovimento);
+    return () => preferencia.removeEventListener("change", ajustarMovimento);
+  }, []);
 
   return (
     <div className={cn(v2Page, "mx-auto w-full max-w-5xl px-4 py-5 sm:px-8 sm:py-10")} data-tracado-previa data-ativo={ativo ? "sim" : "nao"}>
       <div className="mb-5 flex flex-wrap items-end justify-between gap-3">
         <div>
-          <p className="font-display text-xs font-semibold uppercase tracking-widest text-text-muted">Prévia local</p>
+          <p className="font-display text-xs font-semibold uppercase tracking-widest text-text-muted">Prévia de cosmético</p>
           <h1 className="font-display-condensed text-4xl font-bold uppercase text-text-display">Moldura Traçado</h1>
+          <p className="mt-1 text-sm text-text-muted">Perfil de exemplo. Sua conta não muda.</p>
         </div>
         <div className="flex flex-wrap gap-2">
           <button
@@ -43,12 +52,12 @@ export function TracadoPreview() {
               setAtivo(!ativo);
             }}
           >
-            Experimentar moldura
+            Mostrar moldura
           </button>
           <button
             type="button"
             data-tracado-controle-reflexo=""
-            className={cn(plate({ kind: "ghost" }), "min-h-11 min-w-44 focus-visible:ring-2 focus-visible:ring-gold disabled:opacity-50")}
+            className={cn(plate({ kind: "ghost" }), "min-h-11 min-w-44 focus-visible:ring-2 focus-visible:ring-gold disabled:opacity-50 motion-reduce:hidden")}
             disabled={!ativo}
             onClick={() => setReflexo((atual) => !atual)}
           >
@@ -86,22 +95,6 @@ export function TracadoPreview() {
       <p id="tracado-reduzido" className="hidden text-sm text-text-muted motion-reduce:block">
         Movimento reduzido: moldura estática.
       </p>
-      <div inert aria-hidden="true">
-        <MiniProfilePanel
-          isVisitor={false}
-          persona={NOME}
-          avatar={null}
-          tag="FD"
-          isAdmin={false}
-          level={NIVEL}
-          xpPct={XP}
-          valveMedal={PATENTE}
-          initialExpanded={false}
-          currentUserId={null}
-          initialFriends={[]}
-          frame={frame}
-        />
-      </div>
     </div>
   );
 }
