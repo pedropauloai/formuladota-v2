@@ -250,7 +250,7 @@ export function XpAvatarRing({
           "text-gold",
           cfg.borderColor
         )}
-        title={t("xpRingTitle", { tier: cfg.label, level })}
+        title={t("xpRingTitle", { tier: TIER_CONFIG[resolvedTier].label, level })}
       >
         {level}
       </span>

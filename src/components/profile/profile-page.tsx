@@ -58,6 +58,7 @@ import type { ProfileForMe } from "@/lib/queries/profile";
 import type { CareerStats } from "@/lib/dota/career";
 import type { ValveMedal } from "@/lib/dota/rank-badges";
 import type { CoachingReview } from "@/lib/queries/coaching-reviews";
+import type { FrameAsset, RingAsset } from "@/lib/cosmetics";
 import { BattlepassSeal } from "@/components/battlepass/battlepass-seal";
 
 interface Props {
@@ -68,6 +69,8 @@ interface Props {
   /** Nível da conta + progresso de XP no nível (0-1) — anel de XP do header. */
   level: number;
   xpPct?: number;
+  ringVariant?: RingAsset | null;
+  frame?: FrameAsset | null;
   editing: boolean;
   /** Stats de carreira OpenDota (cache 24h) — null = sem Steam/sem dados. */
   career: CareerStats | null;
@@ -96,6 +99,8 @@ export function ProfilePage({
   valveMedal,
   level,
   xpPct = 0,
+  ringVariant,
+  frame,
   editing,
   career,
   coachingReviews,
@@ -197,6 +202,8 @@ export function ProfilePage({
                 fallback={(profile.username ?? "??").slice(0, 2).toUpperCase()}
                 level={level}
                 xpPct={xpPct}
+                ringVariant={ringVariant}
+                frame={frame}
                 userId={profile.userId}
                 initialAvatar={profile.avatarUrl}
                 initialPortrait={profile.heroPortraitSlug}
@@ -322,6 +329,8 @@ export function ProfilePage({
             isOwn={isOwn}
             persona={profile.username ?? ""}
             avatar={profile.avatarUrl}
+            ringVariant={ringVariant}
+            frame={frame}
           />
         </div>
       )}

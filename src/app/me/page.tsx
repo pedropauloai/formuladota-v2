@@ -106,6 +106,8 @@ export default async function MePage({ searchParams }: PageProps) {
         valveMedal={valve}
         level={level}
         xpPct={xpPct}
+        ringVariant={equippedForBg.ring}
+        frame={equippedForBg.frame}
         editing={editing}
         career={career}
         coachingReviews={coachingReviews}
