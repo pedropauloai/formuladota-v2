@@ -7,3 +7,8 @@ export const EXEMPLO_PUBLICO_RELATORIO = {
   ouro: 2730,
   meta: 5000,
 } as const;
+
+/** Contexto fixo da demonstração, sem aceitar um destino fornecido pela URL. */
+export function voltaDoReplayDaAmostra(id: string, origem: string | string[] | undefined): string | null {
+  return id === EXEMPLO_PUBLICO_RELATORIO.id && origem === "amostra" ? "/minhas-partidas" : null;
+}

@@ -61,6 +61,14 @@ export function pagePreview({ title, description, path, alternates }: PreviewInp
   };
 }
 
+/** Para páginas que realmente têm um caminho público distinto por idioma. */
+export function localizedPagePreview(
+  { path, ...preview }: Omit<PreviewInput, "alternates">,
+  locale: string
+): Metadata {
+  return pagePreview({ ...preview, path: localizePath(path, locale), alternates: languageAlternates(path) });
+}
+
 /** Variantes localizadas de um path interno — usado pelo sitemap. */
 export function localizedUrls(internalPath: string): Record<string, string> {
   return {

@@ -34,11 +34,12 @@ export function parseReplayParams(sp: { t?: string | string[]; heroi?: string | 
 }
 
 /** Monta o link da página de replay, com instante e herói em foco opcionais. */
-export function replayUrl(id: string, opts?: { t?: number | null; heroi?: number | null }): string {
+export function replayUrl(id: string, opts?: { t?: number | null; heroi?: number | null; origem?: "amostra" }): string {
   const base = `/partida/historico/${id}/replay`;
   const q = new URLSearchParams();
   if (opts?.t !== undefined && opts.t !== null) q.set("t", String(Math.round(opts.t)));
   if (opts?.heroi !== undefined && opts.heroi !== null) q.set("heroi", String(opts.heroi));
+  if (opts?.origem === "amostra") q.set("origem", "amostra");
   const s = q.toString();
   return s ? `${base}?${s}` : base;
 }

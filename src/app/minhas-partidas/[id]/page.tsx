@@ -36,12 +36,14 @@ async function LiveDaPartida({ userId, relatorio }: { userId: string; relatorio:
   const jaPedida = !!ultimoDaPartida && ultimoDaPartida.status !== "recusada";
   const resultado = p.vitoria === null ? null : p.vitoria ? t("vitoria") : t("derrota");
   const resumo = [nomeDoHeroiNa(p.heroiId, locale), resultado, t("partidaId", { id: p.id })].filter(Boolean).join(" · ");
-  return <EstadoDaLive live={live} pedir={jaPedida ? undefined : { id: p.id, resumo }} />;
+  return <EstadoDaLive live={live} pedidoDaPartida={ultimoDaPartida ?? null} pedir={jaPedida ? undefined : { id: p.id, resumo }} />;
 }
 
 export async function generateMetadata(): Promise<Metadata> {
   const t = await getTranslations("minhasPartidas");
-  return { title: t("relatorioTitulo"), description: t("metaDescription") };
+  // A página pública é /minhas-partidas. O relatório por ID depende da sessão;
+  // o visitante vê a explicação, que não deve virar outra entrada na busca.
+  return { title: t("relatorioTitulo"), description: t("metaDescription"), robots: { index: false, follow: true } };
 }
 
 export default async function RelatorioDaPartidaPage({ params }: { params: Promise<{ id: string }> }) {

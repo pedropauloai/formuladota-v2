@@ -18,7 +18,8 @@ import { Panel } from "@/components/v2";
 import { PageTitle } from "@/components/match/match-history-header";
 import { MatchFrame } from "@/components/match/match-screen";
 import type { MatchData } from "@/components/match/match-panels";
-import { parseReplayParams } from "@/lib/dota/timeline/replay-links";
+import { EXEMPLO_PUBLICO_RELATORIO, voltaDoReplayDaAmostra } from "@/lib/analise/relatorio/exemplo-publico";
+import { parseReplayParams, replayUrl } from "@/lib/dota/timeline/replay-links";
 import { canWatchReplay3D } from "@/lib/dota/replay-3d/access";
 import { loadPartyScoreboard } from "@/lib/dota/party-scoreboard-server";
 import { loadRankedScoreboard } from "@/lib/dota/ranked-scoreboard-server";
@@ -28,7 +29,7 @@ import { siteMatchUuid } from "../page";
 
 export const dynamic = "force-dynamic";
 
-type Search = { t?: string | string[]; heroi?: string | string[] };
+type Search = { t?: string | string[]; heroi?: string | string[]; origem?: string | string[] };
 
 export async function generateMetadata({ params }: { params: Promise<{ id: string }> }): Promise<Metadata> {
   const { id } = await params;
@@ -38,6 +39,8 @@ export async function generateMetadata({ params }: { params: Promise<{ id: strin
   return {
     title,
     description,
+    // Só o exemplo editorial. O endereço compartilhado pode preservar instante, herói e origem.
+    ...(id === EXEMPLO_PUBLICO_RELATORIO.id ? { alternates: { canonical: replayUrl(id) } } : {}),
     openGraph: { title, description, type: "website" },
     twitter: { card: "summary_large_image", title, description },
   };
@@ -65,19 +68,22 @@ export default async function ReplayPartidaPage({ params, searchParams }: {
   searchParams: Promise<Search>;
 }) {
   const { id } = await params;
-  const sp = parseReplayParams(await searchParams);
+  const query = await searchParams;
+  const sp = parseReplayParams(query);
+  const voltarAmostra = voltaDoReplayDaAmostra(id, query.origem);
   const t = await getTranslations("scoreboard");
 
   const matchUuid = await siteMatchUuid(id);
   if (matchUuid) {
     const match = await loadSiteMatch(matchUuid, id, t("colPlayer"));
     if (!match) notFound();
-    return <ReplayFor id={id} data={match.data} sp={sp} backHref={`/partida/historico/${id}`} />;
+    return <ReplayFor id={id} data={match.data} sp={sp} backHref={voltarAmostra ?? `/partida/historico/${id}`} />;
   }
 
   const party = await loadPartyScoreboard(id);
   if (party) {
-    if (party.kind !== "placar") return <SemReplay id={id} backHref="/partidas" />;
+    const backHref = voltarAmostra ?? "/partidas";
+    if (party.kind !== "placar") return <SemReplay id={id} backHref={backHref} />;
     const s = party.scoreboard;
     const data: MatchData = {
       players: s.players,
@@ -95,12 +101,13 @@ export default async function ReplayPartidaPage({ params, searchParams }: {
       tabs: s.tabs,
       showMmr: false,
     };
-    return <ReplayFor id={id} data={data} sp={sp} backHref="/partidas" />;
+    return <ReplayFor id={id} data={data} sp={sp} backHref={backHref} />;
   }
 
   const ranked = await loadRankedScoreboard(id);
   if (!ranked) notFound();
-  if (ranked.kind !== "placar") return <SemReplay id={id} backHref="/me?tab=conta" />;
+  const backHref = voltarAmostra ?? "/me?tab=conta";
+  if (ranked.kind !== "placar") return <SemReplay id={id} backHref={backHref} />;
   const s = ranked.scoreboard;
   const data: MatchData = {
     players: s.players,
@@ -118,7 +125,7 @@ export default async function ReplayPartidaPage({ params, searchParams }: {
     tabs: s.tabs,
     showMmr: false,
   };
-  return <ReplayFor id={id} data={data} sp={sp} backHref="/me?tab=conta" />;
+  return <ReplayFor id={id} data={data} sp={sp} backHref={backHref} />;
 }
 
 async function ReplayFor({ id, data, sp, backHref }: {

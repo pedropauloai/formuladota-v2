@@ -9,7 +9,7 @@
 
 import type { Metadata } from "next";
 import type { ReactNode } from "react";
-import { getTranslations } from "next-intl/server";
+import { getLocale, getTranslations } from "next-intl/server";
 import { ClientShell } from "@/components/client-shell/shell";
 import { getCurrentUser } from "@/lib/supabase/server";
 import { getMyBattlepass, type MyBattlepass } from "@/lib/battlepass/server";
@@ -24,7 +24,7 @@ import { getActiveProduct } from "@/lib/loja/catalog";
 import { PARTY_PRODUCT_SLUG, getViewerSteam } from "@/lib/loja/fila/server";
 import { lojaShardsOn } from "@/lib/loja/shards/flag";
 import { lerLojaDeShards, type LojaDeShards } from "@/lib/loja/shards/pagina";
-import { languageAlternates, pagePreview } from "@/lib/seo";
+import { localizedPagePreview } from "@/lib/seo";
 import { cn } from "@/lib/utils";
 import { v2Page } from "@/components/v2";
 import { BattlepassHero, BattlepassOffSale } from "@/components/battlepass/battlepass-hero";
@@ -47,14 +47,16 @@ type SearchParams = Promise<Record<string, string | string[] | undefined>>;
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 
 export async function generateMetadata(): Promise<Metadata> {
-  const [t, ts, onSale, shardsOn] = await Promise.all([getTranslations("battlepass"), getTranslations("shards"), battlepassVendaOn(), lojaShardsOn()]);
-  const base = { path: "/planos", alternates: languageAlternates("/planos") };
+  const [t, ts, onSale, shardsOn, locale] = await Promise.all([
+    getTranslations("battlepass"), getTranslations("shards"), battlepassVendaOn(), lojaShardsOn(), getLocale(),
+  ]);
+  const path = "/planos";
   if (onSale) {
     const description = t("metaDescription", { price: formatPrice(BATTLEPASS.priceCents), annualPrice: formatPrice(BATTLEPASS.annualCents) });
-    return pagePreview({ title: t("metaTitle"), description, ...base });
+    return localizedPagePreview({ title: t("metaTitle"), description, path }, locale);
   }
-  if (shardsOn) return pagePreview({ title: ts("metaTitle"), description: ts("metaDescription"), ...base });
-  return pagePreview({ title: t("metaTitle"), description: t("offSaleMeta"), ...base });
+  if (shardsOn) return localizedPagePreview({ title: ts("metaTitle"), description: ts("metaDescription"), path }, locale);
+  return localizedPagePreview({ title: t("metaTitle"), description: t("offSaleMeta"), path }, locale);
 }
 
 interface Mine {
