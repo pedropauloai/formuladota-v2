@@ -6,9 +6,8 @@ import type { HeroNeighbors } from "@/lib/dota/hero-meta/url-state";
 import { createContext, useEffect, useLayoutEffect, useRef, useState, type MouseEvent, type ReactNode } from "react";
 import styles from "./tinker-client.module.css";
 
-type Section="build"|"partidas";
+import { heroSectionFromHash as sectionFromHash, type HeroSection as Section } from "./hero-panel-state";
 export const HeroPanelOpen=createContext(false);
-const sectionFromHash=(hash:string):Section|null=>hash==="#build"?"build":hash==="#partidas"?"partidas":null;
 
 export function HeroClientFrame({slug,children,build,matches,en,page,position,roles,neighbors}:{slug:string;children:ReactNode;build:ReactNode;matches:ReactNode;en:boolean;page:number;position:number;roles:ReactNode;neighbors?:HeroNeighbors|null}){
   const frame=useRef<HTMLDivElement>(null);
@@ -120,12 +119,13 @@ export function HeroClientFrame({slug,children,build,matches,en,page,position,ro
         <div className={styles.sceneLayer} inert={section!==null}>{children}</div>
         <div className={styles.panelLayer} hidden={!section} data-hero-panel-layer>
           <button type="button" tabIndex={-1} aria-label={en?"Close details":"Fechar detalhes"} className={styles.sceneShade} data-hero-shade onClick={close}/>
-          <section aria-labelledby="tinker-detail-title" className={styles.innerPanel} data-hero-panel data-panel-section={section}>
+          <section className={styles.innerPanel} data-hero-panel data-panel-section={section}>
             <header className={styles.dialogHead}>
               <h2 id="tinker-detail-title">{title}</h2>
               <button type="button" aria-label={en?"Close panel":"Fechar painel"} onClick={close}><X size={20}/></button>
             </header>
-            <div ref={scroller} className={styles.dialogScroll} data-hero-panel-scroll tabIndex={-1}>
+            <div ref={scroller} className={styles.dialogScroll} data-hero-panel-scroll tabIndex={-1}
+              role="region" aria-labelledby="tinker-detail-title">
               <div hidden={section!=="build"}>{build}</div>
               <div hidden={section!=="partidas"}>{matches}</div>
             </div>
