@@ -12,8 +12,8 @@ export function LinkRelatorioGratis({ acao, className }: { acao: AcaoRelatorioGr
   const m = useTranslations("minhasPartidas");
   const label = acao.tipo === "testar" ? t("freeReportCta") : acao.tipo === "abrir" ? m("gratisVer") : m("vincularSteam");
   return (
-    <Link href={acao.href} prefetch={false} className={className} data-bp-testar-relatorio={acao.tipo}>
-      {label}
+    <Link href={acao.href} prefetch={false} className={cn(className, "min-w-0 max-w-full whitespace-normal")} data-bp-testar-relatorio={acao.tipo}>
+      <span className="min-w-0 break-words">{label}</span>
       <ArrowRight size={14} className="shrink-0" aria-hidden="true" />
     </Link>
   );
