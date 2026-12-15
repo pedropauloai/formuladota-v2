@@ -2319,6 +2319,19 @@
       "reset": "180 dias sem novas violações zera seu contador automaticamente — você volta ao status normal."
     }
   },
+  "cosmeticPreview": {
+    "shortcut": "Experimentar cosméticos",
+    "title": "Prévia de cosméticos",
+    "lead": "Teste os visuais sem comprar nem equipar nada.",
+    "back": "Voltar aos planos",
+    "frameTitle": "Moldura Traçado",
+    "frameDetail": "Compare o avatar com e sem a moldura animada.",
+    "identityTitle": "Identidade",
+    "identityDetail": "Veja como ficam os detalhes que acompanham seu nome.",
+    "backgroundTitle": "Fundos de perfil",
+    "backgroundDetail": "Troque o cenário e veja como fica o perfil.",
+    "portuguese": "Prévia em português."
+  },
   "conduta": {
     "metaTitle": "Código de Conduta — FORMULADOTA",
     "metaDescription": "A Fórmula do Dota de Corrida — princípios, anti-padrões e sistema progressivo de moderação.",

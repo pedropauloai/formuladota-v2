@@ -7,6 +7,7 @@ import { HexBadge } from "@/components/v2";
 import { SECTION_LEAD, SECTION_TITLE, WRAP } from "@/components/battlepass/layout";
 import { CAPTURAS } from "./capturas";
 import { Tela } from "./tela";
+import { AtalhoCosmeticos } from "./atalho-cosmeticos";
 
 export function BeneficioSelo() {
   const t = useTranslations("battlepass");
@@ -22,6 +23,7 @@ export function BeneficioSelo() {
               {t("badgeTitle")}
             </h2>
             <p className={SECTION_LEAD}>{t("badgeText")}</p>
+            <AtalhoCosmeticos />
           </header>
         </div>
         <Tela captura={CAPTURAS.seloNoPerfil} alt={t("badgeShotAlt")} legenda={t("badgeShotCaption")} tamanhos="(min-width: 1024px) 45vw, 100vw" />

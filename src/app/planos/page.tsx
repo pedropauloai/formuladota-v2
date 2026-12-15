@@ -33,6 +33,7 @@ import { AtalhoAssinante, AtalhoGratis } from "@/components/planos/atalho";
 import { AtalhoRelatorio, BeneficioRelatorio } from "@/components/planos/relatorio";
 import { BeneficioLive } from "@/components/planos/live";
 import { BeneficioShards } from "@/components/planos/shards";
+import { AtalhoCosmeticos } from "@/components/planos/atalho-cosmeticos";
 import { BeneficioSelo } from "@/components/planos/selo";
 import { AtalhoOverlay, BeneficioOverlay } from "@/components/planos/overlay";
 import { WRAP } from "@/components/battlepass/layout";
@@ -128,7 +129,10 @@ export default async function PlanosPage({ searchParams }: { searchParams: Searc
     return (
       <PlanosFrame>
         <BattlepassOffSale seatCents={seatCents} />
-        <div className={WRAP}><AtalhoOverlay /></div>
+        <div className={cn(WRAP, "space-y-2")}>
+          <AtalhoOverlay />
+          <AtalhoCosmeticos />
+        </div>
         {loja}
       </PlanosFrame>
     );
