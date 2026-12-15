@@ -16,6 +16,7 @@ const PATENTE = { rank: "legend", stars: 3 } as const;
 
 export function TracadoPreview() {
   const [ativo, setAtivo] = useState(false);
+  const [reflexo, setReflexo] = useState(false);
   const frame = ativo ? TRACADO : null;
 
   return (
@@ -25,20 +26,34 @@ export function TracadoPreview() {
           <p className="font-display text-xs font-semibold uppercase tracking-widest text-text-muted">Prévia local</p>
           <h1 className="font-display-condensed text-4xl font-bold uppercase text-text-display">Moldura Traçado</h1>
         </div>
-        <button
-          type="button"
-          aria-pressed={ativo}
-          aria-describedby="tracado-estado"
-          className={cn(plate({ kind: "ghost" }), "min-h-11 focus-visible:ring-2 focus-visible:ring-gold", ativo && "shadow-[inset_0_-2px_0_var(--color-brand-primary)]")}
-          onClick={() => setAtivo((atual) => !atual)}
-        >
-          Experimentar moldura
-        </button>
+        <div className="flex flex-wrap gap-2">
+          <button
+            type="button"
+            aria-pressed={ativo}
+            aria-describedby="tracado-estado"
+            className={cn(plate({ kind: "ghost" }), "min-h-11 focus-visible:ring-2 focus-visible:ring-gold", ativo && "shadow-[inset_0_-2px_0_var(--color-brand-primary)]")}
+            onClick={() => {
+              if (ativo) setReflexo(false);
+              setAtivo(!ativo);
+            }}
+          >
+            Experimentar moldura
+          </button>
+          <button
+            type="button"
+            data-tracado-controle-reflexo=""
+            className={cn(plate({ kind: "ghost" }), "min-h-11 min-w-44 focus-visible:ring-2 focus-visible:ring-gold disabled:opacity-50")}
+            disabled={!ativo}
+            onClick={() => setReflexo((atual) => !atual)}
+          >
+            {reflexo ? "Parar reflexo" : "Reproduzir reflexo"}
+          </button>
+        </div>
       </div>
       <Panel as="section" aria-label="Identidade no perfil" className="p-4 sm:p-6">
         <p className="mb-4 font-display text-sm font-semibold uppercase tracking-widest text-text-muted">Perfil</p>
         <div className="flex min-w-0 items-center gap-2.5 sm:gap-4" data-tracado-tamanho="72">
-          <XpAvatarRing alt={NOME} fallback="JT" level={NIVEL} pct={XP} size={72} frame={frame} />
+          <XpAvatarRing alt={NOME} fallback="JT" level={NIVEL} pct={XP} size={72} frame={frame} tracadoReflexo={ativo && reflexo} />
           <MedalPair dotaRank={PATENTE.rank} dotaStars={PATENTE.stars} size="lg" className="shrink-0" />
           <p className="min-w-0 font-display text-xl font-bold leading-tight text-text-display sm:text-2xl">{NOME}</p>
         </div>
@@ -53,6 +68,9 @@ export function TracadoPreview() {
       </Panel>
       <p id="tracado-estado" role="status" className="mt-3 text-sm text-text-muted">
         {ativo ? "Moldura aplicada na prévia." : "Sem moldura."}
+      </p>
+      <p id="tracado-reduzido" className="hidden text-sm text-text-muted motion-reduce:block">
+        Movimento reduzido: moldura estática.
       </p>
       <div inert aria-hidden="true">
         <MiniProfilePanel

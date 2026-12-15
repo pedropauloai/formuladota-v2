@@ -49,6 +49,8 @@ interface Props {
   ringVariant?: RingAsset | null;
   /** Cosmético de moldura equipado. null/undefined/none = sem moldura. */
   frame?: FrameAsset | null;
+  /** Reflexo decorativo da Traçado; opt-in só no destaque com controle de reprodução/parada. */
+  tracadoReflexo?: boolean;
   /**
    * Liga o BRILHO WebGL na ponta da barra (fagulhas + calda). Cada instância é 1 contexto
    * WebGL — caro e limitado pelo navegador (~10-16 por página). Por isso é OPT-IN: só nos
@@ -69,6 +71,7 @@ export function XpAvatarRing({
   size = 44,
   ringVariant,
   frame,
+  tracadoReflexo = false,
   premiumEffect = false,
 }: Props) {
   const t = useTranslations("ui");
@@ -164,7 +167,7 @@ export function XpAvatarRing({
       aria-label={t("xpRingAria", { level, pct: Math.round(clamped * 100) })}
     >
       {/* Moldura equipa somente a camada externa; o nível não depende dela. */}
-      {frame?.kind === "tracado" && <TracadoFrame />}
+      {frame?.kind === "tracado" && <TracadoFrame reflexo={tracadoReflexo} />}
       {frameColor && (
         <span
           aria-hidden="true"

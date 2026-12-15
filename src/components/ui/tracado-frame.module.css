@@ -1,0 +1,40 @@
+.reflexo {
+  opacity: 0;
+  stroke-dasharray: 18 102;
+  stroke-dashoffset: 18;
+}
+
+/* O passe percorre o canto em 720 ms; o restante do ciclo é ocioso.
+   Não existe animação sem a preferência explícita por movimento normal. */
+@media (prefers-reduced-motion: no-preference) {
+  .reflexo {
+    animation: passe 6s linear infinite;
+  }
+
+  .reflexo + .reflexo {
+    animation-delay: 80ms;
+  }
+}
+
+@keyframes passe {
+  0% {
+    opacity: 0;
+    stroke-dashoffset: 18;
+  }
+
+  2% {
+    opacity: 0.52;
+    stroke-dashoffset: -2;
+  }
+
+  10% {
+    opacity: 0.48;
+    stroke-dashoffset: -80;
+  }
+
+  12%,
+  100% {
+    opacity: 0;
+    stroke-dashoffset: -100;
+  }
+}
