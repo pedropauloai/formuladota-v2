@@ -41,7 +41,7 @@ export default async function HomePage() {
   ]);
 
   return (
-    <ClientShell currentRoute="/" immersive partyCtaInPage={flags.loja}>
+    <ClientShell currentRoute="/" immersive>
       <HubCenter
         isVisitor={user === null}
         showRankedComPro={flags.ranked_com_pro}

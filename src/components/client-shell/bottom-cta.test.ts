@@ -2,19 +2,18 @@ import { describe, expect, it } from "vitest";
 import { bottomCta } from "./bottom-cta";
 
 describe("botão principal da barra inferior", () => {
-  it("com a busca pausada e a loja aberta, é o JOGAR COM O PPA (leva à fila da party)", () => {
-    expect(bottomCta({ inQueue: false, queuePaused: true, showLoja: true })).toBe("jogar_com_o_ppa");
+  it.each([true, false])("mantém Buscar Partida com Loja=%s, fila pausada ou ativa", (showLoja) => {
+    for (const queuePaused of [true, false]) {
+      expect(bottomCta({ inQueue: false, queuePaused, showLoja })).toBe("buscar_partida");
+    }
   });
 
-  it("com a busca de volta, volta o JOGAR DOTA com o menu", () => {
-    expect(bottomCta({ inQueue: false, queuePaused: false, showLoja: true })).toBe("jogar_dota");
-  });
-
-  it("com a loja fechada não há fila da party: fica o JOGAR DOTA", () => {
-    expect(bottomCta({ inQueue: false, queuePaused: true, showLoja: false })).toBe("jogar_dota");
+  it("preserva o espaço da ação de compra na Loja durante a pausa", () => {
+    expect(bottomCta({ inQueue: false, queuePaused: true, showLoja: true, hidePartyCta: true })).toBe("sem_cta");
+    expect(bottomCta({ inQueue: false, queuePaused: false, showLoja: true, hidePartyCta: true })).toBe("buscar_partida");
   });
 
   it("quem está numa fila vê a própria fila primeiro", () => {
-    expect(bottomCta({ inQueue: true, queuePaused: true, showLoja: true })).toBe("na_fila");
+    expect(bottomCta({ inQueue: true, queuePaused: true, showLoja: true, hidePartyCta: true })).toBe("na_fila");
   });
 });
