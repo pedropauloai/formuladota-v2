@@ -7,7 +7,7 @@ const extras = [
   "models/heroes/tinker/momtest.vmdl_c.momtest_model",
   "models/heroes/tinker/turret.vmdl_c.turret_part",
   "models/heroes/tinker/tinker.vmdl_c.tinker_hitbox",
-];
+] as const;
 
 function meshWithSource<T extends Mesh>(source: string, mesh: T): T {
   mesh.name = "nome_sanitizado_pelo_three";
@@ -18,7 +18,8 @@ function meshWithSource<T extends Mesh>(source: string, mesh: T): T {
 describe("modelos de heróis do replay 3D", () => {
   it("oculta só os objetos extras renderizáveis exportados junto do Tinker", () => {
     const model = new Group();
-    const [mom, ...other] = extras.map((name) => meshWithSource(name, new SkinnedMesh()));
+    const mom = meshWithSource(extras[0], new SkinnedMesh());
+    const other = extras.slice(1).map((name) => meshWithSource(name, new SkinnedMesh()));
     const shoulders = meshWithSource("models\\heroes\\tinker\\tinker_shoulders.vmdl_c.tinker_shoulders", new Mesh());
     const body = meshWithSource("models/heroes/tinker/tinker.vmdl_c.tinker_upper_body", new Mesh());
     const bone = new Bone();
