@@ -282,8 +282,16 @@ export async function finalizePendingMmr(
     }
 
     try {
-      await applyMatchMmr(supabase as never, m.id);
-      applied += 1;
+      const mmr = await applyMatchMmr(supabase as never, m.id);
+      if (mmr.applied > 0) {
+        applied += 1;
+      } else {
+        results.push({
+          dotaMatchId,
+          status: "mmr_nao_aplicado",
+          ...(mmr.skipped ? { detail: mmr.skipped } : {}),
+        });
+      }
     } catch (e) {
       results.push({ dotaMatchId, status: "erro_mmr", detail: e instanceof Error ? e.message : "?" });
     }
