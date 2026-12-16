@@ -1,8 +1,8 @@
 /** O painel padrão rola atrás do dock; a abertura do relatório reserva também o espaço de foco. */
-export function rolagemCentral(rota: string | undefined, dockVisivel: boolean) {
+export function rolagemCentral(rota: string | undefined, dockVisivel: boolean, painelInterativo = false) {
   if (!dockVisivel) return { reserva: "", altura: "h-full" };
 
-  if (rota === "/minhas-partidas") {
+  if (rota === "/minhas-partidas" || painelInterativo) {
     // 5rem para Buscar Partida no celular; 9rem a partir de sm para a placa flutuante de visitante.
     // O conteúdo cresce antes do padding para que essa folga também exista no fim da rolagem.
     return {

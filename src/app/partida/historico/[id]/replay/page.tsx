@@ -146,7 +146,7 @@ async function ReplayFor({ id, data, sp, backHref, amostra }: {
   const destaque = amostra ? amostraInterativa(timeline, sp.t, sp.heroi) : null;
   const showReplay3D = await canWatchReplay3D(timeline.matchId);
   return (
-    <ClientShell currentRoute={`/partida/historico/${id}/replay`}>
+    <ClientShell currentRoute={`/partida/historico/${id}/replay`} reserveReportControls={destaque !== null}>
       <ReplayScreen
         data={data} showReplay3D={showReplay3D} backHref={backHref}
         initialT={destaque?.inicio ?? initialT} initialHero={destaque?.foco ?? initialHero}
