@@ -33,6 +33,29 @@ describe("recorrência confirmada", () => {
     const ps=[pay("antigo",{user_id:"a"}),pay("novo",{user_id:"a",paid_at:"2026-12-12T04:00:00Z",paid_amount_cents:8990})];
     expect(read(ss,ps)).toEqual({estado:"confirmado",mrrCents:8990,pagantes:1,mensal:1,anual:0});
   });
+  it("usa o pagamento vigente mais recente mesmo com um empate antigo, em qualquer ordem", () => {
+    const antiga = pay("a", { paid_amount_cents: 4700 });
+    const alternativa = pay("a", { paid_amount_cents: 5900 });
+    const nova = pay("a", { paid_at: "2026-12-12T04:00:00Z", paid_amount_cents: 8990 });
+    const esperado = { estado: "confirmado", mrrCents: 8990, pagantes: 1, mensal: 1, anual: 0 };
+    for (const ordem of [[antiga, alternativa, nova], [alternativa, antiga, nova], [antiga, nova, alternativa],
+      [alternativa, nova, antiga], [nova, antiga, alternativa], [nova, alternativa, antiga]]) {
+      expect(read([sub("a")], ordem)).toEqual(esperado);
+    }
+  });
+
+  it("não confirma receita se o empate for no pagamento mais recente", () => {
+    const anterior = pay("a");
+    const paid_at = "2026-12-12T04:00:00Z";
+    const uma = pay("a", { paid_at, paid_amount_cents: 8990 });
+    const outra = pay("a", { paid_at, paid_amount_cents: 9990 });
+    expect(read([sub("a")], [uma, anterior, outra])).toEqual({ estado: "indisponivel" });
+    expect(read([sub("a")], [outra, anterior, uma])).toEqual({ estado: "indisponivel" });
+    expect(read([sub("a")], [uma, anterior, uma])).toEqual({
+      estado: "confirmado", mrrCents: 8990, pagantes: 1, mensal: 1, anual: 0,
+    });
+  });
+
   it("não exibe estimativa como receita exata com leitura truncada ou valor em falta", () => {
     expect(medirRecorrencia([sub("a")],[],{assinaturas:2,pagamentos:0},now)).toEqual({estado:"indisponivel"});
     expect(read([sub("a")],[pay("a",{paid_amount_cents:null})])).toEqual({estado:"indisponivel"});

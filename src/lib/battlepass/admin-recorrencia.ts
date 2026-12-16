@@ -27,7 +27,7 @@ export function medirRecorrencia(
     !(s.status === "cancelled" && time(s.next_payment_date) <= time(s.cancelled_at))
   )).map((s) => [s.id, s.user_id]));
 
-  const porPessoa = new Map<string, { at: number; cents: number; plano: Plano }>();
+  const porPessoa = new Map<string, { at: number; cents: number; plano: Plano; conflito: boolean }>();
   for (const p of pagamentos) {
     if (p.is_test || p.status !== "pago" || p.refund_requested_at || vigentes.get(p.subscription_id) !== p.user_id) continue;
     const at = time(p.paid_at);
@@ -38,8 +38,12 @@ export function medirRecorrencia(
     if (!Number.isFinite(at) || !Number.isFinite(start) || !Number.isFinite(end) || end <= start ||
         !isPlano(p.plano) || p.paid_amount_cents === null || p.paid_amount_cents <= 0 || !Number.isSafeInteger(p.paid_amount_cents)) return indisponivel;
     const anterior = porPessoa.get(p.user_id);
-    if (anterior?.at === at && (anterior.cents !== p.paid_amount_cents || anterior.plano !== p.plano)) return indisponivel;
-    if (!anterior || at > anterior.at) porPessoa.set(p.user_id, { at, cents: p.paid_amount_cents, plano: p.plano });
+    // Um empate só torna a leitura ambígua se for no pagamento mais recente.
+    if (!anterior || at > anterior.at) {
+      porPessoa.set(p.user_id, { at, cents: p.paid_amount_cents, plano: p.plano, conflito: false });
+    } else if (anterior.at === at && (anterior.cents !== p.paid_amount_cents || anterior.plano !== p.plano)) {
+      anterior.conflito = true;
+    }
   }
 
   let mensalCents = 0;
@@ -47,6 +51,7 @@ export function medirRecorrencia(
   let mensal = 0;
   let anual = 0;
   for (const p of porPessoa.values()) {
+    if (p.conflito) return indisponivel;
     if (p.plano === "anual") { anualCents += p.cents; anual++; }
     else { mensalCents += p.cents; mensal++; }
   }
