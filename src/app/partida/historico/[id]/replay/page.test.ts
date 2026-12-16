@@ -41,7 +41,7 @@ describe("voltar do replay da amostra pública", () => {
     const raw = JSON.parse(readFileSync(new URL("../../../../../lib/dota/__fixtures__/opendota-9112676726-analisada.json", import.meta.url), "utf8"));
     const timeline = buildTimeline(sourceFromMatch(raw, new Map()));
     dados.party.mockResolvedValue({ kind: "placar", scoreboard: { timeline } });
-    async function viewer(search: Parameters<typeof abrir>[1]) {
+    async function viewer(search: Parameters<typeof abrir>[1]): Promise<Record<string, unknown>> {
       const page = await abrir(id, search);
       if (typeof page.type !== "function") throw new Error("ReplayFor ausente");
       const shell = await Reflect.apply(page.type, undefined, [page.props]) as { props: { reserveReportControls?: boolean; children: { props: Record<string, unknown> } } };
