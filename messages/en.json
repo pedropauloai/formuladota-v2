@@ -434,6 +434,8 @@
       "rankingBody": "League MMR is separate from your Dota 2 medal.",
       "recentFailure": "Scores are temporarily unavailable.",
       "scoreAria": "Match {id}: Radiant {radiant}, Dire {dire}.",
+      "lineupScoreAria": "View scoreboard. Radiant: {radiant}, {radiantHeroes}. Dire: {dire}, {direHeroes}.",
+      "lineupUnavailable": "no heroes recorded",
       "rankingTitle": "League leaderboard",
       "rankingCta": "See full ranking",
       "rankingEmpty": "Ranking is empty.",

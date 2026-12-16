@@ -18,11 +18,15 @@ export async function LigaPlacar() {
   );
   return (
     <section aria-labelledby="liga-placar" className={cn(WRAP, "space-y-6")}>
-      <div className="grid gap-6 lg:grid-cols-[minmax(0,0.75fr)_minmax(0,1.25fr)] lg:items-start">
+      <div className="grid grid-cols-1 gap-6 lg:grid-cols-[minmax(0,0.75fr)_minmax(0,1.25fr)] lg:items-start">
         <header className="space-y-4">
           <h2 id="liga-placar" className={SECTION_TITLE}>{t("placarTitulo")}</h2>
           <p className={SECTION_LEAD}>{t("placarTexto")}</p>
-          <Link href={partyMatchHref(PARTIDA_DO_PLACAR.dotaMatchId)} data-liga-abrir-placar className={plate({ kind: "ghost" })}>
+          <Link
+            href={partyMatchHref(PARTIDA_DO_PLACAR.dotaMatchId)}
+            data-liga-abrir-placar
+            className={cn(plate({ kind: "ghost", block: true }), "w-fit max-w-full")}
+          >
             {t("placarLink")}
             <ArrowRight size={14} aria-hidden="true" />
           </Link>

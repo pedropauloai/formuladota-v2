@@ -434,6 +434,8 @@
       "rankingBody": "El MMR de la liga es independiente de tu medalla en Dota 2.",
       "recentFailure": "Resultados no disponibles por ahora.",
       "scoreAria": "Partida {id}: Radiant {radiant}, Dire {dire}.",
+      "lineupScoreAria": "Ver marcador. Radiant: {radiant}, {radiantHeroes}. Dire: {dire}, {direHeroes}.",
+      "lineupUnavailable": "sin héroes registrados",
       "rankingTitle": "Clasificación de la liga",
       "rankingCta": "Ver ranking completo",
       "rankingEmpty": "El ranking está vacío.",
