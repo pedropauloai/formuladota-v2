@@ -21,15 +21,15 @@ const chaves = (filtro: Partial<FiltroPaginas>) => paginasDaBusca({ ...DESLIGADO
 
 describe("páginas da busca: filtro por chave e por admin", () => {
   it("visitante com tudo desligado vê só as páginas abertas", () => {
-    expect(chaves({})).toEqual(["meta", "liga", "partidas", "overlay", "planos", "novidades", "conduta"]);
+    expect(chaves({})).toEqual(["meta", "liga", "partidas", "ranking", "mmr", "overlay", "planos", "novidades", "conduta"]);
   });
 
   it("quem entrou ganha coleção, perfil e configurações", () => {
-    expect(chaves({ logado: true })).toEqual(["meta", "liga", "partidas", "overlay", "planos", "novidades", "colecao", "perfil", "configuracoes", "conduta"]);
+    expect(chaves({ logado: true })).toEqual(["meta", "liga", "partidas", "ranking", "mmr", "overlay", "planos", "novidades", "colecao", "perfil", "configuracoes", "conduta"]);
   });
 
   it("cada página atrás de chave aparece só com a chave ligada, no lugar dela na barra", () => {
-    expect(chaves({ loja: true })).toEqual(["meta", "liga", "partidas", "overlay", "loja", "fila", "planos", "novidades", "conduta"]);
+    expect(chaves({ loja: true })).toEqual(["meta", "liga", "partidas", "ranking", "mmr", "overlay", "loja", "fila", "planos", "novidades", "conduta"]);
     expect(chaves({ sala: true })).toContain("sala");
     expect(chaves({ liga: true })).toEqual(expect.arrayContaining(["ranking", "times", "torneios"]));
     expect(chaves({ rankedComPro: true })).toContain("subirMmr");
@@ -94,6 +94,8 @@ describe("páginas da busca: filtro por chave e por admin", () => {
     }));
     const achadas = (consulta: string) => filtrarPaginas(consulta, rotuladas).map((p) => p.chave);
     expect(achadas("")).toEqual(rotuladas.map((p) => p.chave));
+    expect(achadas("como funciona o mmr")[0]).toBe("mmr");
+    expect(achadas("ranking")[0]).toBe("ranking");
     expect(achadas("fila")[0]).toBe("fila");
     expect(achadas("FILA")[0]).toBe("fila");
     expect(achadas("config")).toEqual(["configuracoes"]);

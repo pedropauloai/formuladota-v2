@@ -47,7 +47,6 @@ export default async function HomePage() {
         showRankedComPro={flags.ranked_com_pro}
         showLiga={flags.fila_competitiva}
         showRelatorio={showRelatorio}
-        showLoja={flags.loja}
         showBattlepass={showBattlepass}
       />
     </ClientShell>

@@ -36,10 +36,10 @@ describe("voltar do replay da amostra pública", () => {
 
   it("não muda o voltar do replay comum nem aceita destino na query", async () => {
     dados.party.mockResolvedValue(placar);
-    expect((await abrir(id, {})).props.backHref).toBe("/partidas");
-    expect((await abrir(id, { origem: "https://example.invalid" })).props.backHref).toBe("/partidas");
-    expect((await abrir(id, { origem: ["amostra", "qualquer"] })).props.backHref).toBe("/partidas");
-    expect((await abrir("123456789", { origem: "amostra" })).props.backHref).toBe("/partidas");
+    expect((await abrir(id, {})).props.backHref).toBe("/partidas?tipo=party");
+    expect((await abrir(id, { origem: "https://example.invalid" })).props.backHref).toBe("/partidas?tipo=party");
+    expect((await abrir(id, { origem: ["amostra", "qualquer"] })).props.backHref).toBe("/partidas?tipo=party");
+    expect((await abrir("123456789", { origem: "amostra" })).props.backHref).toBe("/partidas?tipo=party");
   });
 
   it("também retorna à demonstração quando a partida é resolvida como ranked", async () => {

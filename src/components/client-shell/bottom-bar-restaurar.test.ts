@@ -1,6 +1,7 @@
 import { createElement } from "react";
 import { renderToStaticMarkup } from "react-dom/server";
 import { describe, expect, it, vi } from "vitest";
+import { plate } from "@/components/v2/plate";
 import { DashboardBottomBar } from "./bottom-bar";
 import type { PlayMenuState } from "@/lib/play-menu-preference";
 
@@ -44,6 +45,9 @@ describe("menu de buscar partida restaurado", () => {
   it("mostra Buscar Partida no dock, sem atalho direto para a PT", () => {
     const html = render();
     expect(html).toMatch(/data-cta="jogar-dota"[^>]*>.*Buscar Partida/);
+    expect(html.match(/data-home-primary=""/g)).toHaveLength(1);
+    expect(html).toContain('aria-haspopup="dialog"');
+    expect(html).toContain(plate({ kind: "cta" }));
     expect(html).not.toContain('href="/fila"');
   });
 

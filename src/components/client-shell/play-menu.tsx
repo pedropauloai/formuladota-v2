@@ -28,6 +28,9 @@ import {
   ChevronUp,
   Gamepad2,
 } from "lucide-react";
+import { plate } from "@/components/v2/plate";
+import { cn } from "@/lib/utils";
+import { ABRIR_MENU_JOGAR } from "./play-menu-evento";
 import { Link } from "@/i18n/navigation";
 import { signInWithDiscord } from "@/app/login/actions";
 import {
@@ -106,6 +109,8 @@ export function PlayMenu({
   const router = useRouter();
   const t = useTranslations("playMenu");
   const drawerRef = useRef<HTMLElement>(null);
+  const dockRef = useRef<HTMLButtonElement>(null);
+  const opener = useRef<HTMLElement | null>(null);
 
   // "collapsed" (estado de aba) foi descontinuado → normaliza pra "button" no init.
   const [phase, setPhase] = useState<PlayMenuState["s"]>(
@@ -179,6 +184,27 @@ export function PlayMenu({
     }
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
+
+  const closeMenu = useCallback(() => {
+    setPhase("button");
+    const trigger = opener.current;
+    requestAnimationFrame(() => {
+      const target = trigger?.isConnected ? trigger : dockRef.current;
+      target?.focus({ preventScroll: true });
+    });
+  }, []);
+
+  useEffect(() => {
+    if (phase !== "expanded" || showCreate || showQuiz) return;
+    drawerRef.current?.focus({ preventScroll: true });
+    function onKeyDown(event: KeyboardEvent) {
+      if (event.key === "Escape" && !event.defaultPrevented && drawerRef.current?.contains(event.target as Node)) {
+        closeMenu();
+      }
+    }
+    document.addEventListener("keydown", onKeyDown);
+    return () => document.removeEventListener("keydown", onKeyDown);
+  }, [phase, showCreate, showQuiz, closeMenu]);
 
   // Click FORA do drawer (quando expandido) → fecha pro botão. Se houver lobby ativo,
   // o botão vira "Voltar à sala" (Pedro 2026-06-03 — sem aba retraída).
@@ -521,6 +547,26 @@ export function PlayMenu({
   const inSala = view === "sala" && !!lobbyData;
   // Há um lobby ativo? (mesmo com o menu fechado → botão vira "Voltar à sala").
   const hasSala = view === "sala" && !!lobbyId;
+  // Uma única entrada para o menu original: abrir não inicia nem cancela buscas,
+  // não sai de salas e não descarta funções/modos gravados pelo jogador.
+  const openPlayMenu = useCallback(() => {
+    if (pending || showCreate || showQuiz) return;
+    if (searching) return setSearchPanelOpen(true);
+    if (activeMatchId) return router.push(`/partida/${activeMatchId}`);
+    opener.current = document.activeElement instanceof HTMLElement ? document.activeElement : null;
+    if (!hasSala) {
+      setView("menu");
+      setActive("competitiva");
+    }
+    setPhase("expanded");
+    drawerRef.current?.focus({ preventScroll: true });
+  }, [activeMatchId, hasSala, pending, router, searching, showCreate, showQuiz]);
+
+  useEffect(() => {
+    window.addEventListener(ABRIR_MENU_JOGAR, openPlayMenu);
+    return () => window.removeEventListener(ABRIR_MENU_JOGAR, openPlayMenu);
+  }, [openPlayMenu]);
+
   // Sala usa um drawer MAIS LARGO (Pedro: visualização maior que o normal).
   // Mobile: largura cheia (w-full) pra não estourar a tela; sm+ volta às larguras fixas.
   const widthCls = inSala
@@ -622,12 +668,15 @@ export function PlayMenu({
       {phase === "button" && !searching && !activeMatchId && (
         <button
           type="button"
+          ref={dockRef}
           data-cta="jogar-dota"
-          onClick={() => setPhase("expanded")}
-          // Largura FIXA (340px) igual à pílula de busca + respiro de 2.5rem → botão e
-          // pílula ocupam o MESMO lugar, sem pulo ao trocar de estado (Pedro 2026-07-05).
-          style={{ marginRight: "2.5rem" }}
-          className="pointer-events-auto group relative flex h-11 w-[268px] xl:w-[308px] 2xl:w-[328px] max-w-[calc(100vw-2rem)] items-center justify-center gap-3 overflow-hidden rounded-md border-2 border-play-primary bg-gradient-to-b from-play-primary to-play-primary-hover font-display text-lg font-bold uppercase tracking-[0.25em] text-text-display shadow-lg shadow-[var(--color-play-primary-glow)] transition-all hover:scale-[1.02] xl:h-12 xl:text-xl"
+          data-home-primary={hasSala ? undefined : ""}
+          aria-haspopup="dialog"
+          onClick={openPlayMenu}
+          className={cn(
+            plate({ kind: "cta" }),
+            "pointer-events-auto mr-4 w-[268px] max-w-[calc(100vw-2rem)] gap-2 px-2 sm:mr-10 sm:text-base xl:w-[308px] xl:text-lg 2xl:w-[328px]",
+          )}
         >
           {hasSala ? <ArrowLeft size={22} aria-hidden="true" /> : <Play size={22} aria-hidden="true" />}
           <span>{hasSala ? t("backToRoom") : t("searchMatch")}</span>
@@ -635,10 +684,6 @@ export function PlayMenu({
           {liveOnAir && !hasSala && (
             <span className="size-2.5 shrink-0 rounded-full bg-brand-primary shadow-[0_0_8px_var(--color-brand-primary-glow)] motion-safe:animate-pulse" aria-hidden="true" />
           )}
-          <span
-            className="pointer-events-none absolute inset-0 -translate-x-full bg-gradient-to-r from-transparent via-white/25 to-transparent transition-transform [transition-duration:var(--motion-duration-hero)] group-hover:translate-x-full"
-            aria-hidden="true"
-          />
         </button>
       )}
 
@@ -646,9 +691,10 @@ export function PlayMenu({
       {phase === "expanded" && (
         <aside
           ref={drawerRef}
+          tabIndex={-1}
           role="dialog"
           aria-label={t("play")}
-          className={`pointer-events-auto fixed right-0 top-12 bottom-0 z-[var(--z-system)] flex ${widthCls} flex-col border-l border-t border-brand-primary/40 bg-bg-deep shadow-2xl shadow-black/80 animate-in slide-in-from-right duration-200 xl:top-14`}
+          className={`pointer-events-auto fixed right-0 top-12 bottom-0 z-[var(--z-system)] flex ${widthCls} flex-col border-l border-t border-brand-primary/40 bg-bg-deep shadow-2xl shadow-black/80 motion-safe:animate-in motion-safe:slide-in-from-right motion-safe:duration-200 xl:top-14`}
         >
           <header className="flex items-center justify-between gap-2 border-b border-border-subtle px-4 py-3">
             {view === "menu" ? (
@@ -667,7 +713,7 @@ export function PlayMenu({
             )}
             <button
               type="button"
-              onClick={() => setPhase("button")}
+              onClick={closeMenu}
               aria-label={t("close")}
               className="rounded-sm p-1 text-text-faded hover:bg-bg-elevated hover:text-text-body transition-colors"
             >
@@ -867,6 +913,7 @@ function MenuView({
                   <button
                     type="button"
                     onClick={() => toggleRole(r.id)}
+                    aria-pressed={on}
                     className={`flex w-full items-center gap-2.5 rounded-[var(--radius-md)] border px-2.5 py-1.5 text-left transition-colors ${
                       on ? "border-brand-primary bg-brand-primary/10" : "border-border-subtle bg-bg-elevated hover:border-brand-primary/50"
                     }`}

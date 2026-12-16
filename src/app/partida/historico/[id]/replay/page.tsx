@@ -82,7 +82,7 @@ export default async function ReplayPartidaPage({ params, searchParams }: {
 
   const party = await loadPartyScoreboard(id);
   if (party) {
-    const backHref = voltarAmostra ?? "/partidas";
+    const backHref = voltarAmostra ?? "/partidas?tipo=party";
     if (party.kind !== "placar") return <SemReplay id={id} backHref={backHref} />;
     const s = party.scoreboard;
     const data: MatchData = {

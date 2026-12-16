@@ -29,7 +29,6 @@ const standard: HubCenterProps = {
   isVisitor: true,
   showLiga: false,
   showRelatorio: true,
-  showLoja: true,
   showBattlepass: true,
   showRankedComPro: false,
 };
@@ -43,15 +42,17 @@ function ordem(html: string) {
 }
 
 describe("capa Jogar, Evoluir e Personalizar", () => {
-  it("prioriza o relatório e mantém a prévia da liga com o find em pausa", () => {
+  it("prioriza o jogo, abrindo o menu mesmo quando a busca está em pausa", () => {
     const html = render();
-    expect(ordem(html)).toEqual(["evoluir", "jogar", "personalizar"]);
+    expect(ordem(html)).toEqual(["jogar", "evoluir", "personalizar"]);
     expect(html).toContain(pt.capa.playPaused);
     expect(html).toContain(pt.capa.reportTry);
-    expect(html).toContain(pt.capa.playPreview);
-    expect(html).toContain('href="/liga"');
-    expect(html.match(/data-home-primary=""/g)).toHaveLength(1);
-    expect(html).toMatch(/<a[^>]+data-home-primary=""[^>]+href="\/minhas-partidas"/);
+    expect(html).toContain(pt.capa.playMenu);
+    expect(html).toMatch(/<button[^>]+aria-haspopup="dialog"[^>]*>.*<\/button>/);
+    expect(html).not.toContain('data-home-primary'); // O único CTA verde vive no dock.
+    expect(html).toContain('href="/minhas-partidas"');
+    expect(html).toContain('href="/partidas"');
+    expect(html).toContain('href="/ranking"');
     expect(html).not.toContain("utm_source=");
     expect(html).not.toContain('href="/queue"');
   });
@@ -59,11 +60,11 @@ describe("capa Jogar, Evoluir e Personalizar", () => {
   it("com a chave da liga, explica as regras sem anunciar bot disponível ou iniciar a busca", () => {
     const html = render({ showLiga: true });
     expect(ordem(html)).toEqual(["jogar", "evoluir", "personalizar"]);
-    expect(html).toContain(pt.capa.playRules);
+    expect(html).toContain(pt.capa.playMenu);
     expect(html).toContain(pt.capa.playRulesBody);
     expect(html).not.toMatch(/Jogar Dota|fila aberta|bot (?:online|pronto)|buscar agora/i);
     expect(html).not.toContain('href="/queue"');
-    expect(html).toContain('href="/liga"');
+    expect(html).not.toContain('href="/liga"');
     expect(html).not.toContain(pt.capa.playPaused);
     expect(html).not.toContain("data-home-primary");
     expect(html).not.toContain('href="/mmr"');
@@ -77,14 +78,14 @@ describe("capa Jogar, Evoluir e Personalizar", () => {
     expect(html).not.toContain(pt.capa.reportTry);
   });
 
-  it("mantém a party e a assinatura como ofertas independentes, respeitando suas chaves", () => {
+  it("deixa a party no menu e respeita as chaves de PRO e assinatura", () => {
     const html = render({ isVisitor: false, showRankedComPro: true });
-    expect(html).toContain('href="/fila"');
+    expect(html).not.toContain('href="/fila"');
     expect(html).toContain('href="/ranked-com-pro"');
     expect(html).toContain('href="/planos"');
     expect(html).toContain(pt.capa.reportMatches);
     expect(html).toContain(pt.capa.styleAction);
-    const desligadas = render({ showLoja: false, showBattlepass: false });
+    const desligadas = render({ showBattlepass: false });
     expect(desligadas).not.toContain('href="/fila"');
     expect(desligadas).not.toContain('href="/planos"');
     expect(desligadas).toContain('name="next" value="/colecao"');
@@ -118,26 +119,27 @@ describe("capa Jogar, Evoluir e Personalizar", () => {
     expect(html).not.toContain(pt.capa.styleSignIn);
   });
 
-  it("preserva as ações possíveis nas 64 combinações de visitante e chaves", () => {
-    for (let mask = 0; mask < 64; mask++) {
+  it("preserva as ações possíveis nas 32 combinações de visitante e chaves", () => {
+    for (let mask = 0; mask < 32; mask++) {
       const flags = {
         isVisitor: Boolean(mask & 1), showLiga: Boolean(mask & 2),
-        showRelatorio: Boolean(mask & 4), showLoja: Boolean(mask & 8),
-        showBattlepass: Boolean(mask & 16), showRankedComPro: Boolean(mask & 32),
+        showRelatorio: Boolean(mask & 4),
+        showBattlepass: Boolean(mask & 8), showRankedComPro: Boolean(mask & 16),
       };
       const html = render(flags);
       const report = flags.showRelatorio ? "/minhas-partidas" : "/meta";
       const links = [...html.matchAll(/<a [^>]*href="([^"]+)"/g)].map((m) => m[1]);
       expect(links, JSON.stringify(flags)).toEqual([
-        ...(flags.showLiga ? ["/liga", report] : [report, "/liga"]),
+        report,
         ...(!flags.isVisitor ? ["/colecao"] : []),
         ...(flags.showBattlepass ? ["/planos"] : []),
-        ...(flags.showLoja ? ["/fila"] : []),
+        "/partidas", "/ranking",
         ...(!flags.isVisitor && flags.showRankedComPro ? ["/ranked-com-pro"] : []),
         "/metodologia",
       ]);
       expect(html.includes('name="next" value="/colecao"')).toBe(flags.isVisitor);
-      expect(html.includes("data-home-primary")).toBe(!flags.showLiga);
+      expect(html).not.toContain("data-home-primary");
+      expect(ordem(html)[0]).toBe("jogar");
     }
   });
 

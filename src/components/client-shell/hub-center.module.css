@@ -1,0 +1,147 @@
+/* Os três recortes vêm das miniaturas do próprio acervo, não do vídeo da capa.
+   Só a luz sobre o metal se move. A arte não toma o espaço do texto. */
+.jogar {
+  --scene: url("/dota/backgrounds/bg-10-thumb.jpg");
+  --light: var(--color-play-primary);
+}
+
+.evoluir {
+  --scene: url("/dota/backgrounds/bg-09-thumb.jpg");
+  --light: var(--color-text-display);
+}
+
+.personalizar {
+  --scene: url("/dota/backgrounds/bg-02-thumb.jpg");
+  --light: var(--color-gold-bright);
+}
+
+.art {
+  position: relative;
+  overflow: hidden;
+  height: clamp(5.5rem, 14cqi, 10rem);
+  background: var(--scene) center / cover;
+  mask-image: linear-gradient(black 60%, transparent);
+}
+
+.art::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  transform: translateX(-100%);
+  background: linear-gradient(115deg, transparent 29%, color-mix(in oklab, var(--light) 36%, transparent) 50%, transparent 60%);
+}
+
+.copy {
+  position: relative;
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  margin-top: -0.4rem;
+  padding: 0 clamp(0.75rem, 1.8cqi, 1.25rem);
+  overflow-wrap: anywhere;
+}
+
+/* Cartões deitados em celulares e no centro estreito entre as duas colunas. */
+@container (width < 31rem) {
+  .art {
+    position: absolute;
+    inset: 0 0 0 auto;
+    width: 46%;
+    height: auto;
+    mask-image: linear-gradient(to right, transparent, black), linear-gradient(black 30%, transparent 94%);
+    mask-composite: intersect;
+  }
+
+  .copy {
+    margin-top: 0;
+    padding-top: 0.625rem;
+    padding-right: 22%;
+    text-shadow: 0 1px 4px var(--color-bg-deep);
+  }
+}
+
+@container (20rem <= width < 31rem) {
+  .copy {
+    display: grid;
+    grid-template-columns: auto minmax(0, 1fr);
+    align-items: center;
+    gap: 0.25rem 0.6rem;
+  }
+
+  .copy h2 {
+    grid-row: 1;
+    margin: 0;
+    font-size: 1.5rem;
+  }
+
+  .copy p:last-of-type,
+  .copy > div {
+    grid-column: 1 / -1;
+    margin: 0;
+  }
+}
+
+/* Com 720 px de altura o placar, MMR e comunidade cabem sem reduzir a letra.
+   Se houver outros cards ou texto ampliado a própria coluna continua rolável. */
+@media (max-height: 50rem) {
+  .rail {
+    gap: 0.5rem;
+    padding-block: 0.25rem;
+  }
+
+  .rail a {
+    min-height: 2rem;
+    padding-block: 0.25rem;
+  }
+
+  .rail .medal {
+    height: 3rem;
+    flex-basis: 3rem;
+  }
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .portal {
+    transition: transform var(--motion-duration-standard) var(--motion-ease-soft-landing);
+  }
+
+  .art::after {
+    animation: reflexo var(--motion-duration-cinematic) var(--motion-ease-cinematic) 1;
+  }
+
+  .evoluir .art::after { animation-delay: var(--motion-duration-standard); }
+  .personalizar .art::after { animation-delay: var(--motion-duration-hero); }
+
+  .portal:is(:hover, :focus-within) {
+    transform: translateY(-3px);
+  }
+
+  .portal:is(:hover, :focus-within) .art::after {
+    animation: reflexoAtivo var(--motion-duration-cinematic) var(--motion-ease-cinematic) 1;
+  }
+}
+
+@keyframes reflexo {
+  to { transform: translateX(100%); }
+}
+
+@keyframes reflexoAtivo {
+  to { transform: translateX(100%); }
+}
+
+/* A medalha é uma ilustração do ranking, não a medalha do visitante. */
+.medal {
+  flex: 0 0 4rem;
+  height: 4rem;
+  background: url("/icons/dota-ranks/immortal.png") center / contain no-repeat;
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  article:is(:hover, :focus-within) .medal {
+    animation: destacarMedalha var(--motion-duration-cinematic) var(--motion-ease-soft-landing);
+  }
+}
+
+@keyframes destacarMedalha {
+  45% { transform: translateY(-2px) scale(1.08); }
+}

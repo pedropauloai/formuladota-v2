@@ -13,10 +13,9 @@ import { createClient } from "@/lib/supabase/server";
 import { getIdentityMap } from "@/lib/queries/identities";
 import { ClientShell } from "@/components/client-shell/shell";
 import { Card, CardContent } from "@/components/ui/card";
-import { Button } from "@/components/ui/button";
+import { plate, textLink } from "@/components/v2";
 import { EmptyState } from "@/components/ui/empty-state";
 import { XpAvatarRing } from "@/components/ui/xp-avatar-ring";
-import { UserHoverCard } from "@/components/profile/user-hover-card";
 import { SocialIconsRow, type SocialLinks } from "@/components/profile/social-icons-row";
 import { SeasonRankMedal } from "@/components/ui/season-rank-medal";
 import { xpProgress } from "@/lib/levels";
@@ -52,79 +51,58 @@ export default async function RankingPage(props: {
 }) {
   const t = await getTranslations("ranking");
   const params = await props.searchParams;
-  const page = Math.max(1, parseInt(params.page ?? "1") || 1);
-  const search = (params.q ?? "").trim().toLowerCase();
+  const number = Number(params.page);
+  const page = Number.isInteger(number) && number > 0 && number <= 1_000_000 ? number : 1;
+  const search = typeof params.q === "string" ? params.q.trim().slice(0, 64).toLowerCase() : "";
 
   const supabase = await createClient();
 
   // Season ativa + Mural em PARALELO (independentes — perf 2026-07-03).
   // Banidos NÃO aparecem no ranking (Pedro 2026-07-02). RPC pública (DEFINER) do
   // Mural — user_warnings tem RLS restrita, então essa é a via legível pra todos.
-  const [{ data: season }, { data: punished }] = await Promise.all([
+  const [{ data: season, error: seasonError }, { data: punished, error: wallError }] = await Promise.all([
     supabase
       .from("seasons")
-      .select("id, name, started_at, ended_at")
+      .select("id, name, ended_at")
       .eq("active", true)
       .limit(1)
-      .single(),
+      .maybeSingle(),
     supabase.rpc("wall_of_shame"),
   ]);
 
-  if (!season) {
-    return (
-      <ClientShell currentRoute="/ranking">
-        <RankingEmptyShell />
-      </ClientShell>
-    );
-  }
-  const bannedIds = ((punished ?? []) as { user_id: string; status: string }[])
+  if (seasonError || wallError || !Array.isArray(punished)) return <RankingState unavailable />;
+  if (!season) return <RankingState />;
+  const banned = new Set((punished as { user_id: string; status: string }[])
     .filter((p) => p.status === "banned")
-    .map((p) => p.user_id);
-  const banFilter = bannedIds.length ? `(${bannedIds.join(",")})` : null;
+    .map((p) => p.user_id));
 
   // ELEGIBILIDADE (Pedro 2026-07-06): só aparece no ranking quem tem STEAM vinculado E
   // MEDALHA pública (career.rankTier via Stratz). Conta sem Steam ou sem medalha não
   // entra. As queries abaixo são restringidas com .in(eligibleIds).
-  const [{ data: steamRows }, { data: careerRows }] = await Promise.all([
+  const [{ data: steamRows, error: steamError }, { data: careerRows, error: careerError }] = await Promise.all([
     supabase.from("steam_links").select("user_id"),
-    supabase.from("user_stats_extended").select("user_id, career"),
+    supabase.from("user_stats_extended").select("user_id, rank_tier:career->rankTier"),
   ]);
+  if (steamError || careerError) return <RankingState unavailable />;
   const steamSet = new Set((steamRows ?? []).map((r) => r.user_id as string));
   const eligibleIds = (careerRows ?? [])
     .filter((r) => {
-      const rt = (r.career as { rankTier?: number | null } | null)?.rankTier;
-      return typeof rt === "number" && rt > 0 && steamSet.has(r.user_id as string);
+      const rt = r.rank_tier;
+      return typeof rt === "number" && rt > 0 && steamSet.has(r.user_id as string) && !banned.has(r.user_id as string);
     })
     .map((r) => r.user_id as string);
 
-  // Top 3 sempre visível (não paginado). NÃO é awaited aqui — resolve em
-  // paralelo com a lista paginada mais abaixo (Promise.all).
-  let top3Query = supabase
-    .from("player_season_mmr")
-    .select("user_id, mmr, vitorias, derrotas, partidas_total, mvps")
-    .eq("season_id", season.id)
-    .in("user_id", eligibleIds)
-    .order("mmr", { ascending: false })
-    .limit(3);
-  if (banFilter) top3Query = top3Query.not("user_id", "in", banFilter);
-
-  // Lista paginada (offset)
+  // A página inicial já inclui as três primeiras posições. Não faça uma segunda
+  // leitura do pódio nem repita os jogadores na lista. O registro extra confirma a próxima página.
   const offset = (page - 1) * PAGE_SIZE;
-  let listQuery = supabase
-    .from("player_season_mmr")
-    .select("user_id, mmr, vitorias, derrotas, partidas_total, mvps")
-    .eq("season_id", season.id)
-    .in("user_id", eligibleIds)
-    .order("mmr", { ascending: false })
-    .range(offset, offset + PAGE_SIZE - 1);
-
+  let ids = eligibleIds;
   if (search) {
-    // Busca por nick em profiles.username (Discord) E steam_links.persona
+    // Busca por nick na projeção pública (Discord) E steam_links.persona
     // (identidade exibida desde a migration 054) — 2 queries paralelas.
-    const [{ data: matchingProfiles }, { data: matchingSteam }] =
+    const [{ data: matchingProfiles, error: profilesError }, { data: matchingSteam, error: namesError }] =
       await Promise.all([
         supabase
-          .from("profiles")
+          .from("public_player_identities")
           .select("id")
           .ilike("username", `%${search}%`)
           .limit(50),
@@ -134,39 +112,44 @@ export default async function RankingPage(props: {
           .ilike("persona", `%${search}%`)
           .limit(50),
       ]);
+    if (profilesError || namesError) return <RankingState unavailable />;
     // Só busca entre elegíveis (Steam + medalha) — mesma regra do ranking.
     const eligibleSet = new Set(eligibleIds);
-    const matchIds = [
+    ids = [
       ...new Set([
         ...(matchingProfiles ?? []).map((p) => p.id),
         ...(matchingSteam ?? []).map((s) => s.user_id),
       ]),
     ].filter((id) => eligibleSet.has(id as string));
-    if (matchIds.length === 0) {
-      return (
-        <ClientShell currentRoute="/ranking">
-          <NoMatchShell searchTerm={search} seasonName={season.name} />
-        </ClientShell>
-      );
-    }
-    listQuery = supabase
-      .from("player_season_mmr")
-      .select("user_id, mmr, vitorias, derrotas, partidas_total, mvps")
-      .eq("season_id", season.id)
-      .in("user_id", matchIds)
-      .order("mmr", { ascending: false });
   }
 
-  if (banFilter) listQuery = listQuery.not("user_id", "in", banFilter);
-  // Top 3 + lista em paralelo (as duas queries são independentes).
-  const [{ data: top3 }, { data: list }] = await Promise.all([top3Query, listQuery]);
-  const rows: { user_id: string; mmr: number; vitorias: number; derrotas: number; partidas_total: number; mvps: number }[] =
-    list ?? [];
-  const top3List: typeof rows = top3 ?? [];
+  const ranking = () => supabase
+    .from("player_season_mmr")
+    .select("user_id, mmr, vitorias, derrotas, partidas_total, mvps")
+    .eq("season_id", season.id)
+    .in("user_id", ids)
+    .order("mmr", { ascending: false })
+    .order("user_id", { ascending: true });
+  const empty = { data: [], error: null };
+  const [list, podium] = await Promise.all([
+    ids.length === 0 ? empty : search ? ranking().limit(100) : ranking().range(offset, offset + PAGE_SIZE),
+    page > 1 && !search && ids.length > 0 ? ranking().limit(3) : empty,
+  ]);
+  if (list.error || podium.error) return <RankingState unavailable />;
+  if (search && !list.data?.length) {
+    return (
+      <ClientShell currentRoute="/ranking">
+        <NoMatchShell searchTerm={search} seasonName={season.name} />
+      </ClientShell>
+    );
+  }
+  const hasNext = !search && (list.data?.length ?? 0) > PAGE_SIZE;
+  const rows = (list.data ?? []).slice(0, search ? 100 : PAGE_SIZE);
+  const top3List = search ? [] : page === 1 ? rows.slice(0, 3) : podium.data ?? [];
 
   // Identidade via FONTE ÚNICA (getIdentityMap): Discord-first pra QUALQUER viewer
   // (visitante/user/admin) — antes caía no nick Steam pra não-admin por causa da RLS.
-  const allUserIds = Array.from(new Set([...top3List.map((r) => r.user_id), ...rows.map((r) => r.user_id)]));
+  const allUserIds = Array.from(new Set([...top3List, ...rows].map((r) => r.user_id as string)));
   const [identityMap, levelsRes] = await Promise.all([
     getIdentityMap(supabase, allUserIds),
     allUserIds.length > 0
@@ -243,15 +226,7 @@ export default async function RankingPage(props: {
               />
             </div>
           </div>
-          {/* CTA grande e destacado — atalho pra página didática do MMR. */}
-          <Link
-            href="/mmr"
-            className="group inline-flex shrink-0 items-center gap-2.5 self-start rounded-md border-2 border-brand-primary bg-brand-primary/15 px-5 py-3 font-display text-lg font-bold uppercase tracking-wide text-text-display shadow-lg shadow-black/40 backdrop-blur-sm transition-all hover:scale-[1.02] hover:bg-brand-primary/25 md:self-center md:text-xl"
-          >
-            <HelpCircle className="size-5 text-brand-primary md:size-6" aria-hidden="true" />
-            Como funciona o MMR?
-            <span className="transition-transform group-hover:translate-x-0.5">→</span>
-          </Link>
+          <MmrLink />
         </header>
 
         {/* Cabeçalho da lista: rótulo à esquerda + busca SUTIL à direita (Pedro
@@ -279,7 +254,8 @@ export default async function RankingPage(props: {
         {/* List — na 1ª página começa no #4 (o pódio acima já mostra 1–3). */}
         <ol className="space-y-2">
           {listHydrated.map((row, idx) => {
-            const position = search ? idx + 1 : offset + idx + 1;
+            // A posição na lista filtrada não é uma colocação na temporada.
+            const position = search ? null : offset + idx + 1;
             if (!search && page === 1 && idx < 3) return null;
             return <RankingRow key={row.user_id} row={row} position={position} />;
           })}
@@ -288,8 +264,8 @@ export default async function RankingPage(props: {
         {/* Pagination — aparece se há pra onde ir: página > 1 (voltar) OU lista cheia
             (avançar). Antes só renderizava com lista CHEIA → na última página sumia
             inteira e não dava pra VOLTAR (Pedro 2026-07-06). */}
-        {!search && (page > 1 || listHydrated.length === PAGE_SIZE) && (
-          <Pagination currentPage={page} hasNext={listHydrated.length === PAGE_SIZE} />
+        {!search && (page > 1 || hasNext) && (
+          <Pagination currentPage={page} hasNext={hasNext} />
         )}
 
         {listHydrated.length === 0 && !search && top3Hydrated.length === 0 && (
@@ -297,7 +273,6 @@ export default async function RankingPage(props: {
             title={t("emptyTitle")}
             description={t("emptyDescription")}
             icon={<Trophy />}
-            principle="random"
           />
         )}
       </div>
@@ -330,7 +305,7 @@ function TopCard({ row, position }: { row: RankRow; position: number }) {
           {/* Posição top 3 = valor/progresso → gold-bright (Pedro 2026-06-11) */}
           <span className="font-display text-2xl tabular-nums text-gold-bright">#{position}</span>
         </div>
-        <UserHoverCard userId={row.user_id} className="flex items-center gap-3">
+        <Link href={`/perfil/u/${row.user_id}`} className="flex items-center gap-3">
           <XpAvatarRing
             src={row.avatar_url ?? undefined}
             alt={row.username ?? t("anonymous")}
@@ -350,7 +325,7 @@ function TopCard({ row, position }: { row: RankRow; position: number }) {
               {row.mmr} <span className="text-gold-muted">MMR</span>
             </p>
           </div>
-        </UserHoverCard>
+        </Link>
         <div className="flex flex-col gap-3 border-t border-border-subtle pt-3">
           {/* Vitrine: só redes vinculadas (sem placeholders). */}
           <SocialIconsRow
@@ -451,17 +426,17 @@ function RankStats({
   );
 }
 
-function RankingRow({ row, position }: { row: RankRow; position: number }) {
+function RankingRow({ row, position }: { row: RankRow; position: number | null }) {
   const t = useTranslations("ranking");
 
   return (
     <li className="flex items-center gap-3 rounded-md border border-border-subtle bg-bg-base p-3 transition-colors hover:border-border-brand">
       {/* Posição no ranking = valor/progresso → GOLD (Pedro 2026-06-11) */}
-      <span className="w-12 shrink-0 text-center font-display text-2xl 2xl:text-3xl tabular-nums text-gold">#{position}</span>
+      {position !== null && <span className="w-12 shrink-0 text-center font-display text-2xl 2xl:text-3xl tabular-nums text-gold">#{position}</span>}
       {/* Identidade (link) + redes lado a lado — as redes ficam FORA do link
           (âncora dentro de âncora é HTML inválido) mas coladas ao nome. */}
       <div className="flex min-w-0 flex-1 items-center gap-2.5">
-        <UserHoverCard userId={row.user_id} className="flex min-w-0 items-center gap-3">
+        <Link href={`/perfil/u/${row.user_id}`} className="flex min-w-0 items-center gap-3">
           <XpAvatarRing
             src={row.avatar_url ?? undefined}
             alt={row.username ?? t("anonymous")}
@@ -476,7 +451,7 @@ function RankingRow({ row, position }: { row: RankRow; position: number }) {
           <p className="min-w-0 truncate font-body text-lg 2xl:text-xl font-medium text-text-display hover:text-brand-primary transition-colors">
             {row.username ?? t("anonymous")}
           </p>
-        </UserHoverCard>
+        </Link>
         {/* Redes VINCULADAS ao lado do nome (identificação). Pedro 2026-07-03. */}
         <SocialIconsRow
           links={row.socialLinks}
@@ -505,6 +480,8 @@ function SearchBar({ initialQuery }: { initialQuery: string }) {
         type="search"
         name="q"
         defaultValue={initialQuery}
+        aria-label={t("searchPlaceholder")}
+        maxLength={64}
         placeholder={t("searchPlaceholder")}
         className="min-w-0 flex-1 bg-transparent font-body text-sm text-text-display placeholder:text-text-faded focus:outline-none"
       />
@@ -557,27 +534,43 @@ function NoMatchShell({ searchTerm, seasonName }: { searchTerm: string; seasonNa
         description={t("noMatchDescription", { season: seasonName })}
         icon={<Search />}
         action={
-          <Link href="/ranking">
-            <Button variant="secondary" size="md">
-              {t("backToRanking")}
-            </Button>
-          </Link>
+          <div className="flex flex-wrap items-center justify-center gap-4">
+            <Link href="/ranking" className={textLink}>{t("backToRanking")}</Link>
+            <MmrLink />
+          </div>
         }
       />
     </div>
   );
 }
 
-function RankingEmptyShell() {
-  const t = useTranslations("ranking");
+function MmrLink() {
+  const t = useTranslations("hoverCard");
   return (
-    <div className="px-6 py-20">
-      <EmptyState
-        title={t("emptyTitle")}
-        description={t("emptyDescription")}
-        icon={<Trophy />}
-        principle="random"
-      />
-    </div>
+    <Link href="/mmr" className={plate({ kind: "ghost" })}>
+      <HelpCircle size={18} aria-hidden="true" />{t("howMmrWorks")}
+    </Link>
+  );
+}
+
+function RankingState({ unavailable = false }: { unavailable?: boolean }) {
+  const t = useTranslations("ranking");
+  const matches = useTranslations("matchesFeed");
+  return (
+    <ClientShell currentRoute="/ranking">
+      <div className="px-6 py-20">
+        <EmptyState
+          title={t(unavailable ? "unavailableTitle" : "noSeasonTitle")}
+          description={t(unavailable ? "unavailableText" : "noSeasonText")}
+          icon={<Trophy />}
+          action={
+            <div className="flex flex-wrap items-center justify-center gap-4">
+              <MmrLink />
+              <Link href="/partidas" className={textLink}>{matches("title")}</Link>
+            </div>
+          }
+        />
+      </div>
+    </ClientShell>
   );
 }

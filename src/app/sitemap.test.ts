@@ -50,8 +50,8 @@ describe("sitemap da loja e as demais páginas públicas", () => {
     ]);
     const routes = await sitemap();
     const paths = routes.map(({ url }) => new URL(url).pathname);
-    expect(paths).toEqual(expect.arrayContaining(["/loja", "/loja/produto-ficticio", "/fila", "/liga", "/planos", "/meta/tinker"]));
-    for (const path of ["/loja/party-ficticia", "/ranking", "/torneios", "/times", "/minhas-partidas"]) {
+    expect(paths).toEqual(expect.arrayContaining(["/loja", "/loja/produto-ficticio", "/fila", "/liga", "/partidas", "/ranking", "/mmr", "/planos", "/meta/tinker"]));
+    for (const path of ["/loja/party-ficticia", "/torneios", "/times", "/minhas-partidas"]) {
       expect(paths).not.toContain(path);
     }
     const loja = routes.find(({ url }) => url === SITE_URL + "/loja");

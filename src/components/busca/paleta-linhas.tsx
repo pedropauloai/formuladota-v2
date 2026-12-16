@@ -55,6 +55,7 @@ const ICONE: Record<ChavePagina, LucideIcon> = {
   planos: Crown,
   liga: Award,
   ranking: Medal,
+  mmr: Trophy,
   times: Users,
   torneios: Trophy,
   subirMmr: TrendingUp,
