@@ -383,6 +383,7 @@ export async function ClientShell({
             friends={friendsPanel.friends}
             ringVariant={ringVariant}
             frame={frameCosmetic}
+            badge={equipped?.badge}
           />
         )}
 
@@ -526,6 +527,7 @@ export async function ClientShell({
           friends={friendsPanel.friends}
           ringVariant={ringVariant}
           frame={frameCosmetic}
+          badge={equipped?.badge}
         />
       )}
 

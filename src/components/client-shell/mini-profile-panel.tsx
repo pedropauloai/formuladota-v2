@@ -36,10 +36,11 @@ import { plate } from "@/components/v2";
 import { toggleSidebar } from "@/lib/auth/sidebar-preference";
 import { FriendsList } from "@/components/profile/friends-list";
 import { PartyFrame } from "@/components/party/party-frame";
+import { SeloEquipado } from "@/components/cosmetics/selo-equipado";
 import { XpAvatarRing } from "@/components/ui/xp-avatar-ring";
 import type { FriendListEntry } from "@/lib/queries/friends";
 import type { PartyView } from "@/lib/queries/party";
-import type { RingAsset, FrameAsset } from "@/lib/cosmetics";
+import type { RingAsset, FrameAsset, BadgeAsset } from "@/lib/cosmetics";
 
 interface Props {
   isVisitor: boolean;
@@ -76,6 +77,7 @@ interface Props {
   ringVariant?: RingAsset | null;
   /** Cosmético de moldura equipado. */
   frame?: FrameAsset | null;
+  badge?: BadgeAsset | null;
 }
 
 export function MiniProfilePanel({
@@ -97,6 +99,7 @@ export function MiniProfilePanel({
   friends = [],
   ringVariant = null,
   frame = null,
+  badge = null,
 }: Props) {
   // Pedidos RECEBIDOS pedem ação — badge visível mesmo com o painel fechado.
   const pendingIncomingCount = initialPending.filter(
@@ -178,6 +181,7 @@ export function MiniProfilePanel({
           currentLobbyId={currentLobbyId}
           ringVariant={ringVariant}
           frame={frame}
+          badge={badge}
         />
       )}
 
@@ -359,6 +363,7 @@ function ExpandedPanel({
   currentLobbyId,
   ringVariant,
   frame,
+  badge,
 }: {
   persona: string | null;
   avatar: string | null;
@@ -373,6 +378,7 @@ function ExpandedPanel({
   currentLobbyId: string | null;
   ringVariant: RingAsset | null;
   frame: FrameAsset | null;
+  badge: BadgeAsset | null;
 }) {
   const t = useTranslations("shell");
   const name = persona ?? t("anon");
@@ -397,12 +403,14 @@ function ExpandedPanel({
             size={52}
             ringVariant={ringVariant}
             frame={frame}
+            molduraEmDestaque
             premiumEffect
           />
           <div className="flex-1 min-w-0">
-            <p className="font-display text-lg font-semibold text-text-display truncate">
-              {name}
-            </p>
+            <div className="flex min-w-0 items-center gap-1.5">
+              <p className="min-w-0 truncate font-display text-lg font-semibold text-text-display">{name}</p>
+              {badge && <SeloEquipado asset={badge} />}
+            </div>
             <p className="font-display text-sm font-semibold text-brand-primary/80 mt-0.5">
               [{tag}]
               {isAdmin && (

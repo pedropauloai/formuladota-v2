@@ -7,6 +7,9 @@ import { useTransition } from "react";
 import { useRouter } from "next/navigation";
 import { Lock, Sparkles, GraduationCap } from "lucide-react";
 import { useTranslations } from "next-intl";
+import { Raridade } from "./raridade";
+import { gravuraDoSelo, SeloEquipado } from "./selo-equipado";
+import { panel, plate } from "@/components/v2/plate";
 import { XpAvatarRing } from "@/components/ui/xp-avatar-ring";
 import { ShaderSmoke } from "@/components/ui/shader-smoke";
 import { equipCosmetic, unequipSlot } from "@/actions/cosmetics";
@@ -39,7 +42,7 @@ export function CosmeticPreview({ item, level }: { item: Pick<CollectionItem, "s
         alt={item.name}
         fallback="FD"
         level={level}
-        pct={1}
+        pct={.68}
         ringVariant={asRingAsset(item.assetRef)}
         size={40}
       />
@@ -55,6 +58,7 @@ export function CosmeticPreview({ item, level }: { item: Pick<CollectionItem, "s
         pct={1}
         ringVariant={{ kind: "none" }}
         frame={asFrameAsset(item.assetRef)}
+        molduraEmDestaque
         size={40}
       />
     );
@@ -71,7 +75,7 @@ export function CosmeticPreview({ item, level }: { item: Pick<CollectionItem, "s
     const b = asBadgeAsset(item.assetRef);
     return (
       <span className="flex size-11 items-center justify-center rounded-sm border border-brand-primary/40 bg-bg-deep text-brand-primary">
-        <BadgeIcon name={b?.icon} />
+        {gravuraDoSelo(b) ? <SeloEquipado asset={b} decorativo /> : <BadgeIcon name={b?.icon} />}
       </span>
     );
   }
@@ -124,21 +128,19 @@ export function CosmeticCard({
   return (
     <div
       className={cn(
-        "flex flex-col items-center gap-2 rounded-md border bg-bg-base p-3 transition-colors",
+        panel("neutral"), "flex min-w-0 flex-col items-center gap-2 p-2.5 transition-colors sm:p-3",
         item.equipped ? "border-brand-primary" : rarity.border,
         !item.owned && "opacity-60"
       )}
     >
-      <div className="flex h-16 w-full items-center justify-center">
+      <div className="flex h-[4.5rem] w-full items-center justify-center">
         <CosmeticPreview item={item} level={level} />
       </div>
-      <div className="text-center">
+      <div className="flex min-h-[3.1rem] w-full flex-1 flex-col items-center justify-center gap-0.5 text-center">
         <p className="font-display text-[13px] font-semibold leading-tight text-text-display">
           {item.name}
         </p>
-        <p className={cn("font-display text-[10px] uppercase tracking-wide", rarity.text)}>
-          {rarity.label}
-        </p>
+        <Raridade grau={item.rarity} />
       </div>
 
       {item.owned ? (
@@ -146,11 +148,11 @@ export function CosmeticCard({
           type="button"
           onClick={handleClick}
           disabled={pending}
+          aria-pressed={item.equipped}
           className={cn(
-            "w-full rounded-sm border px-2 py-1 font-display text-[12px] font-semibold uppercase tracking-wide transition-colors disabled:opacity-60",
-            item.equipped
-              ? "border-brand-primary bg-brand-primary/15 text-text-display hover:bg-brand-primary/25"
-              : "border-border-strong text-text-muted hover:border-brand-primary/60 hover:text-text-display"
+            plate({ kind: "ghost", small: true, block: true }),
+            "min-h-11 sm:min-h-8",
+            item.equipped && "border-brand-primary text-text-display"
           )}
         >
           {item.equipped ? t("equipped") : t("equip")}

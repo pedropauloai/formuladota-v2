@@ -58,6 +58,8 @@ import type { ProfileForMe } from "@/lib/queries/profile";
 import type { CareerStats } from "@/lib/dota/career";
 import type { ValveMedal } from "@/lib/dota/rank-badges";
 import type { CoachingReview } from "@/lib/queries/coaching-reviews";
+import { SeloEquipado } from "@/components/cosmetics/selo-equipado";
+import type { EquippedCosmetics } from "@/lib/queries/cosmetics";
 import { BattlepassSeal } from "@/components/battlepass/battlepass-seal";
 
 interface Props {
@@ -68,6 +70,8 @@ interface Props {
   /** Nível da conta + progresso de XP no nível (0-1) — anel de XP do header. */
   level: number;
   xpPct?: number;
+  /** Itens equipados do dono deste perfil; a consulta do fundo já os entrega. */
+  cosmetics?: Pick<EquippedCosmetics, "ring" | "frame" | "badge">;
   editing: boolean;
   /** Stats de carreira OpenDota (cache 24h) — null = sem Steam/sem dados. */
   career: CareerStats | null;
@@ -96,6 +100,7 @@ export function ProfilePage({
   valveMedal,
   level,
   xpPct = 0,
+  cosmetics,
   editing,
   career,
   coachingReviews,
@@ -187,7 +192,7 @@ export function ProfilePage({
               e poluía. Fundo = o premium global; um dia o user escolhe um bg da
               biblioteca de assets (slot cosmético profile_theme). */}
           <header className="relative mb-4 shrink-0 overflow-hidden rounded-sm border border-border-subtle/60 bg-bg-elevated/30">
-            <div className="relative flex items-center gap-5 p-4">
+            <div className="relative flex items-center gap-2.5 p-4 sm:gap-5">
               {/* Avatar — em edição vira editável NO PRÓPRIO avatar (popover de
                   câmera com upload + retrato), sem componente/card separado. */}
               <AvatarPortraitEdit
@@ -197,6 +202,8 @@ export function ProfilePage({
                 fallback={(profile.username ?? "??").slice(0, 2).toUpperCase()}
                 level={level}
                 xpPct={xpPct}
+                ringVariant={cosmetics?.ring}
+                frame={cosmetics?.frame}
                 userId={profile.userId}
                 initialAvatar={profile.avatarUrl}
                 initialPortrait={profile.heroPortraitSlug}
@@ -207,10 +214,11 @@ export function ProfilePage({
                 <MedalPair dotaRank={valveMedal.rank} dotaStars={valveMedal.stars} size="lg" className="shrink-0" />
               )}
               <div className="flex-1 min-w-0">
-                <div className="flex items-center gap-2.5">
-                  <h1 className="font-display text-[28px] font-bold text-text-display leading-tight truncate">
+                <div className="flex min-w-0 flex-wrap items-center gap-x-2.5 gap-y-1 sm:flex-nowrap">
+                  <h1 className="min-w-0 truncate font-display text-xl font-bold leading-tight text-text-display sm:text-[28px]">
                     {profile.username ?? t("anonymous")}
                   </h1>
+                  {cosmetics?.badge && <SeloEquipado asset={cosmetics.badge} />}
                   {battlepass && <BattlepassSeal />}
                   {/* Link do perfil no STRATZ (a medalha da Valve já está entre a foto e o nome). */}
                   {career && (

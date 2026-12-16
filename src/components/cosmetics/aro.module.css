@@ -1,0 +1,106 @@
+.aro {
+  pointer-events: none;
+  position: absolute;
+  overflow: visible;
+  inset: -9.25%;
+  width: 118.5%;
+  height: 118.5%;
+  --claro: var(--color-text-display);
+  --voltas: 1;
+  --meias-voltas: 2;
+  --medio: var(--color-metal-iron, #8a8d93);
+  --escuro: #313941;
+  --fio: var(--color-metal-silver, #c2c8d1);
+  --lume: var(--color-metal-silver, #c2c8d1);
+  --volta: 4s;
+}
+.aro[data-aro="mare"] {
+  --claro: #d8fff1;
+  --medio: #4eae9f;
+  --escuro: #103639;
+  --fio: #389caa;
+  --lume: #92ffe7;
+}
+.aro[data-aro="tracado"] {
+  --escuro: var(--color-brand-primary-deep);
+  --fio: var(--color-brand-primary);
+  --lume: #ffb057;
+  --volta: 3.6s;
+}
+.aro[data-aro="coroa"] {
+  --claro: #fff5cb;
+  --medio: var(--color-gold);
+  --escuro: #643915;
+  --fio: var(--color-gold-bright);
+  --lume: #ffca69;
+}
+.aro[data-aro-feitio="equipado"] {
+  inset: -4%;
+  width: 108%;
+  height: 108%;
+}
+.aro[data-aro="forja"] {
+  --claro: #ffddd1;
+  --medio: #ad8178;
+  --escuro: #231719;
+  --fio: var(--color-brand-primary);
+  --lume: #f6a98a;
+}
+.aro[data-aro="dourada"] {
+  --claro: var(--color-gold-cream);
+  --medio: var(--color-gold-muted);
+  --escuro: #3a2e19;
+  --fio: var(--color-gold);
+  --lume: var(--color-gold-bright);
+}
+.aro[data-aro="mistica"] {
+  --claro: var(--color-gold-cream);
+  --medio: #a87b51;
+  --escuro: #291720;
+  --fio: #df514b;
+  --lume: #ffab88;
+  --volta: 3.6s;
+}
+.aro[data-aro="mistica"] [data-diadema] { transform: translateY(4px); }
+.aro[data-aro-movimento="loop"] { --voltas: infinite; --meias-voltas: infinite; }
+.rastro, .feixe, .ponta, .pulso, .faisca, .oposto { opacity: 0; }
+@media (prefers-reduced-motion: no-preference) {
+  .aro:where(
+    [data-aro-movimento="loop"],
+    :global([data-avatar-cosmetico]:hover) > [data-aro-movimento="uma-volta"],
+    :global(:is(a,button):focus-visible [data-avatar-cosmetico]) > [data-aro-movimento="uma-volta"]
+  ) {
+    .pulso { animation: pulso var(--volta) ease-in-out var(--voltas); }
+    /* A soma torna a volta contínua. Os feixes estão em posições opostas. */
+    .rastro, .feixe, .ponta {
+      stroke-dasharray: var(--arco) calc(100px - var(--arco));
+      animation: passar var(--volta) linear var(--voltas);
+    }
+    .rastro { --arco: 18px; --fim: -82px; --luz: .36; }
+    .feixe { --arco: 10px; --fim: -90px; --luz: .95; }
+    .ponta { --arco: 3px; --fim: -97px; --luz: 1; }
+    .faisca, .oposto {
+      transform-origin: 8px 8px;
+      animation: estalo calc(var(--volta) / 2) ease-out var(--meias-voltas);
+    }
+    .oposto { animation-delay: calc(var(--volta) / -4); }
+  }
+  .aro[data-aro-movimento="loop"] { --desfecho: 1; }
+}
+@media (hover: none) and (pointer: coarse) {
+  .aro[data-aro-movimento="uma-volta"] :is(.pulso,.rastro,.feixe,.ponta,.faisca,.oposto) { animation: none; }
+}
+@keyframes passar {
+  0% { stroke-dashoffset: var(--arco); opacity: var(--luz); }
+  90% { opacity: var(--luz); }
+  100% { stroke-dashoffset: var(--fim); opacity: calc(var(--luz) * var(--desfecho,0)); }
+}
+@keyframes pulso {
+  0%,100% { opacity: .1; }
+  50% { opacity: .6; }
+}
+@keyframes estalo {
+  0% { opacity: .9; transform: scale(.42); }
+  6% { opacity: 1; transform: scale(1); }
+  17%,100% { opacity: 0; transform: translate(-4px,-5px) scale(.85); }
+}

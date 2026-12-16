@@ -3,12 +3,11 @@
 import { useEffect, useState } from "react";
 import { Pause, Play } from "lucide-react";
 import { MedalPair } from "@/components/ui/medal-pair";
-import type { TracadoPreset } from "@/components/ui/tracado-frame";
 import { XpAvatarRing } from "@/components/ui/xp-avatar-ring";
 import { Raridade, type RaridadePrevia } from "@/components/planos/raridade-previa";
 import { panel, plate, v2Page } from "@/components/v2/plate";
 import { cn } from "@/lib/utils";
-import { Aro, type Modelo } from "./aro";
+import { Aro, type Modelo, type TracadoPreset } from "@/components/cosmetics/aro";
 import s from "./provador.module.css";
 
 const PECAS = {
@@ -16,7 +15,8 @@ const PECAS = {
   mare: { nome: "Maré Alta", grau: "raro", metal: "Jade e prata" },
   tracado: { nome: "Traçado", grau: "epico", metal: "Esmalte e aço" },
   coroa: { nome: "Coroa Solar", grau: "lendario", metal: "Ouro e rubi" },
-} as const satisfies Record<Modelo, { nome: string; grau: RaridadePrevia; metal: string }>;
+} as const satisfies Partial<Record<Modelo, { nome: string; grau: RaridadePrevia; metal: string }>>;
+type Amostra = keyof typeof PECAS;
 const OPCOES = [
   { id: "pulso", titulo: "Pulso leve" },
   { id: "feixe", titulo: "Feixe contínuo" },
@@ -25,7 +25,7 @@ const OPCOES = [
 const AVATAR = { src: "/brand/formuladota-mark.png", alt: "", fallback: "FD", level: 12, pct: .54 };
 
 export function TracadoPreview() {
-  const [modelo, setModelo] = useState<Modelo>("tracado");
+  const [modelo, setModelo] = useState<Amostra>("tracado");
   const [preset, setPreset] = useState<TracadoPreset>("faiscas");
   const [ativo, setAtivo] = useState(true);
   const [reflexo, setReflexo] = useState(false);
@@ -81,7 +81,7 @@ export function TracadoPreview() {
         </section>
         <section aria-label="Coleção" className={s.colecao}>
           <div className={s.grade} role="group" aria-label="Escolher moldura">
-            {(Object.keys(PECAS) as Modelo[]).map((id) => (
+            {(Object.keys(PECAS) as Amostra[]).map((id) => (
               <button key={id} type="button" className={cn(panel("neutral"), s.amostra)}
                 aria-pressed={modelo === id && ativo} data-modelo={id}
                 onClick={() => { setModelo(id); setAtivo(true); }}>

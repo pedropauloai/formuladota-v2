@@ -8,6 +8,7 @@ import { useState } from "react";
 import { useTranslations } from "next-intl";
 import { useRouter } from "@/i18n/navigation";
 import { Camera, X } from "lucide-react";
+import type { FrameAsset, RingAsset } from "@/lib/cosmetics";
 import { XpAvatarRing } from "@/components/ui/xp-avatar-ring";
 import { AvatarUpload } from "./avatar-upload";
 import { PortraitEditor } from "./inline-edit-controls";
@@ -20,6 +21,8 @@ interface Props {
   /** Nível da conta (badge no anel) + progresso de XP no nível (0-1, preenche o anel). */
   level: number;
   xpPct: number;
+  ringVariant?: RingAsset | null;
+  frame?: FrameAsset | null;
   userId: string;
   initialAvatar: string | null;
   initialPortrait: string | null;
@@ -32,6 +35,8 @@ export function AvatarPortraitEdit({
   fallback,
   level,
   xpPct,
+  ringVariant,
+  frame,
   userId,
   initialAvatar,
   initialPortrait,
@@ -50,6 +55,9 @@ export function AvatarPortraitEdit({
         level={level}
         pct={xpPct}
         size={72}
+        ringVariant={ringVariant}
+        frame={frame}
+        molduraEmDestaque
         premiumEffect
       />
 

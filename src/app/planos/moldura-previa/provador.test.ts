@@ -2,7 +2,7 @@ import { createElement as h } from "react";
 import { renderToStaticMarkup as render } from "react-dom/server";
 import { describe, expect, it, vi } from "vitest";
 import { TracadoPreview } from "./tracado-preview";
-import { Aro } from "./aro";
+import { Aro } from "@/components/cosmetics/aro";
 
 vi.mock("next-intl", () => ({ useTranslations: () => (key: string) => key }));
 

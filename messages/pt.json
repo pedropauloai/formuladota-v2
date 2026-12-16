@@ -1,9 +1,11 @@
 {
   "colecao": {
+    "badgeInitiated": "Doutrinado",
+    "badgeMystic": "Místico",
     "metaTitle": "Coleção",
-    "eyebrow": "Compendium",
+    "eyebrow": "Personalização",
     "title": "Sua Coleção",
-    "subtitle": "Equipe os cosméticos que você desbloqueou pelo mérito.",
+    "subtitle": "Equipe os cosméticos que você já desbloqueou ou trocou por Shards.",
     "empty": "Nada por aqui ainda. Suba de nível pra desbloquear seus primeiros cosméticos.",
     "equip": "Equipar",
     "equipped": "Equipado",

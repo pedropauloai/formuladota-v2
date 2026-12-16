@@ -10,13 +10,14 @@
 // for passado, ele dita o glow (tier específico ou 'none'=sem glow); senão, fallback =
 // tier do próprio nível (comportamento histórico). `frame` desenha a moldura equipada.
 
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useId, useRef, useState } from "react";
 import { useTranslations } from "next-intl";
 import { TIER_CONFIG, getTierForLevel, type Tier } from "@/lib/levels";
-import { useReducedMotion } from "@/lib/particles/hooks";
 import type { RingAsset, FrameAsset, RingEffectId } from "@/lib/cosmetics";
 import { ProgressTipGlow } from "@/components/ui/progress-tip-glow";
-import { TracadoFrame, type TracadoPreset } from "@/components/ui/tracado-frame";
+import type { TracadoPreset } from "@/components/cosmetics/aro";
+import { MolduraEquipada } from "@/components/cosmetics/moldura-equipada";
+import { ligaDoAnel, MetalDoAnel } from "@/components/cosmetics/anel-acabamento";
 import { cn } from "@/lib/utils";
 
 // Cor (HEX — WebGL precisa) do brilho de progresso por efeito de anel equipado
@@ -53,6 +54,8 @@ interface Props {
   tracadoReflexo?: boolean;
   /** Variação de acabamento na superfície de destaque; não é dado de posse. */
   tracadoPreset?: TracadoPreset;
+  /** No perfil/coleção, anima os modelos já animados apenas durante uma volta. */
+  molduraEmDestaque?: boolean;
   /**
    * Liga o BRILHO WebGL na ponta da barra (fagulhas + calda). Cada instância é 1 contexto
    * WebGL — caro e limitado pelo navegador (~10-16 por página). Por isso é OPT-IN: só nos
@@ -75,10 +78,12 @@ export function XpAvatarRing({
   frame,
   tracadoReflexo = false,
   tracadoPreset,
+  molduraEmDestaque = false,
   premiumEffect = false,
 }: Props) {
   const t = useTranslations("ui");
-  const prefersReducedMotion = useReducedMotion();
+  const metalId = useId();
+  const liga = ligaDoAnel(ringVariant);
   const resolvedTier = tier ?? getTierForLevel(level);
 
   // Tier VISUAL do glow: cosmético equipado manda; senão, o tier real (fallback).
@@ -91,13 +96,6 @@ export function XpAvatarRing({
   // null = sem efeito rico (usa o glow/neon por tier no próprio stroke da barra).
   const effectColor =
     ringVariant?.kind === "effect" ? EFFECT_COLOR[ringVariant.effect] : null;
-
-  const frameColor =
-    frame && (frame.kind === "solid" || frame.kind === "animated")
-      ? frame.color === "gold"
-        ? "border-gold"
-        : "border-brand-primary"
-      : null;
 
   // Geometria CONCÊNTRICA (Pedro 2026-07-06 — corrigir "arestas bugadas"): o avatar, a
   // folga e o anel compartilham o MESMO centro de curvatura, então os cantos são
@@ -167,20 +165,11 @@ export function XpAvatarRing({
     <div
       className={cn("relative isolate shrink-0", cfg.color)}
       style={{ width: box, height: box }}
+      data-avatar-cosmetico={frame && frame.kind !== "none" ? "" : undefined}
       aria-label={t("xpRingAria", { level, pct: Math.round(clamped * 100) })}
     >
       {/* Moldura equipa somente a camada externa; o nível não depende dela. */}
-      {frame?.kind === "tracado" && <TracadoFrame reflexo={tracadoReflexo} preset={tracadoPreset} />}
-      {frameColor && (
-        <span
-          aria-hidden="true"
-          className={cn(
-            "pointer-events-none absolute -inset-[3px] rounded-md border-2",
-            frameColor,
-            frame?.kind === "animated" && !prefersReducedMotion && "animate-pulse"
-          )}
-        />
-      )}
+      <MolduraEquipada frame={frame} destaque={molduraEmDestaque} reproduzir={tracadoReflexo} preset={tracadoPreset} />
       {/* Borda-progresso */}
       <svg
         className={cn("absolute inset-0", cfg.color)}
@@ -191,6 +180,11 @@ export function XpAvatarRing({
         aria-hidden="true"
         style={{ overflow: "visible" }}
       >
+        {liga && (
+          <defs data-anel-acabamento={liga}>
+            <MetalDoAnel id={metalId} base={effectColor ?? "currentColor"} />
+          </defs>
+        )}
         {/* Track neutro */}
         <path
           d={ringPath}
@@ -206,7 +200,7 @@ export function XpAvatarRing({
           ref={progressRef}
           d={ringPath}
           fill="none"
-          stroke={effectColor ?? "currentColor"}
+          stroke={liga ? `url(#${metalId})` : "currentColor"}
           strokeWidth={stroke}
           strokeLinecap="round"
           strokeLinejoin="round"
