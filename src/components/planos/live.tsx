@@ -1,17 +1,18 @@
-// A análise ao vivo na live do PPA, uma por mês a pedido (spec: docs/battlepass/analise.md, "Análise na live"): a
+// A análise ao vivo na live do PPA, uma por ciclo a pedido (spec: docs/battlepass/analise.md, "Análise na live"): a
 // confirmação real do pedido e os três passos dele, do clique à live. O data-bp-analise-ao-vivo é contrato do teste do
 // anual (scripts/battlepass/e2e-anual.mjs): um só na página.
 
-import { useTranslations } from "next-intl";
+import { useLocale, useTranslations } from "next-intl";
 import { HexBadge } from "@/components/v2";
 import { CARD_TITLE, SECTION_LEAD, SECTION_TITLE, WRAP } from "@/components/battlepass/layout";
-import { CAPTURAS } from "./capturas";
+import { capturaDaLive } from "./capturas";
 import { Tela } from "./tela";
 
 const PASSOS = [1, 2, 3] as const;
 
 export function BeneficioLive() {
   const t = useTranslations("battlepass");
+  const locale = useLocale();
   return (
     <section aria-labelledby="bp-live" data-bp-analise-ao-vivo className={WRAP}>
       <div className="grid gap-6 lg:grid-cols-[minmax(0,1fr)_minmax(0,1fr)] lg:items-center lg:gap-10">
@@ -40,7 +41,7 @@ export function BeneficioLive() {
         </div>
         <Tela
           className="lg:order-1"
-          captura={CAPTURAS.analiseNaLive}
+          captura={capturaDaLive(locale)}
           alt={t("liveShotAlt")}
           legenda={t("liveShotCaption")}
           tamanhos="(min-width: 1024px) 45vw, 100vw"

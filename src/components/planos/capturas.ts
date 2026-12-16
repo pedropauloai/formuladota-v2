@@ -1,5 +1,5 @@
-// As capturas reais do produto na /planos (public/planos, WebP), tiradas no servidor local por scripts/planos/capturas.mjs
-// com assinantes de teste e as ranked públicas da conta do PPA na live (1667196039). O tamanho é o do arquivo: o
+// Capturas da /planos (public/planos, WebP). O pedido na live usa o diálogo real em ensaio local, sem envio.
+// As demais usam scripts/planos/capturas.mjs, contas de teste e partidas públicas do PPA. O tamanho é o do arquivo: o
 // next/image reserva o espaço e a página não pula ao carregar.
 
 export interface Captura {
@@ -25,3 +25,10 @@ export const CAPTURAS = {
   /** O bônus do mês no saldo e no extrato de Shards (/progresso) de um assinante de teste. */
   bonusNoExtrato: { src: "/planos/bonus-no-extrato.webp", largura: 1600, altura: 555 },
 } as const satisfies Record<string, Captura>;
+
+/** O mesmo diálogo em cada idioma, com a partida pública usada na demonstração. */
+export function capturaDaLive(locale: string): Captura {
+  const base = CAPTURAS.analiseNaLive;
+  if (locale !== "en" && locale !== "es") return base;
+  return { ...base, src: `/planos/analise-na-live-${locale}.webp` };
+}
