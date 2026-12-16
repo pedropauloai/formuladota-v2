@@ -16,6 +16,7 @@ import { NOME_DA_ESTATISTICA, relogio } from "@/lib/analise/relatorio/textos";
 import type { Constatacao, RelatorioPartida } from "@/lib/analise/relatorio/tipos";
 import type { StudyLink } from "@/lib/analise/study";
 import { replayUrl } from "@/lib/dota/timeline/replay-links";
+import { RelatorioReplayButton } from "./replay-button";
 import { HeroiRetrato, inteiro, nomeDoHeroiNa, notaTexto, TITULO_SECAO } from "./comum";
 
 type T = Awaited<ReturnType<typeof getTranslations>>;
@@ -177,6 +178,7 @@ export async function RelatorioView({ relatorio, mostrarAssinar, live, study }: 
       </header>
       <Cabeca r={relatorio} t={t} locale={locale} />
       {live}
+      {partida.analisada && <RelatorioReplayButton id={partida.id} label={t("replayRever")} loading={t("replayCarregando")} />}
       {!partida.analisada && <p className="font-body text-sm text-text-muted" data-aguardando-analise="">{t("aguardandoAnalise")}</p>}
       <div className="grid gap-3 xl:grid-cols-2">
         <Panel tone="live" className="px-5 py-4">

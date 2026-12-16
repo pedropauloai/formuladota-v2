@@ -5466,6 +5466,13 @@
     }
   },
   "minhasPartidas": {
+    "replayRever": "Rever a partida",
+    "replayCarregando": "Buscando replay…",
+    "replayIndisponivel": "O replay desta partida não está disponível.",
+    "replayMomentos": "Momentos para rever",
+    "replayMorte": "Morte · {time}",
+    "replayFarm": "Farm · {time}",
+    "replayModo": "Visualização do replay",
     "metaTitle": "Minhas partidas · FORMULADOTA",
     "metaDescription": "As ranked da sua conta do Dota, com a tendência e o Relatório FORMULADOTA de cada uma.",
     "titulo": "Minhas partidas",

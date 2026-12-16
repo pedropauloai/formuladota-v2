@@ -33,9 +33,12 @@ type Model = { scene: T.Object3D; animations: T.AnimationClip[]; pace: number };
 type Actor = { root: T.Object3D; mixer: T.AnimationMixer | null; actions: Record<string, T.AnimationAction>; cur: string; pace: number };
 
 export interface View3DProps {
+  embedded?: boolean;
   onFailure: () => void;
   /** Dispara quando os modelos dos heróis terminaram de carregar (ou caíram no boneco genérico): o pai esconde o indicador de carregamento. */
   onModelsReady?: () => void;
+  /** Primeiro quadro com o terreno real; os modelos opcionais podem completar depois. */
+  onFirstFrame?: () => void;
   d: MatchData; world: World; backdrop: Backdrop | null; smokes: Smoke[];
   getT: () => number; getSel: () => number | null; getFollow: () => boolean; getVision: () => "off" | "radiant" | "dire";
   onSelect: (slot: number) => void;
@@ -51,10 +54,10 @@ export default function View3D(p: View3DProps) {
   const [lock, setLock] = useState(false), lockRef = useRef(lock), lockAsked = useRef(0);
   autoRef.current = auto; lockRef.current = lock;
   const camRef = useRef<{ x: number; y: number; go: [number, number] | null }>({ x: 0, y: 0, go: null });
-  useEffect(() => { try { setSound(localStorage.getItem("formuladota-3d-sound") === "on"); } catch {} return () => sfxStop(); }, []);
+  useEffect(() => { if (!p.embedded) { try { setSound(localStorage.getItem("formuladota-3d-sound") === "on"); } catch {} } return () => sfxStop(); }, [p.embedded]);
   useEffect(() => { sfxMute(!sound); }, [sound]);
   // on a phone the replay opens filling the screen, like a game; the corner button brings the page back
-  useEffect(() => { if (window.matchMedia?.("(pointer: coarse) and (max-width: 900px), (pointer: coarse) and (max-height: 500px)").matches) setFull(true); }, []);
+  useEffect(() => { if (!p.embedded && window.matchMedia?.("(pointer: coarse) and (max-width: 900px), (pointer: coarse) and (max-height: 500px)").matches) setFull(true); }, [p.embedded]);
   useEffect(() => {
     const wrap = host.current?.closest(".fd-replay-shell") as HTMLElement | null; if (!wrap) return;
     wrap.classList.toggle("full", full); document.documentElement.classList.toggle("fd-replay-noscroll", full);
@@ -77,7 +80,7 @@ export default function View3D(p: View3DProps) {
       const { d, world, backdrop } = props.current, g = world.grid;
       // desktops take the map's real relief when it is published (the game's own terrain heights every 32 units, and its props in
       // 2048-unit squares, built from the map file by pipeline/dataset/build_map_3d.mjs); phones and ?gfx=low keep the level grid
-      const gfx0 = new URLSearchParams(window.location.search).get("gfx"), coarse0 = window.matchMedia?.("(pointer: coarse)").matches;
+      const gfx0 = props.current.embedded ? "low" : new URLSearchParams(window.location.search).get("gfx"), coarse0 = window.matchMedia?.("(pointer: coarse)").matches;
       const reliefBase = backdrop?.hd?.relief && (gfx0 === "high" || (gfx0 !== "low" && !coarse0)) ? backdrop.hd.relief : null;
       type ReliefTile = { k: string; tris: number; bytes: number; b: number[] };
       let relief: { grid: { minX: number; minY: number; edge: number; w: number; h: number }; water: number; tiles: ReliefTile[]; h: Int16Array } | null = null;
@@ -124,7 +127,7 @@ export default function View3D(p: View3DProps) {
       renderer.toneMapping = THREE.ACESFilmicToneMapping; renderer.toneMappingExposure = 1.1;
       // quality: real shadows and glow on desktops; phones keep the soft round shadows and no glow.
       // ?gfx=high or ?gfx=low forces one; otherwise a desktop that cannot hold about 35 fps steps down by itself.
-      const gfxQ = new URLSearchParams(window.location.search).get("gfx"), forced = gfxQ === "high" || gfxQ === "low";
+      const gfxQ = gfx0, forced = gfxQ === "high" || gfxQ === "low";
       let hq = gfxQ === "high" || (!forced && !coarse);
       renderer.shadowMap.enabled = hq; renderer.shadowMap.type = THREE.PCFSoftShadowMap;
       el.appendChild(renderer.domElement);
@@ -138,7 +141,7 @@ export default function View3D(p: View3DProps) {
         scene.traverse((o) => { const mesh = o as T.Mesh; mesh.geometry?.dispose(); for (const m of ([] as T.Material[]).concat(mesh.material || [])) { for (const v of Object.values(m)) if (v && (v as T.Texture).isTexture) (v as T.Texture).dispose(); m.dispose(); } });
         renderer.dispose(); renderer.forceContextLoss(); renderer.domElement.remove();
       };
-      let dirty = 8;   // frames still owed after something loaded or resized
+      let firstFrame = true, dirty = 8;   // frames still owed after something loaded or resized
       const scene = new THREE.Scene(); scene.background = new THREE.Color(0x05080c);
       const camera = new THREE.PerspectiveCamera(40, 1, 0.5, 700);
       // start like the game's camera: looking down at about 56 degrees on wherever the heroes are right now
@@ -1086,6 +1089,7 @@ void RE_Direct_Dota(const in IncidentLight directLight, const in vec3 geometryPo
           const half = clamp(camera.position.distanceTo(controls.target) * 0.8, 14, 60), scam = sun.shadow.camera;
           if (scam.right !== half) { scam.left = -half; scam.right = half; scam.top = half; scam.bottom = -half; scam.updateProjectionMatrix(); } }
         camera.position.add(shakeOff); if (composer) composer.render(); else renderer.render(scene, camera); camera.position.sub(shakeOff);
+        if (firstFrame) { firstFrame = false; P.onFirstFrame?.(); }
         // frames drawn back to back that take over ~30 ms: give up the glow first, then the real shadows
         if (!forced && (composer || hq || (dprCap > 1.25 && (window.devicePixelRatio || 1) > 1.25))) { if (now - lastDrawn < 100) { slowSum += now - lastDrawn; slowN++; if (slowN >= 90) { if (slowSum / slowN > 30) stepDown(); slowSum = 0; slowN = 0; } } lastDrawn = now; }
       };
@@ -1100,7 +1104,7 @@ void RE_Direct_Dota(const in IncidentLight directLight, const in vec3 geometryPo
   return (
     <div className="view3d" ref={host} onPointerDown={sfxStart}>
       <div className="tags3d" ref={tags} />
-      <Hud3D d={p.d} getT={p.getT} sel={p.sel} onSelect={p.onSelect} playing={p.playing} onToggle={() => { sfxStart(); p.onToggle(); }} onSeek={p.onSeek} speed={p.speed} onSpeed={p.onSpeed} speeds={p.speeds}
+      <Hud3D embedded={p.embedded} d={p.d} getT={p.getT} sel={p.sel} onSelect={p.onSelect} playing={p.playing} onToggle={() => { sfxStart(); p.onToggle(); }} onSeek={p.onSeek} speed={p.speed} onSpeed={p.onSpeed} speeds={p.speeds}
         backdrop={p.backdrop} getCam={() => camRef.current} onCam={(x, y) => { setAuto(false); setLock(false); camRef.current.go = [x, y]; }}
         auto={auto} onAuto={() => { setAuto((a) => !a); setLock(false); }} lock={lock} onLock={() => setLock((l) => !l)} sound={sound} onSound={() => setSound((s) => { try { localStorage.setItem("formuladota-3d-sound", s ? "off" : "on"); } catch {} return !s; })} full={full} onFull={() => setFull((f) => !f)} />
     </div>

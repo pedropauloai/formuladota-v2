@@ -9,11 +9,11 @@ type TimelineSessionValue = { data: TimelineData; api: TimelineApi };
 const Session = createContext<TimelineSessionValue | null>(null);
 
 /** One match, one STRATZ fetch, one clock and hero selection across both tabs. */
-export function TimelineSession({ base, url, firstView, active, initialT, initialSelected, children }: {
+export function TimelineSession({ base, url, firstView, active, initialT, initialSelected, detlFallback, children }: {
   base: TimelineData; url: string | null; firstView: "graphs" | "replay"; active: boolean;
-  initialT?: number; initialSelected?: number[]; children: ReactNode;
+  initialT?: number; initialSelected?: number[]; detlFallback?: boolean; children: ReactNode;
 }) {
-  const data = useTimelineWithReplay(base, url);
+  const data = useTimelineWithReplay(base, url, detlFallback);
   const api = useTimeline(data, "networth", firstView === "replay", active, { initialT, initialSelected });
   return <Session.Provider value={{ data, api }}>{children}</Session.Provider>;
 }
