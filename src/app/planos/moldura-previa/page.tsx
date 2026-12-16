@@ -5,8 +5,8 @@ import { cn } from "@/lib/utils";
 import { TracadoPreview } from "./tracado-preview";
 
 export const metadata: Metadata = {
-  title: "Moldura Traçado · Prévia FORMULADOTA",
-  description: "Compare os três efeitos da moldura Traçado em um perfil de exemplo.",
+  title: "Molduras · Prévia FORMULADOTA",
+  description: "Compare quatro molduras e os três efeitos da Traçado em um perfil de exemplo.",
   robots: { index: false, follow: false },
 };
 

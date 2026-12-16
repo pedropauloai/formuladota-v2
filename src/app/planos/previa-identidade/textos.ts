@@ -5,6 +5,13 @@ interface Textos {
   nomeDoJogador: string;
   acabamento: string;
   placa: string;
+  mare: string;
+  sol: string;
+  olho: string;
+  juntos: string;
+  observar: string;
+  repetir: string;
+  graus: { comum: string; raro: string; epico: string; lendario: string };
   semPlaca: string;
   selo: string;
   comSelo: string;
@@ -33,6 +40,11 @@ export const textos = {
     nomeDoJogador: "Placa de nome",
     acabamento: "Acabamento da placa",
     placa: "Convergência",
+    mare: "Maré Alta", sol: "Coroa Solar",
+    olho: "Olho no Jogo", juntos: "Juntos de Novo",
+    observar: "Primeiro relatório da própria conta.",
+    repetir: "Jogar outro dia com alguém do seu time.",
+    graus: { comum: "Comum", raro: "Raro", epico: "Épico", lendario: "Lendário" },
     semPlaca: "Sem placa",
     selo: "Primeira Formação",
     comSelo: "Com selo",
@@ -59,6 +71,11 @@ export const textos = {
     nomeDoJogador: "Nameplate",
     acabamento: "Nameplate style",
     placa: "Convergence",
+    mare: "High Tide", sol: "Solar Crown",
+    olho: "Eyes on the Game", juntos: "Together Again",
+    observar: "First report for your account.",
+    repetir: "Play again with a teammate on another day.",
+    graus: { comum: "Common", raro: "Rare", epico: "Epic", lendario: "Legendary" },
     semPlaca: "No nameplate",
     selo: "First Lineup",
     comSelo: "With badge",
@@ -85,6 +102,11 @@ export const textos = {
     nomeDoJogador: "Placa de nombre",
     acabamento: "Estilo de la placa",
     placa: "Convergencia",
+    mare: "Marea Alta", sol: "Corona Solar",
+    olho: "Ojo al Juego", juntos: "Juntos de Nuevo",
+    observar: "Primer informe de tu cuenta.",
+    repetir: "Vuelve a jugar otro día con alguien del mismo equipo.",
+    graus: { comum: "Común", raro: "Raro", epico: "Épico", lendario: "Legendario" },
     semPlaca: "Sin placa",
     selo: "Primera Formación",
     comSelo: "Con insignia",

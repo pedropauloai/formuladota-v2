@@ -1,0 +1,76 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1920 1080" preserveAspectRatio="xMidYMid slice">
+<title>Portal das Marés · FORMULADOTA</title>
+<defs>
+  <linearGradient id="ceu" x2="0" y2="1"><stop stop-color="#070d18"/><stop offset=".41" stop-color="#143450"/><stop offset=".62" stop-color="#61afa8"/><stop offset=".74" stop-color="#153448"/><stop offset="1" stop-color="#050d19"/></linearGradient>
+  <radialGradient id="abertura"><stop stop-color="#e9ffff"/><stop offset=".18" stop-color="#96fffa"/><stop offset=".43" stop-color="#42e8c1"/><stop offset=".73" stop-color="#1684a2"/><stop offset="1" stop-color="#06212c"/></radialGradient>
+  <radialGradient id="aura"><stop stop-color="#75fffd"/><stop offset=".4" stop-color="#20faee" stop-opacity=".5"/><stop offset="1" stop-color="#00c9bb" stop-opacity="0"/></radialGradient>
+  <linearGradient id="arco" x1=".3" x2=".8" y2=".8"><stop stop-color="#a9fcdf"/><stop offset=".15" stop-color="#4a999c"/><stop offset=".58" stop-color="#20546c"/><stop offset=".9" stop-color="#0a222e"/><stop offset="1" stop-color="#347279"/></linearGradient>
+  <linearGradient id="espuma" x2="0" y2="1"><stop stop-color="#b0ffeb"/><stop offset=".35" stop-color="#56e9e7"/><stop offset="1" stop-color="#075679" stop-opacity=".1"/></linearGradient>
+  <linearGradient id="ceu2"><stop stop-color="#010a1a" stop-opacity=".1"/><stop offset=".5" stop-color="#050914" stop-opacity=".63"/><stop offset="1" stop-color="#050b16" stop-opacity=".18"/></linearGradient>
+  <linearGradient id="aurora" x2=".1" y2=".95"><stop stop-color="#12c2c1" stop-opacity="0"/><stop offset=".7" stop-color="#23d6a8" stop-opacity=".14"/><stop offset="1" stop-color="#71efdb" stop-opacity=".51"/></linearGradient>
+  <path id="estrela" d="M0-7 1-1 5 0 1 1 0 7-1 1-5 0-1-1Z" fill="#cdfff5"/>
+  <pattern id="ceu-estrelado" width="391" height="287" patternUnits="userSpaceOnUse">
+    <path d="M25 28h2m22 23h2m4-23h1m53 74h3m34 77h1m3-60h1m12 60h2m185 43h2m-64-107h1m-28 22h2M180 63h2m36-7h1m21-36h2M34 228h1m18-9h2m306-114h2m-78 175h1" stroke="#b4f2fb" stroke-width="1.6"/>
+  </pattern>
+  <pattern id="reflets" width="235" height="67" patternUnits="userSpaceOnUse">
+    <path d="M8 13h48l-18 1zm31 9h71l-29 3zm95 7h23l-12 1zM1 41h27L9 43zm102 0h81l-33 2zm30 15h38l-25 2zm65-50h30l-17 1z" fill="#83ebf0"/>
+  </pattern>
+  <g id="ilha">
+    <path d="M0 208 15 154 27 134 43 93 62 105 89 0 104 57 109 42 119 113 139 82 150 165 180 208Z" fill="#071828"/>
+    <path d="M43 93 48 137 56 146 32 184 29 142ZM89 0 90 53 67 128 60 134ZM139 82 133 143 114 160Z" fill="#387b81"/>
+  </g>
+  <g id="portico">
+    <path fill="#051721" stroke="#6ecbb7" stroke-width="1.4" d="M28 204 81 274 57 362 43 424 53 468 25 547 43 573 100 597 149 573Q76 506 86 410L137 309 103 258 84 260Z"/>
+    <path fill="url(#arco)" d="M28 204 81 274 60 378 43 425 55 456 51 377 84 288 103 258 86 255Z"/>
+    <path fill="#0d3346" d="M84 288 103 258 136 310 112 317 58 405Z"/>
+    <path fill="#2a7374" d="M33 220 79 274 57 307ZM60 373 85 307 78 357 55 411ZM53 475 25 547 67 517Z"/>
+    <path fill="#7df5e7" d="M81 276 103 258 86 286ZM60 447 77 480 72 489 55 455Z"/>
+    <path fill="#0a2434" d="M44 424 59 453 82 555 41 544 26 559 17 558Z"/>
+    <path fill="url(#arco)" d="M78 304 82 276 39 230 82 283ZM65 429 78 391 81 429 108 479 83 566 76 501 58 504Z"/>
+    <path fill="#082129" d="M74 315 91 327 68 359 55 352ZM48 406 63 382 65 430 45 423Z"/>
+    <path d="M43 243 65 291 47 343M36 367 31 415 38 424M71 514 78 532 59 532" stroke="#7beac8" fill="none"/>
+    <path fill="#153443" stroke="#51978f" d="M84 268 105 216 120 248 95 273ZM31 367 15 386 27 409ZM35 345 26 322 44 288 48 314Z"/>
+    <path stroke="#e7c792" stroke-width="3" fill="none" d="M82 260 98 233 93 258 78 277M54 417 68 452 67 476"/>
+  </g>
+</defs>
+<path fill="url(#ceu)" d="M0 0H1920V1080H0Z"/>
+<path d="M0 0H1920V460H0Z" fill="url(#ceu-estrelado)" opacity=".64"/>
+<path d="M200 0H1410Q1020 61 893 161C610 323 486-11 274 146Q181 219 0 148V0Z" fill="url(#aurora)"/>
+<path d="M0 0H1080Q790 182 536 91Q468 80 389 106T22 188L0 179Z" fill="url(#aurora)"/>
+<path d="M1920 0H900C1325 18 1270 322 1758 173L1920 153Z" fill="url(#aurora)"/>
+<path d="M0 454 134 493 229 456 334 480 410 427 430 437 498 344 537 416 580 376 617 458 749 362 810 481 980 440 1150 579 1210 514 1336 468 1460 485 1708 234 1750 346 1910 267 1920 277V707H0Z" fill="#204360" opacity=".58"/>
+<path d="M0 524 190 580 313 537 449 503 461 471 502 499 543 474 610 520 694 535 905 426 981 529 1222 523 1388 461 1486 474 1505 419 1691 451 1760 394 1920 404V666H0Z" fill="#193950"/>
+<path d="M0 594 169 566 411 614 566 593 612 511 674 529 759 564 863 489 989 582 1306 594 1500 530 1850 487 1920 473V687H0Z" fill="#0d2538"/>
+<path d="M0 594H1920V1080H0Z" fill="url(#ceu)"/>
+<ellipse cx="178" cy="643" rx="317" ry="188" fill="url(#aura)" opacity=".65"/>
+<path d="M0 581H1920V971H0Z" fill="url(#reflets)" opacity=".3"/>
+<use href="#ilha" transform="translate(364 419) scale(.88)"/>
+<use href="#ilha" transform="translate(1294 330) scale(1.34)"/>
+<use href="#ilha" transform="translate(1650 374) scale(1.25)"/>
+<path d="M54 587 86 545H277L310 601 439 626 373 638 309 623 179 641 0 626V602Z" fill="#091722"/>
+<ellipse cx="180" cy="425" rx="279" ry="321" fill="url(#aura)" opacity=".65"/>
+<circle cx="180" cy="423" r="124" fill="#0c222c" stroke="#97eedd" stroke-width="3"/>
+<circle cx="180" cy="423" r="110" fill="none" stroke="#346775" stroke-width="16"/>
+<circle cx="180" cy="423" r="111" fill="none" stroke="#a6fbe1" stroke-width="8" stroke-dasharray="2 12" opacity=".95"/>
+<circle cx="180" cy="423" r="99" fill="url(#abertura)" stroke="#bfffe4" stroke-width="2"/>
+<g fill="none" stroke="#9afff8">
+  <path d="M113 478C56 386 159 325 217 367Q270 396 223 447C246 396 125 355 113 478Z" opacity=".61" fill="#71f2e9"/>
+  <path d="M251 370Q306 494 167 500Q77 485 132 393Q98 474 209 456Q261 430 251 370Z" opacity=".55" fill="#8affe4"/>
+  <path d="M119 360Q224 293 268 408M94 432Q128 553 231 489" stroke-width="2"/>
+</g>
+<path d="M180 368 198 422 180 476 162 422Z" fill="#104b57" stroke="#cefff3" stroke-width="2"/>
+<path d="M180 381V460L193 422Z" fill="#7cfdda"/><path d="M180 386V447L168 422Z" fill="#1b8a8f"/>
+<path d="M84 423 175 420 180 411 184 421 276 423 183 425 180 439 177 425Z" fill="#ecfffa"/>
+<path d="M109 495Q180 538 251 495L271 606H96Z" fill="url(#espuma)"/>
+<path d="M136 510V589M203 517V572M156 537V611M226 506V571M119 510V569" fill="none" stroke="#daffee" opacity=".64"/>
+<use href="#portico"/><use href="#portico" transform="translate(360 0) scale(-1 1)"/>
+<path d="M126 302 146 297 180 237 214 297 234 302 208 311 180 357 152 311Z" fill="#0b2737" stroke="#7ac3b1" stroke-width="2"/>
+<path d="M180 248 201 299 180 343 159 299Z" fill="url(#arco)" stroke="#e1c882"/>
+<path d="M180 268 192 299 180 326 168 299Z" fill="#a8fffa"/><path d="M180 268 192 299 180 326Z" fill="#2bd1b6"/>
+<ellipse cx="180" cy="601" rx="175" ry="24" fill="url(#aura)"/>
+<path d="M35 603H322L251 608H264L164 611ZM17 658H148L136 661ZM135 643H326L272 645ZM186 703H278L220 706H178Z" fill="#acfff1"/>
+<path d="M0 681 61 695 109 746 40 751 102 755 183 784 209 834 340 866 460 1080H0ZM1920 294 1879 346 1834 369 1800 495 1794 498 1784 555 1693 630 1540 672 1510 733 1464 756 1589 776 1380 855 1340 1080H1920Z" fill="#06121b"/>
+<path d="M0 681 61 695 109 746 42 724ZM1794 498 1693 630 1583 671 1749 542Z" fill="#1e5264"/>
+<use href="#estrela" x="348" y="188"/><use href="#estrela" x="91" y="125"/><use href="#estrela" x="1582" y="249"/><use href="#estrela" x="298" y="539"/><use href="#estrela" x="64" y="523"/>
+<path fill="url(#ceu2)" d="M0 0H1920V1080H0Z"/>
+</svg>
