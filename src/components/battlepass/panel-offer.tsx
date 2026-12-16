@@ -4,6 +4,7 @@
 // ouro, "Assinar no cartão" (renova todo mês ou a cada 12 meses) e o Pix do período (não renova), o que vem e a
 // garantia. Visitante vai entrar com o Discord e volta para cá com o plano escolhido; quem está logado compra direto.
 
+import { useId } from "react";
 import { useLocale, useTranslations } from "next-intl";
 import { ArrowRight, BadgeCheck, FileChartColumn, Gem, MonitorPlay, ShieldCheck } from "lucide-react";
 import { BATTLEPASS } from "@/lib/battlepass/config";
@@ -73,7 +74,7 @@ function useLoginHref(plano: Plano): string {
   return `/login?next=${encodeURIComponent(back)}`;
 }
 
-export function CardButton({ actions, plano, large = true }: { actions: BattlepassActions | null; plano: Plano; large?: boolean }) {
+export function CardButton({ actions, plano, large = true, loginHintId }: { actions: BattlepassActions | null; plano: Plano; large?: boolean; loginHintId?: string }) {
   const t = useTranslations("battlepass");
   const login = useLoginHref(plano);
   const busy = actions?.busy ?? null;
@@ -87,7 +88,7 @@ export function CardButton({ actions, plano, large = true }: { actions: Battlepa
   );
   if (!actions) {
     return (
-      <a href={login} data-bp-assinar-cartao={plano} className={className}>
+      <a href={login} aria-describedby={loginHintId} data-bp-assinar-cartao={plano} className={className}>
         {content}
       </a>
     );
@@ -99,7 +100,7 @@ export function CardButton({ actions, plano, large = true }: { actions: Battlepa
   );
 }
 
-export function PixButton({ actions, plano, label }: { actions: BattlepassActions | null; plano: Plano; label?: string }) {
+export function PixButton({ actions, plano, label, loginHintId }: { actions: BattlepassActions | null; plano: Plano; label?: string; loginHintId?: string }) {
   const t = useTranslations("battlepass");
   const login = useLoginHref(plano);
   const busy = actions?.busy ?? null;
@@ -107,7 +108,7 @@ export function PixButton({ actions, plano, label }: { actions: BattlepassAction
   const text = busy === "pix" ? t("generating") : (label ?? t(plano === "anual" ? "pixCtaAnnual" : "pixCta"));
   if (!actions) {
     return (
-      <a href={login} data-bp-pagar-pix={plano} className={className}>
+      <a href={login} aria-describedby={loginHintId} data-bp-pagar-pix={plano} className={className}>
         {text}
       </a>
     );
@@ -142,20 +143,21 @@ export function GuaranteeLine() {
 /** As duas formas de pagar o plano escolhido, com o que cada uma faz, e o aviso do login para o visitante. */
 export function BuyButtons({ actions, plano }: { actions: BattlepassActions | null; plano: Plano }) {
   const t = useTranslations("battlepass");
+  const loginHintId = useId();
   const annual = plano === "anual";
   return (
     <div className="space-y-4">
+      {!actions && <p id={loginHintId} className="text-center text-xs text-text-body">{t("loginNote")}</p>}
       <div className="space-y-2">
-        <CardButton actions={actions} plano={plano} />
+        <CardButton actions={actions} plano={plano} loginHintId={loginHintId} />
         <p className="text-center text-xs text-text-muted" data-bp-renovacao={plano}>
           {t(annual ? "cardNoteAnnual" : "cardNote")}
         </p>
       </div>
       <div className="space-y-2">
-        <PixButton actions={actions} plano={plano} />
+        <PixButton actions={actions} plano={plano} loginHintId={loginHintId} />
         <p className="text-center text-xs text-text-muted">{t(annual ? "pixNoteAnnual" : "pixNote")}</p>
       </div>
-      {!actions && <p className="text-center text-xs text-text-faded">{t("loginNote")}</p>}
       <ActionError error={actions?.error ?? null} />
     </div>
   );

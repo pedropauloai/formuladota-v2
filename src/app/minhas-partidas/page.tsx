@@ -23,7 +23,7 @@ const CONTEUDO = "mx-auto w-full max-w-6xl space-y-6 overflow-x-clip px-4 py-6 m
 export async function generateMetadata(): Promise<Metadata> {
   const t = await getTranslations("minhasPartidas");
   // O idioma muda por cookie, sem URLs distintas para anunciar à busca.
-  return pagePreview({ title: t("metaTitle"), description: t("metaDescription"), path: "/minhas-partidas" });
+  return pagePreview({ title: t("metaDemoTitle"), description: t("metaDemoDescription"), path: "/minhas-partidas" });
 }
 
 export default async function MinhasPartidasPage() {
