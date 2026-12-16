@@ -11,8 +11,8 @@ body{margin:0;overflow:hidden}
 #legenda{position:absolute;inset:auto 0 0;z-index:38;display:flex;flex-wrap:wrap;justify-content:center;align-items:center;gap:8px 18px;min-height:56px;padding:8px 14px max(8px,env(safe-area-inset-bottom));background:linear-gradient(transparent,var(--color-bg-deep) 35%);color:var(--color-text-body)}
 #legenda button span{font-size:14px}
 #legenda strong{font:600 19px/1.1 var(--font-display-condensed);letter-spacing:.04em;text-transform:uppercase;color:var(--color-gold-bright)}
-/* Só nesta página, reservar seis miniaturas legíveis, sem mudar o seletor do /me. */
-body>div.fixed .grid{grid-template-columns:repeat(3,minmax(0,1fr))}
+/* Só nesta página, reservar miniaturas legíveis, sem mudar o seletor do /me. */
+body>div.fixed .grid{grid-template-columns:repeat(4,minmax(0,1fr))}
 body>div.fixed [aria-pressed] span.truncate{white-space:normal;font-size:13px;line-height:1.1;color:var(--color-text-display);padding-block:5px;background:color-mix(in srgb,var(--color-bg-deep) 90%,transparent)}
 body>div.fixed button.bg-play-primary{color:var(--color-bg-deep)}
 body>div.fixed [aria-pressed]:focus-visible,#abrir button:focus-visible{outline:2px solid var(--color-gold-cream);outline-offset:2px}
@@ -49,6 +49,27 @@ body>div.fixed>div:last-child>div:nth-child(2) { flex-shrink:1; max-height:none;
   #legenda>button { padding-inline:.5rem; }
   #legenda strong { font-size:16px; }
 }
-@media(max-aspect-ratio: 1/1) {
-  #oficina[data-arte="true"] #fundo { background-position: left center; }
+#oficina[data-arte="true"] #fundo {
+  inset-block: 56px calc(62px + env(safe-area-inset-bottom));
+  background-size: contain;
+  background-repeat: no-repeat;
+}
+.origem {
+  display: flex;
+  gap: .55rem;
+  align-items: center;
+  color: var(--color-text-muted);
+  font: 600 14px/1.2 var(--font-display-condensed);
+  font-variant-numeric: tabular-nums;
+}
+@media(max-width: 460px) {
+  .origem { font-size: 12px; gap: .25rem; }
+  .origem [data-raridade] { font-size: 12px; letter-spacing: .04em; gap: .2rem; }
+  .origem [data-raridade] svg { display: none; }
+}
+@media(max-width: 360px) {
+  .origem { flex-wrap: wrap; justify-content: center; gap: 0 .25rem; }
+  #legenda strong { font-size: 14px; }
+  #painel { bottom: 88px; }
+  #oficina[data-arte="true"] #fundo { bottom: 88px; }
 }
