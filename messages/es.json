@@ -5617,7 +5617,10 @@
     "liveErroSemBattlepass": "El análisis en directo viene con el Battlepass.",
     "liveErroPartida": "Esa partida no está entre las tuyas.",
     "liveErroFalhou": "No se pudo pedir ahora. Inténtalo de nuevo.",
-    "liveErroSemConfirmacao": "No se pudo confirmar el envío. Actualiza la página y revisa la cola antes de volver a intentarlo."
+    "liveConferir": "Ver cola",
+    "liveRecarregarPagina": "Recargar página",
+    "liveRecarregarParaConferir": "Recarga la página y revisa la cola antes de volver a intentarlo.",
+    "liveErroSemConfirmacao": "No se pudo confirmar el envío. Revisa la cola antes de volver a intentarlo."
   },
   "liga": {
     "metaTitle": "Dota 2 5 contra 5 en portugués | FORMULADOTA",

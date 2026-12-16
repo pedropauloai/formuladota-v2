@@ -25,6 +25,17 @@ describe("pedido de análise ao vivo", () => {
     await expect(pedirAnaliseNaLive({ id: partida })).resolves.toEqual({ ok: false, motivo: resultado });
   });
 
+  it("orienta a conferir a fila após uma falha sem confirmação de escrita", async () => {
+    const log = vi.spyOn(console, "error").mockImplementation(() => {});
+    try {
+      mocks.pedirNaLive.mockRejectedValue(new Error("resposta perdida"));
+      await expect(pedirAnaliseNaLive({ id: partida })).resolves.toEqual({ ok: false, motivo: "sem_confirmacao" });
+      expect(mocks.pedirNaLive).toHaveBeenCalledTimes(1);
+    } finally {
+      log.mockRestore();
+    }
+  });
+
   it("não confunde indisponibilidade de dados com ausência de assinatura", async () => {
     mocks.acessoDe.mockResolvedValue({ estado: { tipo: "indisponivel" } });
     await expect(pedirAnaliseNaLive({ id: partida })).resolves.toEqual({ ok: false, motivo: "falhou" });

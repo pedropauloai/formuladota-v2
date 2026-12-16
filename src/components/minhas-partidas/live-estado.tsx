@@ -62,7 +62,7 @@ export async function EstadoDaLive({ live, pedir, pedidoDaPartida }: Props) {
   const fim = janela ? { data: diaMes(janela.fim, locale), hora: hora(janela.fim, locale) } : null;
   const carencia = live.bloqueio === "carencia" && live.liberaEm ? t("liveCarencia", { data: diaMes(live.liberaEm, locale), hora: hora(live.liberaEm, locale) }) : null;
   return (
-    <Panel className="flex flex-wrap items-center gap-x-6 gap-y-3 px-5 py-3.5" data-live-estado={live.pode ? "pode" : (live.bloqueio ?? "")}>
+    <Panel tabIndex={-1} aria-live="polite" className="flex flex-wrap items-center gap-x-6 gap-y-3 px-5 py-3.5" data-live-estado={live.pode ? "pode" : (live.bloqueio ?? "")}>
       <h2 className={cn(ROTULO, "flex items-center gap-2 text-text-display")}>
         <Radio size={15} aria-hidden="true" className="text-gold" />
         {t("liveTitulo")}

@@ -15,7 +15,7 @@ const entrada = z.object({
   nota: z.string().max(1000).optional(),
 });
 
-export type RespostaPedido = { ok: true } | { ok: false; motivo: Exclude<ResultadoPedido, "ok"> | "falhou" };
+export type RespostaPedido = { ok: true } | { ok: false; motivo: Exclude<ResultadoPedido, "ok"> | "falhou" | "sem_confirmacao" };
 
 export async function pedirAnaliseNaLive(input: { id: string; nota?: string }): Promise<RespostaPedido> {
   const lido = entrada.safeParse(input);
@@ -32,6 +32,7 @@ export async function pedirAnaliseNaLive(input: { id: string; nota?: string }): 
     return resultado === "ok" ? { ok: true } : { ok: false, motivo: resultado };
   } catch (err) {
     console.error("[analise-live] pedido:", err instanceof Error ? err.message : err);
-    return { ok: false, motivo: "falhou" };
+    // A escrita pode ter ocorrido mesmo se a resposta não chegou.
+    return { ok: false, motivo: "sem_confirmacao" };
   }
 }

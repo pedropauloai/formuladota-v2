@@ -5617,7 +5617,10 @@
     "liveErroSemBattlepass": "A análise na live vem com o Battlepass.",
     "liveErroPartida": "Essa partida não está entre as suas.",
     "liveErroFalhou": "Não deu para pedir agora. Tente de novo.",
-    "liveErroSemConfirmacao": "Não deu para confirmar o envio. Atualize a página e confira a fila antes de tentar de novo."
+    "liveConferir": "Conferir fila",
+    "liveRecarregarPagina": "Recarregar página",
+    "liveRecarregarParaConferir": "Recarregue a página e confira a fila antes de tentar de novo.",
+    "liveErroSemConfirmacao": "Não deu para confirmar o envio. Confira a fila antes de pedir de novo."
   },
   "liga": {
     "metaTitle": "Dota 2 5x5 em português | FORMULADOTA",
