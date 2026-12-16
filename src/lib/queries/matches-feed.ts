@@ -172,13 +172,27 @@ function scoreFrom(row: RecentRow) {
   };
 }
 
-// Prévia da capa: mesma fonte do histórico, sem a consulta de posições da temporada,
-// sem perfis e sem o arquivo da party. Falha é diferente de um histórico vazio.
+type HistorySide = "radiant" | "dire";
+
+function heroesFromRoster(players: RecentRow["players"], side: HistorySide) {
+  // A ordem do RPC é player_slot; espectador nunca ocupa uma das cinco vagas.
+  return (Array.isArray(players) ? players : [])
+    .filter((player) => player.team === side)
+    .slice(0, 5)
+    .map((player) => player.hero_id);
+}
+
+// Uma chamada à mesma fonte de /partidas. A capa só recebe placar e heróis,
+// sem hidratar perfis, consultar posição da temporada ou ler a party.
 export async function getRecentScores(limit: number) {
   const supabase = await createClient();
   const { data, error } = await supabase.rpc("recent_matches", { p_limit: limit, p_offset: 0 });
   if (error || !Array.isArray(data)) return null;
-  return (data as RecentRow[]).map(scoreFrom);
+  return (data as RecentRow[]).map((row) => ({
+    ...scoreFrom(row),
+    radiantHeroes: heroesFromRoster(row.players, "radiant"),
+    direHeroes: heroesFromRoster(row.players, "dire"),
+  }));
 }
 
 export async function getRecentMatches(limit = 20, offset = 0): Promise<HistoryMatch[]> {

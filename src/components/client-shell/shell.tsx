@@ -73,6 +73,8 @@ interface ClientShellProps {
   currentRoute?: string;
   /** Override do right sidebar (raro — quando page tem widget próprio). */
   rightSidebar?: React.ReactNode;
+  /** A capa divide a mesma prévia de partidas entre a lateral e o centro no celular. */
+  matchHistory?: React.ReactNode;
   /** Esconde left sidebar (admin tem sidebar interna). */
   hideLeftSidebar?: boolean;
   /** Right sidebar largo (~520px). */
@@ -103,6 +105,7 @@ export async function ClientShell({
   children,
   currentRoute,
   rightSidebar,
+  matchHistory,
   hideLeftSidebar,
   wideRightSidebar,
   hideRightSidebar,
@@ -336,6 +339,7 @@ export async function ClientShell({
           <div className={`hidden lg:flex absolute right-0 top-[96px] xl:top-[104px] ${bottomReserveCls} z-[var(--z-overlay)] w-[320px] xl:w-[360px] 2xl:w-[380px]`}>
             <DashboardRightSidebar
               floating
+              matchHistory={matchHistory}
               showRankedComPro={showRankedComPro}
               showLiga={showLiga}
             />
@@ -494,6 +498,7 @@ export async function ClientShell({
           </aside>
         ) : (
           <DashboardRightSidebar
+            matchHistory={matchHistory}
             showRankedComPro={showRankedComPro}
             showLiga={showLiga}
           />

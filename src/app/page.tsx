@@ -15,6 +15,7 @@ import { languageAlternates, pagePreview } from "@/lib/seo";
 import { getCurrentUser } from "@/lib/supabase/server";
 import { ClientShell } from "@/components/client-shell/shell";
 import { HubCenter } from "@/components/client-shell/hub-center";
+import { RecentMatchesCard, lerUltimosPlacares } from "@/components/client-shell/recent-matches-card";
 import { getFeatureFlags } from "@/lib/queries/feature-flags";
 import { minhasPartidasOn } from "@/lib/analise/flag";
 import { battlepassVendaOn } from "@/lib/battlepass/flag";
@@ -33,6 +34,8 @@ export async function generateMetadata() {
 // a marca como DINÂMICA e ignoraria o ISR declarado — o valor só enganava.
 
 export default async function HomePage() {
+  // Um pedido compartilhado pelas versões desktop e mobile, mesmo com duas renderizações.
+  const matchHistory = <RecentMatchesCard scores={lerUltimosPlacares()} showHeroes />;
   const [user, flags, showRelatorio, showBattlepass] = await Promise.all([
     getCurrentUser(),
     getFeatureFlags(),
@@ -41,13 +44,14 @@ export default async function HomePage() {
   ]);
 
   return (
-    <ClientShell currentRoute="/" immersive>
+    <ClientShell currentRoute="/" immersive matchHistory={matchHistory}>
       <HubCenter
         isVisitor={user === null}
         showRankedComPro={flags.ranked_com_pro}
         showLiga={flags.fila_competitiva}
         showRelatorio={showRelatorio}
         showBattlepass={showBattlepass}
+        mobileHistory={matchHistory}
       />
     </ClientShell>
   );

@@ -434,6 +434,8 @@
       "rankingBody": "O MMR da liga é separado da sua medalha no Dota 2.",
       "recentFailure": "Placar indisponível no momento.",
       "scoreAria": "Partida {id}: Iluminados {radiant}, Temidos {dire}.",
+      "lineupScoreAria": "Ver placar. Iluminados: {radiant}, {radiantHeroes}. Temidos: {dire}, {direHeroes}.",
+      "lineupUnavailable": "sem heróis registrados",
       "rankingTitle": "Ranking da liga",
       "rankingCta": "Ver ranking completo",
       "rankingEmpty": "Ranking ainda vazio.",

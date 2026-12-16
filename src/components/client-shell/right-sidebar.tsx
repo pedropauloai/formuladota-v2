@@ -2,14 +2,16 @@
 // histórico nem o ranking. Não buscamos votos ou dados da party nesta tela.
 
 import { Link } from "@/i18n/navigation";
-import { ArrowRight, MessageSquare, BookOpen, FileText, History, Trophy, Gavel } from "lucide-react";
+import { ArrowRight, MessageSquare, BookOpen, FileText, Trophy, Gavel } from "lucide-react";
 import { getTranslations } from "next-intl/server";
 import { cn } from "@/lib/utils";
-import { panel, textLink } from "@/components/v2";
-import { getRecentScores } from "@/lib/queries/matches-feed";
+import { panel } from "@/components/v2";
+import type { ReactNode } from "react";
 import { getWallOfShame, type WallEntry } from "@/lib/queries/wall-of-shame";
 import { UserAvatar } from "@/components/ui/avatar";
 import { CardHeader } from "./sidebar-card-header";
+import { CardCta } from "./sidebar-card-cta";
+import { RecentMatchesCard } from "./recent-matches-card";
 import styles from "./hub-center.module.css";
 
 const HEROES_FULL_BG =
@@ -17,18 +19,19 @@ const HEROES_FULL_BG =
 
 interface Props {
   floating?: boolean;
+  matchHistory?: ReactNode;
   showRankedComPro?: boolean;
   showLiga?: boolean;
 }
 
 export async function DashboardRightSidebar({
   floating,
+  matchHistory,
   showRankedComPro = false,
   showLiga = false,
 }: Props) {
-  const [t, scores, bans] = await Promise.all([
+  const [t, bans] = await Promise.all([
     getTranslations("shell"),
-    getRecentScores(3).catch(() => null),
     showLiga ? getWallOfShame().catch(() => null) : null,
   ]);
 
@@ -41,37 +44,7 @@ export async function DashboardRightSidebar({
 
   return (
     <aside className={cn(wrapperCls, floating && styles.rail)}>
-      <article className={cn(panel("neutral"), "overflow-hidden")}>
-        <CardHeader icon={History} title={t("sidebar.recentTitle")} />
-        {scores?.length ? (
-          <ol className="divide-y divide-border-subtle">
-            {scores.map((m) => (
-              <li key={m.dotaMatchId}>
-                <Link
-                  href={`/partida/historico/${m.dotaMatchId}`}
-                  prefetch={false}
-                  aria-label={t("sidebar.scoreAria", {
-                    id: m.dotaMatchId, radiant: m.radiantScore ?? "—", dire: m.direScore ?? "—",
-                  })}
-                  className="group flex min-h-11 flex-wrap items-center justify-between gap-1 px-3 py-1 text-sm tabular-nums text-text-body hover:bg-bg-elevated focus-visible:bg-bg-elevated focus-visible:outline-offset-[-2px]"
-                >
-                  <span className="font-body font-semibold">#{m.dotaMatchId}</span>
-                  <span className="font-display text-base font-bold">
-                    <span className={m.radiantWin === true ? "text-play-primary" : undefined}>{m.radiantScore ?? "—"}</span>
-                    <span className="mx-1.5 text-text-muted">:</span>
-                    <span className={m.radiantWin === false ? "text-brand-text" : undefined}>{m.direScore ?? "—"}</span>
-                  </span>
-                  <span className="text-text-muted">{m.durationMin == null ? "—" : `${m.durationMin} min`}</span>
-                  <ArrowRight size={13} aria-hidden="true" className="text-gold-bright motion-safe:transition-transform motion-safe:group-hover:translate-x-0.5" />
-                </Link>
-              </li>
-            ))}
-          </ol>
-        ) : (
-          <p className="p-3 text-sm text-text-body">{t(scores ? "sidebar.recentEmpty" : "sidebar.recentFailure")}</p>
-        )}
-        <CardCta href="/partidas" label={t("sidebar.recentCta")} />
-      </article>
+      {matchHistory ?? <RecentMatchesCard />}
 
       <article className={cn(panel("gold"), "overflow-hidden")}>
         <CardHeader icon={Trophy} title={t("sidebar.rankingTitle")} />
@@ -125,15 +98,6 @@ export async function DashboardRightSidebar({
         </div>
       </article>
     </aside>
-  );
-}
-
-function CardCta({ href, label }: { href: string; label: string }) {
-  return (
-    <Link href={href} className={cn(textLink, "flex min-h-11 justify-center border-t border-border-subtle px-3 py-2 hover:bg-bg-elevated")}>
-      {label}
-      <ArrowRight size={14} aria-hidden="true" />
-    </Link>
   );
 }
 

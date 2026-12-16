@@ -6,7 +6,7 @@
 import { signInWithDiscordReturning } from "@/app/login/actions";
 import { Link } from "@/i18n/navigation";
 import { ArrowRight, ChartNoAxesCombined, Palette, Swords, type LucideIcon } from "lucide-react";
-import { useEffect, useState } from "react";
+import { useEffect, useState, type ReactNode } from "react";
 import { useTranslations } from "next-intl";
 import { cn } from "@/lib/utils";
 import { Embers, Panel, textLink, v2Page } from "@/components/v2";
@@ -20,6 +20,7 @@ export interface HubCenterProps {
   showLiga: boolean;
   showRelatorio: boolean;
   showBattlepass: boolean;
+  mobileHistory?: ReactNode;
 }
 
 // Fundo da capa: o vídeo são 24 MB da CDN da Valve, então só o computador toca. Celular e
@@ -178,7 +179,7 @@ function usePortals({ isVisitor, showLiga, showRelatorio }: Pick<HubCenterProps,
   return [jogar, evoluir, personalizar];
 }
 
-export function HubCenter({ isVisitor, showRankedComPro, showLiga, showRelatorio, showBattlepass }: HubCenterProps) {
+export function HubCenter({ isVisitor, showRankedComPro, showLiga, showRelatorio, showBattlepass, mobileHistory }: HubCenterProps) {
   const t = useTranslations("capa");
   const backdrop = useBackdrop();
   const portals = usePortals({ isVisitor, showLiga, showRelatorio });
@@ -219,10 +220,11 @@ export function HubCenter({ isVisitor, showRankedComPro, showLiga, showRelatorio
               {t("battlepassAction")}
             </Link>
           )}
-          {/* No celular a coluna direita dá lugar a estes atalhos. */}
-          <Link href="/partidas" className={cn(textLink, "min-h-11 lg:hidden")}>
-            {t("historyAction")}
-          </Link>
+          {!mobileHistory && (
+            <Link href="/partidas" className={cn(textLink, "min-h-11 lg:hidden")}>
+              {t("historyAction")}
+            </Link>
+          )}
           <Link href="/ranking" className={cn(textLink, "min-h-11 lg:hidden")}>
             {t("rankAction")}
           </Link>
@@ -235,6 +237,7 @@ export function HubCenter({ isVisitor, showRankedComPro, showLiga, showRelatorio
             {t("methodAction")}
           </Link>
         </nav>
+        {mobileHistory && <div className="min-w-0 lg:hidden">{mobileHistory}</div>}
       </section>
     </>
   );
