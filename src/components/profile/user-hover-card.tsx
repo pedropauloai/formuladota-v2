@@ -34,6 +34,8 @@ import { formatLastSeen } from "@/lib/realtime/presence";
 import { openChatWith } from "@/lib/chat/open-chat";
 import { inviteToParty } from "@/actions/party";
 import { fetchMini } from "./mini-profile-cache";
+import { SeloEquipado } from "@/components/cosmetics/selo-equipado";
+import { CapaMiniperfil } from "./capa-miniperfil";
 import { PersonMenu } from "./person-menu";
 
 interface Props {
@@ -46,7 +48,12 @@ interface Props {
   className?: string;
 }
 
-export function UserHoverCard({ userId, children, online, className }: Props) {
+export function UserHoverCard(props: Props) {
+  // A fila pode trocar o jogador do mesmo lugar antes da resposta anterior.
+  return <PlayerCard key={props.userId} {...props} />;
+}
+
+function PlayerCard({ userId, children, online, className }: Props) {
   const [data, setData] = useState<PublicMiniProfile | null>(null);
   const [loading, setLoading] = useState(false);
   const [hoverOpen, setHoverOpen] = useState(false);
@@ -56,10 +63,11 @@ export function UserHoverCard({ userId, children, online, className }: Props) {
   function onOpenChange(open: boolean) {
     if (open && menuOpen.current) return;
     setHoverOpen(open);
-    if (open && !data) {
+    if (open) {
+      // fetchMini aplica o prazo do cache; o estado deste componente não pode torná-lo infinito.
       setLoading(true);
       void fetchMini(userId)
-        .then((d) => setData(d))
+        .then(setData, () => setData(null))
         .finally(() => setLoading(false));
     }
   }
@@ -88,7 +96,7 @@ export function UserHoverCard({ userId, children, online, className }: Props) {
               </p>
             )
           ) : (
-            <Body data={data} online={online} />
+            <PublicMiniProfileContent data={data} online={online} />
           )}
         </HoverCardContent>
       </HoverCard>
@@ -112,7 +120,7 @@ function Skeleton() {
   );
 }
 
-function Body({ data, online }: { data: PublicMiniProfile; online?: boolean }) {
+export function PublicMiniProfileContent({ data, online }: { data: PublicMiniProfile; online?: boolean }) {
   const t = useTranslations("hoverCard");
 
   // Medalha real da Valve (rank_tier público), a mesma do /me e do mini-perfil. Sem medalha pública, nada.
@@ -133,7 +141,8 @@ function Body({ data, online }: { data: PublicMiniProfile; online?: boolean }) {
   return (
     <div className="space-y-3">
       {/* Identidade */}
-      <div className="flex items-start gap-3">
+      <div className="relative isolate flex items-start gap-3">
+        <CapaMiniperfil fundo={data.cosmetics.profileTheme} />
         <div className="relative shrink-0">
           <XpAvatarRing
             src={data.avatar}
@@ -142,6 +151,9 @@ function Body({ data, online }: { data: PublicMiniProfile; online?: boolean }) {
             level={data.level}
             pct={data.xpPct}
             size={44}
+            ringVariant={data.cosmetics.ring}
+            frame={data.cosmetics.frame}
+            molduraEmDestaque
           />
           {online !== undefined && (
             <span
@@ -158,9 +170,12 @@ function Body({ data, online }: { data: PublicMiniProfile; online?: boolean }) {
           </div>
         )}
         <div className="min-w-0 flex-1">
-          <p className="truncate font-display text-base font-semibold text-text-display">
-            {data.name}
-          </p>
+          <div className="flex min-w-0 items-center gap-1">
+            <p className="truncate font-display text-base font-semibold text-text-display">
+              {data.name}
+            </p>
+            {data.cosmetics.badge && <SeloEquipado asset={data.cosmetics.badge} />}
+          </div>
           <p className="font-display text-xs font-semibold uppercase tracking-wide text-text-muted">
             {t("level", { level: data.level })}
             {presence && (

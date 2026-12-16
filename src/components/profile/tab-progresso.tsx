@@ -7,12 +7,15 @@ import { getLocale, getTranslations } from "next-intl/server";
 import { Gem } from "lucide-react";
 import { Panel } from "@/components/v2";
 import { XpAvatarRing } from "@/components/ui/xp-avatar-ring";
+import { getEquippedForUser, type EquippedCosmetics } from "@/lib/queries/cosmetics";
 import { createClient } from "@/lib/supabase/server";
 import { displayName, displayAvatar } from "@/lib/identity";
 import { xpNoNivel } from "@/lib/levels";
 import { comSinal, formatarNumero, rotuloDaLinha, EXTRATO_LIMITE, type LinhaExtrato } from "@/lib/progresso/extrato";
 import { lerMeuExtrato, lerMeuProgresso, lerRecompensasDeNivel } from "@/lib/progresso/server";
 import { cn } from "@/lib/utils";
+
+type Aparencia = Pick<EquippedCosmetics, "frame" | "ring">;
 
 interface TabProgressoProps {
   /** Dono da progressão. */
@@ -22,17 +25,20 @@ interface TabProgressoProps {
   /** Identidade já resolvida (o perfil passa); omitida, o componente busca. */
   persona?: string;
   avatar?: string | null;
+  cosmetics?: Aparencia;
 }
 
 interface Identidade {
   persona: string;
   avatar: string | null;
+  cosmetics?: Aparencia;
 }
 
 async function lerIdentidade(userId: string): Promise<Identidade> {
   const supabase = await createClient();
-  const [{ data: profile }, { data: steamLink }] = await Promise.all([
+  const [{ data: profile }, cosmetics, { data: steamLink }] = await Promise.all([
     supabase.from("profiles").select("username, avatar_url").eq("id", userId).maybeSingle(),
+    getEquippedForUser(supabase, userId),
     supabase.from("steam_links").select("persona, avatar_url").eq("user_id", userId).maybeSingle(),
   ]);
   const src = {
@@ -41,7 +47,7 @@ async function lerIdentidade(userId: string): Promise<Identidade> {
     discordUsername: profile?.username,
     discordAvatar: profile?.avatar_url,
   };
-  return { persona: displayName(src), avatar: displayAvatar(src) };
+  return { persona: displayName(src), avatar: displayAvatar(src), cosmetics };
 }
 
 /** XP de outra pessoa pela coluna pública (o saldo de Shards não sai para ninguém além do dono). */
@@ -51,12 +57,12 @@ async function lerXpPublico(userId: string): Promise<number> {
   return data?.total_xp_earned ?? 0;
 }
 
-export async function TabProgresso({ userId, isOwn, persona, avatar }: TabProgressoProps) {
+export async function TabProgresso({ userId, isOwn, persona, avatar, cosmetics }: TabProgressoProps) {
   const [meu, extrato, recompensas, identidade, xpPublico, locale] = await Promise.all([
     isOwn ? lerMeuProgresso() : Promise.resolve(null),
     isOwn ? lerMeuExtrato() : Promise.resolve([] as LinhaExtrato[]),
     lerRecompensasDeNivel(),
-    persona === undefined ? lerIdentidade(userId) : Promise.resolve({ persona, avatar: avatar ?? null }),
+    persona === undefined ? lerIdentidade(userId) : Promise.resolve({ persona, avatar: avatar ?? null, cosmetics }),
     isOwn ? Promise.resolve(0) : lerXpPublico(userId),
     getLocale(),
   ]);
@@ -92,6 +98,9 @@ async function Nivel({ identidade, xpTotal, premioDoProximo }: { identidade: Ide
         level={barra.level}
         pct={barra.pct}
         size={88}
+        frame={identidade.cosmetics?.frame}
+        ringVariant={identidade.cosmetics?.ring}
+        molduraEmDestaque
         premiumEffect
       />
       <div className="min-w-0 flex-1">
