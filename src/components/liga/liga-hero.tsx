@@ -1,17 +1,13 @@
-// Primeira dobra da /liga: o título, a frase do que a liga é e o voto (quantos já disseram Sim, as 50 casas e o
-// botão); ao lado, a tela real de partida encontrada do site e, embaixo dela, quem quer jogar. No celular a ordem é
-// título, voto, tela e lista: o botão fica na primeira tela.
+// Primeira dobra da Liga: a proposta, o estado da fila e um atalho para a demonstração.
 
 import { getTranslations } from "next-intl/server";
 import { cn } from "@/lib/utils";
-import { Embers, Panel } from "@/components/v2";
+import { Embers, Panel, plate } from "@/components/v2";
 import { CAPTURAS } from "./capturas";
-import { LigaVoto } from "./liga-voto";
-import { ListaCurta } from "./liga-lista";
 import { Tela } from "./tela";
 import { WRAP } from "./layout";
 
-export async function LigaHero({ comEnquete }: { comEnquete: boolean }) {
+export async function LigaHero() {
   const t = await getTranslations("liga");
   return (
     <section aria-labelledby="liga-titulo" className={cn(WRAP, "relative pt-6 md:pt-10")}>
@@ -32,8 +28,12 @@ export async function LigaHero({ comEnquete }: { comEnquete: boolean }) {
           </header>
           <Panel tone="gold" shadow="gold" className="relative overflow-hidden p-5 md:p-6">
             <Embers count={5} />
-            <div className="relative">
-              {comEnquete ? <LigaVoto /> : <p className="font-body text-sm text-text-muted">{t("enqueteFechada")}</p>}
+            <div className="relative space-y-3">
+              <p className="font-display text-base font-semibold text-gold-cream">{t("queuePausedTitle")}</p>
+              <p className="font-body text-sm text-text-body">{t("queuePausedBody")}</p>
+              <a href="#liga-simulador" className={cn(plate({ kind: "ghost" }), "max-w-full whitespace-normal text-center")}>
+                {t("queueDemoCta")}
+              </a>
             </div>
           </Panel>
         </div>
@@ -45,7 +45,6 @@ export async function LigaHero({ comEnquete }: { comEnquete: boolean }) {
             prioridade
             tamanhos="(min-width: 1024px) 45vw, 100vw"
           />
-          {comEnquete && <ListaCurta />}
         </div>
       </div>
     </section>

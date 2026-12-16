@@ -41,7 +41,7 @@ export async function LigaPassos() {
           ))}
         </ol>
         <div className="min-w-0 space-y-5">
-          <div className={cn(panel("neutral"), "p-4")}>
+          <div id="liga-simulador" tabIndex={-1} className={cn(panel("neutral"), "scroll-mt-28 p-4")}>
             <FindDemo funcoes={funcoes} textos={{
               title: t("findDemoTitle"), notice: t("findDemoNotice"), roles: t("findDemoRoles"),
               start: t("findDemoStart"), stop: t("findDemoStop"),
