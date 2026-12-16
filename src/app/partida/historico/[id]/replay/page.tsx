@@ -19,6 +19,7 @@ import { PageTitle } from "@/components/match/match-history-header";
 import { MatchFrame } from "@/components/match/match-screen";
 import type { MatchData } from "@/components/match/match-panels";
 import { EXEMPLO_PUBLICO_RELATORIO, voltaDoReplayDaAmostra } from "@/lib/analise/relatorio/exemplo-publico";
+import { amostraInterativa } from "@/lib/analise/relatorio/painel-replay";
 import { parseReplayParams, replayUrl } from "@/lib/dota/timeline/replay-links";
 import { canWatchReplay3D } from "@/lib/dota/replay-3d/access";
 import { loadPartyScoreboard } from "@/lib/dota/party-scoreboard-server";
@@ -79,7 +80,7 @@ export default async function ReplayPartidaPage({ params, searchParams }: {
   if (matchUuid) {
     const match = await loadSiteMatch(matchUuid, id, t("colPlayer"));
     if (!match) notFound();
-    return <ReplayFor id={id} data={match.data} sp={sp} backHref={voltarAmostra ?? `/partida/historico/${id}`} />;
+    return <ReplayFor id={id} data={match.data} sp={sp} amostra={voltarAmostra !== null} backHref={voltarAmostra ?? `/partida/historico/${id}`} />;
   }
 
   const party = await loadPartyScoreboard(id);
@@ -103,7 +104,7 @@ export default async function ReplayPartidaPage({ params, searchParams }: {
       tabs: s.tabs,
       showMmr: false,
     };
-    return <ReplayFor id={id} data={data} sp={sp} backHref={backHref} />;
+    return <ReplayFor id={id} data={data} sp={sp} amostra={voltarAmostra !== null} backHref={backHref} />;
   }
 
   const ranked = await loadRankedScoreboard(id);
@@ -127,10 +128,11 @@ export default async function ReplayPartidaPage({ params, searchParams }: {
     tabs: s.tabs,
     showMmr: false,
   };
-  return <ReplayFor id={id} data={data} sp={sp} backHref={backHref} />;
+  return <ReplayFor id={id} data={data} sp={sp} amostra={voltarAmostra !== null} backHref={backHref} />;
 }
 
-async function ReplayFor({ id, data, sp, backHref }: {
+async function ReplayFor({ id, data, sp, backHref, amostra }: {
+  amostra: boolean;
   id: string;
   data: MatchData;
   sp: ReturnType<typeof parseReplayParams>;
@@ -141,10 +143,15 @@ async function ReplayFor({ id, data, sp, backHref }: {
   // Valor inválido é ignorado, nunca 404: t além da duração e heroi fora de 0–9 somem.
   const initialT = sp.t !== null ? Math.min(sp.t, timeline.durationSec) : null;
   const initialHero = sp.heroi !== null && timeline.players[sp.heroi] ? sp.heroi : null;
+  const destaque = amostra ? amostraInterativa(timeline, sp.t, sp.heroi) : null;
   const showReplay3D = await canWatchReplay3D(timeline.matchId);
   return (
     <ClientShell currentRoute={`/partida/historico/${id}/replay`}>
-      <ReplayScreen data={data} initialT={initialT} initialHero={initialHero} showReplay3D={showReplay3D} backHref={backHref} />
+      <ReplayScreen
+        data={data} showReplay3D={showReplay3D} backHref={backHref}
+        initialT={destaque?.inicio ?? initialT} initialHero={destaque?.foco ?? initialHero}
+        momentos={destaque?.momentos}
+      />
     </ClientShell>
   );
 }

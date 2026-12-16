@@ -6,7 +6,7 @@ import { plate } from "@/components/v2";
 
 const RelatorioReplay = lazy(() => import("./replay"));
 export function RelatorioReplayButton({ id, label, loading }: { id: string; label: string; loading: string }) {
-  const [open, setOpen] = useState(false);
+  const [open, setOpen] = useState(true);
   const panelId = useId();
   return (
     <section className="space-y-2" aria-label={label}>
