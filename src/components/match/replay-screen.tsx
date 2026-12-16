@@ -6,6 +6,8 @@
 
 "use client";
 
+import { lazy, Suspense } from "react";
+import type { MomentoDoRelatorio } from "@/lib/analise/relatorio/replay";
 import { useTranslations } from "next-intl";
 import { MatchFrame } from "@/components/match/match-screen";
 import { PageTitle } from "@/components/match/match-history-header";
@@ -13,7 +15,11 @@ import type { MatchData } from "@/components/match/match-panels";
 import { TimelineSession } from "@/components/match/timeline/timeline-session";
 import { ReplayView } from "@/components/match/timeline/replay-view";
 
-export function ReplayScreen({ data, initialT, initialHero, showReplay3D, backHref }: {
+// O painel de análise só é baixado na amostra. A página comum mantém seu próprio visualizador.
+const PainelDoReplay = lazy(async () => ({ default: (await import("@/components/minhas-partidas/replay")).PainelDoReplay }));
+
+export function ReplayScreen({ data, initialT, initialHero, showReplay3D, backHref, momentos }: {
+  momentos?: MomentoDoRelatorio[];
   data: MatchData;
   initialT: number | null;
   initialHero: number | null;
@@ -21,12 +27,13 @@ export function ReplayScreen({ data, initialT, initialHero, showReplay3D, backHr
   backHref: string;
 }) {
   const t = useTranslations("scoreboard");
+  const r = useTranslations("minhasPartidas");
   const timeline = data.timeline;
   if (!timeline) return null;
   return (
     <MatchFrame radiantWin={data.radiantWin}>
       <header className="flex flex-wrap items-center gap-x-4 gap-y-2">
-        <PageTitle label={t("tabReplay")} backHref={backHref} backLabel={t("histBack")} />
+        <PageTitle label={momentos ? r("replayReport") : t("tabReplay")} backHref={backHref} backLabel={t("histBack")} />
         <span className="font-body text-sm text-text-muted">
           {t("replayMatchId", { id: data.dotaMatchId })}
         </span>
@@ -39,7 +46,11 @@ export function ReplayScreen({ data, initialT, initialHero, showReplay3D, backHr
         initialT={initialT ?? undefined}
         initialSelected={initialHero !== null ? [initialHero] : undefined}
       >
-        <ReplayView showReplay3D={showReplay3D} />
+        {momentos && initialHero !== null ? (
+          <Suspense fallback={<p role="status">{r("replayCarregando")}</p>}>
+            <PainelDoReplay key={timeline.matchId} focus={initialHero} moments={momentos} ready3d={showReplay3D} sample />
+          </Suspense>
+        ) : <ReplayView showReplay3D={showReplay3D} />}
       </TimelineSession>
     </MatchFrame>
   );

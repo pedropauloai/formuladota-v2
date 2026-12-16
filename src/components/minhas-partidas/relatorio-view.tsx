@@ -152,7 +152,7 @@ function Cabeca({ r, t, locale }: { r: RelatorioPartida; t: T; locale: string })
   );
 }
 
-/** `live`: a faixa da análise na live (só de quem assina), logo abaixo do cabeçalho da partida. */
+/** `live`: a faixa da análise na live (só de quem assina), logo após a revisão do lance. */
 export async function RelatorioView({ relatorio, mostrarAssinar, live, study }: { relatorio: RelatorioPartida; mostrarAssinar: boolean; live?: ReactNode; study?: Record<string, StudyLink> }) {
   const t = await getTranslations("minhasPartidas");
   const meta = await getTranslations("planos.report");
@@ -177,8 +177,8 @@ export async function RelatorioView({ relatorio, mostrarAssinar, live, study }: 
         </div>
       </header>
       <Cabeca r={relatorio} t={t} locale={locale} />
+      {partida.analisada && <RelatorioReplayButton id={partida.id} label={t("replayReport")} loading={t("replayCarregando")} />}
       {live}
-      {partida.analisada && <RelatorioReplayButton id={partida.id} label={t("replayRever")} loading={t("replayCarregando")} />}
       {!partida.analisada && <p className="font-body text-sm text-text-muted" data-aguardando-analise="">{t("aguardandoAnalise")}</p>}
       <div className="grid gap-3 xl:grid-cols-2">
         <Panel tone="live" className="px-5 py-4">

@@ -6,12 +6,9 @@ import type { Ficha } from "./ficha";
 import { nomeDoHeroi } from "./nomes";
 import { TEXTO } from "./textos";
 import type { Constatacao } from "./tipos";
+import { METAS } from "./metas";
 
-/** As metas da Fórmula: core 5.000 aos 10 e 10.000 aos 20 (500 de ouro por minuto); suporte, a metade. */
-export const METAS = {
-  core: { dez: 5000, ritmo: 5000, gpm: 500 },
-  suporte: { dez: 2500, ritmo: 2500, gpm: 250 },
-} as const;
+export { METAS };
 
 /** Patrimônio aos 10 minutos contra o adversário da rota: a partir disso vira constatação (uma onda e meia). */
 export const ROTA_DIFERENCA = 600;

@@ -28,6 +28,13 @@ async function render(alterar: Partial<typeof partida> = {}) {
 }
 
 describe("próxima ação no relatório da partida", () => {
+  it("abre o painel diretamente apenas em uma partida analisada", async () => {
+    const html = await render();
+    expect(html).toContain('aria-label="replayReport"');
+    expect(html).toContain('aria-expanded="true"');
+    expect(await render({ analisada: false })).not.toContain('aria-label="replayReport"');
+  });
+
   it("leva à ficha do mesmo herói e posição, sem transportar a faixa nem a partida", async () => {
     const html = await render();
     expect(html).toContain('href="/meta/tinker?position=2"');

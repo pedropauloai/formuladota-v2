@@ -2,7 +2,10 @@
 
 import { Component, lazy, Suspense, useCallback, useEffect, useState, type ReactNode } from "react";
 import { useTranslations } from "next-intl";
-import { Panel, plate } from "@/components/v2";
+import { Link } from "@/i18n/navigation";
+import { replayUrl } from "@/lib/dota/timeline/replay-links";
+import { Lances, LeituraDoLance } from "./replay-lances";
+import { Panel, plate, textLink } from "@/components/v2";
 import { cn } from "@/lib/utils";
 import type { ReplayDoRelatorio } from "@/lib/analise/relatorio/replay";
 import { clock } from "@/lib/dota/timeline/instant";
@@ -35,12 +38,33 @@ export default function RelatorioReplay({ id }: { id: string }) {
   }
   return (
     <TimelineSession base={state.timeline} url={state.url} firstView="replay" active initialT={state.moments[0]?.start ?? 0} initialSelected={[state.focus]} detlFallback={state.ready3d}>
-      <ReplayDoRelatorioView state={state} />
+      <PainelDoReplay focus={state.focus} moments={state.moments} ready3d={state.ready3d} />
     </TimelineSession>
   );
 }
 
-function ReplayDoRelatorioView({ state }: { state: ReplayDoRelatorio }) {
+type PainelProps = Pick<ReplayDoRelatorio, "focus" | "moments" | "ready3d"> & { sample?: boolean };
+
+export function PainelDoReplay({ focus, moments, ready3d, sample }: PainelProps) {
+  const { api, data } = useTimelineSession();
+  const [active, setActive] = useState(() => moments.find(m => api.t >= m.start && api.t <= m.time) ?? moments[0]);
+  const seek = (t: number) => {
+    if (api.selected[0] !== focus) api.focus(focus);
+    api.pin(t);
+  };
+  const common = { data, focus, sample };
+  return (
+    <Panel className="p-3 md:p-4" onKeyDown={api.onKeyDown} data-report-panel={sample ? "amostra" : "partida"}>
+      <div className={cn("grid min-w-0 gap-4", active && "lg:grid-cols-[minmax(0,1fr)_minmax(0,1.7fr)_minmax(0,1fr)] xl:gap-5")}>
+        {active && <Lances {...common} moments={moments} active={active} onSelect={m => { setActive(m); seek(m.start); }} />}
+        <Palco ready3d={ready3d} sample={sample} />
+        {active && <LeituraDoLance {...common} active={active} onSeek={seek} onReview={() => { seek(active.start); api.togglePlay(); }} />}
+      </div>
+    </Panel>
+  );
+}
+
+function Palco({ ready3d, sample }: Pick<PainelProps, "ready3d" | "sample">) {
   const { api, data } = useTimelineSession();
   const t = useTranslations("linhaTempo");
   const r = useTranslations("minhasPartidas");
@@ -56,21 +80,15 @@ function ReplayDoRelatorioView({ state }: { state: ReplayDoRelatorio }) {
     setFailed(false);
   };
   return (
-    <Panel className="space-y-3 p-3 md:p-4" onKeyDown={api.onKeyDown} data-report-replay={three ? "3d" : "2d"}>
-      <div className="flex flex-wrap items-center justify-between gap-2">
-        <div className="flex flex-wrap gap-1.5" role="group" aria-label={r("replayMomentos")}>
-          {state.moments.map(m => (
-            <button key={m.key} type="button" className={cn(plate({ kind: "ghost", small: true }), "min-h-11")} onClick={() => { if (api.selected[0] !== state.focus) api.focus(state.focus); api.pin(m.start); }}>
-              {r(m.key === "morte" ? "replayMorte" : "replayFarm", { time: clock(m.time) })}
-            </button>
-          ))}
-        </div>
-        {state.ready3d && <div className="flex gap-1.5" role="group" aria-label={r("replayModo")}>
-          <button type="button" aria-label={t("back2D")} aria-pressed={!three} className={cn(plate({ kind: "ghost", small: true }), "min-h-11 min-w-11")} onClick={() => chooseMode(false)}>2D</button>
-          <button type="button" aria-label={t("open3D")} aria-pressed={three} className={cn(plate({ kind: "ghost", small: true }), "min-h-11 min-w-11")} onClick={() => chooseMode(true)}>3D</button>
+    <div className="min-w-0 space-y-1" data-report-replay={three ? "3d" : "2d"}>
+      <div className="flex flex-wrap items-center justify-between gap-1 pb-1">
+        {ready3d && <div className="flex gap-1" role="group" aria-label={r("replayModo")}>
+          <button type="button" aria-label={t("back2D")} aria-pressed={!three} className={cn(plate({ kind: "tab", small: true }), "min-h-10 min-w-11 aria-pressed:text-gold-bright")} onClick={() => chooseMode(false)}>2D</button>
+          <button type="button" aria-label={t("open3D")} aria-pressed={three} className={cn(plate({ kind: "tab", small: true }), "min-h-10 min-w-11 aria-pressed:text-gold-bright")} onClick={() => chooseMode(true)}>3D</button>
         </div>}
+        {sample && <Link className={cn(textLink, "min-h-10")} prefetch={false} href={replayUrl(data.matchId, { t: api.t, heroi: api.selected[0] })}>{r("replayFull")}</Link>}
       </div>
-      <div className="relative h-[clamp(19rem,72vw,28rem)] overflow-hidden border border-border-subtle bg-bg-deep">
+      <div className={cn("relative border border-border-subtle bg-bg-deep", three && "h-[clamp(17rem,46dvh,32rem)] overflow-hidden")}>
         {three ? (
           <ComFalha3D onFailure={fail}>
             <Suspense fallback={<p role="status" className="absolute inset-0 grid place-items-center">{t("loading3D")}</p>}>
@@ -78,20 +96,21 @@ function ReplayDoRelatorioView({ state }: { state: ReplayDoRelatorio }) {
             </Suspense>
           </ComFalha3D>
         ) : (
-          <InstantMinimap data={data} t={api.t} selected={api.selected} interactive className="mx-auto max-w-[min(calc(clamp(19rem,72vw,28rem)-3.5rem),100%)] justify-center" />
+          <InstantMinimap data={data} t={api.t} selected={api.selected} interactive followOnOpen
+            className="mx-auto relative max-w-[clamp(19rem,58dvh,35rem)] justify-center [&>div:last-child]:absolute [&>div:last-child]:right-2 [&>div:last-child]:bottom-2" />
         )}
       </div>
       {failed && <p role="status" className="text-sm text-text-muted">{t("failed3D")}</p>}
       <input type="range" min={api.start} max={api.end} step={1} value={Math.round(api.t)} onChange={event => api.pin(Number(event.target.value))} aria-label={t("sliderAria")} aria-valuetext={clock(api.t)} className="min-h-8 w-full accent-gold-bright" />
       <div className="flex flex-wrap items-center gap-2">
-        <PlayControls api={api} />
-        <select aria-label={t("replaySpeed")} className="min-h-11 rounded-sm border border-border-subtle bg-bg-elevated px-2 text-sm" value={api.speed} onChange={event => api.setSpeed(Number(event.target.value))}>
+        <PlayControls api={api} className="max-w-full flex-wrap max-sm:[&>button:last-child]:hidden" />
+        <select aria-label={t("replaySpeed")} onKeyDown={e => e.stopPropagation()} className="min-h-11 rounded-sm max-sm:px-1 border border-border-subtle bg-bg-elevated px-2 text-sm" value={api.speed} onChange={event => api.setSpeed(Number(event.target.value))}>
           {[0.5, 1, 2, 4, 8].map(speed => <option value={speed} key={speed}>{speed}×</option>)}
         </select>
       </div>
       {three && <p className="text-xs text-text-muted">{t.rich("credits3D", { oldgrowth: chunks => <a href="https://github.com/sikleq/Oldgrowth">{chunks}</a>, d2edge: chunks => <a href="https://github.com/naps000/dota-edge-replay">{chunks}</a> })}</p>}
-      {!three && data.minimap.world && <p className="text-xs text-text-muted">{t.rich("replayMapCredit", { oldgrowth: chunks => <a href="https://github.com/sikleq/Oldgrowth">{chunks}</a> })}</p>}
+      {!three && data.minimap.world && <p className="text-xs text-text-muted">{t("replayMapCredit", { oldgrowth: "Oldgrowth" })}</p>}
       {!three && data.replay?.source === "stratz" && <StratzCredit matchId={data.matchId} className="text-xs text-text-muted" />}
-    </Panel>
+    </div>
   );
 }

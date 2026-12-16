@@ -1,3 +1,4 @@
+import { readFileSync } from "node:fs";
 import { describe, expect, it, vi } from "vitest";
 
 const dados = vi.hoisted(() => ({ party: vi.fn(), ranked: vi.fn(), locale: vi.fn(async () => "pt") }));
@@ -16,6 +17,7 @@ vi.mock("../page", () => ({ siteMatchUuid: async () => null }));
 
 import ReplayPartidaPage, { generateMetadata } from "./page";
 import { EXEMPLO_PUBLICO_RELATORIO } from "@/lib/analise/relatorio/exemplo-publico";
+import { buildTimeline, sourceFromMatch } from "@/lib/dota/timeline/build";
 import { localizePath } from "@/i18n/pathnames";
 import { momentoAlvo, replayUrl } from "@/lib/dota/timeline/replay-links";
 
@@ -33,6 +35,26 @@ describe("voltar do replay da amostra pública", () => {
     const element = await abrir(id, Object.fromEntries(url.searchParams));
     expect(element.props.backHref).toBe("/minhas-partidas");
     expect(element.props.sp).toEqual({ t: 580, heroi: 0 });
+  });
+
+  it("liga os dois lances só pela amostra e mantém o replay comum no mesmo endereço", async () => {
+    const raw = JSON.parse(readFileSync(new URL("../../../../../lib/dota/__fixtures__/opendota-9112676726-analisada.json", import.meta.url), "utf8"));
+    const timeline = buildTimeline(sourceFromMatch(raw, new Map()));
+    dados.party.mockResolvedValue({ kind: "placar", scoreboard: { timeline } });
+    async function viewer(search: Parameters<typeof abrir>[1]) {
+      const page = await abrir(id, search);
+      if (typeof page.type !== "function") throw new Error("ReplayFor ausente");
+      const shell = await Reflect.apply(page.type, undefined, [page.props]) as { props: { children: { props: Record<string, unknown> } } };
+      return shell.props.children.props;
+    }
+    const planos = await viewer({ origem: "planos" });
+    expect(planos).toMatchObject({ backHref: "/planos#bp-relatorio", initialT: 481, initialHero: 0 });
+    expect(planos.momentos).toHaveLength(2);
+    expect(await viewer({ origem: "amostra", t: "580", heroi: "0" }))
+      .toMatchObject({ backHref: "/minhas-partidas", initialT: 580, initialHero: 0, momentos: planos.momentos });
+    expect(await viewer({ t: "580", heroi: "0" })).toMatchObject({ initialT: 580, initialHero: 0, momentos: undefined });
+    expect(await viewer({ origem: "amostra", t: "170", heroi: "5" }))
+      .toMatchObject({ backHref: "/minhas-partidas", initialT: 170, initialHero: 5, momentos: undefined });
   });
 
   it("não muda o voltar do replay comum nem aceita destino na query", async () => {
