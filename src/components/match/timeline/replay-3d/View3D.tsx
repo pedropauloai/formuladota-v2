@@ -10,6 +10,7 @@ import { useEffect, useRef, useState } from "react";
 import Hud3D from "./Hud3D";
 import { parseModelStore } from "@/lib/dota/replay-3d/model-store";
 import { configureReplayModelLoader } from "@/lib/dota/replay-3d/loader";
+import { hideReplayHeroExportMeshes } from "@/lib/dota/replay-3d/hero-visibility";
 import { buildDirector } from "@/lib/dota/replay-3d/upstream/director";
 import { sfx, sfxMute, sfxStart, sfxStop } from "@/lib/dota/replay-3d/upstream/sfx";
 import type * as T from "three";
@@ -704,7 +705,10 @@ void RE_Direct_Dota(const in IncidentLight directLight, const in vec3 geometryPo
         if (store?.heroes.includes(key)) heroModels.push(loadModel(key).then((m) => {
           if (dead) return;
           if (!m) return props.current.onFailure();
-          H.actor = actor(m, MODEL_K); grp.add(H.actor.root); play(H.actor, "idle"); for (const o of H.marks) o.visible = false; H.ring.visible = true; tag.classList.add("modeled"); dirty = 60;   // the model replaces the pointer and pole; the team ring stays
+          // O filtro é do ator-herói, não do cache de modelos nem das unidades/efeitos de habilidades.
+          H.actor = actor(m, MODEL_K, key === "tinker");
+          hideReplayHeroExportMeshes(key, H.actor.root);
+          grp.add(H.actor.root); play(H.actor, "idle"); for (const o of H.marks) o.visible = false; H.ring.visible = true; tag.classList.add("modeled"); dirty = 60;   // the model replaces the pointer and pole; the team ring stays
         }));
         return H;
       });
