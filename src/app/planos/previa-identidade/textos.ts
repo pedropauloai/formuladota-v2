@@ -4,6 +4,17 @@ interface Textos {
   previa: string;
   nomeDoJogador: string;
   acabamento: string;
+  largada: string;
+  mapa: string;
+  rever: string;
+  farol: string;
+  apoiar: string;
+  funcoes: string;
+  variar: string;
+  brasa: string;
+  dominar: string;
+  tempo: string;
+  durar: string;
   placa: string;
   mare: string;
   sol: string;
@@ -39,6 +50,12 @@ export const textos = {
     previa: "Prévia",
     nomeDoJogador: "Placa de nome",
     acabamento: "Acabamento da placa",
+    largada: "Largada",
+    mapa: "Mapa Aberto", rever: "Rever uma partida no replay.",
+    farol: "Farol do Rio", apoiar: "Concluir cinco partidas de suporte.",
+    funcoes: "Cinco Funções", variar: "Vencer em cada uma das cinco funções.",
+    brasa: "Brasa Eterna", dominar: "Vencer dez partidas com o mesmo herói.",
+    tempo: "Além da Hora", durar: "Concluir uma partida de uma hora ou mais.",
     placa: "Convergência",
     mare: "Maré Alta", sol: "Coroa Solar",
     olho: "Olho no Jogo", juntos: "Juntos de Novo",
@@ -70,6 +87,12 @@ export const textos = {
     previa: "Preview",
     nomeDoJogador: "Nameplate",
     acabamento: "Nameplate style",
+    largada: "Launch",
+    mapa: "Open Map", rever: "Watch a match replay.",
+    farol: "River Beacon", apoiar: "Finish five matches as a support.",
+    funcoes: "Five Roles", variar: "Win in each of the five roles.",
+    brasa: "Eternal Ember", dominar: "Win ten matches with the same hero.",
+    tempo: "Overtime", durar: "Finish a match that lasts at least an hour.",
     placa: "Convergence",
     mare: "High Tide", sol: "Solar Crown",
     olho: "Eyes on the Game", juntos: "Together Again",
@@ -101,6 +124,12 @@ export const textos = {
     previa: "Vista previa",
     nomeDoJogador: "Placa de nombre",
     acabamento: "Estilo de la placa",
+    largada: "Salida",
+    mapa: "Mapa Abierto", rever: "Ver una repetición de partida.",
+    farol: "Faro del Río", apoiar: "Completar cinco partidas de soporte.",
+    funcoes: "Cinco Roles", variar: "Ganar en cada uno de los cinco roles.",
+    brasa: "Brasa Eterna", dominar: "Ganar diez partidas con el mismo héroe.",
+    tempo: "Tiempo Extra", durar: "Completar una partida de una hora o más.",
     placa: "Convergencia",
     mare: "Marea Alta", sol: "Corona Solar",
     olho: "Ojo al Juego", juntos: "Juntos de Nuevo",

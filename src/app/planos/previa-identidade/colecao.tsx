@@ -2,28 +2,40 @@
 
 import { useState } from "react";
 import { Check, Play } from "lucide-react";
-import { AssinaturaSocial, type AcabamentoNome } from "@/components/profile/assinatura-social";
+import { AssinaturaSocial } from "@/components/profile/assinatura-social";
 import { Raridade, type RaridadePrevia } from "@/components/planos/raridade-previa";
 import { XpAvatarRing } from "@/components/ui/xp-avatar-ring";
 import { plate } from "@/components/v2/plate";
 import { Gravura, type Selo } from "./gravura";
+import { Entrada, type Estilo } from "./entrada";
 import type { Textos } from "./textos";
 import styles from "./identidade.module.css";
 
 const NOME_EXEMPLO = "Fagulha";
-type Acabamento = AcabamentoNome | "mare" | "sol" | null;
+type Acabamento = Estilo | null;
 type Escolha = { acabamento: Acabamento; entrada?: number };
 
 const PLACAS = {
   largada: "comum", mare: "raro", convergencia: "epico", sol: "lendario",
 } as const satisfies Record<NonNullable<Acabamento>, RaridadePrevia>;
 const SELOS = {
-  formacao: "raro", olho: "comum", juntos: "epico",
+  olho: "comum", mapa: "comum", formacao: "raro", farol: "raro",
+  juntos: "epico", funcoes: "epico", brasa: "lendario", tempo: "lendario",
 } as const satisfies Record<Selo, RaridadePrevia>;
 
 function Placa({ nome, acabamento, entrada }: Escolha & { nome: string }) {
+  if (!acabamento) return <bdi>{nome}</bdi>;
+  return (
+    <span className={styles.palco} data-placa-ativa={acabamento}>
+      <AcabamentoPlaca nome={nome} acabamento={acabamento} />
+      {entrada !== undefined && <Entrada key={entrada} estilo={acabamento} />}
+    </span>
+  );
+}
+
+function AcabamentoPlaca({ nome, acabamento }: { nome: string; acabamento: Estilo }) {
   if (acabamento !== "mare" && acabamento !== "sol") {
-    return <AssinaturaSocial nome={nome} acabamento={acabamento} entrada={entrada} />;
+    return <AssinaturaSocial nome={nome} acabamento={acabamento} />;
   }
   return (
     <span className={styles.placa} data-fd-acabamento={acabamento}>
@@ -42,7 +54,6 @@ function Placa({ nome, acabamento, entrada }: Escolha & { nome: string }) {
           <path d="M9 45 23 40 53 40 68 45Z" fill="var(--color-gold)" />
         </>}
       </svg>
-      {entrada !== undefined && <span key={entrada} data-entrada={acabamento} aria-hidden className={styles.entrada} />}
     </span>
   );
 }
@@ -53,11 +64,19 @@ export function ColecaoIdentidade({ t }: { t: Textos }) {
   const [comSelo, setComSelo] = useState(true);
   const [apelido, setApelido] = useState("");
   const nome = apelido.trim() || NOME_EXEMPLO;
-  const titulos = { largada: "Largada", convergencia: t.placa, mare: t.mare, sol: t.sol };
-  const rotulos = { formacao: t.selo, olho: t.olho, juntos: t.juntos };
-  const condicoes = { formacao: t.primeiraPartida, olho: t.observar, juntos: t.repetir };
+  const titulos = { largada: t.largada, convergencia: t.placa, mare: t.mare, sol: t.sol };
+  const rotulos = {
+    formacao: t.selo, olho: t.olho, juntos: t.juntos, mapa: t.mapa,
+    farol: t.farol, funcoes: t.funcoes, brasa: t.brasa, tempo: t.tempo,
+  };
+  const condicoes = {
+    formacao: t.primeiraPartida, olho: t.observar, juntos: t.repetir, mapa: t.rever,
+    farol: t.apoiar, funcoes: t.variar, brasa: t.dominar, tempo: t.durar,
+  };
   const estilo = escolha.acabamento;
-  const entrada = estilo === "mare" || estilo === "sol" ? estilo : "convergencia";
+  function reproduzir(acabamento: Estilo) {
+    escolher((anterior) => ({ acabamento, entrada: (anterior.entrada ?? 0) + 1 }));
+  }
   const grau = SELOS[selo];
 
   return (
@@ -73,15 +92,15 @@ export function ColecaoIdentidade({ t }: { t: Textos }) {
         <div className={styles.opcoes} role="group" aria-label={t.acabamento}>
           {(Object.keys(PLACAS) as (keyof typeof PLACAS)[]).map((valor) => (
             <button key={valor} type="button" data-placa={valor} className={plate({ kind: "tab" })} aria-pressed={valor === estilo}
-              onClick={() => escolher({ acabamento: valor })}>{titulos[valor]}</button>
+              onClick={() => reproduzir(valor)}>{titulos[valor]}</button>
           ))}
           <button type="button" className={plate({ kind: "tab" })} aria-pressed={!estilo}
             onClick={() => escolher({ acabamento: null })}>{t.semPlaca}</button>
         </div>
         <button type="button" className={plate({ kind: "ghost", block: true })}
-          onClick={() => escolher({ acabamento: entrada, entrada: (escolha.entrada ?? 0) + 1 })}
-          aria-controls="placa-em-destaque">
-          <Play size={16} aria-hidden />{t.entrada} · {titulos[entrada]}
+          disabled={!estilo} onClick={() => estilo && reproduzir(estilo)}
+          aria-controls="placa-em-destaque miniperfil-placa">
+          <Play size={16} aria-hidden />{estilo ? t.entrada + " · " + titulos[estilo] : t.entrada}
         </button>
         <section className={styles.blocoDoSelo}>
           <div className={styles.seloAmpliado} aria-hidden><Gravura tipo={selo} rotulo={rotulos[selo]} /></div>
@@ -92,18 +111,19 @@ export function ColecaoIdentidade({ t }: { t: Textos }) {
             </div>
             <h2 aria-live="polite">{rotulos[selo]}</h2>
             <p>{condicoes[selo]}</p>
-            <div className={styles.fita} role="group" aria-label={t.merito}>
-              {(Object.keys(SELOS) as Selo[]).map((id) => (
-                <button type="button" key={id} data-selo={id} className={plate({ kind: "tab" })} aria-label={rotulos[id]}
-                  aria-pressed={selo === id} onClick={() => { setSelo(id); setComSelo(true); }}>
-                  <Gravura tipo={id} rotulo={rotulos[id]} />
-                </button>
-              ))}
-            </div>
             <button type="button" className={plate({ kind: "ghost" })} aria-label={t.seloNoMiniperfil}
               aria-pressed={comSelo} onClick={() => setComSelo(!comSelo)}>
               {comSelo && <Check size={15} aria-hidden />}{comSelo ? t.comSelo : t.semSelo}
             </button>
+          </div>
+          <div className={styles.fita} role="group" aria-label={t.merito}>
+            {(Object.keys(SELOS) as Selo[]).map((id) => (
+              <button type="button" key={id} data-selo={id} data-grau={SELOS[id]} className={plate({ kind: "tab" })}
+                aria-label={rotulos[id] + " · " + t.graus[SELOS[id]]}
+                aria-pressed={selo === id} onClick={() => { setSelo(id); setComSelo(true); }}>
+                <Gravura tipo={id} rotulo={rotulos[id]} />
+              </button>
+            ))}
           </div>
         </section>
       </div>
@@ -118,7 +138,7 @@ export function ColecaoIdentidade({ t }: { t: Textos }) {
               </div>
               <div className={styles.nome}>
                 <p className={styles.nick}>
-                  <span dir="auto"><Placa nome={nome} acabamento={estilo} /></span>
+                  <span dir="auto" id="miniperfil-placa"><Placa nome={nome} {...escolha} /></span>
                   {comSelo && <Gravura tipo={selo} rotulo={rotulos[selo]} />}
                 </p>
                 <p className={styles.nivel}>{t.nivel} · <span>{t.online}</span></p>

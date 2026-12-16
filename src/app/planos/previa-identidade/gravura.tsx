@@ -1,11 +1,13 @@
 import { useId } from "react";
 import { SeloFormacao } from "@/components/profile/assinatura-social";
+import { novasGravuras } from "./novas-gravuras";
 
-export type Selo = "formacao" | "olho" | "juntos";
+export type Selo = "formacao" | "olho" | "juntos" | keyof typeof novasGravuras;
 
 export function Gravura({ tipo, rotulo }: { tipo: Selo; rotulo: string }) {
   const id = useId();
   if (tipo === "formacao") return <SeloFormacao rotulo={rotulo} />;
+  const Nova = tipo === "olho" || tipo === "juntos" ? null : novasGravuras[tipo];
   const metal = `url(#${id})`;
   return (
     <svg viewBox="0 0 104 104" role="img" aria-label={rotulo} width="1.5em" height="1.5em">
@@ -18,7 +20,7 @@ export function Gravura({ tipo, rotulo }: { tipo: Selo; rotulo: string }) {
           <stop offset="1" stopColor="var(--color-metal-bronze, var(--color-gold-muted))" />
         </linearGradient>
       </defs>
-      {tipo === "olho" ? <>
+      {Nova ? <Nova metal={metal} /> : tipo === "olho" ? <>
         <path d="M6 52 29 32 52 10 77 32 98 52 73 75 52 95 26 71Z" fill="#062831" stroke={metal} strokeWidth="3" />
         <path d="M8 52Q51 4 96 52Q52 98 8 52Z" fill={metal} />
         <path d="M16 52Q52 17 88 52Q52 86 16 52Z" fill="#122128" />

@@ -1,0 +1,177 @@
+/* Só o provador monta essa camada. O nome nunca se move, some ou recebe blur. */
+.entrada {
+  display: none;
+  position: absolute;
+  inset: 0;
+  overflow: hidden;
+  pointer-events: none;
+  --duracao: calc(var(--motion-duration-cinematic) + var(--motion-duration-standard));
+  --brilho: #ff5129;
+  --alto: #fff6d9;
+  --centro: 1.47em;
+  clip-path: polygon(.56em 0,100% 0,calc(100% - .56em) 100%,0 100%);
+}
+@media (prefers-reduced-motion: no-preference) {
+  .entrada { display: block; }
+}
+
+/* Um rastro acompanha os dois cortes do metal, mesmo em apelidos longos. */
+.trilho::before, .trilho::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  background:
+    radial-gradient(ellipse 7% 90% at 88% 0%,white,transparent 78%),
+    linear-gradient(90deg,transparent 29%,var(--brilho) 69%,var(--alto) 88%,transparent 92%) top / 100% max(1.5px,.048em) no-repeat,
+    radial-gradient(ellipse 42% 94% at 65% 0%,var(--brilho),transparent 71%);
+  height: .26em;
+  animation: passar var(--duracao) var(--motion-ease-soft-landing) both;
+}
+.trilho::after {
+  inset: auto 0 0;
+  scale: 1 -1;
+  animation-delay: calc(.075 * var(--duracao));
+}
+.frente {
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(109deg,transparent 59%,var(--brilho) 78%,var(--alto) 78.5% 79%,transparent 79.5% 82%,var(--alto) 82.3% 83%,transparent 83.5%);
+  animation: reflexo var(--duracao) ease-out both;
+}
+.foco { position: absolute; top: 50%; right: var(--centro); }
+.luz {
+  position: absolute;
+  width: 4em;
+  height: 2em;
+  left: -2em;
+  top: -1em;
+  background:
+    radial-gradient(ellipse 4% 42%,white,transparent 95%),
+    radial-gradient(ellipse 48% 4%,white,var(--alto) 40%,transparent 94%),
+    radial-gradient(ellipse 26% 45%,var(--brilho),transparent 89%);
+  animation: fusao var(--duracao) ease-out both;
+}
+.faisca {
+  position: absolute;
+  width: max(2px,.24em);
+  height: max(1.2px,.041em);
+  color: var(--brilho);
+  background: linear-gradient(to right,transparent,currentColor 40%,var(--alto) 85%);
+  box-shadow: 0 0 .09em currentColor;
+  border-radius: 50%;
+  transform-origin: left center;
+  animation: faiscar var(--duracao) ease-out calc(var(--atraso) * var(--duracao)) both;
+}
+.faisca:nth-child(odd) { width: max(2px,.095em); }
+
+/* Maré Alta: duas cristas, seguidas por gotículas. */
+.entrada[data-entrada="mare"] {
+  --brilho: #02d5bf;
+  --alto: #dcfffe;
+  --centro: 1.64em;
+  --duracao: calc(var(--motion-duration-cinematic) + var(--motion-duration-hero));
+  clip-path: polygon(.48em 0,100% 0,calc(100% - .44em) 100%,0 100%);
+}
+.entrada[data-entrada="mare"] .trilho::before,
+.entrada[data-entrada="mare"] .trilho::after {
+  inset: auto 0 -.89em;
+  height: 1.16em;
+  border-radius: 50%;
+  border-top: max(1px,.045em) solid var(--alto);
+  background: linear-gradient(var(--brilho),transparent 48%);
+  box-shadow: 0 -.06em .18em var(--brilho);
+  animation-name: onda;
+  scale: none;
+}
+.entrada[data-entrada="mare"] .trilho::after { animation-delay: calc(.13 * var(--duracao)); }
+.entrada[data-entrada="mare"] .frente {
+  background: linear-gradient(116deg,transparent 56%,var(--brilho) 76%,var(--alto) 82%,transparent 88%);
+}
+.entrada[data-entrada="mare"] .faisca {
+  width: max(2px,.08em);
+  height: max(2px,.08em);
+  background: var(--alto);
+}
+
+/* Convergência: dois filetes se encontram na aresta central. */
+.entrada[data-entrada="convergencia"] {
+  --brilho: var(--color-brand-text);
+  --centro: 50%;
+}
+.entrada[data-entrada="convergencia"] .trilho::before,
+.entrada[data-entrada="convergencia"] .trilho::after {
+  inset: auto 0 0;
+  scale: 1 -1;
+  animation-name: juntar;
+  animation-delay: 0s;
+}
+.entrada[data-entrada="convergencia"] .trilho::after { scale: -1 -1; }
+.entrada[data-entrada="convergencia"] .foco { top: 88%; }
+.entrada[data-entrada="convergencia"] .frente {
+  background: linear-gradient(0deg,var(--brilho),transparent 70%);
+  transform-origin: center bottom;
+  animation-name: fusao;
+}
+.entrada[data-entrada="convergencia"] .faisca:nth-child(odd) { scale: -1 1; }
+
+/* Coroa Solar: o rubi acende e projeta uma órbita dupla de metal incandescente. */
+.entrada[data-entrada="sol"] {
+  --brilho: #ff9c29;
+  --alto: #fff3ba;
+  --centro: 1.6em;
+  --duracao: calc(var(--motion-duration-cinematic) + var(--motion-duration-hero));
+  clip-path: polygon(0 0,97% 0,100% 50%,97% 100%,0 100%,.36em 50%);
+}
+.entrada[data-entrada="sol"] .trilho::before { scale: -1 1; }
+.entrada[data-entrada="sol"] .foco::before,
+.entrada[data-entrada="sol"] .foco::after {
+  content: "";
+  position: absolute;
+  inset: -.63em auto auto -.63em;
+  width: 1.26em;
+  height: 1.26em;
+  border-radius: 50%;
+  border: max(1px,.032em) solid var(--alto);
+  box-shadow: 0 0 .13em var(--brilho), inset 0 0 .14em var(--brilho);
+  animation: irradiar var(--duracao) var(--motion-ease-soft-landing) both;
+}
+.entrada[data-entrada="sol"] .foco::after { animation-delay: calc(.11 * var(--duracao)); }
+
+@keyframes passar {
+  0% { opacity: 0; transform: translateX(-95%); }
+  12%, 45% { opacity: 1; }
+  78%, 100% { opacity: 0; transform: translateX(56%); }
+}
+@keyframes reflexo {
+  0% { opacity: 0; transform: translateX(-90%); }
+  22%, 38% { opacity: .24; }
+  66%, 100% { opacity: 0; transform: translateX(32%); }
+}
+@keyframes juntar {
+  0% { opacity: 0; transform: translateX(-90%); }
+  10% { opacity: 1; }
+  41% { opacity: 1; transform: translateX(-38%); }
+  65%, 100% { opacity: 0; transform: translateX(-38%) scaleY(1.9); }
+}
+@keyframes onda {
+  0% { opacity: 0; transform: translateX(-90%) rotate(6deg); }
+  20% { opacity: .9; }
+  41% { transform: translateX(16%) rotate(-3deg); }
+  75%, 100% { opacity: 0; transform: translateX(100%) rotate(-12deg); }
+}
+@keyframes fusao {
+  0%, 28% { opacity: 0; transform: scale(.16); }
+  42% { opacity: .94; transform: scale(1); }
+  79%, 100% { opacity: 0; transform: scale(1.48,.66); }
+}
+@keyframes faiscar {
+  0%, 36% { opacity: 0; transform: rotate(var(--angulo)) translateX(.1em) scaleX(.15); }
+  43% { opacity: 1; }
+  59% { opacity: .9; }
+  84%, 100% { opacity: 0; transform: rotate(var(--angulo)) translateX(var(--alcance)) scaleX(.5); }
+}
+@keyframes irradiar {
+  0%, 32% { opacity: 0; transform: scale(.35); }
+  45% { opacity: 1; }
+  86%, 100% { opacity: 0; transform: scale(2.15); }
+}
