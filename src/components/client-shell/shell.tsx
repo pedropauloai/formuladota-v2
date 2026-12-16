@@ -384,6 +384,7 @@ export async function ClientShell({
             ringVariant={ringVariant}
             frame={frameCosmetic}
             badge={equipped?.badge}
+            profileTheme={equipped?.profileTheme}
           />
         )}
 
@@ -528,6 +529,7 @@ export async function ClientShell({
           ringVariant={ringVariant}
           frame={frameCosmetic}
           badge={equipped?.badge}
+          profileTheme={equipped?.profileTheme}
         />
       )}
 

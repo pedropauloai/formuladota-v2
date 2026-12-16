@@ -5,6 +5,7 @@
 
 import { createClient } from "@/lib/supabase/server";
 import { getHeroBySlug } from "@/lib/queries/heroes";
+import { getMiniProfileCosmetics, type MiniProfileCosmetics } from "@/lib/queries/cosmetics";
 import { xpProgress } from "@/lib/levels";
 import type { SocialLinks } from "@/components/profile/social-icons-row";
 
@@ -50,6 +51,7 @@ export interface PublicMiniProfile {
   seasonPosition: number | null;
   /** Progresso 0..1 do nível atual (pro anel de XP preencher no hover). */
   xpPct: number;
+  cosmetics: MiniProfileCosmetics;
 }
 
 const STATUSES: FriendStatus[] = ["none", "pending", "friends", "blocked", "self"];
@@ -70,6 +72,7 @@ export async function getPublicMiniProfile(
 
   return {
     userId: r.user_id,
+    cosmetics: await getMiniProfileCosmetics(supabase, r.user_id),
     name: r.name,
     avatar: r.avatar,
     steamId64: r.steam_id_64,

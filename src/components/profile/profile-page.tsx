@@ -330,6 +330,7 @@ export function ProfilePage({
             isOwn={isOwn}
             persona={profile.username ?? ""}
             avatar={profile.avatarUrl}
+            cosmetics={cosmetics}
           />
         </div>
       )}

@@ -1,6 +1,7 @@
 // Queries de cosméticos (Compendium Fase 0). Leitura pública do EQUIPADO (perfil é
 // público) + coleção do user logado (pra rota /colecao). Ver docs/foundations/COMPENDIUM.md.
 
+import { cache } from "react";
 import { createClient } from "@/lib/supabase/server";
 import { xpProgress } from "@/lib/levels";
 import {
@@ -9,6 +10,7 @@ import {
   asFrameAsset,
   asBadgeAsset,
   profileThemeCss,
+  miniProfileThemeCss,
   meetsRequirement,
   type Cosmetic,
   type CosmeticSlot,
@@ -72,9 +74,9 @@ const EMPTY_EQUIPPED: EquippedCosmetics = {
 
 /**
  * Cosméticos equipados de um user (leitura pública). Recebe o client já criado
- * pra reuso no shell/perfil. Duas queries (sem depender de embed/FK tipada).
+ * pra reuso no shell/perfil. O cache só vale neste render e para o mesmo cliente e dono.
  */
-export async function getEquippedForUser(
+export const getEquippedForUser = cache(async function getEquippedForUser(
   supabase: ServerClient,
   userId: string
 ): Promise<EquippedCosmetics> {
@@ -91,8 +93,14 @@ export async function getEquippedForUser(
     .select("slot, asset_ref")
     .in("id", ids);
 
+  return parseEquipped(cosmetics ?? []);
+});
+
+type EquippedRow = { slot: string; asset_ref: unknown };
+
+function parseEquipped(cosmetics: EquippedRow[]): EquippedCosmetics {
   const out: EquippedCosmetics = { ...EMPTY_EQUIPPED };
-  for (const c of cosmetics ?? []) {
+  for (const c of cosmetics) {
     const ref = (c.asset_ref ?? {}) as Record<string, unknown>;
     if (c.slot === "ring") out.ring = asRingAsset(ref);
     else if (c.slot === "smoke") out.smoke = asSmokeAsset(ref);
@@ -101,6 +109,30 @@ export async function getEquippedForUser(
     else if (c.slot === "profile_theme") out.profileTheme = profileThemeCss(ref);
   }
   return out;
+}
+
+export type MiniProfileCosmetics = Pick<EquippedCosmetics, "ring" | "frame" | "badge" | "profileTheme">;
+
+/** Só para o cartão aberto: uma leitura do equipado pela FK pública, nunca da posse privada. */
+export async function getMiniProfileCosmetics(
+  supabase: ServerClient,
+  userId: string
+): Promise<MiniProfileCosmetics> {
+  const { data } = await supabase
+    .from("user_equipped")
+    .select("slot, cosmetics!inner(slot, asset_ref)")
+    .eq("user_id", userId)
+    .eq("cosmetics.active", true)
+    .in("slot", ["frame", "ring", "badge", "profile_theme"]);
+
+  // A FK aponta para uma peça. Sem tipos gerados no cliente SSR, o SDK também infere listas.
+  const rows: { slot: string; cosmetics: EquippedRow | EquippedRow[] | null }[] = data ?? [];
+  const { ring, frame, badge, profileTheme } = parseEquipped(rows.flatMap(({ slot, cosmetics }) => {
+    const items = Array.isArray(cosmetics) ? cosmetics : [cosmetics];
+    const item = items[0];
+    return items.length === 1 && item && item.slot === slot ? [item] : [];
+  }));
+  return { ring, frame, badge, profileTheme: miniProfileThemeCss(profileTheme) };
 }
 
 // --- Coleção do user logado (rota /colecao) ----------------------------------

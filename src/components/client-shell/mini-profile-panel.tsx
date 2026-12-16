@@ -34,6 +34,8 @@ import type { ValveMedal } from "@/lib/dota/rank-badges";
 import { signInWithDiscord } from "@/app/login/actions";
 import { plate } from "@/components/v2";
 import { toggleSidebar } from "@/lib/auth/sidebar-preference";
+import { forgetMini } from "@/components/profile/mini-profile-cache";
+import { CapaMiniperfil } from "@/components/profile/capa-miniperfil";
 import { FriendsList } from "@/components/profile/friends-list";
 import { PartyFrame } from "@/components/party/party-frame";
 import { SeloEquipado } from "@/components/cosmetics/selo-equipado";
@@ -78,6 +80,7 @@ interface Props {
   /** Cosmético de moldura equipado. */
   frame?: FrameAsset | null;
   badge?: BadgeAsset | null;
+  profileTheme?: string | null;
 }
 
 export function MiniProfilePanel({
@@ -100,6 +103,7 @@ export function MiniProfilePanel({
   ringVariant = null,
   frame = null,
   badge = null,
+  profileTheme = null,
 }: Props) {
   // Pedidos RECEBIDOS pedem ação — badge visível mesmo com o painel fechado.
   const pendingIncomingCount = initialPending.filter(
@@ -110,6 +114,12 @@ export function MiniProfilePanel({
   const expanded = lockedExpanded || expandedState;
   const [, startTransition] = useTransition();
   const rootRef = useRef<HTMLDivElement>(null);
+
+  // Uma troca na coleção atualiza o painel pelo servidor. O próximo hover próprio
+  // precisa acompanhar a troca sem esperar o prazo do cache dos outros jogadores.
+  useEffect(() => {
+    if (currentUserId) forgetMini(currentUserId);
+  }, [currentUserId, frame, ringVariant, badge, profileTheme]);
 
   function collapse() {
     setExpanded(false);
@@ -182,6 +192,7 @@ export function MiniProfilePanel({
           ringVariant={ringVariant}
           frame={frame}
           badge={badge}
+          profileTheme={profileTheme}
         />
       )}
 
@@ -364,6 +375,7 @@ function ExpandedPanel({
   ringVariant,
   frame,
   badge,
+  profileTheme,
 }: {
   persona: string | null;
   avatar: string | null;
@@ -379,6 +391,7 @@ function ExpandedPanel({
   ringVariant: RingAsset | null;
   frame: FrameAsset | null;
   badge: BadgeAsset | null;
+  profileTheme: string | null;
 }) {
   const t = useTranslations("shell");
   const name = persona ?? t("anon");
@@ -388,7 +401,8 @@ function ExpandedPanel({
       className="flex w-[332px] 2xl:w-[352px] flex-col gap-3 rounded-t-md rounded-b-none border border-b-0 border-brand-primary/40 bg-bg-deep/95 backdrop-blur-xl p-4 shadow-2xl shadow-black/80 h-[calc(100dvh-152px)] xl:h-[calc(100dvh-168px)] overflow-hidden animate-in slide-in-from-bottom-4 fade-in duration-200"
     >
       {/* Header — avatar + nome = Link pra /me */}
-      <header>
+      <header className="relative isolate">
+        <CapaMiniperfil fundo={profileTheme} />
         <Link
           href="/me"
           aria-label={t("viewProfile")}

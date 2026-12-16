@@ -49,6 +49,14 @@ export function profileThemeThumbCss(css: string | null): string | null {
   );
 }
 
+/** O miniperfil só carrega miniaturas instaladas. Capas antigas/externas mantêm o fundo neutro. */
+export function miniProfileThemeCss(css: string | null): string | null {
+  const thumb = profileThemeThumbCss(css);
+  return thumb && /^url\("\/dota\/backgrounds\/bg-(?:0[1-9]|10)-thumb\.jpg"\)$/.test(thumb)
+    ? thumb
+    : null;
+}
+
 // asset_ref (config que o front usa pra renderizar) — shapes por slot.
 //
 // EFEITOS do anel (slot `ring`) — a camada cosmética plugável ATRÁS do avatar
