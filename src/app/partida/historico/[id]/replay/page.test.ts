@@ -1,7 +1,7 @@
 import { readFileSync } from "node:fs";
 import { describe, expect, it, vi } from "vitest";
 
-const dados = vi.hoisted(() => ({ party: vi.fn(), ranked: vi.fn(), locale: vi.fn(async () => "pt") }));
+const dados = vi.hoisted(() => ({ party: vi.fn(), ranked: vi.fn(), locale: vi.fn(async () => "pt"), relatorioOn: vi.fn(async () => true) }));
 vi.mock("next-intl/server", () => ({ getTranslations: async () => (key: string) => key, getLocale: dados.locale }));
 vi.mock("next/navigation", () => ({ notFound: () => { throw new Error("404"); } }));
 vi.mock("@/components/client-shell/shell", () => ({ ClientShell: vi.fn() }));
@@ -9,6 +9,7 @@ vi.mock("@/components/v2", () => ({ Panel: vi.fn() }));
 vi.mock("@/components/match/match-history-header", () => ({ PageTitle: vi.fn() }));
 vi.mock("@/components/match/match-screen", () => ({ MatchFrame: vi.fn() }));
 vi.mock("@/components/match/replay-screen", () => ({ ReplayScreen: vi.fn() }));
+vi.mock("@/lib/analise/flag", () => ({ minhasPartidasOn: dados.relatorioOn }));
 vi.mock("@/lib/dota/replay-3d/access", () => ({ canWatchReplay3D: vi.fn() }));
 vi.mock("@/lib/dota/party-scoreboard-server", () => ({ loadPartyScoreboard: dados.party }));
 vi.mock("@/lib/dota/ranked-scoreboard-server", () => ({ loadRankedScoreboard: dados.ranked }));
@@ -47,14 +48,21 @@ describe("voltar do replay da amostra pública", () => {
       const shell = await Reflect.apply(page.type, undefined, [page.props]) as { props: { reserveReportControls?: boolean; children: { props: Record<string, unknown> } } };
       return { ...shell.props.children.props, reserva: shell.props.reserveReportControls };
     }
+    dados.relatorioOn.mockClear();
     const planos = await viewer({ origem: "planos" });
-    expect(planos).toMatchObject({ backHref: "/planos#bp-relatorio", initialT: 481, initialHero: 0, reserva: true });
+    expect(planos).toMatchObject({ backHref: "/planos#bp-relatorio", initialT: 481, initialHero: 0, reserva: true, showOwnReport: true });
     expect(planos.momentos).toHaveLength(2);
     expect(await viewer({ origem: "amostra", t: "580", heroi: "0" }))
-      .toMatchObject({ backHref: "/minhas-partidas", initialT: 580, initialHero: 0, momentos: planos.momentos, reserva: true });
-    expect(await viewer({ t: "580", heroi: "0" })).toMatchObject({ initialT: 580, initialHero: 0, momentos: undefined, reserva: false });
+      .toMatchObject({ backHref: "/minhas-partidas", initialT: 580, initialHero: 0, momentos: planos.momentos, reserva: true, showOwnReport: true });
+    expect(await viewer({ t: "580", heroi: "0" })).toMatchObject({ initialT: 580, initialHero: 0, momentos: undefined, reserva: false, showOwnReport: false });
     expect(await viewer({ origem: "amostra", t: "170", heroi: "5" }))
-      .toMatchObject({ backHref: "/minhas-partidas", initialT: 170, initialHero: 5, momentos: undefined, reserva: false });
+      .toMatchObject({ backHref: "/minhas-partidas", initialT: 170, initialHero: 5, momentos: undefined, reserva: false, showOwnReport: false });
+    expect(dados.relatorioOn).toHaveBeenCalledTimes(2); // Só nas duas entradas do relatório guiado.
+
+    dados.relatorioOn.mockResolvedValueOnce(false);
+    expect(await viewer({ origem: "planos" })).toMatchObject({ momentos: planos.momentos, showOwnReport: false });
+    dados.relatorioOn.mockRejectedValueOnce(new Error("chave indisponível"));
+    expect(await viewer({ origem: "planos" })).toMatchObject({ momentos: planos.momentos, showOwnReport: false });
   });
 
   it("não muda o voltar do replay comum nem aceita destino na query", async () => {
