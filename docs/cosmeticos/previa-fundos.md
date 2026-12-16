@@ -1,7 +1,7 @@
 # Prévia pública dos fundos de perfil
 
 A página estática `/planos/previa-fundos.html` mostra o seletor real do perfil com cinco
-fundos SVG originais. “Aplicar na prévia” só muda o perfil fictício da aba. Cancelar
+fundos SVG originais e oito capas do acervo de Dota 2. “Aplicar na prévia” só muda o perfil fictício da aba. Cancelar
 ou escapar fecha o seletor sem aplicar; recarregar volta à Vigília do Rio. Não
 habilita catálogo, desbloqueio, compra, equipar na conta ou Battle Pass.
 
@@ -10,6 +10,15 @@ do proxy). Não puxa dados de usuário, não mede visitas e não publica em Disc
 Tem noindex e política CSP que só permite o seu script por hash, sem conexões
 nem formulários. O botão “Testar fundo” e “Aplicar na prévia” não são ações
 servidoras. A página está em pt-BR.
+
+## Origem das capas
+
+Os oito JPGs e suas miniaturas são os arquivos já servidos pelo perfil em
+`/dota/backgrounds/bg-01.jpg` a `bg-08.jpg`, com nomes e raridades da migration 082.
+“Acervo Dota 2” identifica a coleção do site, não autoria ou endosso da Valve.
+Sem arquivos externos, alteração das artes, troca de créditos ou novo direito de
+uso. As duas capas exclusivas de plano ficam fora do exemplo. A seleção carrega
+a imagem grande sob demanda; a grade só usa os JPGs de miniatura e os SVGs.
 
 ## Manutenção
 

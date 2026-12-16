@@ -52,6 +52,7 @@ function App() {
     const proximo = THEMES[(base + passo + THEMES.length) % THEMES.length];
     if (proximo) void equipCosmetic(proximo.id);
   }
+  const ordem = THEMES.findIndex(({ id }) => id === theme?.id) + 1;
   const bg = backgroundFor(theme?.id ?? null);
   // Reinstancia o picker ao aplicar. A UI real relê a opção selecionada ao abrir.
   return (
@@ -62,7 +63,7 @@ function App() {
         data-fundo={theme?.id ?? "limpo"}
         aria-hidden="true"
         className="pointer-events-none fixed inset-0"
-        style={{ backgroundImage: bg ? `${__SCRIM__}, ${bg}` : undefined }}
+        style={{ backgroundImage: bg ? (soArte ? bg : `${__SCRIM__}, ${bg}`) : undefined }}
       />
       <header id="barra" className={topBarSkin}>
         <LogoPlate label="FORMULADOTA" />
@@ -81,7 +82,11 @@ function App() {
           <button type="button" aria-label="Fundo anterior" onClick={() => mudar(-1)}><ChevronLeft aria-hidden /></button>
           <div aria-live="polite" aria-atomic="true">
             <strong>{theme?.name ?? "Sem fundo"}</strong>
-            {theme && <Raridade grau={theme.rarity} />}
+            {theme && <div className="origem">
+              <Raridade grau={theme.rarity} />
+              <span>{theme.id.startsWith("bg_dota_") ? "Acervo Dota 2" : "FORMULADOTA"}</span>
+              <span>{ordem}/{THEMES.length}</span>
+            </div>}
           </div>
           <button type="button" aria-label="Próximo fundo" onClick={() => mudar(1)}><ChevronRight aria-hidden /></button>
         </div>

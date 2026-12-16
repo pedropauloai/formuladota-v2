@@ -7,10 +7,19 @@ export const THEMES = [
   { id: "orrerio-do-eclipse", name: "Orrério do Eclipse", rarity: "lendario" },
   { id: "portal-das-mares", name: "Portal das Marés", rarity: "epico" },
   { id: "bosque-do-ocaso", name: "Bosque do Ocaso", rarity: "lendario" },
+  // Capas já servidas no perfil (082). As duas de plano não entram no exemplo.
+  { id: "bg_dota_01", name: "Campo de Batalha", rarity: "comum" },
+  { id: "bg_dota_02", name: "Linha de Frente", rarity: "comum" },
+  { id: "bg_dota_03", name: "Emboscada", rarity: "raro" },
+  { id: "bg_dota_04", name: "Confronto", rarity: "raro" },
+  { id: "bg_dota_05", name: "Investida", rarity: "epico" },
+  { id: "bg_dota_06", name: "Domínio", rarity: "epico" },
+  { id: "bg_dota_07", name: "Lenda", rarity: "lendario" },
+  { id: "bg_dota_08", name: "Ascensão Mística", rarity: "lendario" },
 ] as const;
 const cssFor = (id: string) => profileThemeCss({
   kind: "image",
-  image: `/cosmeticos/fundos/${id}.svg`,
+  image: id.startsWith("bg_dota_") ? `/dota/backgrounds/bg-${id.slice(-2)}.jpg` : `/cosmeticos/fundos/${id}.svg`,
 });
 let applied: string | null = THEMES[0].id;
 const listeners = new Set<() => void>();
