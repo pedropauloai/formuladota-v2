@@ -9,10 +9,10 @@ body{margin:0;overflow:hidden}
 #painel [role=tab][aria-selected=true]{color:var(--color-brand-text)}
 #painel header .text-gold-muted{color:var(--color-gold-bright)}
 #legenda{position:absolute;inset:auto 0 0;z-index:38;display:flex;flex-wrap:wrap;justify-content:center;align-items:center;gap:8px 18px;min-height:56px;padding:8px 14px max(8px,env(safe-area-inset-bottom));background:linear-gradient(transparent,var(--color-bg-deep) 35%);color:var(--color-text-body)}
-#legenda span{font-size:13px}
+#legenda button span{font-size:14px}
 #legenda strong{font:600 19px/1.1 var(--font-display-condensed);letter-spacing:.04em;text-transform:uppercase;color:var(--color-gold-bright)}
-/* Só nesta página, reservar quatro miniaturas legíveis, sem mudar o seletor do /me. */
-body>div.fixed .grid{grid-template-columns:repeat(4,minmax(0,1fr))}
+/* Só nesta página, reservar seis miniaturas legíveis, sem mudar o seletor do /me. */
+body>div.fixed .grid{grid-template-columns:repeat(3,minmax(0,1fr))}
 body>div.fixed [aria-pressed] span.truncate{white-space:normal;font-size:13px;line-height:1.1;color:var(--color-text-display);padding-block:5px;background:color-mix(in srgb,var(--color-bg-deep) 90%,transparent)}
 body>div.fixed button.bg-play-primary{color:var(--color-bg-deep)}
 body>div.fixed [aria-pressed]:focus-visible,#abrir button:focus-visible{outline:2px solid var(--color-gold-cream);outline-offset:2px}
@@ -21,7 +21,7 @@ body>div.fixed [aria-pressed]:focus-visible,#abrir button:focus-visible{outline:
  #barra{grid-template-columns:minmax(0,1fr) auto;padding-inline:10px;gap:8px;min-height:52px}
  #barra h1{display:none}
  #abrir button{height:44px;padding-inline:9px;font-size:14px;letter-spacing:.04em}
- #painel{top:59px;bottom:68px}
+ #painel{top:59px;bottom:74px}
  #painel [role=tablist]{width:100%;overflow-x:auto;overflow-y:hidden;justify-content:flex-start;white-space:nowrap;scrollbar-width:none}
  body>div.fixed .grid{grid-template-columns:repeat(2,minmax(0,1fr))}
 }
@@ -34,3 +34,21 @@ body>div.fixed [aria-pressed]:focus-visible,#abrir button:focus-visible{outline:
 @media(max-width:360px){#painel [role=tab]{font-size:12px;gap:4px}}
 @media(min-width:461px) and (max-width:1023px){#painel>div{min-height:820px}}
 @media(prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+#legenda { flex-wrap: nowrap; gap: .6rem; padding-inline: .5rem; background: color-mix(in srgb,var(--color-bg-deep) 94%,transparent); border-top: 1px solid var(--color-border-strong); }
+#legenda button { flex: none; min-width: 44px; min-height: 44px; display: inline-flex; align-items: center; justify-content: center; gap: .4rem; color: var(--color-text-display); border: 1px solid var(--color-border-strong); border-radius: var(--radius-sm); cursor: pointer; background: var(--color-bg-surface); }
+#legenda button:hover,#legenda [aria-pressed="true"] { color: var(--color-gold-cream); border-color: var(--color-border-gold); }
+#legenda button:focus-visible { outline: 2px solid var(--color-gold-cream); outline-offset: 2px; }
+#legenda>button { padding-inline: .78rem; }
+#troca { max-width: 22rem; width: 100%; display: flex; justify-content: center; gap: .3rem; }
+#troca>div { display:flex; flex:1; flex-direction:column; justify-content:center; align-items:center; gap:.13rem; text-align:center; }
+body>div.fixed>div:last-child { display:flex; flex-direction:column; max-height: min(84dvh, 640px); }
+body>div.fixed>div:last-child>div { flex-shrink:0; }
+body>div.fixed>div:last-child>div:nth-child(2) { flex-shrink:1; max-height:none; }
+@media(max-width:530px) {
+  #legenda button span { display:none; }
+  #legenda>button { padding-inline:.5rem; }
+  #legenda strong { font-size:16px; }
+}
+@media(max-aspect-ratio: 1/1) {
+  #oficina[data-arte="true"] #fundo { background-position: left center; }
+}

@@ -1,0 +1,88 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1920 1080" preserveAspectRatio="xMidYMid slice">
+<title>Bosque do Ocaso · FORMULADOTA</title>
+<defs>
+  <linearGradient id="ceu" x2="0" y2="1"><stop stop-color="#1e1220"/><stop offset=".25" stop-color="#703736"/><stop offset=".46" stop-color="#d57247"/><stop offset=".6" stop-color="#ffcc7c"/><stop offset=".75" stop-color="#331f25"/><stop offset="1" stop-color="#0e0e13"/></linearGradient>
+  <radialGradient id="sol"><stop stop-color="#fdfac7"/><stop offset=".35" stop-color="#ffbe63" stop-opacity=".88"/><stop offset=".82" stop-color="#ff3d20" stop-opacity=".16"/><stop offset="1" stop-color="#ef5023" stop-opacity="0"/></radialGradient>
+  <linearGradient id="vale" x2="0" y2="1"><stop stop-color="#77363d"/><stop offset="1" stop-color="#ef9161"/></linearGradient>
+  <linearGradient id="nevoa" x2="0" y2="1"><stop stop-color="#361f2c"/><stop offset="1" stop-color="#ab5041"/></linearGradient>
+  <linearGradient id="penedo" x2="0" y2="1"><stop stop-color="#301c20"/><stop offset=".7" stop-color="#100e14"/><stop offset="1" stop-color="#180d16"/></linearGradient>
+  <linearGradient id="bordas"><stop stop-color="#240d16" stop-opacity=".17"/><stop offset=".18" stop-color="#1a0910" stop-opacity=".12"/><stop offset=".45" stop-color="#180d1b" stop-opacity=".64"/><stop offset="1" stop-color="#120d1a" stop-opacity=".57"/></linearGradient>
+  <g id="galho">
+    <path d="M-5 4Q20-15 31-10L45-14 37-13Q49-23 56-17Q69-27 77-22L85-16 79-15Q99-11 90 0L79 2 83 5Q55 8 46 2Q36 1 31 8L19 7 14 14 5 7Z" fill="#992426"/>
+    <path d="M9 2Q21-7 30-5L27-8 37-10 52-3 43 1 24 0 29 4ZM50-11Q58-21 67-16L75-20 86-14 75-12 82-7Z" fill="#e54b27"/>
+    <path d="M46-3 52-2 49-5 64-3 71-8 87-4 83-1Q56-2 65 2ZM5 4 23 2 13 5 26 4 13 10Z" fill="#f58b3b"/>
+    <path d="M17-2 24-8 28-4 31-12 40-10 35-18 33-15 31-21 24-19 23-14 10-12 15-9Z" fill="#932022"/>
+    <path d="M13-15 18-21 9-22ZM49-18 55-26 45-20ZM75-6 69 1 75 0Z" fill="#dd3224"/>
+  </g>
+  <g id="pin">
+    <path d="M-3 0-1-71 0-105 3-28 11-44 5-26 3 0Z" fill="#150e16"/>
+    <path d="M1-103-9-79-4-82-17-65-6-68-25-50-15-51-29-32-15-37-36-18-5-23 7-21 33-16 19-30 26-29 11-44 29-42 8-61 19-59 5-74 12-75Z" fill="#21151f"/>
+  </g>
+  <g id="isla">
+    <path d="M0 0 9-13 39-11 68-16 98-4 106-13 150-7 146 15 120 18 106 63 74 121 62 70 47 91 31 39 23 23Z" fill="url(#penedo)"/>
+    <path d="M68-16 98-4 106-13 150-7 125 2 83-8 66-3 23-6 0 0 9-13 39-11Z" fill="#ee9751"/>
+    <path d="M31 39 71 15 62 70 47 91ZM105 1 146 15 120 18 106 63 95 58Z" fill="#71372e" opacity=".54"/>
+    <path d="M53 10 82-6 66 27 44 53ZM92 68 79 90 77 49 86 56Z" fill="#200f17"/>
+    <use href="#pin" transform="translate(39 -6) scale(.68)"/>
+    <use href="#pin" transform="translate(61 -8) scale(.41)"/>
+    <use href="#pin" transform="translate(126 -6) scale(.32)"/>
+  </g>
+  <g id="lamparina">
+    <path d="M-1 0H1V79H-1Z" fill="#301319"/>
+    <ellipse cx="0" cy="55" rx="37" ry="45" fill="url(#sol)"/>
+    <path d="M0 24-17 43-14 65 0 75 14 65 17 43Z" fill="#3b1816"/>
+    <path d="M-14 44H14L11 63 0 69-11 63Z" fill="#ffae42"/>
+    <path d="M-5 45H5L4 64 0 68-4 64Z" fill="#fff6bc"/>
+    <path d="M-17 41H17M-13 63H13" fill="none" stroke="#e29a45" stroke-width="2"/>
+  </g>
+  <g id="folha"><path d="M-5 5 0-3 7-5 4 1Z" fill="#f69738"/><path d="M-5 5 5-3 4 1Z" fill="#bd2820"/></g>
+</defs>
+<path d="M0 0H1920V1080H0Z" fill="url(#ceu)"/>
+<circle cx="214" cy="466" r="562" fill="url(#sol)"/>
+<circle cx="214" cy="466" r="120" fill="#ffe9a5"/>
+<path d="M0 346 148 359 24 364 219 371 155 374H0ZM234 422 436 393 501 401 874 386 954 406 515 408 452 418ZM0 468 145 479 56 483 274 496H0ZM378 494 1021 451 1390 467 1370 472 686 480 560 500Z" fill="#ec8240" opacity=".69"/>
+<path d="M0 532 99 543 116 524 173 549 273 515 325 534 420 469 463 492 508 449 662 569 722 510 926 592 1237 443 1362 517 1545 424 1579 459 1701 403 1755 421 1829 358 1920 420V725H0Z" fill="url(#vale)"/>
+<path d="M0 584 135 565 162 598 282 550 319 568 431 499 535 583 565 550 624 612 722 572 779 458 842 560 911 501 1095 620 1276 562 1455 631 1608 542 1670 566 1732 428 1780 484 1834 453 1920 512V742H0Z" fill="url(#nevoa)"/>
+<use href="#isla" transform="translate(634 374) scale(1.14)"/>
+<use href="#isla" transform="translate(1110 476) scale(.67)"/>
+<use href="#isla" transform="translate(1550 304) scale(1.27)"/>
+<use href="#isla" transform="translate(409 464) scale(.57)"/>
+<path d="M0 673Q513 624 831 673L535 662 431 682 251 686 593 708 470 712 981 772 331 758 0 775Z" fill="#ffa84a" opacity=".5"/>
+<path fill="#211118" d="M0 545 43 570 133 608 76 701 172 689 234 737 308 719 458 602 550 599 608 630 814 608 856 665 1126 608 1235 622 1426 549 1518 634 1731 518 1920 579V1080H0Z"/>
+<use href="#pin" transform="translate(382 675) scale(.93)"/><use href="#pin" transform="translate(438 634) scale(1.3)"/>
+<use href="#isla" transform="translate(103 589) scale(1.14)"/>
+<!-- Portal de madeira. Travessas curvas, desgastadas pelo vento. -->
+<path d="M138 583 149 422H164L156 583ZM231 583 220 422H235L249 583Z" fill="#602726" stroke="#301018" stroke-width="3"/>
+<path d="M159 439 154 565 151 569 157 437ZM224 441 236 563 233 562 221 441Z" fill="#f27e35"/>
+<path d="M105 399Q158 420 277 404L271 421Q166 435 116 417ZM123 447Q180 455 261 450L257 461H127Z" fill="#33161d"/>
+<path d="M106 406Q167 427 276 411L271 417Q168 434 113 415ZM129 452Q168 460 255 454L255 458H128Z" fill="#a72c1e"/>
+<path d="M181 425H204V453H181Z" fill="#3c1d24"/><path d="M192 430 198 439 192 448 186 439Z" fill="#ffc751"/>
+<path d="M138 584 141 554 159 553 160 583ZM227 585 226 552 248 554 254 585Z" fill="#1c141a"/>
+<path d="M151 469Q196 495 230 469" stroke="#541c22" stroke-width="2" fill="none"/>
+<path d="M164 476 170 479 164 491ZM189 482H196L192 494ZM216 477 219 474 220 489Z" fill="#ffdc8a"/>
+<use href="#lamparina" transform="translate(131 419) scale(.49)"/>
+<use href="#lamparina" transform="translate(251 419) scale(.49)"/>
+<path d="M0 0H687L468 143Q351 133 301 227L192 232Q150 271 67 305L40 371 56 512 99 580 132 620 43 743 0 901Z" fill="#170f19"/>
+<path d="M0 456 30 337Q122 290 146 241L194 234 267 276Q221 235 223 217L366 242 407 230 350 232 271 207 322 184Q384 160 384 139L492 152 444 133Q410 112 492 87L164 100 0 117Z" fill="#291621"/>
+<path d="M39 363Q96 327 142 258L89 321 47 360 32 434ZM125 199 231 134 186 146 123 176 60 302Z" fill="#63212b"/>
+<use href="#galho" transform="translate(104 242) scale(1.62)"/>
+<use href="#galho" transform="translate(30 252) scale(1.86)"/>
+<use href="#galho" transform="translate(115 204) scale(2.13)"/>
+<use href="#galho" transform="translate(235 265) rotate(12) scale(1.38)"/>
+<use href="#galho" transform="translate(213 153) rotate(-11) scale(2.33)"/>
+<use href="#galho" transform="translate(290 232) rotate(-11) scale(1.68)"/>
+<use href="#galho" transform="translate(372 192) rotate(7) scale(1.28)"/>
+<use href="#galho" transform="translate(9 332) rotate(-8) scale(.94)"/>
+<use href="#lamparina" transform="translate(102 275) scale(1.21)"/>
+<path d="M317 238V300" stroke="#39121a" stroke-width="2"/>
+<use href="#lamparina" transform="translate(317 287) scale(.84)"/>
+<path d="M0 619 153 736 63 758 227 837 295 897 374 960 602 942 702 1080H0ZM1920 267Q1880 483 1802 508L1664 733 1608 712 1506 782 1426 828 1482 844 1246 943 1173 1080H1920Z" fill="#100b11"/>
+<use href="#galho" transform="translate(32 671) scale(.82)"/><use href="#galho" transform="translate(1641 679) scale(2.65)"/>
+<use href="#galho" transform="translate(304 697) scale(1.59)"/><use href="#galho" transform="translate(1749 588) scale(2.52)"/>
+<use href="#galho" transform="translate(315 741) rotate(-14) scale(1.87)"/>
+<path d="M194 387Q207 398 209 404 206 393 225 384L209 396ZM240 363Q255 375 259 383 261 372 278 372L259 377ZM284 389 297 396 310 382Q300 387 298 393Z" fill="#622519"/>
+<use href="#folha" x="228" y="318"/><use href="#folha" x="339" y="394"/><use href="#folha" x="48" y="536"/><use href="#folha" x="148" y="367"/><use href="#folha" x="379" y="528"/>
+<use href="#folha" transform="translate(319 558) rotate(42) scale(.68)"/><use href="#folha" transform="translate(295 653) rotate(77) scale(1.81)"/>
+<use href="#folha" transform="translate(94 730) rotate(-40) scale(1.54)"/><use href="#folha" transform="translate(167 778) rotate(68) scale(2.1)"/>
+<path d="M0 0H1920V1080H0Z" fill="url(#bordas)"/>
+</svg>

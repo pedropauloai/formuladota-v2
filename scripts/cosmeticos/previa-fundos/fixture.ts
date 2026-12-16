@@ -1,10 +1,12 @@
 // Dados e estado descartáveis para a página estática. Este módulo não entra no app Next.
-import { profileThemeCss } from "@/lib/cosmetics";
+import { profileThemeCss, RARITY_META } from "@/lib/cosmetics";
 
 export const THEMES = [
-  { id: "vigilia-do-rio", name: "Vigília do Rio" },
-  { id: "estandarte-da-forja", name: "Estandarte da Forja" },
-  { id: "orrerio-do-eclipse", name: "Orrério do Eclipse" },
+  { id: "vigilia-do-rio", name: "Vigília do Rio", rarity: "comum" },
+  { id: "estandarte-da-forja", name: "Estandarte da Forja", rarity: "raro" },
+  { id: "orrerio-do-eclipse", name: "Orrério do Eclipse", rarity: "lendario" },
+  { id: "portal-das-mares", name: "Portal das Marés", rarity: "epico" },
+  { id: "bosque-do-ocaso", name: "Bosque do Ocaso", rarity: "lendario" },
 ] as const;
 const cssFor = (id: string) => profileThemeCss({
   kind: "image",
@@ -28,8 +30,8 @@ export function backgroundFor(id: string | null) {
 
 // Interfaces da UI real, resolvidas só dentro do bundle da demo. Nenhuma action é importada.
 export async function getProfileThemeOptions() {
-  return THEMES.map(({ id, name }) => ({
-    id, name, bg: cssFor(id), rarity: "raro", owned: true, equipped: id === applied,
+  return THEMES.map(({ id, name, rarity }) => ({
+    id, name: name + " · " + RARITY_META[rarity].label, bg: cssFor(id), rarity, owned: true, equipped: id === applied,
   }));
 }
 

@@ -1,5 +1,7 @@
-import { useSyncExternalStore } from "react";
+import { useSyncExternalStore, useState } from "react";
 import { createRoot } from "react-dom/client";
+import { ChevronLeft, ChevronRight, Eye, EyeOff } from "lucide-react";
+import { Raridade } from "@/components/planos/raridade-previa";
 import { BackgroundPicker } from "@/components/profile/background-picker";
 import { ProfilePage } from "@/components/profile/profile-page";
 import { PremiumBackdrop } from "@/components/layout/premium-backdrop";
@@ -7,7 +9,7 @@ import { LogoPlate, topBarSkin } from "@/components/client-shell/top-bar-chrome"
 import { DEFAULT_LAYOUT } from "@/lib/queries/dashboard-layout";
 import type { ProfileForMe } from "@/lib/queries/profile";
 import type { CareerStats } from "@/lib/dota/career";
-import { backgroundFor, readTheme, subscribeTheme } from "./fixture";
+import { backgroundFor, equipCosmetic, readTheme, subscribeTheme, THEMES } from "./fixture";
 
 // A estrutura e os widgets são os do perfil; não há conta, login ou dados reais.
 const user = {
@@ -43,10 +45,17 @@ declare const __SCRIM__: string;
 
 function App() {
   const theme = useSyncExternalStore(subscribeTheme, readTheme, readTheme);
+  const [soArte, mostrarArte] = useState(false);
+  function mudar(passo: number) {
+    const atual = THEMES.findIndex(({ id }) => id === theme?.id);
+    const base = atual < 0 && passo < 0 ? 0 : atual;
+    const proximo = THEMES[(base + passo + THEMES.length) % THEMES.length];
+    if (proximo) void equipCosmetic(proximo.id);
+  }
   const bg = backgroundFor(theme?.id ?? null);
   // Reinstancia o picker ao aplicar. A UI real relê a opção selecionada ao abrir.
   return (
-    <div id="oficina">
+    <div id="oficina" data-arte={soArte}>
       <PremiumBackdrop />
       <div
         id="fundo"
@@ -57,10 +66,10 @@ function App() {
       />
       <header id="barra" className={topBarSkin}>
         <LogoPlate label="FORMULADOTA" />
-        <h1>Fundos de perfil</h1>
+        <h1>Fundos de perfil · Prévia</h1>
         <div id="abrir"><BackgroundPicker key={theme?.id ?? "limpo"} /></div>
       </header>
-      <main id="painel" className="z-[var(--z-elevated)] lg:pl-[320px] xl:pl-[360px] 2xl:pl-[380px] lg:pr-10">
+      <main id="painel" hidden={soArte} className="z-[var(--z-elevated)] lg:pl-[320px] xl:pl-[360px] 2xl:pl-[380px] lg:pr-10">
         <ProfilePage
           profile={user} activeTab="perfil" valveMedal={null} level={19} xpPct={0.67}
           editing={false} career={career} coachingReviews={[]} isOwn={false}
@@ -68,8 +77,18 @@ function App() {
         />
       </main>
       <footer id="legenda">
-        <span>Prévia · Não altera sua conta</span>
-        <strong aria-live="polite">{theme?.name ?? "Sem fundo"}</strong>
+        <div id="troca">
+          <button type="button" aria-label="Fundo anterior" onClick={() => mudar(-1)}><ChevronLeft aria-hidden /></button>
+          <div aria-live="polite" aria-atomic="true">
+            <strong>{theme?.name ?? "Sem fundo"}</strong>
+            {theme && <Raridade grau={theme.rarity} />}
+          </div>
+          <button type="button" aria-label="Próximo fundo" onClick={() => mudar(1)}><ChevronRight aria-hidden /></button>
+        </div>
+        <button type="button" aria-label="Ver só a arte" aria-pressed={soArte} onClick={() => mostrarArte(!soArte)}>
+          {soArte ? <EyeOff size={18} aria-hidden /> : <Eye size={18} aria-hidden />}
+          <span>{soArte ? "Ver perfil" : "Ver arte"}</span>
+        </button>
       </footer>
     </div>
   );

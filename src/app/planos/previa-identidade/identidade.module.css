@@ -177,3 +177,76 @@
 @media (prefers-reduced-motion: reduce) {
   .pagina button { transition: none; transform: none; }
 }
+
+.linha, .fita, .nick { display: flex; align-items: center; gap: .4rem; }
+.linha { flex-wrap: wrap; justify-content: space-between; }
+.fita [data-selo] { min-width: 46px; font-size: 1.25rem; padding-inline: .45rem; }
+.fita [data-selo] svg { width: 1.5em; height: 1.5em; }
+.nick > span { min-width: 0; flex: 1; overflow: hidden; text-overflow: ellipsis; }
+.nick > svg { flex: none; }
+.opcoes { flex-wrap: wrap; }
+.opcoes button { font-size: .9375rem; }
+.placa {
+  --aresta: #85e5d8;
+  --metal: #289a99;
+  --fundo: #062d36;
+  position: relative;
+  isolation: isolate;
+  display: flex;
+  align-items: center;
+  gap: .38em;
+  padding-inline: .78em .48em;
+  height: 1.61em;
+  color: var(--color-text-display);
+  clip-path: polygon(.48em 0,100% 0,calc(100% - .44em) 100%,0 100%);
+  background: linear-gradient(144deg,var(--aresta),var(--fundo) 18%,var(--aresta) 79%,var(--metal));
+  text-shadow: 0 1px 3px var(--color-bg-deep);
+}
+.placa[data-fd-acabamento="sol"] {
+  --aresta: var(--color-gold-cream);
+  --metal: var(--color-metal-bronze, var(--color-gold-muted));
+  --fundo: #572117;
+  clip-path: polygon(0 0,97% 0,100% 50%,97% 100%,0 100%,.36em 50%);
+}
+.placa::before {
+  content: ""; position: absolute; z-index: -1; inset: 1px; clip-path: inherit;
+  background:
+    linear-gradient(108deg,var(--metal) .46em,transparent .48em),
+    repeating-linear-gradient(158deg, transparent 0 3px, #fff1 3px 4px),
+    linear-gradient(160deg, var(--fundo), var(--color-bg-deep) 59%, var(--fundo));
+}
+.placa bdi { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; }
+.placa svg { width: 2.16em; height: 1.36em; flex-shrink: 0; }
+.pagina button:focus-visible { outline: 2px solid var(--color-gold-bright); outline-offset: 2px; }
+@media (prefers-reduced-motion: no-preference) {
+  .entrada {
+    position: absolute;
+    inset: 0;
+    pointer-events: none;
+    background: linear-gradient(112deg,transparent 33%,var(--metal) 49%,var(--aresta) 52%,transparent 59%);
+    animation: mare var(--motion-duration-cinematic) ease-out both;
+  }
+  .entrada[data-entrada="sol"] {
+    background: radial-gradient(ellipse farthest-side at 86% 50%,var(--aresta),transparent 90%);
+    transform-origin: 86% center;
+    animation-name: solar;
+  }
+}
+@media (prefers-reduced-motion: reduce) { .pecas > button { display: none; } }
+@keyframes mare {
+  0% { opacity: 0; transform: translateX(-70%); }
+  30% { opacity: .6; }
+  100% { opacity: 0; transform: translateX(70%); }
+}
+@keyframes solar {
+  0% { opacity: 0; transform: scale(0); }
+  20% { opacity: .8; }
+  100% { opacity: 0; transform: scale(1.4,.75); }
+}
+@media (max-width: 30rem) {
+  .opcoes button { font-size: .8125rem; }
+  .blocoDoSelo { gap: .65rem; }
+  .fita { gap: .2rem; }
+  .fita [data-selo] { min-width: 44px; }
+  .pecas > button { letter-spacing: .06em; font-size: .9375rem; }
+}

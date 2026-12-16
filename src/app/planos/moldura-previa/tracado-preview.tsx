@@ -1,28 +1,35 @@
 "use client";
 
 import { useEffect, useState } from "react";
+import { Pause, Play } from "lucide-react";
 import { MedalPair } from "@/components/ui/medal-pair";
 import type { TracadoPreset } from "@/components/ui/tracado-frame";
 import { XpAvatarRing } from "@/components/ui/xp-avatar-ring";
-import { Panel, plate, v2Page } from "@/components/v2";
-import type { FrameAsset } from "@/lib/cosmetics";
+import { Raridade, type RaridadePrevia } from "@/components/planos/raridade-previa";
+import { panel, plate, v2Page } from "@/components/v2/plate";
 import { cn } from "@/lib/utils";
+import { Aro, type Modelo } from "./aro";
+import s from "./provador.module.css";
 
-const TRACADO: FrameAsset = { kind: "tracado" };
-const NOME = "Jogador de exemplo";
-const NIVEL = 12;
-const XP = 0.54;
-const PATENTE = { rank: "legend", stars: 3 } as const;
+const PECAS = {
+  aco: { nome: "Aço Escovado", grau: "comum", metal: "Aço e rebites" },
+  mare: { nome: "Maré Alta", grau: "raro", metal: "Jade e prata" },
+  tracado: { nome: "Traçado", grau: "epico", metal: "Esmalte e aço" },
+  coroa: { nome: "Coroa Solar", grau: "lendario", metal: "Ouro e rubi" },
+} as const satisfies Record<Modelo, { nome: string; grau: RaridadePrevia; metal: string }>;
 const OPCOES = [
-  { id: "pulso", titulo: "Pulso leve", detalhe: "Contorno sempre visível" },
-  { id: "feixe", titulo: "Feixe contínuo", detalhe: "Luz nos dois cantos" },
-  { id: "faiscas", titulo: "Feixe + faíscas", detalhe: "Chanfro metálico e faíscas pontuais" },
-] as const satisfies readonly { id: TracadoPreset; titulo: string; detalhe: string }[];
+  { id: "pulso", titulo: "Pulso leve" },
+  { id: "feixe", titulo: "Feixe contínuo" },
+  { id: "faiscas", titulo: "Feixe + faíscas" },
+] as const;
+const AVATAR = { src: "/brand/formuladota-mark.png", alt: "", fallback: "FD", level: 12, pct: .54 };
 
 export function TracadoPreview() {
+  const [modelo, setModelo] = useState<Modelo>("tracado");
+  const [preset, setPreset] = useState<TracadoPreset>("faiscas");
   const [ativo, setAtivo] = useState(true);
   const [reflexo, setReflexo] = useState(false);
-  const frame = ativo ? TRACADO : null;
+  const peca = PECAS[modelo];
 
   useEffect(() => {
     const preferencia = window.matchMedia("(prefers-reduced-motion: reduce)");
@@ -34,67 +41,70 @@ export function TracadoPreview() {
   }, []);
 
   return (
-    <div className={cn(v2Page, "mx-auto w-full max-w-5xl px-4 py-5 sm:px-8 sm:py-10")} data-tracado-previa data-ativo={ativo ? "sim" : "nao"}>
-      <div className="mb-5 flex flex-wrap items-end justify-between gap-3">
-        <div>
-          <p className="font-display text-xs font-semibold uppercase tracking-widest text-text-muted">Prévia de cosmético</p>
-          <h1 className="font-display-condensed text-4xl font-bold uppercase text-text-display">Moldura Traçado</h1>
-          <p className="mt-1 text-sm text-text-muted">Perfil de exemplo. Sua conta não muda.</p>
-        </div>
-        <div className="flex flex-wrap gap-2">
-          <button
-            type="button"
-            aria-pressed={ativo}
-            aria-describedby="tracado-estado"
-            className={cn(plate({ kind: "ghost" }), "min-h-11 focus-visible:ring-2 focus-visible:ring-gold", ativo && "shadow-[inset_0_-2px_0_var(--color-brand-primary)]")}
-            onClick={() => {
-              if (ativo) setReflexo(false);
-              setAtivo(!ativo);
-            }}
-          >
-            Mostrar moldura
-          </button>
-          <button
-            type="button"
-            data-tracado-controle-reflexo=""
-            className={cn(plate({ kind: "ghost" }), "min-h-11 min-w-44 focus-visible:ring-2 focus-visible:ring-gold disabled:opacity-50 motion-reduce:hidden")}
-            disabled={!ativo}
-            onClick={() => setReflexo((atual) => !atual)}
-          >
-            {reflexo ? "Parar reflexos" : "Reproduzir reflexos"}
-          </button>
-        </div>
+    <div className={cn(v2Page, s.pagina)} data-tracado-previa="" data-ativo={ativo ? "sim" : "nao"}>
+      <header className={s.cabecalho}>
+        <h1>Molduras</h1>
+        <p>Prévia · Sua conta não muda.</p>
+      </header>
+      <div className={s.bancada}>
+        <section aria-label="Perfil de exemplo" className={cn(panel("neutral"), s.destaque)}>
+          <div className={s.vitrine} data-material={modelo}>
+            <div className={s.avatar}>
+              {ativo && <Aro modelo={modelo} ativo={reflexo} preset={preset} />}
+              <XpAvatarRing {...AVATAR} size={116} />
+            </div>
+            <div className={s.descricao} role="status">
+              <h2>{ativo ? peca.nome : "Sem moldura"}</h2>
+              {ativo && <Raridade grau={peca.grau} />}
+            </div>
+          </div>
+          {modelo === "tracado" && (
+            <div className={s.variantes} role="group" aria-label="Acabamento da Traçado">
+              {OPCOES.map(({ id, titulo }) => (
+                <button key={id} type="button" className={plate({ kind: "tab" })} aria-pressed={id === preset} data-tracado-amostra={id}
+                  onClick={() => { setPreset(id); setAtivo(true); }}>{titulo}</button>
+              ))}
+            </div>
+          )}
+          <div className={s.acoes}>
+            <button type="button" aria-pressed={ativo} className={plate({ kind: "ghost" })}
+              onClick={() => { if (ativo) setReflexo(false); setAtivo(!ativo); }}>
+              {ativo ? "Ocultar moldura" : "Mostrar moldura"}
+            </button>
+            <button type="button" data-tracado-controle-reflexo="" className={plate({ kind: "ghost" })}
+              disabled={!ativo} onClick={() => setReflexo((atual) => !atual)}>
+              {reflexo ? <Pause size={14} aria-hidden /> : <Play size={14} aria-hidden />}
+              {reflexo ? "Parar reflexos" : "Reproduzir reflexos"}
+            </button>
+            <span className={s.reduzido}>Movimento reduzido</span>
+          </div>
+        </section>
+        <section aria-label="Coleção" className={s.colecao}>
+          <div className={s.grade} role="group" aria-label="Escolher moldura">
+            {(Object.keys(PECAS) as Modelo[]).map((id) => (
+              <button key={id} type="button" className={cn(panel("neutral"), s.amostra)}
+                aria-pressed={modelo === id && ativo} data-modelo={id}
+                onClick={() => { setModelo(id); setAtivo(true); }}>
+                <span aria-hidden className={s.mini}><Aro modelo={id} /></span>
+                <span className={s.texto}>
+                  <strong>{PECAS[id].nome}</strong>
+                  <Raridade grau={PECAS[id].grau} />
+                </span>
+                <span className={s.metal}>{PECAS[id].metal}</span>
+              </button>
+            ))}
+          </div>
+          <div className={s.lista} data-tracado-tamanho="24">
+            <div className={s.avatar}>
+              {ativo && <Aro modelo={modelo} preset={preset} />}
+              <XpAvatarRing {...AVATAR} size={24} />
+            </div>
+            <MedalPair dotaRank="legend" dotaStars={3} size="sm" />
+            <strong>Vigia</strong>
+            <span>Na lista</span>
+          </div>
+        </section>
       </div>
-      <Panel as="section" aria-labelledby="tracado-comparar" className="p-4 sm:p-6">
-        <h2 id="tracado-comparar" className="mb-4 font-display text-sm font-semibold uppercase tracking-widest text-text-muted">Perfil · comparar efeito</h2>
-        <ul className="grid gap-4 md:grid-cols-3">
-          {OPCOES.map(({ id, titulo, detalhe }) => (
-            <li key={id} className="min-w-0 rounded-sm border border-border-subtle bg-bg-deep/30 px-3 py-3" data-tracado-amostra={id}>
-              <h3 className="font-display text-base font-bold text-text-display">{titulo}</h3>
-              <p className="mb-2 text-xs text-text-muted">{detalhe}</p>
-              <div className="flex min-w-0 items-center gap-2.5 sm:gap-4" data-tracado-tamanho="72">
-                <XpAvatarRing alt={NOME} fallback="JT" level={NIVEL} pct={XP} size={72} frame={frame} tracadoReflexo={ativo && reflexo} tracadoPreset={id} />
-                <MedalPair dotaRank={PATENTE.rank} dotaStars={PATENTE.stars} size="sm" className="shrink-0" />
-                <p className="min-w-0 font-display text-sm font-bold leading-tight text-text-display">{NOME}</p>
-              </div>
-            </li>
-          ))}
-        </ul>
-      </Panel>
-      <Panel as="section" aria-label="Identidade na lista" className="mt-3 p-4 sm:p-6">
-        <p className="mb-4 font-display text-sm font-semibold uppercase tracking-widest text-text-muted">Lista de jogadores · estática</p>
-        <div className="flex items-center gap-2.5 px-1" data-tracado-tamanho="24">
-          <XpAvatarRing alt={NOME} fallback="JT" level={NIVEL} pct={XP} size={24} frame={frame} />
-          <MedalPair dotaRank={PATENTE.rank} dotaStars={PATENTE.stars} size="sm" className="shrink-0" />
-          <p className="font-display text-sm font-semibold text-text-display">{NOME}</p>
-        </div>
-      </Panel>
-      <p id="tracado-estado" role="status" className="mt-3 text-sm text-text-muted">
-        {ativo ? "Moldura aplicada na prévia." : "Sem moldura."}
-      </p>
-      <p id="tracado-reduzido" className="hidden text-sm text-text-muted motion-reduce:block">
-        Movimento reduzido: moldura estática.
-      </p>
     </div>
   );
 }
