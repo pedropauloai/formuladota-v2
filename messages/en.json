@@ -5606,7 +5606,7 @@
     "liveAnalisada": "Analyzed on {data}",
     "liveVerVod": "Watch on the VOD",
     "liveRecusada": "Declined: {motivo}",
-    "liveNotaRotulo": "What the PPA should look at",
+    "liveNotaRotulo": "What should PPA focus on?",
     "liveNotaDica": "Optional, one line",
     "liveRegra": "This request uses your review for the current subscription cycle.",
     "liveEnviar": "Request analysis",
