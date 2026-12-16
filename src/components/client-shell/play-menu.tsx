@@ -630,7 +630,7 @@ export function PlayMenu({
           className="pointer-events-auto group relative flex h-11 w-[268px] xl:w-[308px] 2xl:w-[328px] max-w-[calc(100vw-2rem)] items-center justify-center gap-3 overflow-hidden rounded-md border-2 border-play-primary bg-gradient-to-b from-play-primary to-play-primary-hover font-display text-lg font-bold uppercase tracking-[0.25em] text-text-display shadow-lg shadow-[var(--color-play-primary-glow)] transition-all hover:scale-[1.02] xl:h-12 xl:text-xl"
         >
           {hasSala ? <ArrowLeft size={22} aria-hidden="true" /> : <Play size={22} aria-hidden="true" />}
-          <span>{hasSala ? t("backToRoom") : t("play")}</span>
+          <span>{hasSala ? t("backToRoom") : t("searchMatch")}</span>
           {/* Live do PPA no ar: o mesmo ponto vermelho da aba Loja. */}
           {liveOnAir && !hasSala && (
             <span className="size-2.5 shrink-0 rounded-full bg-brand-primary shadow-[0_0_8px_var(--color-brand-primary-glow)] motion-safe:animate-pulse" aria-hidden="true" />

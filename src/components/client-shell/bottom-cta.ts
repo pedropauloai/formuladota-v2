@@ -1,20 +1,16 @@
-// Que botão a barra inferior mostra. Regra pura, para o teste provar a escolha.
-// Com a busca competitiva pausada e a loja aberta, o botão principal é o JOGAR COM O PPA, que
-// leva à fila da party (PPA, 23/11/2026). Com a busca de volta, volta o JOGAR DOTA com o menu
-// e o Buscar partida (PPA, 20/11/2026), e a party segue como modalidade dentro dele.
-
-export type BottomCta = "na_fila" | "jogar_com_o_ppa" | "jogar_dota";
+// A regra só escolhe o que ocupa o canto. Não inicia fila nem controla a Steam.
+export type BottomCta = "na_fila" | "buscar_partida" | "sem_cta";
 
 export interface BottomCtaInput {
-  /** Está numa fila de PRO (o estado da pessoa vem antes de tudo). */
   inQueue: boolean;
-  /** Flag fila_competitiva desligada: não há busca de partida para oferecer. */
   queuePaused: boolean;
-  /** Flag loja: a fila da party existe. */
   showLoja: boolean;
+  /** Preserva o espaço da ação de compra da própria página da Loja. */
+  hidePartyCta?: boolean;
 }
 
-export function bottomCta({ inQueue, queuePaused, showLoja }: BottomCtaInput): BottomCta {
+export function bottomCta({ inQueue, queuePaused, showLoja, hidePartyCta }: BottomCtaInput): BottomCta {
   if (inQueue) return "na_fila";
-  return queuePaused && showLoja ? "jogar_com_o_ppa" : "jogar_dota";
+  if (hidePartyCta && queuePaused && showLoja) return "sem_cta";
+  return "buscar_partida";
 }
