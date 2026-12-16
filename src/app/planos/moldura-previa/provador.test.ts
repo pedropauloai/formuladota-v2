@@ -7,27 +7,38 @@ import { Aro } from "@/components/cosmetics/aro";
 vi.mock("next-intl", () => ({ useTranslations: () => (key: string) => key }));
 
 describe("provador das molduras", () => {
-  it("exibe quatro acabamentos com raridade em texto, sem efeito automático nem compra", () => {
+  it("exibe duas prévias por grau e separa as peças de mérito, sem efeito automático ou compra", () => {
     const html = render(h(TracadoPreview));
-    for (const texto of ["Aço Escovado", "Maré Alta", "Traçado", "Coroa Solar", "Comum", "Raro", "Épico", "Lendário"]) {
+    for (const texto of ["Aço Escovado", "Cobre Batido", "Maré Alta", "Geada", "Traçado", "Arco Voltaico", "Coroa Solar", "Eclipse", "Comum", "Raro", "Épico", "Lendário"]) {
       expect(html).toContain(texto);
     }
+    const amostras = html.split('aria-label="Escolher moldura"')[1] ?? "";
+    for (const grau of ["comum", "raro", "epico", "lendario"]) {
+      expect(amostras.match(new RegExp(`data-raridade="${grau}"`, "g"))).toHaveLength(2);
+    }
+    expect(html).toContain("Disponíveis só no provador.");
+    expect(html).toContain("Por mérito");
     expect(html).toContain("Reproduzir reflexos");
     expect(html).toMatch(/aria-pressed="true"[^>]*data-tracado-amostra="faiscas"/);
     expect(html).not.toMatch(/<canvas|<video|data-tracado-feixe|data-tracado-faisca|<form|[Cc]omprar|[Ee]quipar/);
   });
 
-  it("põe feixe e faíscas no mesmo circuito fechado, só no destaque em movimento", () => {
-    const props = { modelo: "tracado", preset: "faiscas" } as const;
-    const emPausa = render(h(Aro, props));
-    const animado = render(h(Aro, { ...props, ativo: true }));
-    expect(emPausa).toContain("data-aro-fechado");
-    expect(emPausa).not.toMatch(/data-tracado-(feixe|faisca)/);
-    expect(animado.match(/data-tracado-feixe/g)).toHaveLength(2);
-    expect(animado.match(/data-tracado-faisca/g)).toHaveLength(4);
-    expect(animado).toMatch(/<path d="M[^"]+Z"[^>]*data-aro-fechado/);
-    expect(animado).not.toMatch(/<canvas|<animate|<script/);
-    const semFaiscas = render(h(Aro, { ...props, ativo: true, preset: "feixe" }));
-    expect(semFaiscas).not.toContain("data-tracado-faisca");
-  });
+  it.each(["aco", "cobre", "mare", "gelo", "tracado", "raio", "coroa", "eclipse", "mistica"] as const)(
+    "mantém dois núcleos e faíscas no circuito fechado de %s em todas as intensidades", (modelo) => {
+      const parado = render(h(Aro, { modelo }));
+      expect(parado).toContain("data-aro-fechado");
+      expect(parado).not.toMatch(/data-tracado-(feixe|faisca)|data-aro-cometa|radialGradient/);
+      for (const preset of ["pulso", "feixe", "faiscas"] as const) {
+        const html = render(h(Aro, { modelo, ativo: true, preset }));
+        expect(html).toContain(`data-aro-intensidade="${preset}"`);
+        expect(html.match(/data-tracado-feixe/g)).toHaveLength(2);
+        expect(html.match(/data-tracado-faisca/g)).toHaveLength(4);
+        expect(html.match(/data-aro-cometa/g)).toHaveLength(2);
+        const trilho = html.match(/<path d="(M[^"]+Z)"[^>]*data-aro-fechado/)?.[1];
+        expect(trilho).toBeTruthy();
+        expect(html).toContain(`offset-path:path(&quot;${trilho}&quot;)`);
+        expect(html).not.toMatch(/<canvas|<animate|<script/);
+      }
+    },
+  );
 });
