@@ -5,11 +5,11 @@
 
 import { signInWithDiscordReturning } from "@/app/login/actions";
 import { Link } from "@/i18n/navigation";
-import { ArrowRight, ChartNoAxesCombined, Palette, Swords, type LucideIcon } from "lucide-react";
-import { useEffect, useState, type ReactNode } from "react";
-import { useTranslations } from "next-intl";
+import { ArrowRight, ChartNoAxesCombined, Crown, Palette, Swords, Timer, type LucideIcon } from "lucide-react";
+import { useCallback, useEffect, useState, type ReactNode } from "react";
+import { useLocale, useTranslations } from "next-intl";
 import { cn } from "@/lib/utils";
-import { Embers, Panel, textLink, v2Page } from "@/components/v2";
+import { Embers, lift, panel, Panel, textLink, v2Page } from "@/components/v2";
 import { abrirMenuJogar } from "./play-menu-evento";
 import styles from "./hub-center.module.css";
 import { PAGINA_RELATORIO } from "@/lib/analise/retorno-relatorio";
@@ -179,6 +179,69 @@ function usePortals({ isVisitor, showLiga, showRelatorio }: Pick<HubCenterProps,
   return [jogar, evoluir, personalizar];
 }
 
+function HomeHeadline({ title, slogan }: { title: string; slogan: string }) {
+  const hasWordmark = useLocale() === "pt";
+  const [loaded, setLoaded] = useState(false);
+  // A imagem pode terminar de carregar antes da hidratação.
+  const imageRef = useCallback((node: HTMLImageElement | null) => {
+    if (node?.complete && node.naturalWidth > 0) setLoaded(true);
+  }, []);
+
+  return (
+    <header className="space-y-2 hero:space-y-3">
+      <h1 className={styles.headline} data-wordmark-ready={hasWordmark && loaded}>
+        <span className={styles.headlineText}>{title}</span>
+        {hasWordmark && (
+          <picture className={styles.wordmark}>
+            <source
+              type="image/webp"
+              srcSet="/brand/dota-com-compromisso-600.webp 600w, /brand/dota-com-compromisso-1200.webp 1200w"
+              sizes="(min-width: 1536px) min(880px, calc(100vw - 808px)), (min-width: 1280px) calc(100vw - 768px), (min-width: 1024px) calc(100vw - 688px), (min-width: 640px) min(880px, calc(100vw - 48px)), calc(100vw - 32px)"
+            />
+            {/* Variantes locais, sem transformação de imagem no Worker. */}
+            <img
+              ref={imageRef}
+              src="/brand/dota-com-compromisso-600.png"
+              width={600}
+              height={54}
+              alt=""
+              fetchPriority="high"
+              decoding="async"
+              onLoad={() => setLoaded(true)}
+              onError={() => setLoaded(false)}
+            />
+          </picture>
+        )}
+      </h1>
+      <p className={styles.slogan}>{slogan}</p>
+    </header>
+  );
+}
+
+function HomeMini({ kind, title, detail }: {
+  kind: "battlepass" | "methodology";
+  title: string;
+  detail: string;
+}) {
+  const isPass = kind === "battlepass";
+  const Icon = isPass ? Crown : Timer;
+  return (
+    <Link
+      href={isPass ? "/planos" : "/metodologia"}
+      prefetch={false}
+      className={cn(panel(isPass ? "gold" : "neutral"), lift(), styles.mini, styles[kind])}
+      data-home-mini={kind}
+    >
+      <Icon size={20} aria-hidden="true" className={styles.miniIcon} />
+      <span className={styles.miniCopy}>
+        <strong className={styles.miniTitle}>{title}</strong>
+        <span className={styles.miniDetail}>{detail}</span>
+      </span>
+      <ArrowRight size={15} aria-hidden="true" className={styles.miniArrow} />
+    </Link>
+  );
+}
+
 export function HubCenter({ isVisitor, showRankedComPro, showLiga, showRelatorio, showBattlepass, mobileHistory }: HubCenterProps) {
   const t = useTranslations("capa");
   const backdrop = useBackdrop();
@@ -193,20 +256,7 @@ export function HubCenter({ isVisitor, showRankedComPro, showLiga, showRelatorio
         )}
       >
         <Embers count={6} className="-z-10" />
-        <header className="space-y-2 hero:space-y-3">
-          <p className="font-display text-xs font-bold tracking-[0.16em] text-gold-bright">
-            {t("eyebrow")}
-          </p>
-          <h1 className="font-display-condensed text-[clamp(1.5rem,10.25cqi,6rem)] uppercase leading-[0.98] text-text-display [text-shadow:0_4px_24px_var(--color-bg-deep)]">
-            {t("headlineLead")}{" "}
-            <span className="text-brand-text">
-              {t("headlineEmphasis")}
-            </span>
-          </h1>
-          <p className="max-w-2xl font-body text-base font-medium leading-snug text-text-body hero:text-lg">
-            {t("subtitle")}
-          </p>
-        </header>
+        <HomeHeadline title={t("headline")} slogan={t("subtitle")} />
 
         <ul aria-label={t("portalsLabel")} className="grid gap-3 @min-[31rem]:grid-cols-3">
           {portals.map((portal) => (
@@ -214,28 +264,27 @@ export function HubCenter({ isVisitor, showRankedComPro, showLiga, showRelatorio
           ))}
         </ul>
 
-        <nav aria-label={t("linksLabel")} className="flex flex-wrap items-center gap-x-5 gap-y-0">
-          {showBattlepass && (
-            <Link href="/planos" className={cn(textLink, "min-h-11 text-gold-bright")}>
-              {t("battlepassAction")}
+        <nav aria-label={t("linksLabel")} className="space-y-1.5">
+          <div className={styles.miniGrid}>
+            {showBattlepass && <HomeMini kind="battlepass" title={t("battlepassAction")} detail={t("battlepassDetail")} />}
+            <HomeMini kind="methodology" title={t("methodAction")} detail={t("methodDetail")} />
+          </div>
+          <div className={cn("flex flex-wrap items-center gap-x-5 gap-y-0", (!showRankedComPro || isVisitor) && "lg:hidden")}>
+            {/* No celular a coluna direita dá lugar a estes atalhos. */}
+            {!mobileHistory && (
+              <Link href="/partidas" className={cn(textLink, "min-h-11 lg:hidden")}>
+                {t("historyAction")}
+              </Link>
+            )}
+            <Link href="/ranking" className={cn(textLink, "min-h-11 lg:hidden")}>
+              {t("rankAction")}
             </Link>
-          )}
-          {!mobileHistory && (
-            <Link href="/partidas" className={cn(textLink, "min-h-11 lg:hidden")}>
-              {t("historyAction")}
-            </Link>
-          )}
-          <Link href="/ranking" className={cn(textLink, "min-h-11 lg:hidden")}>
-            {t("rankAction")}
-          </Link>
-          {showRankedComPro && !isVisitor && (
-            <Link href="/ranked-com-pro" className={cn(textLink, "min-h-11")}>
-              {t("proAction")}
-            </Link>
-          )}
-          <Link href="/metodologia" className={cn(textLink, "min-h-11")}>
-            {t("methodAction")}
-          </Link>
+            {showRankedComPro && !isVisitor && (
+              <Link href="/ranked-com-pro" className={cn(textLink, "min-h-11")}>
+                {t("proAction")}
+              </Link>
+            )}
+          </div>
         </nav>
         {mobileHistory && <div className="min-w-0 lg:hidden">{mobileHistory}</div>}
       </section>

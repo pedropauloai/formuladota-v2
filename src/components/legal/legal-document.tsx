@@ -8,7 +8,7 @@ import { cn } from "@/lib/utils";
 import type { LegalDoc, LegalLink } from "@/lib/legal/types";
 
 function SectionLink({ link }: { link: LegalLink }) {
-  const cls = cn(textLink, "inline-flex items-center gap-1.5");
+  const cls = cn(textLink, "inline-flex min-h-6 scroll-mb-20 items-center gap-1.5 sm:scroll-mb-36");
   if (link.external) {
     return (
       <a href={link.href} target="_blank" rel="noreferrer" className={cls}>
@@ -27,7 +27,7 @@ function SectionLink({ link }: { link: LegalLink }) {
 
 export function LegalDocument({ doc, other }: { doc: LegalDoc; other: LegalLink }) {
   return (
-    <article className="mx-auto max-w-3xl space-y-6">
+    <article className="mx-auto max-w-3xl space-y-6 pb-16 sm:pb-32">
       <header className="space-y-2">
         <h1 className="font-display-condensed text-[3rem] uppercase leading-[0.85] text-text-display md:text-[4rem]">{doc.title}</h1>
         <p className="font-body text-sm text-text-muted">Atualizado em {doc.updatedAt}</p>

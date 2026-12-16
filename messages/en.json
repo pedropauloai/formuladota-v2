@@ -357,9 +357,7 @@
     "onlineAria": "{online} online"
   },
   "capa": {
-    "eyebrow": "FORMULADOTA • DOTA 2 IN PORTUGUESE",
-    "headlineLead": "Dota",
-    "headlineEmphasis": "with commitment.",
+    "headline": "Dota with commitment",
     "subtitle": "A community for players who take the match seriously.",
     "portalsLabel": "What to do on FORMULADOTA",
     "playTitle": "Play",
@@ -383,10 +381,12 @@
     "styleAction": "Open collection",
     "linksLabel": "More on FORMULADOTA",
     "battlepassAction": "Battle Pass",
+    "battlepassDetail": "Reports and cosmetics",
     "historyAction": "Match history",
     "rankAction": "Leaderboard",
     "proAction": "Ranked with a pro",
-    "methodAction": "Methodology"
+    "methodAction": "Methodology",
+    "methodDetail": "Dota as a race"
   },
   "shell": {
     "newsEyebrow": "MMR Boost · Brazil",
