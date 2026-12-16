@@ -12,6 +12,7 @@ import { countUpTo, heroAt, inventoryAt, kdaTimes } from "@/lib/dota/replay-3d/u
 import { fmtClock, heroIcon, heroPortrait, heroShort, itemIcon } from "@/lib/dota/replay-3d/upstream/dota";
 
 export interface HudProps {
+  embedded?: boolean;
   d: MatchData; getT: () => number; sel: number | null; onSelect: (slot: number) => void;
   playing: boolean; onToggle: () => void; onSeek: (t: number) => void; speed: number; onSpeed: (s: number) => void; speeds: number[];
   backdrop: Backdrop | null; getCam: () => { x: number; y: number }; onCam: (x: number, y: number) => void;
@@ -21,6 +22,16 @@ export interface HudProps {
 const STREAK = ["", "", "Double kill", "Triple kill", "Ultra kill", "Rampage"];
 
 export default function Hud3D(p: HudProps) {
+  // O relatório hospeda o relógio, velocidade e dados do herói fora do mapa.
+  if (p.embedded) return (
+    <div className="hud3d"><div className="hud-embedded-tools">
+      <button type="button" aria-pressed={p.auto} aria-label="Seguir herói" onClick={p.onAuto}>Seguir herói</button>
+    </div></div>
+  );
+  return <FullHud3D {...p} />;
+}
+
+function FullHud3D(p: HudProps) {
   const { d } = p, [t, setT] = useState(p.getT());
   const get = useRef(p.getT); get.current = p.getT;
   useEffect(() => { const id = setInterval(() => setT((cur) => { const now = get.current(); return Math.abs(now - cur) > 0.05 ? now : cur; }), 200); return () => clearInterval(id); }, []);

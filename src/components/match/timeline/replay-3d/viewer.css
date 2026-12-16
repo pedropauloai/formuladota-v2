@@ -95,3 +95,10 @@ html.fd-replay-noscroll, html.fd-replay-noscroll body { overflow: hidden; }
 .fd-replay-shell.is3d { position:relative; width:100%; aspect-ratio: 16 / 9; background:#090f17; border-radius:.5rem; overflow:hidden; }
 .fd-replay-shell.is3d.full { position:fixed; }
 .fd-replay-shell .tag3d .plate { padding:0; }
+
+/* No relatório, a linha do tempo e o seletor de modo pertencem ao painel pai. */
+.fd-replay-shell.is3d.is-embedded { height:100%; aspect-ratio:auto; border-radius:0; }
+.fd-replay-shell .hud-embedded-tools { position:absolute; right:10px; bottom:10px; }
+.fd-replay-shell .hud-embedded-tools button { font:inherit; font-size:13px; color:#eceff4; min-height:44px; padding:6px 12px; border:1px solid rgba(255,255,255,.34); background:#12171eea; border-radius:2px; }
+.fd-replay-shell .hud-embedded-tools button[aria-pressed="true"] { border-color:#c8aa6e; color:#f0e6cf; }
+.fd-replay-shell .hud-embedded-tools button:focus-visible { outline:2px solid #f0e6cf; }

@@ -61,9 +61,9 @@ function useDetlReplayView(matchId: string, players: TimelinePlayer[], enabled: 
 }
 
 /** A linha do tempo com a reprodução junto, quando ela chega. */
-export function useTimelineWithReplay(data: TimelineData, url: string | null): TimelineData {
+export function useTimelineWithReplay(data: TimelineData, url: string | null, detlFallback = true): TimelineData {
   const stratzView = useReplayView(url);
-  const detlView = useDetlReplayView(data.matchId, data.players, url === null);
+  const detlView = useDetlReplayView(data.matchId, data.players, detlFallback && url === null);
   const view = stratzView ?? detlView;
   return useMemo(() => {
     if (!view) return data;
