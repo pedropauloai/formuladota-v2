@@ -1,7 +1,7 @@
 import { useId } from "react";
 import s from "./aro.module.css";
 
-export type Modelo = "aco" | "mare" | "tracado" | "coroa" | "forja" | "dourada" | "mistica";
+export type Modelo = "aco" | "mare" | "tracado" | "coroa" | "forja" | "dourada" | "mistica" | "cobre" | "gelo" | "raio" | "eclipse";
 export type TracadoPreset = "pulso" | "feixe" | "faiscas";
 type Props = {
   modelo: Modelo;
@@ -19,12 +19,11 @@ const TRILHO = "M8 8L12 4H116L124 12V116L116 124H12L4 116V12Z";
 export function Aro({ modelo, ativo = false, preset = "faiscas", equipado = false, umaVolta = false }: Props) {
   const id = useId();
   const metal = `url(#${id})`;
-  const faiscas = (modelo === "tracado" || modelo === "mistica") && preset === "faiscas";
-  const pulso = modelo === "tracado" && preset === "pulso";
   const coroa = modelo === "coroa" || modelo === "mistica";
 
   return (
     <svg className={s.aro} viewBox="0 0 128 128" fill="none" aria-hidden="true" focusable="false" data-aro={modelo} data-aro-feitio={equipado ? "equipado" : undefined}
+      data-aro-intensidade={ativo ? preset : undefined}
       data-aro-movimento={ativo ? umaVolta ? "uma-volta" : "loop" : undefined}
       data-moldura={equipado ? modelo : undefined}>
       <defs>
@@ -37,6 +36,12 @@ export function Aro({ modelo, ativo = false, preset = "faiscas", equipado = fals
           <stop offset=".84" stopColor="var(--escuro)" />
           <stop offset="1" stopColor="var(--claro)" />
         </linearGradient>
+        {ativo && <radialGradient id={id + "-luz"}>
+          <stop stopColor="var(--claro)" />
+          <stop offset=".25" stopColor="var(--lume)" stopOpacity=".9" />
+          <stop offset=".62" stopColor="var(--lume)" stopOpacity=".38" />
+          <stop offset="1" stopColor="var(--lume)" stopOpacity="0" />
+        </radialGradient>}
       </defs>
       <path d={TRILHO} stroke="var(--color-bg-deep)" strokeWidth="9" />
       <path d={TRILHO} stroke={metal} strokeWidth="6.5" data-aro-fechado="" />
@@ -55,29 +60,92 @@ export function Aro({ modelo, ativo = false, preset = "faiscas", equipado = fals
           {modelo === "forja" && <Chapa metal={metal} />}
           {modelo === "dourada" && <Gravacao metal={metal} />}
           {coroa && <Asa metal={metal} />}
+          {modelo === "cobre" && <Rebite metal={metal} />}
+          {modelo === "gelo" && <Geada metal={metal} />}
+          {modelo === "raio" && <Bobina metal={metal} />}
+          {modelo === "eclipse" && <Orbita metal={metal} />}
         </g>
       ))}
       {coroa && <Diadema metal={metal} />}
       {modelo === "mistica" && <Gemas metal={metal} />}
-      {ativo && pulso && <path d={TRILHO} strokeWidth="2" stroke="var(--claro)" className={s.pulso} data-tracado-pulso="" />}
-      {ativo && !pulso && [0, 180].map((a) => (
-        <g key={a} transform={`rotate(${a} 64 64)`} strokeLinecap="round">
-          <path d={TRILHO} pathLength="100" className={s.rastro} strokeWidth="5" stroke="var(--lume)" data-tracado-feixe="" data-tracado-reflexo="" />
-          <path d={TRILHO} pathLength="100" className={s.feixe} strokeWidth="2.7" stroke="var(--lume)" />
-          <path d={TRILHO} pathLength="100" className={s.ponta} strokeWidth="2" stroke="var(--color-text-display)" data-tracado-nucleo="" />
-        </g>
-      ))}
-      {ativo && faiscas && CANTOS.map((a) => (
-        <g key={a} transform={`rotate(${a} 64 64)`} data-tracado-faisca="">
-          <g className={a % 180 ? s.oposto : s.faisca}>
-            <path d="M6 7 -7-9 3 6ZM9 5 6-9 7 4ZM5 10 -8 6 4 8Z" fill="var(--lume)" />
-            <path d="M6 6 8-3 9 6 18 8 9 9 8 17 6 9-3 8Z" fill="var(--claro)" />
-            <path d="M-4 2-7 0M0-7-2-11M-9 9H-12" stroke="var(--lume)" strokeLinecap="round" strokeWidth="1.6" />
-          </g>
-        </g>
-      ))}
+      {ativo && <Luz key={modelo + preset} preset={preset} brilho={`url(#${id}-luz)`} />}
     </svg>
   );
+}
+
+/** Dois núcleos em oposição. O trilho do metal guia a luz e o ângulo das faíscas.
+ * Sem opt-in não montamos os elementos de luz ou partículas. */
+function Luz({ preset, brilho }: { preset: TracadoPreset; brilho: string }) {
+  return <>
+    {preset === "pulso" && <path d={TRILHO} strokeWidth="2" stroke="var(--claro)" className={s.pulso} data-tracado-pulso="" />}
+    {[0, 180].map((a) => (
+      <g key={a} transform={`rotate(${a} 64 64)`} strokeLinecap="round">
+        <path d={TRILHO} pathLength="100" className={s.rastro} strokeWidth="6" stroke="var(--lume)" data-tracado-feixe="" data-tracado-reflexo="" />
+        <path d={TRILHO} pathLength="100" className={s.feixe} strokeWidth="3.4" stroke="var(--lume)" />
+        <path d={TRILHO} pathLength="100" className={s.ponta} strokeWidth="1.7" stroke="var(--color-text-display)" data-tracado-nucleo="" />
+        <g className={s.cometa} style={{ offsetPath: `path("${TRILHO}")` }} data-aro-cometa="">
+          <ellipse rx="20" ry="10" fill={brilho} />
+          <path d="M-27 0-3-1 0-4 1-1 7 0 1 1 0 4-2 1Z" fill="var(--color-text-display)" />
+          <path className={s.centelha} d="M1 0-9-1-4-3Z M-8 4-14 2-11 1Z M-6-4-9-6-7-6Z" fill="var(--lume)" />
+          {preset === "faiscas" && <path className={s.rajada} d="M0 0-8-5-3-4Z M-9-1-14-4-9-3Z M-4 2-10 1-5 0Z" fill="var(--lume)" />}
+          <path className={s.limalha} d="M1 0-7-2-4-3Z M7-1 3-2 5-4Z" fill="var(--claro)" />
+        </g>
+      </g>
+    ))}
+    {CANTOS.map((a) => (
+      <g key={a} transform={`rotate(${a} 64 64)`} data-tracado-faisca="">
+        <g className={a % 180 ? s.oposto : s.faisca}>
+          <circle cx="8" cy="8" r="12" fill={brilho} />
+          <path d="M6 7-7-9 3 6ZM9 5 6-9 7 4ZM5 10-8 6 4 8Z" fill="var(--lume)" />
+          <path d="M6 6 8-3 9 6 18 8 9 9 8 17 6 9-3 8Z" fill="var(--claro)" />
+          {preset === "faiscas" && <path d="M-4 2-7 0M0-7-2-11M-9 9H-12" stroke="var(--lume)" strokeLinecap="round" strokeWidth="1.6" />}
+        </g>
+      </g>
+    ))}
+  </>;
+}
+
+function Rebite({ metal }: { metal: string }) {
+  return <>
+    <path d="M1 29V10L10 1H37L31 6H14L6 14V24Z" fill={metal} stroke="var(--escuro)" />
+    <path d="M1 18V10L10 1H22L20 3H11L3 11V16Z" fill="var(--claro)" />
+    <circle cx="9" cy="9" r="3.3" fill="var(--escuro)" stroke="var(--medio)" />
+    <circle cx="9" cy="9" r="1.5" fill="var(--lume)" />
+    <path d="M46 3H82" stroke={metal} strokeWidth="3" strokeDasharray="3 2" />
+  </>;
+}
+
+function Geada({ metal }: { metal: string }) {
+  return <>
+    <path d="M-3 35-6 16-2 7-6-7 9-2 24-6 40-4 11 5 4 14Z" fill={metal} stroke="var(--escuro)" />
+    <path d="M-6-7 6 0 9 9 0 5ZM9 2 27-9 24-3 46-6 19 1Z" fill="var(--lume)" />
+    <path d="M-6-7 9 9 5 0ZM-3 25 1 7 2 13Z" fill="var(--medio)" />
+    <path d="M-2-3 7 6 2 3ZM13 0 19-4 16-1Z" fill="var(--claro)" />
+    <path d="M49 5 64-3 79 5 64 2Z" fill={metal} />
+  </>;
+}
+
+function Bobina({ metal }: { metal: string }) {
+  return <>
+    <path d="M-4 42V16L16-4H46L38 0H20L0 20V32Z" fill="var(--escuro)" stroke={metal} />
+    <path d="M1 25 3 14 12 5 24 2 18 9 10 11Z" fill="var(--medio)" />
+    <path d="M-2 9 7-3 16-7 10 1 18-2 0 19 6 6Z" fill="var(--lume)" stroke="var(--escuro)" />
+    <path d="M10-1 3 7 8 4 5 11 14 1 7 5Z" fill="var(--claro)" />
+    <path d="M27 2 31-4H37L33 2ZM36 2 40-4H47L43 2ZM45 2 49-4H54L50 2Z" fill={metal} />
+    <path d="M55 3 67-6 63 0 77-4 67 2" stroke="var(--lume)" strokeWidth="1.3" />
+  </>;
+}
+
+function Orbita({ metal }: { metal: string }) {
+  return <>
+    <path d="M-10 33Q0 20-12 0L0 3-3-13 14-4 41-9 29-2Q7-3 1 16Z" fill={metal} stroke="var(--escuro)" />
+    <path d="M-10 4 0 9-4 20ZM4 1 6-5 23-5Z" fill="var(--escuro)" />
+    <path d="M14 2Q48-3 64-17 80-3 114 2L74-1 64 9 54-1Z" fill="var(--escuro)" stroke={metal} />
+    <path d="M30 0 59-10 53-3ZM98 0 69-10 75-3Z" fill={metal} />
+    <circle cx="64" cy="-4" r="9" fill="var(--escuro)" stroke="var(--lume)" strokeWidth="1.6" />
+    <path d="M61-11A7 7 0 1 0 71-2Q61-3 61-11Z" fill={metal} />
+    <path d="M64-21 66-17 64-13 62-17ZM0-6 5 0 1 6-4 0Z" fill="var(--claro)" />
+  </>;
 }
 
 function Barbatana({ metal }: { metal: string }) {

@@ -42,10 +42,9 @@ describe("moldura Traçado", () => {
     const ativo = renderToStaticMarkup(createElement(XpAvatarRing, { ...props, tracadoReflexo: true }));
     expect(parado).not.toMatch(/data-tracado-(pulso|feixe|faisca|reflexo)/);
     if (preset === "pulso") expect(ativo).toContain("data-tracado-pulso");
-    else {
-      expect(ativo.match(/data-tracado-feixe/g)).toHaveLength(2);
-      expect(ativo.match(/data-tracado-faisca/g) ?? []).toHaveLength(preset === "faiscas" ? 4 : 0);
-    }
+    expect(ativo.match(/data-tracado-feixe/g)).toHaveLength(2);
+    expect(ativo.match(/data-tracado-faisca/g)).toHaveLength(4);
+    expect(ativo.match(/data-aro-cometa/g)).toHaveLength(2);
     expect(ativo).not.toContain("<canvas");
   });
 });

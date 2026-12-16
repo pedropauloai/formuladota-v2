@@ -71,7 +71,7 @@
   display: grid;
   grid-template-columns: auto minmax(0,1fr);
   align-items: center;
-  gap: clamp(1rem,3vw,1.75rem);
+  gap: 1rem clamp(1rem,3vw,1.75rem);
   margin-top: 1.65rem;
   border-top: 1px solid var(--color-border-strong);
   padding-top: 1.35rem;
@@ -97,6 +97,7 @@
 .pecas > button { margin-top: .55rem; min-height: 44px; }
 .miniperfil {
   display: grid;
+  grid-template-columns: minmax(0,1fr);
   gap: .75rem;
   margin-top: .95rem;
   padding: .75rem;
@@ -178,10 +179,38 @@
   .pagina button { transition: none; transform: none; }
 }
 
-.linha, .fita, .nick { display: flex; align-items: center; gap: .4rem; }
+.linha, .nick { display: flex; align-items: center; gap: .4rem; }
 .linha { flex-wrap: wrap; justify-content: space-between; }
-.fita [data-selo] { min-width: 46px; font-size: 1.25rem; padding-inline: .45rem; }
-.fita [data-selo] svg { width: 1.5em; height: 1.5em; }
+.fita {
+  grid-column: 1 / -1;
+  display: grid;
+  grid-template-columns: repeat(8,minmax(0,1fr));
+  gap: .4rem;
+}
+.fita [data-selo] {
+  --faixa: var(--color-metal-silver);
+  min-width: 0;
+  margin-top: 0;
+  padding: .42rem .12rem .6rem;
+}
+.fita [data-selo] svg { width: clamp(2.1rem,3.5vw,2.65rem); height: auto; }
+.fita [data-grau="raro"] { --faixa: var(--color-play-primary); }
+.fita [data-grau="epico"] { --faixa: var(--color-gold); }
+.fita [data-grau="lendario"] { --faixa: var(--color-gold-bright); }
+.fita [data-selo]::before {
+  content: "";
+  position: absolute;
+  top: .2rem;
+  left: .2rem;
+  width: .48rem;
+  height: .48rem;
+  background: var(--faixa);
+  clip-path: polygon(0 0,100% 0,0 100%);
+}
+.fita [aria-pressed="true"] svg { filter: drop-shadow(0 1px .25rem var(--color-gold-glow)); }
+@media (max-width: 56rem) {
+  .fita { grid-template-columns: repeat(4,minmax(0,1fr)); }
+}
 .nick > span { min-width: 0; flex: 1; overflow: hidden; text-overflow: ellipsis; }
 .nick > svg { flex: none; }
 .opcoes { flex-wrap: wrap; }
@@ -218,35 +247,13 @@
 .placa bdi { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; }
 .placa svg { width: 2.16em; height: 1.36em; flex-shrink: 0; }
 .pagina button:focus-visible { outline: 2px solid var(--color-gold-bright); outline-offset: 2px; }
-@media (prefers-reduced-motion: no-preference) {
-  .entrada {
-    position: absolute;
-    inset: 0;
-    pointer-events: none;
-    background: linear-gradient(112deg,transparent 33%,var(--metal) 49%,var(--aresta) 52%,transparent 59%);
-    animation: mare var(--motion-duration-cinematic) ease-out both;
-  }
-  .entrada[data-entrada="sol"] {
-    background: radial-gradient(ellipse farthest-side at 86% 50%,var(--aresta),transparent 90%);
-    transform-origin: 86% center;
-    animation-name: solar;
-  }
-}
 @media (prefers-reduced-motion: reduce) { .pecas > button { display: none; } }
-@keyframes mare {
-  0% { opacity: 0; transform: translateX(-70%); }
-  30% { opacity: .6; }
-  100% { opacity: 0; transform: translateX(70%); }
-}
-@keyframes solar {
-  0% { opacity: 0; transform: scale(0); }
-  20% { opacity: .8; }
-  100% { opacity: 0; transform: scale(1.4,.75); }
-}
+.palco { position: relative; display: block; min-width: 0; }
 @media (max-width: 30rem) {
   .opcoes button { font-size: .8125rem; }
   .blocoDoSelo { gap: .65rem; }
   .fita { gap: .2rem; }
   .fita [data-selo] { min-width: 44px; }
+  .seloAmpliado { font-size: 3.35rem; }
   .pecas > button { letter-spacing: .06em; font-size: .9375rem; }
 }

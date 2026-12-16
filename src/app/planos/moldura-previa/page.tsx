@@ -6,7 +6,7 @@ import { TracadoPreview } from "./tracado-preview";
 
 export const metadata: Metadata = {
   title: "Molduras · Prévia FORMULADOTA",
-  description: "Compare quatro molduras e os três efeitos da Traçado em um perfil de exemplo.",
+  description: "Compare oito prévias de moldura e os três modelos de mérito em um perfil de exemplo.",
   robots: { index: false, follow: false },
 };
 

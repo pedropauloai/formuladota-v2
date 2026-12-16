@@ -62,8 +62,62 @@
   --volta: 3.6s;
 }
 .aro[data-aro="mistica"] [data-diadema] { transform: translateY(4px); }
-.aro[data-aro-movimento="loop"] { --voltas: infinite; --meias-voltas: infinite; }
-.rastro, .feixe, .ponta, .pulso, .faisca, .oposto { opacity: 0; }
+.aro[data-aro="cobre"] {
+  --claro: #ffe3c6;
+  --medio: var(--color-metal-bronze);
+  --escuro: #452519;
+  --fio: #bf7544;
+  --lume: #ffa86b;
+}
+.aro[data-aro="gelo"] {
+  --claro: #e2faff;
+  --medio: #5b9ec9;
+  --escuro: #132947;
+  --fio: #439cd2;
+  --lume: #89efff;
+}
+.aro[data-aro="raio"] {
+  --claro: #f5e3ff;
+  --medio: #8869c0;
+  --escuro: #261936;
+  --fio: #9270f3;
+  --lume: #d19aff;
+  --volta: 3.2s;
+}
+.aro[data-aro="eclipse"] {
+  --claro: var(--color-gold-cream);
+  --medio: var(--color-gold);
+  --escuro: #23132c;
+  --fio: #ac5683;
+  --lume: #ff9c6c;
+}
+.aro[data-aro-intensidade="pulso"] {
+  --volta: 5s;
+  --intensidade: .8;
+  --rastro: 12px;
+  --feixe: 8px;
+  --ponta: 4px;
+  --tamanho: .75;
+}
+.aro[data-aro-intensidade="feixe"] {
+  --volta: 4.2s;
+  --intensidade: .94;
+  --rastro: 27px;
+  --feixe: 19px;
+  --ponta: 12px;
+  --tamanho: .9;
+}
+.aro[data-aro-movimento="loop"] { --voltas: infinite; --meias-voltas: infinite; --desfecho: 1; --rajadas: infinite; }
+.rastro, .feixe, .ponta, .pulso, .cometa, .faisca, .oposto { opacity: 0; }
+
+/* Um único caminho do metal ao núcleo. offset-rotate automático mantém
+   as duas fileiras de limalha sempre para fora do retrato. */
+.cometa {
+  transform-box: view-box;
+  transform-origin: 0 0;
+  offset-anchor: 0 0;
+  offset-rotate: auto;
+}
 @media (prefers-reduced-motion: no-preference) {
   .aro:where(
     [data-aro-movimento="loop"],
@@ -71,36 +125,55 @@
     :global(:is(a,button):focus-visible [data-avatar-cosmetico]) > [data-aro-movimento="uma-volta"]
   ) {
     .pulso { animation: pulso var(--volta) ease-in-out var(--voltas); }
-    /* A soma torna a volta contínua. Os feixes estão em posições opostas. */
     .rastro, .feixe, .ponta {
       stroke-dasharray: var(--arco) calc(100px - var(--arco));
       animation: passar var(--volta) linear var(--voltas);
     }
-    .rastro { --arco: 18px; --fim: -82px; --luz: .36; }
-    .feixe { --arco: 10px; --fim: -90px; --luz: .95; }
-    .ponta { --arco: 3px; --fim: -97px; --luz: 1; }
+    .rastro { --arco: var(--rastro,22px); --luz: .4; }
+    .feixe { --arco: var(--feixe,15px); --luz: .98; filter: drop-shadow(0 0 3px var(--lume)); }
+    .ponta { --arco: var(--ponta,8px); --luz: 1; }
+
     .faisca, .oposto {
       transform-origin: 8px 8px;
       animation: estalo calc(var(--volta) / 2) ease-out var(--meias-voltas);
     }
-    .oposto { animation-delay: calc(var(--volta) / -4); }
+    .oposto { animation-delay: calc(var(--volta) / 4); }
+    @supports (offset-path: path("M0 0L1 1")) {
+      .cometa { animation: percorrer var(--volta) linear var(--voltas); }
+      .centelha, .limalha, .rajada { animation: soltar calc(var(--volta) / 8) ease-out var(--rajadas,8); }
+      .limalha { animation-delay: calc(var(--volta) / -16); --altura: -15px; --alcance: -17px; }
+      .rajada { animation-delay: calc(var(--volta) / -32); --altura: -21px; --alcance: -30px; }
+    }
   }
-  .aro[data-aro-movimento="loop"] { --desfecho: 1; }
 }
 @media (hover: none) and (pointer: coarse) {
-  .aro[data-aro-movimento="uma-volta"] :is(.pulso,.rastro,.feixe,.ponta,.faisca,.oposto) { animation: none; }
+  .aro[data-aro-movimento="uma-volta"] :is(.pulso,.rastro,.feixe,.ponta,.cometa,.centelha,.limalha,.rajada,.faisca,.oposto) {
+    animation: none;
+  }
 }
 @keyframes passar {
-  0% { stroke-dashoffset: var(--arco); opacity: var(--luz); }
-  90% { opacity: var(--luz); }
-  100% { stroke-dashoffset: var(--fim); opacity: calc(var(--luz) * var(--desfecho,0)); }
+  0% { stroke-dashoffset: var(--arco); opacity: calc(var(--luz) * var(--intensidade,1)); }
+  90% { opacity: calc(var(--luz) * var(--intensidade,1)); }
+  100% { stroke-dashoffset: calc(var(--arco) - 100px); opacity: calc(var(--luz) * var(--intensidade,1) * var(--desfecho,0)); }
+}
+@keyframes percorrer {
+  0% { offset-distance: 0%; opacity: var(--intensidade,1); }
+  90% { opacity: var(--intensidade,1); }
+  100% { offset-distance: 100%; opacity: calc(var(--intensidade,1) * var(--desfecho,0)); }
+}
+@keyframes soltar {
+  0% { opacity: .82; transform: translate(-2px,-2px) scale(.75); }
+  22% { opacity: 1; transform: translate(-8px,-5px) scale(1); }
+  55% { opacity: .95; transform: translate(-14px,-8px) scale(.85); }
+  100% { opacity: 0; transform: translate(var(--alcance,-35px),var(--altura,-10px)) scale(.42); }
 }
 @keyframes pulso {
   0%,100% { opacity: .1; }
-  50% { opacity: .6; }
+  50% { opacity: .55; }
 }
 @keyframes estalo {
-  0% { opacity: .9; transform: scale(.42); }
-  6% { opacity: 1; transform: scale(1); }
-  17%,100% { opacity: 0; transform: translate(-4px,-5px) scale(.85); }
+  0% { opacity: .95; transform: scale(.5); }
+  7% { opacity: 1; transform: scale(var(--tamanho,1)); }
+  20% { opacity: .82; transform: translate(-3px,-4px) scale(.9); }
+  40%,100% { opacity: 0; transform: translate(-9px,-11px) scale(.65); }
 }
