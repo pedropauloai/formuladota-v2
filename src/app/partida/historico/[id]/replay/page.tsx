@@ -19,6 +19,7 @@ import { PageTitle } from "@/components/match/match-history-header";
 import { MatchFrame } from "@/components/match/match-screen";
 import type { MatchData } from "@/components/match/match-panels";
 import { EXEMPLO_PUBLICO_RELATORIO, voltaDoReplayDaAmostra } from "@/lib/analise/relatorio/exemplo-publico";
+import { minhasPartidasOn } from "@/lib/analise/flag";
 import { amostraInterativa } from "@/lib/analise/relatorio/painel-replay";
 import { parseReplayParams, replayUrl } from "@/lib/dota/timeline/replay-links";
 import { canWatchReplay3D } from "@/lib/dota/replay-3d/access";
@@ -144,13 +145,17 @@ async function ReplayFor({ id, data, sp, backHref, amostra }: {
   const initialT = sp.t !== null ? Math.min(sp.t, timeline.durationSec) : null;
   const initialHero = sp.heroi !== null && timeline.players[sp.heroi] ? sp.heroi : null;
   const destaque = amostra ? amostraInterativa(timeline, sp.t, sp.heroi) : null;
-  const showReplay3D = await canWatchReplay3D(timeline.matchId);
+  const [showReplay3D, showOwnReport] = await Promise.all([
+    canWatchReplay3D(timeline.matchId),
+    // O replay continua público quando o relatório está desligado ou a leitura da chave falha.
+    destaque !== null ? minhasPartidasOn().catch(() => false) : false,
+  ]);
   return (
     <ClientShell currentRoute={`/partida/historico/${id}/replay`} reserveReportControls={destaque !== null}>
       <ReplayScreen
         data={data} showReplay3D={showReplay3D} backHref={backHref}
         initialT={destaque?.inicio ?? initialT} initialHero={destaque?.foco ?? initialHero}
-        momentos={destaque?.momentos}
+        momentos={destaque?.momentos} showOwnReport={showOwnReport}
       />
     </ClientShell>
   );

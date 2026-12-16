@@ -5469,6 +5469,7 @@
   },
   "minhasPartidas": {
     "replayReport": "Informe interactivo",
+    "replayMine": "Ver mi informe",
     "replayFull": "Repetición completa",
     "replayTeams": "Alineaciones",
     "replayRewind": "Volver a ver la jugada",

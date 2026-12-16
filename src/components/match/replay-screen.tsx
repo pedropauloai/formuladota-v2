@@ -9,6 +9,11 @@
 import { lazy, Suspense } from "react";
 import type { MomentoDoRelatorio } from "@/lib/analise/relatorio/replay";
 import { useTranslations } from "next-intl";
+import { FileText } from "lucide-react";
+import { Link } from "@/i18n/navigation";
+import { PAGINA_RELATORIO } from "@/lib/analise/retorno-relatorio";
+import { plate } from "@/components/v2";
+import { cn } from "@/lib/utils";
 import { MatchFrame } from "@/components/match/match-screen";
 import { PageTitle } from "@/components/match/match-history-header";
 import type { MatchData } from "@/components/match/match-panels";
@@ -18,8 +23,9 @@ import { ReplayView } from "@/components/match/timeline/replay-view";
 // O painel de análise só é baixado na amostra. A página comum mantém seu próprio visualizador.
 const PainelDoReplay = lazy(async () => ({ default: (await import("@/components/minhas-partidas/replay")).PainelDoReplay }));
 
-export function ReplayScreen({ data, initialT, initialHero, showReplay3D, backHref, momentos }: {
+export function ReplayScreen({ data, initialT, initialHero, showReplay3D, backHref, momentos, showOwnReport = false }: {
   momentos?: MomentoDoRelatorio[];
+  showOwnReport?: boolean;
   data: MatchData;
   initialT: number | null;
   initialHero: number | null;
@@ -37,6 +43,11 @@ export function ReplayScreen({ data, initialT, initialHero, showReplay3D, backHr
         <span className="font-body text-sm text-text-muted">
           {t("replayMatchId", { id: data.dotaMatchId })}
         </span>
+        {showOwnReport && momentos && initialHero !== null && (
+          <Link href={PAGINA_RELATORIO} prefetch={false} className={cn(plate({ kind: "ghost", small: true }), "min-h-11 gap-2 sm:ml-auto")} data-report-own-link="">
+            <FileText size={16} aria-hidden="true" /> {r("replayMine")}
+          </Link>
+        )}
       </header>
       <TimelineSession
         base={timeline}

@@ -5469,6 +5469,7 @@
   },
   "minhasPartidas": {
     "replayReport": "Interactive report",
+    "replayMine": "View my report",
     "replayFull": "Full replay",
     "replayTeams": "Lineups",
     "replayRewind": "Replay this play",
