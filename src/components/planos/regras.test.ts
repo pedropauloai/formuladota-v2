@@ -26,4 +26,21 @@ describe("perguntas do Battle Pass", () => {
     expect(html).toContain('href="#assinar"');
     expect(html).toContain('href="/termos"');
   });
+
+  it.each([
+    ["pt", pt, /ciclo da assinatura/i, /virada do mês/i, /fila/i],
+    ["en", en, /subscription cycle/i, /calendar month/i, /queue/i],
+    ["es", es, /ciclo de (tu|la) suscripción/i, /cambio de mes/i, /cola/i],
+  ] as const)("explica na FAQ de %s quando o assinante pode pedir a próxima análise", (locale, bundle, ciclo, calendario, fila) => {
+    h.locale = locale;
+    const html = renderToStaticMarkup(createElement(RegrasEPerguntas));
+    const resposta = bundle.battlepass.faqLiveA;
+    expect(html).toContain(bundle.battlepass.faqLiveQ);
+    expect(html).toContain(resposta);
+    expect(resposta).toMatch(ciclo);
+    expect(resposta).toMatch(calendario);
+    expect(resposta).toMatch(fila);
+    expect(resposta).toContain("12");
+    expect(resposta).toContain("30");
+  });
 });
