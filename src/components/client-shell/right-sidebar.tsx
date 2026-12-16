@@ -1,91 +1,38 @@
-// Right Sidebar — coluna direita contextual (estilo cliente Dota 2). Repovoada com
-// conteúdo REAL do sistema (Pedro 2026-07-02): últimas partidas, top do ranking,
-// temporada e Mural da Vergonha — além de comunidade + doutrina. PROs/fila ficam
-// SOMENTE no center (sem duplicação). Conteúdo é 100% público (visitante vê igual).
-// Com a flag enquete_liga ligada, a enquete da Liga ocupa o lugar do Top do ranking, com a lista de quem quer jogar.
-// Desde 24/11/2026 (PPA): o primeiro card são as partidas que ele registra com o ID no painel da
-// fila depois de jogar com a galera (party_participacoes), com o resultado e o placar que o cron
-// resume no cache (store_owner_proof); o Mural só aparece com a fila competitiva (a liga) ligada.
-//
-// Server Component ASYNC: fetcha via getSidebarData() e renderiza cards puros.
+// Lateral pública do client. A busca pode estar pausada sem fechar o
+// histórico nem o ranking. Não buscamos votos ou dados da party nesta tela.
 
 import { Link } from "@/i18n/navigation";
-import {
-  ArrowRight,
-  MessageSquare,
-  BookOpen,
-  FileText,
-  History,
-  Trophy,
-  Gavel,
-} from "lucide-react";
-import { getLocale, getTranslations } from "next-intl/server";
+import { ArrowRight, MessageSquare, BookOpen, FileText, History, Trophy, Gavel } from "lucide-react";
+import { getTranslations } from "next-intl/server";
 import { cn } from "@/lib/utils";
 import { panel, textLink } from "@/components/v2";
-import { getSidebarData, type SidebarRankRow } from "@/lib/queries/sidebar";
-import type { WallEntry } from "@/lib/queries/wall-of-shame";
-import { getOwnerProof } from "@/lib/loja/owner-proof";
-import { getRegisteredPartyMatches, type RegisteredPartyMatch } from "@/lib/loja/fila/party-matches";
-import type { PartyMatchSummary } from "@/lib/loja/fila/party-match";
+import { getRecentScores } from "@/lib/queries/matches-feed";
+import { getWallOfShame, type WallEntry } from "@/lib/queries/wall-of-shame";
 import { UserAvatar } from "@/components/ui/avatar";
-import Image from "next/image";
-import { getHeroById } from "@/lib/queries/heroes";
-import { partySlots, type PartySlot } from "@/lib/loja/fila/party-slots";
-import { UserHoverCard } from "@/components/profile/user-hover-card";
-import { XpAvatarRing } from "@/components/ui/xp-avatar-ring";
-import { DotaRankMedal } from "@/components/ui/dota-rank-medal";
-import { mmrToDotaRank } from "@/components/queue/queue-helpers";
-import { mmrToTier, IMMORTAL_FLOOR, IMMORTAL_ELITE_TOP, IMMORTAL_LEADERBOARD_TOP } from "@/lib/mmr";
-import { lerEnqueteComLista } from "@/lib/enquete/server";
-import { partyMatchHref } from "@/lib/dota/match-href";
-import { dicaHeroi } from "@/lib/dota/dicas/alvo";
 import { CardHeader } from "./sidebar-card-header";
-import { EnqueteLigaCard } from "./enquete-liga-card";
+import styles from "./hub-center.module.css";
 
 const HEROES_FULL_BG =
   "https://cdn.steamstatic.com/apps/dota2/images/dota_react/home/heroes_full.jpg";
 
-// A coluna mostra as últimas 3, para sobrar espaço para a enquete; a página /partidas mostra todas as que o cache guarda.
-const SIDEBAR_PARTY_MATCHES = 3;
-
 interface Props {
   floating?: boolean;
-  /** Feature flag: mostra o card "Boost de MMR / Ranked com PRO". Off = esconde. */
   showRankedComPro?: boolean;
-  /** Feature flag enquete_liga: a enquete da Liga no lugar do Top do ranking. Off = o ranking volta. */
-  showEnqueteLiga?: boolean;
-  /** Admin efetivo (fora do "ver como usuário comum"): a enquete mostra também Talvez e Não. */
-  isAdmin?: boolean;
-  /** Flag fila_competitiva (a liga): o Mural da Vergonha e o top do ranking só aparecem com ela. */
   showLiga?: boolean;
-  /** Fora da página /partidas, que já mostra a lista inteira. */
-  showPartyMatches?: boolean;
 }
 
 export async function DashboardRightSidebar({
   floating,
   showRankedComPro = false,
-  showEnqueteLiga = false,
-  isAdmin = false,
   showLiga = false,
-  showPartyMatches = true,
 }: Props) {
-  const [t, tm, locale] = await Promise.all([getTranslations("shell"), getTranslations("matchesFeed"), getLocale()]);
-  // Com a enquete no lugar, o ranking nem é buscado; sem a liga, nem o ranking nem o Mural.
-  const [{ topRanking, bans, season }, enquete, owner, partyMatches] = await Promise.all([
-    getSidebarData({ ranking: showLiga && !showEnqueteLiga, mural: showLiga }),
-    showEnqueteLiga ? lerEnqueteComLista(isAdmin) : Promise.resolve(null),
-    getOwnerProof(),
-    // Sem o banco, o card mostra o vazio em vez de derrubar a coluna.
-    showPartyMatches
-      ? getRegisteredPartyMatches(SIDEBAR_PARTY_MATCHES).catch((err: unknown) => {
-          console.error("[sidebar] partidas da party:", err instanceof Error ? err.message : err);
-          return [] as RegisteredPartyMatch[];
-        })
-      : Promise.resolve([] as RegisteredPartyMatch[]),
+  const [t, scores, bans] = await Promise.all([
+    getTranslations("shell"),
+    getRecentScores(3).catch(() => null),
+    showLiga ? getWallOfShame().catch(() => null) : null,
   ]);
 
-  // pr-10 (2.5rem) = mesma margem direita do botão "Jogar Dota" (marginRight 2.5rem
+  // pr-10 (2.5rem) = mesma margem direita do botão "Buscar Partida" (sm:mr-10
   // no play-menu) → a borda direita dos cards alinha com a do botão (Pedro 2026-07-02).
   // *:shrink-0: em tela baixa a coluna rola, em vez de espremer os cards e cortar o fim de cada um.
   const wrapperCls = floating
@@ -93,7 +40,50 @@ export async function DashboardRightSidebar({
     : "hidden lg:flex flex-col gap-3 bg-gradient-to-l from-black/70 via-black/40 to-transparent pl-4 pr-10 pt-4 pb-[80px] xl:pb-[96px] 2xl:pb-[112px] backdrop-blur-sm overflow-y-auto *:shrink-0";
 
   return (
-    <aside className={wrapperCls}>
+    <aside className={cn(wrapperCls, floating && styles.rail)}>
+      <article className={cn(panel("neutral"), "overflow-hidden")}>
+        <CardHeader icon={History} title={t("sidebar.recentTitle")} />
+        {scores?.length ? (
+          <ol className="divide-y divide-border-subtle">
+            {scores.map((m) => (
+              <li key={m.dotaMatchId}>
+                <Link
+                  href={`/partida/historico/${m.dotaMatchId}`}
+                  prefetch={false}
+                  aria-label={t("sidebar.scoreAria", {
+                    id: m.dotaMatchId, radiant: m.radiantScore ?? "—", dire: m.direScore ?? "—",
+                  })}
+                  className="group flex min-h-11 flex-wrap items-center justify-between gap-1 px-3 py-1 text-sm tabular-nums text-text-body hover:bg-bg-elevated focus-visible:bg-bg-elevated focus-visible:outline-offset-[-2px]"
+                >
+                  <span className="font-body font-semibold">#{m.dotaMatchId}</span>
+                  <span className="font-display text-base font-bold">
+                    <span className={m.radiantWin === true ? "text-play-primary" : undefined}>{m.radiantScore ?? "—"}</span>
+                    <span className="mx-1.5 text-text-muted">:</span>
+                    <span className={m.radiantWin === false ? "text-brand-text" : undefined}>{m.direScore ?? "—"}</span>
+                  </span>
+                  <span className="text-text-muted">{m.durationMin == null ? "—" : `${m.durationMin} min`}</span>
+                  <ArrowRight size={13} aria-hidden="true" className="text-gold-bright motion-safe:transition-transform motion-safe:group-hover:translate-x-0.5" />
+                </Link>
+              </li>
+            ))}
+          </ol>
+        ) : (
+          <p className="p-3 text-sm text-text-body">{t(scores ? "sidebar.recentEmpty" : "sidebar.recentFailure")}</p>
+        )}
+        <CardCta href="/partidas" label={t("sidebar.recentCta")} />
+      </article>
+
+      <article className={cn(panel("gold"), "overflow-hidden")}>
+        <CardHeader icon={Trophy} title={t("sidebar.rankingTitle")} />
+        <div className="flex items-center gap-2 px-3 pt-2">
+          <span className={styles.medal} aria-hidden="true" />
+          <p className="text-sm leading-snug text-text-body">{t("sidebar.rankingBody")}</p>
+        </div>
+        <Link href="/mmr" className="flex min-h-10 items-center justify-center px-2 text-sm font-semibold text-gold-bright hover:underline">
+          {t("sidebar.seasonCta")}
+        </Link>
+        <CardCta href="/ranking" label={t("sidebar.rankingCta")} />
+      </article>
 
       {/* Card "Boost de MMR / Ranked com PRO" — some quando a feature flag está off. */}
       {showRankedComPro && (
@@ -107,39 +97,7 @@ export async function DashboardRightSidebar({
         />
       )}
 
-      {showPartyMatches && (
-        <PartyMatchesCard
-          matches={partyMatches}
-          summaries={owner?.partyMatches ?? []}
-          locale={locale}
-          title={t("sidebar.recentTitle")}
-          empty={t("sidebar.recentEmpty")}
-          cta={t("sidebar.recentCta")}
-          withPlayers={(count) => t("sidebar.withPlayers", { count })}
-          openMatch={(id) => tm("partyScoreboardAria", { id })}
-        />
-      )}
-
-      {showEnqueteLiga ? (
-        // Banco fora do ar: o card some em vez de mostrar número errado.
-        enquete && <EnqueteLigaCard initial={enquete} />
-      ) : showLiga && (
-        <RankingCard
-          rows={topRanking}
-          title={t("sidebar.rankingTitle")}
-          cta={t("sidebar.rankingCta")}
-          empty={t("sidebar.rankingEmpty")}
-          seasonSubtitle={
-            season
-              ? season.daysLeft === null
-                ? season.name
-                : `${season.name} · ${t("sidebar.seasonDaysLeft", { days: season.daysLeft })}`
-              : null
-          }
-        />
-      )}
-
-      {showLiga && (
+      {bans && (
         <MuralCard
           bans={bans}
           title={t("sidebar.muralTitle")}
@@ -170,213 +128,15 @@ export async function DashboardRightSidebar({
   );
 }
 
-/* ------------------------------------------------------------------ */
-/* Card: Últimas partidas do PPA — herói, resultado, KDA e quando foi.  */
-/* ------------------------------------------------------------------ */
-// O "ver mais" de todo card: o link de texto do kit, com a seta em ícone que anda no mouse.
-function CardCta({ href, label, external }: { href: string; label: string; external?: boolean }) {
-  const cls = cn(textLink, "flex justify-center border-t border-border-subtle px-3 py-2.5 hover:bg-bg-elevated");
-  const icon = <ArrowRight size={14} aria-hidden="true" />;
-  if (external) {
-    return (
-      <a href={href} target="_blank" rel="noreferrer" className={cls}>
-        {label}
-        {icon}
-      </a>
-    );
-  }
+function CardCta({ href, label }: { href: string; label: string }) {
   return (
-    <Link href={href} className={cls}>
+    <Link href={href} className={cn(textLink, "flex min-h-11 justify-center border-t border-border-subtle px-3 py-2 hover:bg-bg-elevated")}>
       {label}
-      {icon}
+      <ArrowRight size={14} aria-hidden="true" />
     </Link>
   );
 }
 
-/** "há 3 h", "há 2 dias": a partir do fim da partida (ou da hora em que foi registrada), no idioma de quem vê. */
-function sinceLabel(endedMs: number, locale: string, now: number): string {
-  const minutes = Math.max(1, Math.round((now - endedMs) / 60_000));
-  const rtf = new Intl.RelativeTimeFormat(locale, { numeric: "auto", style: "short" });
-  if (minutes < 60) return rtf.format(-minutes, "minute");
-  const hours = Math.round(minutes / 60);
-  if (hours < 24) return rtf.format(-hours, "hour");
-  return rtf.format(-Math.round(hours / 24), "day");
-}
-
-type CardPlayer = RegisteredPartyMatch["players"][number];
-
-/**
- * Cada herói da party em cima da foto de quem jogou com ele, uma coluna por vaga. Sem o nome, para o card
- * caber: o mouse na foto abre o perfil da pessoa, como no resto do site, e no herói mostra a dica dele (o clique
- * no herói abre a partida, como o resto da linha). Quem jogou com outra conta da Steam fica com o lugar vazio.
- */
-function PartyColumns({ slots, locale, href }: { slots: PartySlot<CardPlayer>[]; locale: string; href: string }) {
-  return (
-    <span className="grid flex-1 grid-cols-5 gap-1">
-      {slots.slice(0, 5).map((slot) => {
-        const hero = slot.heroId ? getHeroById(slot.heroId) : null;
-        const heroName = hero ? (locale === "pt" ? hero.name_pt : hero.name_en) : null;
-        const player = slot.player;
-        return (
-          <span key={player.userId} className="flex min-w-0 flex-col items-center gap-1">
-            {hero ? (
-              <Link href={href} tabIndex={-1} {...dicaHeroi(slot.heroId, { focavel: false })} className="pointer-events-auto shrink-0 rounded-sm">
-                <Image src={hero.image_icon} alt={heroName ?? ""} width={24} height={24} unoptimized className="block size-6 rounded-sm" />
-              </Link>
-            ) : (
-              <span aria-hidden="true" className="size-6 shrink-0 rounded-sm border border-border-subtle bg-bg-elevated/60" />
-            )}
-            <UserHoverCard userId={player.userId} className="pointer-events-auto rounded-sm focus-visible:outline-2 focus-visible:outline-text-display">
-              <UserAvatar src={player.avatarUrl ?? undefined} alt={player.name} fallback={player.name.slice(0, 2)} size="xs" className={player.owner ? "ring-1 ring-gold" : undefined} />
-            </UserHoverCard>
-          </span>
-        );
-      })}
-    </span>
-  );
-}
-
-function PartyMatchesCard({
-  matches,
-  summaries,
-  locale,
-  title,
-  empty,
-  cta,
-  withPlayers,
-  openMatch,
-}: {
-  matches: RegisteredPartyMatch[];
-  summaries: PartyMatchSummary[];
-  locale: string;
-  title: string;
-  empty: string;
-  cta: string;
-  withPlayers: (count: number) => string;
-  /** Nome do link de cada partida para o leitor de tela. */
-  openMatch: (id: number) => string;
-}) {
-  // Componente de servidor numa página dinâmica (lê cookie): a hora é a do pedido.
-  const now = new Date().getTime();
-  const byId = new Map(summaries.map((s) => [s.matchId, s]));
-  return (
-    <article className={cn(panel("neutral"), "overflow-hidden")}>
-      <CardHeader icon={History} title={title} />
-      {matches.length === 0 ? (
-        <p className="px-3 py-4 text-center font-body text-sm text-text-faded">{empty}</p>
-      ) : (
-        <ul className="divide-y divide-border-subtle/40">
-          {matches.map((m) => {
-            const summary = byId.get(m.matchId);
-            const ended = summary?.startTime ? (summary.startTime + summary.duration) * 1000 : Date.parse(m.playedAt);
-            return (
-              <li key={m.matchId} className="relative transition-colors hover:bg-bg-elevated">
-                {/* A linha inteira abre o placar do site; as fotos ficam por cima, cada uma com o perfil ao passar o mouse. */}
-                <Link href={partyMatchHref(m.matchId)} aria-label={openMatch(m.matchId)} className="absolute inset-0 focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-text-display" />
-                <span className="pointer-events-none relative flex items-center gap-2 px-3 py-2.5">
-                  <span className="sr-only">{withPlayers(m.players.length)}, </span>
-                  <PartyColumns slots={partySlots(summary, m.players)} locale={locale} href={partyMatchHref(m.matchId)} />
-                  <span className="shrink-0 font-body text-xs text-text-faded">{sinceLabel(ended, locale, now)}</span>
-                </span>
-              </li>
-            );
-          })}
-        </ul>
-      )}
-      {/* Na home, quem jogou e os heróis, sem o resultado: o placar de cada partida fica na aba Partidas (decisão do PPA). */}
-      <CardCta href="/partidas" label={cta} />
-    </article>
-  );
-}
-
-// Medalha do leaderboard (mesma regra do /ranking): #1–#10 escura, #11–#30 vermelha.
-function sidebarRankMedal(mmr: number, position: number): ReturnType<typeof mmrToDotaRank> {
-  if (mmr < IMMORTAL_FLOOR) return mmrToDotaRank(mmr);
-  if (position <= IMMORTAL_ELITE_TOP) return "immortal-leaderboard";
-  if (position <= IMMORTAL_LEADERBOARD_TOP) return "immortal-top-100";
-  return mmrToDotaRank(mmr);
-}
-
-/* ------------------------------------------------------------------ */
-/* Card: Top do ranking — pódio top 3 (avatar + medalha + nick + MMR).    */
-/* ------------------------------------------------------------------ */
-function RankingCard({
-  rows,
-  title,
-  cta,
-  empty,
-  seasonSubtitle,
-}: {
-  rows: SidebarRankRow[];
-  title: string;
-  cta: string;
-  empty: string;
-  /** Nome da temporada + contagem regressiva — dobrado aqui (o ranking É o placar
-   *  da season), no lugar do antigo card separado de "Temporada". */
-  seasonSubtitle?: string | null;
-}) {
-  return (
-    <article className={cn(panel("neutral"), "overflow-hidden")}>
-      <CardHeader icon={Trophy} title={title} subtitle={seasonSubtitle} />
-      {rows.length === 0 ? (
-        <p className="px-3 py-4 text-center font-body text-sm text-text-faded">{empty}</p>
-      ) : (
-        // Janela com altura fixa: o usuário rola a lista à vontade (scrollbar fina
-        // vermelha global). ~5 linhas visíveis; o resto do top 15 vem ao rolar.
-        <ul className="max-h-[200px] divide-y divide-border-subtle/40 overflow-y-auto">
-          {rows.map((r, i) => (
-            <RankRow key={r.userId} r={r} index={i} />
-          ))}
-        </ul>
-      )}
-      <CardCta href="/ranking" label={cta} />
-    </article>
-  );
-}
-
-// Uma linha do ranking (avatar+anel de XP, medalha, nick, MMR). Extraída só pra
-// legibilidade. `index` = posição real (0-based) no top.
-function RankRow({ r, index }: { r: SidebarRankRow; index: number }) {
-  const pos = index + 1;
-  return (
-    <li>
-      <Link
-        href={`/perfil/u/${r.userId}`}
-        className="flex items-center gap-2 px-3 py-2 transition-colors hover:bg-bg-elevated"
-      >
-        <span className="w-4 shrink-0 text-center font-display text-sm font-bold tabular-nums text-text-faded">
-          {pos}
-        </span>
-        <XpAvatarRing
-          src={r.avatar ?? undefined}
-          alt={r.name}
-          fallback={r.name.slice(0, 2).toUpperCase()}
-          level={r.level}
-          pct={r.xpPct}
-          size={28}
-        />
-        <DotaRankMedal
-          rank={sidebarRankMedal(r.mmr, pos)}
-          stars={mmrToTier(r.mmr).stars}
-          leaderboardNumber={
-            r.mmr >= IMMORTAL_FLOOR && pos <= IMMORTAL_LEADERBOARD_TOP ? pos : undefined
-          }
-          variant="formuladota"
-          size="md"
-          tooltip={false}
-          glow={r.mmr >= IMMORTAL_FLOOR}
-          className="shrink-0"
-        />
-        <span className="min-w-0 flex-1 truncate font-body text-sm text-text-body">{r.name}</span>
-        <span className="shrink-0 font-mono text-sm tabular-nums text-gold">{r.mmr}</span>
-      </Link>
-    </li>
-  );
-}
-
-/* ------------------------------------------------------------------ */
-/* Card: Mural da Vergonha — contagem + punição mais recente.            */
-/* ------------------------------------------------------------------ */
 function MuralCard({
   bans,
   title,

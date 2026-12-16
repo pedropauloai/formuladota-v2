@@ -6,8 +6,8 @@ const HOJE: TopBarTabFlags = { showRankedComPro: false, showLoja: true, showLiga
 const hrefs = (flags: Partial<TopBarTabFlags> = {}) => principalTabDefs({ ...HOJE, ...flags }).map((d) => d.href);
 
 describe("abas principais do topbar", () => {
-  it("ordem do PPA (02/12/2026): Meta, Liga, Partidas, Loja e Fila", () => {
-    expect(hrefs()).toEqual(["/meta", "/liga", "/partidas", "/loja", "/fila"]);
+  it("Partidas e Ranking ficam juntos, inclusive com a busca pausada", () => {
+    expect(hrefs()).toEqual(["/meta", "/liga", "/partidas", "/ranking", "/loja", "/fila"]);
   });
 
   it("a Liga vem logo depois da Meta, com qualquer flag", () => {
@@ -34,13 +34,13 @@ describe("abas principais do topbar", () => {
     expect(hrefs()).not.toContain("/ranked-com-pro");
   });
 
-  it("Ranking, Times e Torneios só existem com a liga ligada", () => {
-    expect([...LIGA_TABS].sort()).toEqual(["ranking", "times", "torneios"]);
-    for (const href of ["/ranking", "/times", "/torneios"]) {
+  it("Times e Torneios continuam fechados até a liga voltar", () => {
+    expect([...LIGA_TABS].sort()).toEqual(["times", "torneios"]);
+    for (const href of ["/times", "/torneios"]) {
       expect(hrefs({ showLiga: false })).not.toContain(href);
       expect(hrefs({ showLiga: true })).toContain(href);
     }
-    expect(hrefs({ showLiga: true }).slice(-3)).toEqual(["/ranking", "/times", "/torneios"]);
+    expect(hrefs({ showLiga: true }).slice(-2)).toEqual(["/times", "/torneios"]);
   });
 
   it("a Sala de voz vem logo depois da Liga, só com a flag sala_voz", () => {
@@ -55,13 +55,13 @@ describe("abas principais do topbar", () => {
     expect(principalTabDefs(tudoLigado).map((d) => d.key)).not.toContain("battlepass");
   });
 
-  it("Partidas e Meta não mudam com nenhuma flag", () => {
+  it("Partidas, Ranking e Meta não mudam com nenhuma flag", () => {
     for (const showRankedComPro of [true, false]) {
       for (const showLoja of [true, false]) {
         for (const showLiga of [true, false]) {
           for (const showSala of [true, false]) {
             const list = hrefs({ showRankedComPro, showLoja, showLiga, showSala });
-            expect(list.filter((h) => h === "/partidas" || h === "/meta")).toEqual(["/meta", "/partidas"]);
+            expect(list.filter((h) => h === "/partidas" || h === "/meta" || h === "/ranking")).toEqual(["/meta", "/partidas", "/ranking"]);
           }
         }
       }

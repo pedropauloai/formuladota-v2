@@ -4,7 +4,7 @@
 // Jogar com PPA continua como modalidade dentro do menu quando a Loja está aberta.
 // O estado de uma fila PRO já iniciada mantém prioridade.
 
-import { useState } from "react";
+import { useState, useEffect } from "react";
 import { Hourglass } from "lucide-react";
 import type { ProLiveStatus } from "@/lib/queries/pros";
 import type { MyQueueEntry } from "@/lib/queries/queue";
@@ -12,6 +12,7 @@ import type { PlayMenuState } from "@/lib/play-menu-preference";
 import type { SmokeAsset } from "@/lib/cosmetics";
 import { QueueStatusModal } from "@/components/landing/queue-status-modal";
 import { useTranslations } from "next-intl";
+import { ABRIR_MENU_JOGAR } from "./play-menu-evento";
 import { PlayMenu } from "./play-menu";
 import { ReadyCheckOverlay } from "@/components/queue/ready-check-overlay";
 import { bottomCta } from "./bottom-cta";
@@ -59,6 +60,14 @@ export function DashboardBottomBar({
   const [statusModalOpen, setStatusModalOpen] = useState(false);
 
   const inQueue = myQueues.length > 0;
+
+  // O status do PRO tem precedência sobre o menu, inclusive pelo atalho da capa.
+  useEffect(() => {
+    if (!inQueue) return;
+    const showStatus = () => setStatusModalOpen(true);
+    window.addEventListener(ABRIR_MENU_JOGAR, showStatus);
+    return () => window.removeEventListener(ABRIR_MENU_JOGAR, showStatus);
+  }, [inQueue]);
 
   return (
     <>

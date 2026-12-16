@@ -134,36 +134,57 @@ function teamAvg(
   return Math.round(xs.reduce((a, b) => a + b, 0) / xs.length);
 }
 
+type RecentRow = {
+  dota_match_id: string;
+  radiant_win: boolean | null;
+  radiant_score: number | null;
+  dire_score: number | null;
+  duration_min: number | null;
+  date: string | null;
+  radiant_avg_mmr: number | null;
+  dire_avg_mmr: number | null;
+  mvp_user_id: string | null;
+  players: {
+    user_id: string | null;
+    team: string;
+    hero_id: number | null;
+    is_winner: boolean;
+    kills: number;
+    deaths: number;
+    assists: number;
+    mmr_change: number | null;
+    name: string;
+    avatar: string | null;
+    level: number | null;
+    total_xp?: number | null;
+    mmr: number | null;
+    banned?: boolean;
+  }[];
+};
+
+function scoreFrom(row: RecentRow) {
+  return {
+    dotaMatchId: row.dota_match_id,
+    radiantWin: row.radiant_win,
+    radiantScore: row.radiant_score,
+    direScore: row.dire_score,
+    durationMin: row.duration_min,
+  };
+}
+
+// Prévia da capa: mesma fonte do histórico, sem a consulta de posições da temporada,
+// sem perfis e sem o arquivo da party. Falha é diferente de um histórico vazio.
+export async function getRecentScores(limit: number) {
+  const supabase = await createClient();
+  const { data, error } = await supabase.rpc("recent_matches", { p_limit: limit, p_offset: 0 });
+  if (error || !Array.isArray(data)) return null;
+  return (data as RecentRow[]).map(scoreFrom);
+}
+
 export async function getRecentMatches(limit = 20, offset = 0): Promise<HistoryMatch[]> {
   const supabase = await createClient();
   const { data } = await supabase.rpc("recent_matches", { p_limit: limit, p_offset: offset });
-  const rows = (data ?? []) as {
-    dota_match_id: string;
-    radiant_win: boolean | null;
-    radiant_score: number | null;
-    dire_score: number | null;
-    duration_min: number | null;
-    date: string | null;
-    radiant_avg_mmr: number | null;
-    dire_avg_mmr: number | null;
-    mvp_user_id: string | null;
-    players: {
-      user_id: string | null;
-      team: string;
-      hero_id: number | null;
-      is_winner: boolean;
-      kills: number;
-      deaths: number;
-      assists: number;
-      mmr_change: number | null;
-      name: string;
-      avatar: string | null;
-      level: number | null;
-      total_xp?: number | null;
-      mmr: number | null;
-      banned?: boolean;
-    }[];
-  }[];
+  const rows = (data ?? []) as RecentRow[];
   // Posições da season (1 chamada) pra medalha de leaderboard idêntica ao /ranking.
   const allIds = [
     ...new Set(
@@ -172,11 +193,7 @@ export async function getRecentMatches(limit = 20, offset = 0): Promise<HistoryM
   ];
   const posMap = await seasonPositions(supabase, allIds);
   return rows.map((r) => ({
-    dotaMatchId: r.dota_match_id,
-    radiantWin: r.radiant_win,
-    radiantScore: r.radiant_score,
-    direScore: r.dire_score,
-    durationMin: r.duration_min,
+    ...scoreFrom(r),
     date: r.date,
     radiantAvg: r.radiant_avg_mmr ?? null,
     direAvg: r.dire_avg_mmr ?? null,

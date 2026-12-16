@@ -9,7 +9,9 @@ import { ArrowRight, ChartNoAxesCombined, Palette, Swords, type LucideIcon } fro
 import { useEffect, useState } from "react";
 import { useTranslations } from "next-intl";
 import { cn } from "@/lib/utils";
-import { Embers, HexBadge, Panel, plate, textLink, v2Page } from "@/components/v2";
+import { Embers, Panel, textLink, v2Page } from "@/components/v2";
+import { abrirMenuJogar } from "./play-menu-evento";
+import styles from "./hub-center.module.css";
 import { PAGINA_RELATORIO } from "@/lib/analise/retorno-relatorio";
 
 export interface HubCenterProps {
@@ -17,7 +19,6 @@ export interface HubCenterProps {
   showRankedComPro: boolean;
   showLiga: boolean;
   showRelatorio: boolean;
-  showLoja: boolean;
   showBattlepass: boolean;
 }
 
@@ -73,22 +74,29 @@ interface Portal {
   title: string;
   detail: string;
   description: string;
-  href: string;
+  href?: string;
   action: string;
   signIn?: boolean;
 }
 
-function PortalAction({ portal, primary }: { portal: Portal; primary: boolean }) {
+function PortalAction({ portal }: { portal: Portal }) {
   const className = cn(
-    primary ? cn(plate({ kind: "cta" }), "text-balance @max-[15rem]:px-2 @max-[15rem]:tracking-wide @max-[10rem]:text-sm") : textLink,
-    "inline-flex min-h-11 max-w-full items-center gap-2 whitespace-normal text-start",
+    textLink,
+    "inline-flex min-h-11 max-w-full items-center gap-1.5 whitespace-normal text-start leading-tight tracking-wide text-text-display",
   );
   const label = (
     <>
       {portal.action}
-      <ArrowRight size={14} aria-hidden="true" className="shrink-0 @max-[13rem]:hidden" />
+      <ArrowRight size={14} aria-hidden="true" className="shrink-0 @min-[31rem]:@max-[36rem]:hidden" />
     </>
   );
+  if (!portal.href) {
+    return (
+      <button type="button" aria-haspopup="dialog" onClick={abrirMenuJogar} className={className}>
+        {label}
+      </button>
+    );
+  }
   // /colecao é protegida: o middleware devolve visitantes à capa. O OAuth
   // começa só no envio explícito, sem prefetch, mantendo o destino no retorno.
   if (portal.signIn) {
@@ -100,39 +108,38 @@ function PortalAction({ portal, primary }: { portal: Portal; primary: boolean })
     );
   }
   return (
-    <Link href={portal.href} className={className} data-home-primary={primary ? "" : undefined}>
+    <Link href={portal.href} className={className}>
       {label}
     </Link>
   );
 }
 
-function PortalCard({ portal, primary, featured }: { portal: Portal; primary: boolean; featured: boolean }) {
+function PortalCard({ portal }: { portal: Portal }) {
   const Icon = portal.icon;
   return (
     <li className="min-w-0">
       <Panel
         as="article"
-        tone={featured ? "shine" : portal.id === "personalizar" ? "gold" : "neutral"}
-        className="@container flex h-full min-w-0 flex-col gap-2 px-4 pt-4 pb-2 @min-[31rem]:@max-[36rem]:px-3"
+        tone={portal.id === "jogar" ? "shine" : "neutral"}
+        className={cn(styles.portal, styles[portal.id], "flex h-full min-w-0 flex-col")}
         wrapperClassName="h-full"
         data-home-portal={portal.id}
       >
-        <div className="flex min-w-0 items-center gap-3">
-          <HexBadge size={42} className="shrink-0 @max-[13rem]:hidden">
-            <Icon size={19} aria-hidden="true" className="text-gold-bright" />
-          </HexBadge>
-          <div className="min-w-0 space-y-0.5">
-            <p className="text-xs font-semibold tracking-wide text-text-muted">{portal.detail}</p>
-            <h2 className="font-display-condensed text-[1.8rem] @max-[10rem]:text-[1.5rem] uppercase leading-none text-text-display [overflow-wrap:anywhere]">
-              {portal.title}
-            </h2>
+        <div aria-hidden="true" className={styles.art} />
+        <div className={styles.copy}>
+          <p className="flex items-center gap-1.5 font-body text-sm font-semibold leading-tight text-gold-bright">
+            <Icon size={15} aria-hidden="true" className="shrink-0" />
+            {portal.detail}
+          </p>
+          <h2 className="mt-1 font-display-condensed text-[clamp(1.65rem,4cqi,2.25rem)] uppercase leading-none text-text-display">
+            {portal.title}
+          </h2>
+          <p className="mt-1.5 flex-1 font-body text-[0.9375rem] leading-snug text-text-body">
+            {portal.description}
+          </p>
+          <div className="mt-2 border-t border-border-subtle">
+            <PortalAction portal={portal} />
           </div>
-        </div>
-        <p className="flex-1 font-body text-sm leading-snug text-text-body">
-          {portal.description}
-        </p>
-        <div className={primary ? "mt-1 mb-2" : undefined}>
-          <PortalAction portal={portal} primary={primary} />
         </div>
       </Panel>
     </li>
@@ -147,8 +154,7 @@ function usePortals({ isVisitor, showLiga, showRelatorio }: Pick<HubCenterProps,
     title: t("playTitle"),
     detail: t(showLiga ? "playDetail" : "playPaused"),
     description: t(showLiga ? "playRulesBody" : "playPreviewBody"),
-    href: "/liga",
-    action: t(showLiga ? "playRules" : "playPreview"),
+    action: t("playMenu"),
   };
   const evoluir: Portal = {
     id: "evoluir",
@@ -169,12 +175,10 @@ function usePortals({ isVisitor, showLiga, showRelatorio }: Pick<HubCenterProps,
     signIn: isVisitor,
     action: t(isVisitor ? "styleSignIn" : "styleAction"),
   };
-  // A chave habilita o menu, não comprova que o bot esteja pronto. A porta da liga
-  // só explica as regras. Não anuncia fila aberta, não inicia nem duplica a busca.
-  return showLiga ? [jogar, evoluir, personalizar] : [evoluir, jogar, personalizar];
+  return [jogar, evoluir, personalizar];
 }
 
-export function HubCenter({ isVisitor, showRankedComPro, showLiga, showRelatorio, showLoja, showBattlepass }: HubCenterProps) {
+export function HubCenter({ isVisitor, showRankedComPro, showLiga, showRelatorio, showBattlepass }: HubCenterProps) {
   const t = useTranslations("capa");
   const backdrop = useBackdrop();
   const portals = usePortals({ isVisitor, showLiga, showRelatorio });
@@ -184,7 +188,7 @@ export function HubCenter({ isVisitor, showRankedComPro, showLiga, showRelatorio
       <section
         className={cn(
           v2Page,
-          "@container relative z-[1] mx-auto flex min-h-full w-full max-w-6xl flex-col justify-center gap-5 overflow-x-clip px-4 py-6 sm:px-6 hero:gap-7",
+          "@container relative z-[1] mx-auto flex min-h-full w-full max-w-6xl flex-col justify-center gap-3 px-4 py-3 sm:px-6 xl:gap-5 xl:py-5 hero:gap-7",
         )}
       >
         <Embers count={6} className="-z-10" />
@@ -192,9 +196,9 @@ export function HubCenter({ isVisitor, showRankedComPro, showLiga, showRelatorio
           <p className="font-display text-xs font-bold tracking-[0.16em] text-gold-bright">
             {t("eyebrow")}
           </p>
-          <h1 className="font-display-condensed text-[clamp(2.25rem,8cqi,5.5rem)] uppercase leading-[0.87] text-text-display [text-shadow:0_4px_24px_var(--color-bg-deep)]">
+          <h1 className="font-display-condensed text-[clamp(1.5rem,10.25cqi,6rem)] uppercase leading-[0.98] text-text-display [text-shadow:0_4px_24px_var(--color-bg-deep)]">
             {t("headlineLead")}{" "}
-            <span className="block text-brand-text">
+            <span className="text-brand-text">
               {t("headlineEmphasis")}
             </span>
           </h1>
@@ -203,9 +207,9 @@ export function HubCenter({ isVisitor, showRankedComPro, showLiga, showRelatorio
           </p>
         </header>
 
-        <ul aria-label={t("portalsLabel")} className="grid gap-2.5 @min-[31rem]:grid-cols-3">
-          {portals.map((portal, index) => (
-            <PortalCard key={portal.id} portal={portal} featured={index === 0} primary={!showLiga && index === 0} />
+        <ul aria-label={t("portalsLabel")} className="grid gap-3 @min-[31rem]:grid-cols-3">
+          {portals.map((portal) => (
+            <PortalCard key={portal.id} portal={portal} />
           ))}
         </ul>
 
@@ -215,11 +219,13 @@ export function HubCenter({ isVisitor, showRankedComPro, showLiga, showRelatorio
               {t("battlepassAction")}
             </Link>
           )}
-          {showLoja && (
-            <Link href="/fila" className={cn(textLink, "min-h-11")}>
-              {t("ppaAction")}
-            </Link>
-          )}
+          {/* No celular a coluna direita dá lugar a estes atalhos. */}
+          <Link href="/partidas" className={cn(textLink, "min-h-11 lg:hidden")}>
+            {t("historyAction")}
+          </Link>
+          <Link href="/ranking" className={cn(textLink, "min-h-11 lg:hidden")}>
+            {t("rankAction")}
+          </Link>
           {showRankedComPro && !isVisitor && (
             <Link href="/ranked-com-pro" className={cn(textLink, "min-h-11")}>
               {t("proAction")}

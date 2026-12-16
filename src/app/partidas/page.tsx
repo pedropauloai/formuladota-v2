@@ -1,11 +1,12 @@
-// /partidas: as partidas que o PPA jogou na live com a galera, registradas por ele com o ID no
-// painel da fila. Embaixo, o feed da liga de sempre (ao vivo, histórico e busca por ID).
-
+// O histórico da Liga é a entrada. A PT mantém seus placares em uma lista separada,
+// sem misturar partidas da live com o MMR da temporada ou com a conta do visitante.
 import type { Metadata } from "next";
 import { getTranslations } from "next-intl/server";
+import { History, LineChart, Users } from "lucide-react";
 import { pagePreview } from "@/lib/seo";
+import { getFeatureFlags } from "@/lib/queries/feature-flags";
 import { cn } from "@/lib/utils";
-import { textLink, v2Page } from "@/components/v2";
+import { plate, textLink, v2Page } from "@/components/v2";
 import { ClientShell } from "@/components/client-shell/shell";
 import { Link } from "@/i18n/navigation";
 import { PartyMatchesSection } from "./party-matches-section";
@@ -16,29 +17,40 @@ export const dynamic = "force-dynamic";
 
 export async function generateMetadata(): Promise<Metadata> {
   const t = await getTranslations("matchesFeed");
-  return pagePreview({ title: t("partyMetaTitle"), description: t("partyMetaDescription"), path: "/partidas" });
+  return pagePreview({ title: t("metaTitle"), description: t("subtitle"), path: "/partidas" });
 }
 
-export default async function PartidasPage(props: { searchParams: Promise<{ page?: string }> }) {
-  const params = await props.searchParams;
-  const page = Math.max(1, parseInt(params.page ?? "1") || 1);
-  const t = await getTranslations("matchesFeed");
+type Filtros = { page?: string; tipo?: string };
+
+export default async function PartidasPage(props: { searchParams: Promise<Filtros> }) {
+  const [params, t, flags] = await Promise.all([props.searchParams, getTranslations("matchesFeed"), getFeatureFlags()]);
+  const party = params.tipo === "party";
+  const number = Number(params.page);
+  const page = Number.isInteger(number) && number > 0 && number <= 1_000_000 ? number : 1;
 
   return (
     <ClientShell currentRoute="/partidas">
       <div className={cn(v2Page, "relative isolate mx-auto w-full max-w-6xl overflow-x-clip px-4 py-6 md:px-8 md:py-10 min-[2600px]:max-w-[1500px]")}>
         <div aria-hidden="true" className="pointer-events-none absolute inset-x-0 top-0 -z-10 h-[420px] bg-[radial-gradient(55%_65%_at_30%_0%,var(--color-brand-primary-glow),transparent_72%)]" />
-        <p className="relative mb-6 rounded-md border border-border-subtle bg-bg-elevated/50 px-4 py-2.5 font-body text-sm text-text-body">
-          {t.rich("avisoSeparacao", { link: (chunks) => <Link href="/me?tab=conta" className={textLink}>{chunks}</Link> })}
-        </p>
-        {/* A paginação é do histórico da liga: nas páginas seguintes, a lista da galera fica na primeira. */}
-        {page === 1 && (
-          <>
+        <nav aria-label={t("title")} className="mb-6 flex flex-wrap items-center gap-2">
+          <Link className={plate({ kind: "tab" })} href="/partidas" aria-current={party ? undefined : "page"}>
+            <History size={16} aria-hidden="true" />{t("leagueTab")}
+          </Link>
+          <Link className={plate({ kind: "tab" })} href="/partidas?tipo=party" aria-current={party ? "page" : undefined}>
+            <Users size={16} aria-hidden="true" />{t("partyTab")}
+          </Link>
+          {flags.minhas_partidas && (
+            <Link className={cn(textLink, "sm:ml-auto")} href="/minhas-partidas">
+              <LineChart size={16} aria-hidden="true" />{t("accountTab")}
+            </Link>
+          )}
+        </nav>
+        {party ? (
+          <div className="space-y-8">
             <PartyMatchesSection />
             <OverlayCard />
-          </>
-        )}
-        <LigaFeed page={page} />
+          </div>
+        ) : <LigaFeed page={page} />}
       </div>
     </ClientShell>
   );

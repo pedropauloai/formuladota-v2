@@ -31,7 +31,6 @@ const PUBLIC_PATHS = [
   "/termos", // termos da compra: quem vende, preço, saldo e reembolso
   "/cookies",
   "/metodologia",
-  "/ranking",
   "/mmr", // leitura pública: guia didático de como funciona o MMR — vitrine de valor
   "/liga", // como vai funcionar a liga e o voto da enquete (02/12/2026): visitante vota sem login
   "/meta", // leitura pública: meta de heróis (OpenDota) — vitrine de valor
@@ -113,9 +112,9 @@ function isPublicPlayerProfile(pathname: string): boolean {
   return pathname.startsWith("/perfil/") && pathname !== "/perfil";
 }
 
-// Uma rota é pública (sem login) se está em PUBLIC_PATHS OU é perfil público de jogador.
+// O ranking público é apenas o endereço exato, nunca uma possível rota filha.
 function isPublicPath(pathname: string): boolean {
-  return isPathInList(pathname, PUBLIC_PATHS) || isPublicPlayerProfile(pathname);
+  return pathname === "/ranking" || isPathInList(pathname, PUBLIC_PATHS) || isPublicPlayerProfile(pathname);
 }
 
 // --- i18n: slugs traduzidos (sem prefixo de rota) --------------------------
@@ -287,9 +286,12 @@ export async function updateSession(request: NextRequest) {
   // e ficaria "preso" em /vincular/steam sem o redirect de saída. Mover pra cá garante
   // o fluxo Discord → vincular Steam → app independente do estado da doutrina.
   // Buscamos steam_link no máximo 1x por request (apenas em rotas que precisam).
+  // O visitante já pode consultar a tabela; vincular o Discord não deve esconder o ranking.
+  // A exceção de Steam é só a leitura, não as ações nem as rotas filhas.
+  const readRanking = pathname === "/ranking" && (request.method === "GET" || request.method === "HEAD");
   const needsSteamCheck =
     pathname === STEAM_LINK_PATH ||
-    isPathInList(pathname, STEAM_REQUIRED_PATHS);
+    (!readRanking && isPathInList(pathname, STEAM_REQUIRED_PATHS));
 
   if (needsSteamCheck) {
     const { data: steamLink, error: steamErr } = await supabase

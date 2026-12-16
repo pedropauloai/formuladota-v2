@@ -14,6 +14,7 @@ export type ChavePagina =
   | "planos"
   | "liga"
   | "ranking"
+  | "mmr"
   | "times"
   | "torneios"
   | "subirMmr"
@@ -79,11 +80,12 @@ const SITE: readonly PaginaDef[] = [
   { chave: "liga", href: "/liga", grupo: "site" },
   { chave: "sala", href: "/sala", grupo: "site", requer: "sala" },
   { chave: "partidas", href: "/partidas", grupo: "site" },
+  { chave: "ranking", href: "/ranking", grupo: "site" },
+  { chave: "mmr", href: "/mmr", grupo: "site" },
   { chave: "overlay", href: "/overlay", grupo: "site" },
   { chave: "loja", href: "/loja", grupo: "site", requer: "loja" },
   { chave: "fila", href: "/fila", grupo: "site", requer: "loja" },
   { chave: "planos", href: "/planos", grupo: "site" },
-  { chave: "ranking", href: "/ranking", grupo: "site", requer: "liga" },
   { chave: "times", href: "/times", grupo: "site", requer: "liga" },
   { chave: "torneios", href: "/torneios", grupo: "site", requer: "liga" },
   { chave: "subirMmr", href: "/ranked-com-pro", grupo: "site", requer: "rankedComPro" },

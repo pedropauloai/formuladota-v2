@@ -256,8 +256,6 @@ export async function ClientShell({
     condutaLiga: adminFlag && (await condutaLigaOn()),
     chatGlobal: adminFlag && globalTopico !== null,
   });
-  // Flag enquete_liga: a enquete da Liga no lugar do Top do ranking da coluna direita.
-  const showEnqueteLiga = featureFlags.enquete_liga;
   // Live no ar só conta com a loja aberta: a fila da party mora nela.
   const lojaLive = showLoja && liveOnAir;
   // Persona/avatar: null pra visitante (LeftSidebar mostra VisitorCard).
@@ -338,10 +336,7 @@ export async function ClientShell({
             <DashboardRightSidebar
               floating
               showRankedComPro={showRankedComPro}
-              showEnqueteLiga={showEnqueteLiga}
               showLiga={showLiga}
-              showPartyMatches={currentRoute !== "/partidas"}
-              isAdmin={adminFlag}
             />
           </div>
         )}
@@ -499,10 +494,7 @@ export async function ClientShell({
         ) : (
           <DashboardRightSidebar
             showRankedComPro={showRankedComPro}
-            showEnqueteLiga={showEnqueteLiga}
             showLiga={showLiga}
-            showPartyMatches={currentRoute !== "/partidas"}
-            isAdmin={adminFlag}
           />
         )}
       </div>

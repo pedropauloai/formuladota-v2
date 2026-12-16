@@ -28,9 +28,9 @@ destino() { curl $R -s -o /dev/null --max-time 20 -w '%{http_code} %{redirect_ur
 if curl $R -fsSL --max-time 30 "$U/" | grep -q "FORMULADOTA"; then confere "home com FORMULADOTA" sim sim; else confere "home com FORMULADOTA" sim nao; fi
 confere "apex para www" "308 $U/meta" "$(destino "$APEX/meta")"
 confere "http para https" "301 $U/" "$(destino "http://$H/")"
-for p in /meta /codigo-de-conduta; do confere "$p" 200 "$(status "$U$p")"; done
-# Ranking, Times e Torneios são da liga (flag fila_competitiva): abertos com ela, e sem ela levam à home.
-for p in /ranking /times /torneios; do
+for p in /meta /codigo-de-conduta /partidas /ranking /mmr; do confere "$p" 200 "$(status "$U$p")"; done
+# Só Times e Torneios dependem da fila_competitiva. As três consultas acima ficam públicas.
+for p in /times /torneios; do
   r=$(destino "$U$p")
   case "$r" in "200 "|"307 $U/") confere "$p (liga)" sim sim ;; *) confere "$p (liga)" "200 ou 307 para a home" "$r" ;; esac
 done
