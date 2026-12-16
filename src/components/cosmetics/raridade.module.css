@@ -11,3 +11,5 @@
 .grau[data-raridade="raro"] { color: var(--color-play-primary); }
 .grau[data-raridade="epico"] { color: var(--color-gold); }
 .grau[data-raridade="lendario"] { color: var(--color-gold-bright); }
+
+.grau[data-raridade="imortal"] { color: var(--color-brand-text); }

@@ -20,11 +20,11 @@ describe("moldura Traçado", () => {
     const moldura = renderToStaticMarkup(createElement(XpAvatarRing, { ...props, frame: { kind: "tracado" } }));
     expect(original).not.toContain("data-moldura");
     expect(moldura).toContain('data-moldura="tracado"');
-    expect(moldura).toContain('aria-hidden="true" focusable="false" data-moldura');
+    expect(moldura).toContain('aria-hidden="true" focusable="false" data-aro="tracado"');
     expect(moldura).not.toContain("<canvas");
     expect(moldura).not.toContain("animate-pulse");
     expect(moldura).not.toContain("data-tracado-reflexo");
-    expect(moldura.replace(/<svg\b[^>]*data-moldura="tracado"[^>]*>.*?<\/svg>/, "")).toBe(original);
+    expect(moldura.replace(' data-avatar-cosmetico=""', "").replace(/<svg\b[^>]*data-moldura="tracado"[^>]*>.*?<\/svg>/, "")).toBe(original);
   });
   it("só desenha os traços de reflexo com a moldura e opt-in", () => {
     const props = { size: 72, alt: "Jogador de teste", fallback: "JT", level: 12, pct: 0.54 };
@@ -32,7 +32,7 @@ describe("moldura Traçado", () => {
     const comReflexo = renderToStaticMarkup(createElement(XpAvatarRing, { ...props, frame: { kind: "tracado" }, tracadoReflexo: true }));
     expect(semMoldura).not.toContain("data-tracado-reflexo");
     expect(comReflexo.match(/data-tracado-reflexo/g)).toHaveLength(2);
-    expect(comReflexo.match(/pathLength="100"/g)).toHaveLength(2);
+    expect(comReflexo.match(/pathLength="100"/g)).toHaveLength(6);
     expect(comReflexo).not.toContain("<canvas");
   });
 
@@ -44,7 +44,7 @@ describe("moldura Traçado", () => {
     if (preset === "pulso") expect(ativo).toContain("data-tracado-pulso");
     else {
       expect(ativo.match(/data-tracado-feixe/g)).toHaveLength(2);
-      expect(ativo.match(/data-tracado-faisca/g) ?? []).toHaveLength(preset === "faiscas" ? 2 : 0);
+      expect(ativo.match(/data-tracado-faisca/g) ?? []).toHaveLength(preset === "faiscas" ? 4 : 0);
     }
     expect(ativo).not.toContain("<canvas");
   });

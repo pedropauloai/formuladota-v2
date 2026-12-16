@@ -1,9 +1,11 @@
 {
   "colecao": {
+    "badgeInitiated": "Initiated",
+    "badgeMystic": "Mystic",
     "metaTitle": "Collection",
-    "eyebrow": "Compendium",
+    "eyebrow": "Customization",
     "title": "Your Collection",
-    "subtitle": "Equip the cosmetics you've unlocked through merit.",
+    "subtitle": "Equip cosmetics you earned or redeemed with Shards.",
     "empty": "Nothing here yet. Level up to unlock your first cosmetics.",
     "equip": "Equip",
     "equipped": "Equipped",

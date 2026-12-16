@@ -15,6 +15,7 @@ import { RARITY_META } from "@/lib/cosmetics";
 import { PRECO_PARTIDA_SHARDS, estadoDaTroca, type EstadoDaTroca } from "@/lib/loja/shards/trocas";
 import type { CosmeticoATroca, VitrineDeCosmeticos } from "@/lib/loja/shards/cosmeticos";
 import { trocarShardsPorCosmetico, trocarShardsPorPartida, type TrocarResult } from "@/app/planos/shards-actions";
+import { Raridade } from "@/components/cosmetics/raridade";
 import { CosmeticPreview } from "@/components/cosmetics/cosmetic-card";
 import { HexBadge, Panel, panel, plate } from "@/components/v2";
 import { cn } from "@/lib/utils";
@@ -91,7 +92,7 @@ function Cosmetico({ item, nivel, estado, botao }: { item: CosmeticoATroca; nive
       </div>
       <div className="min-h-[2.6rem] text-center">
         <p className="text-sm font-semibold leading-tight text-text-display">{item.name}</p>
-        <p className={cn("text-xs font-semibold uppercase tracking-wide", raridade.text)}>{raridade.label}</p>
+        <Raridade grau={item.rarity} />
       </div>
       <p className="flex justify-center">
         <Preco valor={item.preco} className="text-[1.4rem]" />
