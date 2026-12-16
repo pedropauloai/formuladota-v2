@@ -1,5 +1,5 @@
 // A faixa da análise na live em Minhas partidas e no relatório: o último pedido (na fila da live, analisado em dd/mm
-// com o link do VOD, ou recusado com o motivo) e até quando vale o pedido do mês, ou quando volta. Na carência da
+// com o link do VOD, ou recusado com o motivo) e o prazo do ciclo atual, ou quando volta. Na carência da
 // assinatura nova, quando o pedido abre (o 8º dia). No relatório, com o botão de pedir a análise daquela partida.
 
 import { getLocale, getTranslations } from "next-intl/server";
@@ -58,7 +58,8 @@ export async function EstadoDaLive({ live, pedir, pedidoDaPartida }: Props) {
   const t = await getTranslations("minhasPartidas");
   const locale = await getLocale();
   const ultimo = pedidoDaPartida === undefined ? live.pedidos[0] ?? null : pedidoDaPartida;
-  const fim = live.janela && live.janelaAberta ? diaMes(live.janela.fim, locale) : null;
+  const janela = live.janelaAberta ? live.janela : null;
+  const fim = janela ? { data: diaMes(janela.fim, locale), hora: hora(janela.fim, locale) } : null;
   const carencia = live.bloqueio === "carencia" && live.liberaEm ? t("liveCarencia", { data: diaMes(live.liberaEm, locale), hora: hora(live.liberaEm, locale) }) : null;
   return (
     <Panel className="flex flex-wrap items-center gap-x-6 gap-y-3 px-5 py-3.5" data-live-estado={live.pode ? "pode" : (live.bloqueio ?? "")}>
@@ -71,8 +72,13 @@ export async function EstadoDaLive({ live, pedir, pedidoDaPartida }: Props) {
         {live.bloqueio === "pedido_aberto" && pedidoDaPartida !== undefined && ultimo?.status !== "na_fila" && (
           <p className="font-body text-sm text-text-muted">{t("liveErroAberto")}</p>
         )}
-        {live.pode && fim && <p className="font-body text-sm text-text-muted">{t("liveDisponivel", { data: fim })}</p>}
-        {live.bloqueio === "periodo_usado" && fim && <p className="font-body text-sm text-text-muted">{t("liveProxima", { data: fim })}</p>}
+        {live.pode && fim && <p className="font-body text-sm text-text-muted">{t("liveDisponivel", fim)}</p>}
+        {live.bloqueio === "periodo_usado" && (
+          <p className="font-body text-sm text-text-muted">
+            {/* O fim do último ciclo não garante que haverá outra renovação. */}
+            {janela && fim && janela.indice < janela.total ? t("liveProxima", fim) : t("liveErroUsado")}
+          </p>
+        )}
         {carencia && <p className="font-body text-sm text-text-muted" data-live-carencia="">{carencia}</p>}
         {(live.pode || carencia) && pedir && <PedirNaLive id={pedir.id} variante="relatorio" resumo={pedir.resumo} carencia={carencia} />}
       </div>
