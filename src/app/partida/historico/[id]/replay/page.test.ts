@@ -57,7 +57,7 @@ describe("voltar do replay da amostra pública", () => {
     dados.party.mockResolvedValue(placar);
     dados.ranked.mockResolvedValue(null);
     const url = new URL(replayUrl(id, { origem: "planos" }), "https://example.invalid");
-    for (const [locale, expected] of [["pt", "/planos#bp-relatorio"], ["en", "/plans#bp-relatorio"], ["es", "/planes#bp-relatorio"]]) {
+    for (const [locale, expected] of [["pt", "/planos#bp-relatorio"], ["en", "/plans#bp-relatorio"], ["es", "/planes#bp-relatorio"]] as const) {
       dados.locale.mockResolvedValueOnce(locale);
       const { props } = await abrir(id, Object.fromEntries(url.searchParams));
       expect(localizePath(props.backHref, locale)).toBe(expected);
