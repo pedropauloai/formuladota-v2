@@ -44,7 +44,7 @@ export function BeneficioRelatorio({ acaoGratis }: { acaoGratis: AcaoRelatorioGr
         <p className={SECTION_LEAD}>{t("reportLead")}</p>
         <div className="flex flex-wrap items-center gap-x-3 gap-y-2">
           {acaoGratis && <LinkRelatorioGratis acao={acaoGratis} className={cn(plate({ kind: "cta" }), "gap-2 whitespace-normal")} />}
-          <Link href={replayUrl(EXEMPLO_PUBLICO_RELATORIO.id)} className={cn(plate({ kind: "ghost" }), "gap-2 whitespace-normal")} data-bp-replay-exemplo>
+          <Link href={replayUrl(EXEMPLO_PUBLICO_RELATORIO.id, { origem: "planos" })} className={cn(plate({ kind: "ghost" }), "gap-2 whitespace-normal")} data-bp-replay-exemplo>
             <Play size={16} className="shrink-0" aria-hidden="true" />
             {rt("replay")}
             <ArrowRight size={14} className="shrink-0" aria-hidden="true" />
