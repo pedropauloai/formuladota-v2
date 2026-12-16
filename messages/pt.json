@@ -357,9 +357,7 @@
     "onlineAria": "{online} online"
   },
   "capa": {
-    "eyebrow": "FORMULADOTA • DOTA 2 EM PORTUGUÊS",
-    "headlineLead": "Dota",
-    "headlineEmphasis": "com compromisso.",
+    "headline": "Dota com compromisso",
     "subtitle": "Uma comunidade para quem leva a partida a sério.",
     "portalsLabel": "O que fazer no FORMULADOTA",
     "playTitle": "Jogar",
@@ -383,10 +381,12 @@
     "styleAction": "Abrir coleção",
     "linksLabel": "Outros caminhos",
     "battlepassAction": "Battle Pass",
+    "battlepassDetail": "Relatórios e cosméticos",
     "historyAction": "Histórico de partidas",
     "rankAction": "Ranking",
     "proAction": "Ranked com PRO",
-    "methodAction": "Metodologia"
+    "methodAction": "Metodologia",
+    "methodDetail": "O Dota de Corrida"
   },
   "shell": {
     "newsEyebrow": "Boost de MMR · Brasil",

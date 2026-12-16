@@ -145,3 +145,144 @@
 @keyframes destacarMedalha {
   45% { transform: translateY(-2px) scale(1.08); }
 }
+
+/* A marca é decorativa: o título em texto fica no DOM e determina a altura da
+   linha inclusive no primeiro paint, em outros idiomas e se a imagem falhar. */
+.headline {
+  display: grid;
+  align-items: center;
+  max-width: 55rem;
+  font-family: var(--font-display-condensed);
+  font-size: clamp(1.45rem, 10.25cqi, 6rem);
+  line-height: 0.98;
+  color: var(--color-text-display);
+  text-transform: uppercase;
+  text-shadow: 0 4px 24px var(--color-bg-deep);
+}
+
+.headlineText,
+.wordmark {
+  grid-area: 1 / 1;
+  min-width: 0;
+}
+
+.wordmark {
+  display: block;
+  visibility: hidden;
+  pointer-events: none;
+}
+
+.wordmark img {
+  display: block;
+  width: 100%;
+  height: auto;
+  filter: drop-shadow(0 3px 8px var(--color-bg-deep));
+}
+
+.headline[data-wordmark-ready="true"] .headlineText { opacity: 0; }
+.headline[data-wordmark-ready="true"] .wordmark { visibility: visible; }
+
+.slogan {
+  max-width: 36em;
+  color: var(--color-text-display);
+  font-family: var(--font-body);
+  font-size: clamp(1.125rem, 4.4cqi, 1.625rem);
+  font-weight: 650;
+  line-height: 1.22;
+  text-shadow: 0 2px 9px var(--color-bg-deep);
+}
+
+@media (forced-colors: active) {
+  .headline[data-wordmark-ready="true"] .headlineText { opacity: 1; }
+  .headline[data-wordmark-ready="true"] .wordmark { visibility: hidden; }
+}
+
+.miniGrid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 0.65rem;
+}
+
+.mini {
+  position: relative;
+  display: flex;
+  min-width: 0;
+  min-height: 3.6rem;
+  align-items: center;
+  gap: clamp(0.35rem, 1.3cqi, 0.65rem);
+  padding: 0.5rem clamp(0.6rem, 1.75cqi, 0.95rem);
+  isolation: isolate;
+  color: var(--color-text-display);
+}
+
+.battlepass {
+  --mini-art: url("/cosmeticos/fundos/estandarte-da-forja.svg");
+  --mini-tint: var(--color-gold-bright);
+  --mini-position: 68% 35%;
+}
+
+.methodology {
+  --mini-art: url("/dota/backgrounds/bg-08-thumb.jpg");
+  --mini-tint: var(--color-text-display);
+  --mini-position: 68% 35%;
+}
+
+.mini::before {
+  position: absolute;
+  z-index: -1;
+  inset: 1px 1px 1px 24%;
+  content: "";
+  background: var(--mini-art) var(--mini-position) / cover no-repeat;
+  mask-image: linear-gradient(to right, transparent 7%, black);
+  opacity: 0.7;
+  pointer-events: none;
+}
+
+.mini:is(:hover, :focus-visible) { border-color: color-mix(in oklab, var(--mini-tint) 68%, transparent); }
+
+.miniIcon, .miniArrow {
+  flex-shrink: 0;
+  color: var(--mini-tint);
+}
+
+.miniIcon {
+  box-sizing: content-box;
+  padding: 0.3rem;
+  border-inline-end: 1px solid var(--color-border-subtle);
+}
+
+.miniArrow {
+  margin-inline-start: auto;
+  filter: drop-shadow(0 1px 3px var(--color-bg-deep));
+}
+
+.miniCopy {
+  display: grid;
+  min-width: 0;
+  text-shadow: 0 1px 5px var(--color-bg-deep), 0 1px 7px var(--color-bg-deep);
+}
+
+.miniTitle {
+  font-family: var(--font-display-condensed);
+  font-size: clamp(1.225rem, 4.3cqi, 1.625rem);
+  font-weight: 700;
+  line-height: 1;
+  text-transform: uppercase;
+}
+
+.miniDetail {
+  margin-top: 0.2rem;
+  color: var(--color-text-body);
+  font-family: var(--font-body);
+  font-size: 0.8125rem;
+  line-height: 1.15;
+}
+
+@container (width < 31rem) {
+  .miniIcon { display: none; }
+  .mini::before { opacity: 0.48; }
+}
+
+@container (width < 17rem) {
+  .miniGrid { grid-template-columns: minmax(0, 1fr); }
+}

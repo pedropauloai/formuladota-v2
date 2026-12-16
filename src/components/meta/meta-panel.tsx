@@ -21,11 +21,14 @@ function top(view: MetaView, count = 5): MetaHeroRow[] {
   return view.rows.filter((r) => !r.belowMin).slice(0, count);
 }
 
+// Ao navegar por teclado, mantenha a ficha e sua dica acima de Buscar Partida e da placa de visitante.
+const FOCO_DOS_HEROIS = "[&_:is(a,[tabindex])]:scroll-mb-20 sm:[&_:is(a,[tabindex])]:scroll-mb-36";
+
 async function RoleColumn({ view, role, faixa }: { view: MetaView; role: (typeof SINGLE_ROLES)[number]; faixa: MetaPageData["faixa"] }) {
   const [t, locale] = await Promise.all([getTranslations("meta"), pageLocale()]);
   const rows = top(view);
   return (
-    <section data-meta-top-role={role} aria-labelledby={`meta-top-role-${role}`} className={cn(panel("neutral"), "min-w-0 overflow-hidden")}>
+    <section data-meta-top-role={role} aria-labelledby={`meta-top-role-${role}`} className={cn(panel("neutral"), "min-w-0 overflow-hidden", FOCO_DOS_HEROIS)}>
       <header className="flex items-center gap-2 border-b border-border-subtle bg-bg-elevated/50 px-2.5 py-2 sm:px-3">
         <Image src={POSITION_ICON[role]} alt="" width={18} height={18} className="size-[18px] shrink-0 object-contain" aria-hidden />
         <h3 id={`meta-top-role-${role}`} className="font-display-condensed text-base font-bold uppercase leading-none tracking-wide text-text-display sm:text-lg">{t(roleKey(role))}</h3>

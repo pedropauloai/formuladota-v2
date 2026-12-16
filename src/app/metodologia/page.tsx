@@ -508,7 +508,8 @@ function DataTable({ head, rows }: { head: string[]; rows: string[][] }) {
             {head.map((h) => (
               <th
                 key={h}
-                className="px-4 py-3 font-display text-sm uppercase tracking-wider text-text-display"
+                scope="col"
+                className="px-2 py-3 sm:px-4 font-display text-sm uppercase tracking-wider text-text-display"
               >
                 {h}
               </th>
@@ -523,8 +524,8 @@ function DataTable({ head, rows }: { head: string[]; rows: string[][] }) {
                   key={j}
                   className={
                     j === 0
-                      ? "px-4 py-3 font-display tracking-wide text-text-display"
-                      : "px-4 py-3 font-mono tabular-nums"
+                      ? "px-2 py-3 sm:px-4 font-display tracking-wide text-text-display"
+                      : "px-2 py-3 sm:px-4 font-mono tabular-nums"
                   }
                 >
                   {cell}
