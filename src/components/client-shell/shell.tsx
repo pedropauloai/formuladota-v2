@@ -62,6 +62,7 @@ import { LobbyInviteListener } from "./lobby-invite-listener";
 import { PartyInvitePopup } from "@/components/party/party-invite-popup";
 import { DashboardRightSidebar } from "./right-sidebar";
 import { DashboardBottomBar } from "./bottom-bar";
+import { rolagemCentral } from "./rolagem-central";
 import { PainelVoz } from "@/components/sala/painel-voz";
 import { ChatBar } from "@/components/chat/chat-bar";
 
@@ -205,7 +206,7 @@ export async function ClientShell({
   // Na /sala (canais) e no /meta (tabela) a faixa da esquerda é da página: os amigos começam fechados (abrem no botão).
   const friendsOpenAtStart = friendsStartOpen(currentRoute, sidebarExpanded);
   const bottomReserveCls = hideBottomBar ? "bottom-0" : "bottom-[80px] xl:bottom-[96px]";
-  const mainPbCls = hideBottomBar ? "" : "pb-[80px] xl:pb-[96px] 2xl:pb-[112px]";
+  const { reserva: mainPbCls, altura: mainContentHeight } = rolagemCentral(currentRoute, !hideBottomBar);
 
   // Os cards da lateral direita (últimas partidas do PPA, ranking/enquete,
   // Mural, comunidade) só vivem na página inicial — nas demais rotas a coluna
@@ -483,7 +484,7 @@ export async function ClientShell({
               aria-hidden="true"
             />
           )}
-          <div className="relative z-[var(--z-elevated)] h-full">{children}</div>
+          <div className={`relative z-[var(--z-elevated)] ${mainContentHeight}`}>{children}</div>
         </main>
 
         {/* Right-sidebar: omitida quando hideRightSidebar (páginas full-width). */}
