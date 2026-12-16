@@ -1,7 +1,7 @@
 import { describe, expect, it, vi } from "vitest";
 
-const dados = vi.hoisted(() => ({ party: vi.fn(), ranked: vi.fn() }));
-vi.mock("next-intl/server", () => ({ getTranslations: async () => (key: string) => key }));
+const dados = vi.hoisted(() => ({ party: vi.fn(), ranked: vi.fn(), locale: vi.fn(async () => "pt") }));
+vi.mock("next-intl/server", () => ({ getTranslations: async () => (key: string) => key, getLocale: dados.locale }));
 vi.mock("next/navigation", () => ({ notFound: () => { throw new Error("404"); } }));
 vi.mock("@/components/client-shell/shell", () => ({ ClientShell: vi.fn() }));
 vi.mock("@/components/v2", () => ({ Panel: vi.fn() }));
@@ -16,6 +16,7 @@ vi.mock("../page", () => ({ siteMatchUuid: async () => null }));
 
 import ReplayPartidaPage, { generateMetadata } from "./page";
 import { EXEMPLO_PUBLICO_RELATORIO } from "@/lib/analise/relatorio/exemplo-publico";
+import { localizePath } from "@/i18n/pathnames";
 import { momentoAlvo, replayUrl } from "@/lib/dota/timeline/replay-links";
 
 describe("voltar do replay da amostra pública", () => {
@@ -40,6 +41,27 @@ describe("voltar do replay da amostra pública", () => {
     expect((await abrir(id, { origem: "https://example.invalid" })).props.backHref).toBe("/partidas?tipo=party");
     expect((await abrir(id, { origem: ["amostra", "qualquer"] })).props.backHref).toBe("/partidas?tipo=party");
     expect((await abrir("123456789", { origem: "amostra" })).props.backHref).toBe("/partidas?tipo=party");
+  });
+
+  it("volta à seção do relatório de Planos sem alterar outros replays", async () => {
+    dados.party.mockResolvedValue(null);
+    dados.ranked.mockResolvedValue(placar);
+    const link = replayUrl(id, { origem: "planos" });
+    const url = new URL(link, "https://example.invalid");
+    expect((await abrir(id, Object.fromEntries(url.searchParams))).props.backHref).toBe("/planos#bp-relatorio");
+    expect((await abrir("123456789", { origem: "planos" })).props.backHref).toBe("/me?tab=conta");
+    expect((await abrir(id, { origem: ["planos", "amostra"] })).props.backHref).toBe("/me?tab=conta");
+  });
+
+  it("preserva a seção de Planos nos três idiomas para a partida localizada como party no site", async () => {
+    dados.party.mockResolvedValue(placar);
+    dados.ranked.mockResolvedValue(null);
+    const url = new URL(replayUrl(id, { origem: "planos" }), "https://example.invalid");
+    for (const [locale, expected] of [["pt", "/planos#bp-relatorio"], ["en", "/plans#bp-relatorio"], ["es", "/planes#bp-relatorio"]] as const) {
+      dados.locale.mockResolvedValueOnce(locale);
+      const { props } = await abrir(id, Object.fromEntries(url.searchParams));
+      expect(localizePath(props.backHref, locale)).toBe(expected);
+    }
   });
 
   it("também retorna à demonstração quando a partida é resolvida como ranked", async () => {

@@ -11,7 +11,7 @@
 // Rota pública, como a da partida. Sem paywall no 2D.
 
 import type { Metadata } from "next";
-import { getTranslations } from "next-intl/server";
+import { getLocale, getTranslations } from "next-intl/server";
 import { notFound } from "next/navigation";
 import { ClientShell } from "@/components/client-shell/shell";
 import { Panel } from "@/components/v2";
@@ -70,7 +70,9 @@ export default async function ReplayPartidaPage({ params, searchParams }: {
   const { id } = await params;
   const query = await searchParams;
   const sp = parseReplayParams(query);
-  const voltarAmostra = voltaDoReplayDaAmostra(id, query.origem);
+  // A navegação localiza segmentos, mas não traduz um slug colado à âncora.
+  const locale = query.origem === "planos" && id === EXEMPLO_PUBLICO_RELATORIO.id ? await getLocale() : undefined;
+  const voltarAmostra = voltaDoReplayDaAmostra(id, query.origem, locale);
   const t = await getTranslations("scoreboard");
 
   const matchUuid = await siteMatchUuid(id);

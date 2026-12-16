@@ -10,7 +10,7 @@ import { BARLOW_500_WOFF_BASE64, BARLOW_CONDENSED_700_WOFF_BASE64 } from "./_fon
 export const runtime = "nodejs";
 // Gerada no pedido, como a do placar: no build ela buscaria as medalhas no site no ar, e um site fora do ar travaria o deploy.
 export const dynamic = "force-dynamic";
-export const alt = "A liga do FORMULADOTA volta grátis e 24 horas";
+export const alt = "FORMULADOTA: Dota com compromisso, 5x5 em português";
 export const size = { width: 1200, height: 630 };
 export const contentType = "image/png";
 
@@ -61,14 +61,13 @@ export default async function Image() {
             <img src={`${BASE}/brand/formuladota-mark.png`} width={48} height={48} style={{ borderRadius: 4 }} alt="" />
             <div style={{ display: "flex", fontFamily: "Barlow Condensed", fontSize: 30, letterSpacing: 3 }}>FORMULADOTA</div>
           </div>
-          <div style={{ display: "flex", flexDirection: "column", fontFamily: "Barlow Condensed", fontSize: 96, lineHeight: 0.9 }}>
-            <div style={{ display: "flex" }}>A LIGA VOLTA</div>
-            <div style={{ display: "flex", color: C.ouro }}>GRÁTIS E</div>
-            <div style={{ display: "flex", color: C.ouro }}>24 HORAS</div>
+          <div style={{ display: "flex", flexDirection: "column", fontFamily: "Barlow Condensed", fontSize: 76, lineHeight: 0.9 }}>
+            <div style={{ display: "flex" }}>DOTA COM</div>
+            <div style={{ display: "flex", color: C.ouro }}>COMPROMISSO</div>
           </div>
           <div style={{ display: "flex", flexDirection: "column", gap: 6, fontSize: 28, color: C.apagado, maxWidth: 520 }}>
-            <div style={{ display: "flex" }}>Escolha sua função. Teste a busca.</div>
-            <div style={{ display: "flex", color: C.texto }}>Meta: 50 votos Sim.</div>
+            <div style={{ display: "flex" }}>5x5 em português.</div>
+            <div style={{ display: "flex", color: C.texto }}>Simule a busca e o balanceamento.</div>
           </div>
         </div>
         <div style={{ display: "flex", flexDirection: "column", justifyContent: "center", gap: 26, padding: 32, background: C.panel, border: `2px solid ${C.borda}`, borderRadius: 6 }}>
