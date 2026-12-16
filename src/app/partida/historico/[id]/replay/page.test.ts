@@ -41,20 +41,20 @@ describe("voltar do replay da amostra pública", () => {
     const raw = JSON.parse(readFileSync(new URL("../../../../../lib/dota/__fixtures__/opendota-9112676726-analisada.json", import.meta.url), "utf8"));
     const timeline = buildTimeline(sourceFromMatch(raw, new Map()));
     dados.party.mockResolvedValue({ kind: "placar", scoreboard: { timeline } });
-    async function viewer(search: Parameters<typeof abrir>[1]) {
+    async function viewer(search: Parameters<typeof abrir>[1]): Promise<Record<string, unknown>> {
       const page = await abrir(id, search);
       if (typeof page.type !== "function") throw new Error("ReplayFor ausente");
-      const shell = await Reflect.apply(page.type, undefined, [page.props]) as { props: { children: { props: Record<string, unknown> } } };
-      return shell.props.children.props;
+      const shell = await Reflect.apply(page.type, undefined, [page.props]) as { props: { reserveReportControls?: boolean; children: { props: Record<string, unknown> } } };
+      return { ...shell.props.children.props, reserva: shell.props.reserveReportControls };
     }
     const planos = await viewer({ origem: "planos" });
-    expect(planos).toMatchObject({ backHref: "/planos#bp-relatorio", initialT: 481, initialHero: 0 });
+    expect(planos).toMatchObject({ backHref: "/planos#bp-relatorio", initialT: 481, initialHero: 0, reserva: true });
     expect(planos.momentos).toHaveLength(2);
     expect(await viewer({ origem: "amostra", t: "580", heroi: "0" }))
-      .toMatchObject({ backHref: "/minhas-partidas", initialT: 580, initialHero: 0, momentos: planos.momentos });
-    expect(await viewer({ t: "580", heroi: "0" })).toMatchObject({ initialT: 580, initialHero: 0, momentos: undefined });
+      .toMatchObject({ backHref: "/minhas-partidas", initialT: 580, initialHero: 0, momentos: planos.momentos, reserva: true });
+    expect(await viewer({ t: "580", heroi: "0" })).toMatchObject({ initialT: 580, initialHero: 0, momentos: undefined, reserva: false });
     expect(await viewer({ origem: "amostra", t: "170", heroi: "5" }))
-      .toMatchObject({ backHref: "/minhas-partidas", initialT: 170, initialHero: 5, momentos: undefined });
+      .toMatchObject({ backHref: "/minhas-partidas", initialT: 170, initialHero: 5, momentos: undefined, reserva: false });
   });
 
   it("não muda o voltar do replay comum nem aceita destino na query", async () => {

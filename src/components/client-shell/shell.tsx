@@ -96,6 +96,8 @@ interface ClientShellProps {
    * Em outras rotas (admin, perfil) mantém bottom-bar como atalho persistente.
    */
   hideBottomBar?: boolean;
+  /** O replay guiado precisa de espaço para rolar seus controles acima do dock. */
+  reserveReportControls?: boolean;
   /** A página já tem a chamada da vaga (a loja): o JOGAR COM O PPA do canto some ali, para não haver
    *  duas chamadas iguais levando à fila. A barra continua (o aviso de partida encontrada mora nela). */
   partyCtaInPage?: boolean;
@@ -112,6 +114,7 @@ export async function ClientShell({
   immersive,
   centerHero,
   hideBottomBar,
+  reserveReportControls = false,
   partyCtaInPage = false,
 }: ClientShellProps) {
   const supabase = await createClient();
@@ -209,7 +212,7 @@ export async function ClientShell({
   // Na /sala (canais) e no /meta (tabela) a faixa da esquerda é da página: os amigos começam fechados (abrem no botão).
   const friendsOpenAtStart = friendsStartOpen(currentRoute, sidebarExpanded);
   const bottomReserveCls = hideBottomBar ? "bottom-0" : "bottom-[80px] xl:bottom-[96px]";
-  const { reserva: mainPbCls, altura: mainContentHeight } = rolagemCentral(currentRoute, !hideBottomBar);
+  const { reserva: mainPbCls, altura: mainContentHeight } = rolagemCentral(currentRoute, !hideBottomBar, reserveReportControls);
 
   // Os cards da lateral direita (últimas partidas do PPA, ranking/enquete,
   // Mural, comunidade) só vivem na página inicial — nas demais rotas a coluna
