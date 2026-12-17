@@ -156,7 +156,7 @@ export function PublicMiniProfileContent({ data, online }: { data: PublicMiniPro
             size={44}
             ringVariant={cosmetics.ring}
             frame={cosmetics.frame}
-            molduraEmDestaque
+            molduraEmDestaque="loop"
           />
           {online !== undefined && (
             <span
