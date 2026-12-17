@@ -16,13 +16,15 @@ import { createClient } from "@/lib/supabase/client";
 import { useSound } from "@/lib/sound/hooks";
 import {
   getMyProposal,
+  getMyProposalAvatarCosmetics,
   acceptMatchProposal,
   declineMatchProposal,
   getMatchRouteId,
   type MatchProposal,
   type ProposalMember,
 } from "@/app/queue/ready-check-actions";
-import { XpAvatarRing } from "@/components/ui/xp-avatar-ring";
+import { QueuePlayerAvatar } from "./queue-player-avatar";
+import type { QueueAvatarAppearance } from "@/lib/queue/avatar-appearance";
 import { MedalPair } from "@/components/ui/medal-pair";
 import { UserHoverCard } from "@/components/profile/user-hover-card";
 import { computeRankBadges } from "@/lib/dota/rank-badges";
@@ -77,6 +79,26 @@ export function ReadyCheckOverlay({
   const play = useSound();
   const [userId, setUserId] = useState<string | null>(null);
   const [proposal, setProposal] = useState<MatchProposal | null>(null);
+  const [decorations, setDecorations] = useState<{
+    proposalId: string;
+    viewerId: string;
+    appearances: Record<string, QueueAvatarAppearance>;
+  } | null>(null);
+  const proposalId = proposal?.status === "pending" ? proposal.id : null;
+  const appearances = decorations && decorations.proposalId === proposalId && decorations.viewerId === userId
+    ? decorations.appearances
+    : undefined;
+  useEffect(() => {
+    if (!proposalId || !userId) return;
+    let active = true;
+    void getMyProposalAvatarCosmetics(proposalId)
+      .then((appearances) => {
+        if (active) setDecorations({ proposalId, viewerId: userId, appearances });
+      })
+      .catch(() => { /* Avatar sem decoração segue disponível. */ });
+    return () => { active = false; };
+  }, [proposalId, userId]);
+
   const [now, setNow] = useState(() => Date.now());
   const [pending, startTransition] = useTransition();
   // Lobby confirmado: aguardando o bot Steam gravar o steam_lobby_id pra montar a URL.
@@ -315,8 +337,8 @@ export function ReadyCheckOverlay({
 
           {/* Os 10, por time. */}
           <div className="mb-5 grid grid-cols-2 gap-4">
-            <TeamList title={t("teamRadiant")} accent="text-[#00C466]" members={radiant} meId={userId} />
-            <TeamList title={t("teamDire")} accent="text-brand-primary" members={dire} meId={userId} />
+            <TeamList title={t("teamRadiant")} accent="text-[#00C466]" members={radiant} meId={userId} appearances={appearances} />
+            <TeamList title={t("teamDire")} accent="text-brand-primary" members={dire} meId={userId} appearances={appearances} />
           </div>
 
           {/* Ações. */}
@@ -363,11 +385,13 @@ function TeamList({
   accent,
   members,
   meId,
+  appearances,
 }: {
   title: string;
   accent: string;
   members: ProposalMember[];
   meId: string | null;
+  appearances?: Record<string, QueueAvatarAppearance>;
 }) {
   const t = useTranslations("readyCheck");
   return (
@@ -400,12 +424,9 @@ function TeamList({
                 className={`flex min-w-0 flex-1 items-center gap-2 ${m.accepted ? "" : "opacity-60"}`}
               >
                 {/* Avatar com anel de XP + badge de nível. */}
-                <XpAvatarRing
-                  src={m.avatar}
-                  alt={m.name}
-                  fallback={m.name.slice(0, 2).toUpperCase()}
-                  level={m.level}
-                  pct={m.xpPct}
+                <QueuePlayerAvatar
+                  player={m}
+                  appearance={appearances?.[m.userId]}
                   size={30}
                 />
                 <span className="min-w-0 flex-1 truncate font-body text-xs text-text-body">

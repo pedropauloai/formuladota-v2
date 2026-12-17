@@ -4,6 +4,8 @@
 // try_form_match quando 10 fecham; cada jogador aceita; os 10 aceitando → lobby.
 // Migration 067.
 
+import { z } from "zod";
+import type { QueueAvatarAppearance } from "@/lib/queue/avatar-appearance";
 import { createClient } from "@/lib/supabase/server";
 import { xpProgress } from "@/lib/levels";
 import { matchRoomProgress, type MatchRoomProgress } from "@/lib/queue/match-room-progress";
@@ -91,6 +93,36 @@ export async function getMyProposal(): Promise<MatchProposal | null> {
     lobbyId: data.lobby_id,
     members: mapMembers(data.assignments),
   };
+}
+
+/** Acabamento opcional, sem atrasar o ready check nem receber IDs de jogadores do cliente. */
+export async function getMyProposalAvatarCosmetics(
+  proposalId: string,
+): Promise<Record<string, QueueAvatarAppearance>> {
+  const id = z.string().uuid().safeParse(proposalId);
+  if (!id.success) return {};
+  try {
+    const supabase = await createClient();
+    const { data: { user } } = await supabase.auth.getUser();
+    if (!user) return {};
+    const { data } = await supabase
+      .from("match_proposals")
+      .select("assignments")
+      .eq("id", id.data)
+      .eq("status", "pending")
+      .maybeSingle();
+    if (!data) return {};
+    const members = mapMembers(data.assignments)
+      .filter((m) => !m.isTest && z.string().uuid().safeParse(m.userId).success);
+    if (!members.some((m) => m.userId === user.id)) return {};
+    const { getPublicCompactCosmeticsByUserIds } = await import("@/lib/queries/cosmetics");
+    const appearances = await getPublicCompactCosmeticsByUserIds(supabase, members.map((m) => m.userId));
+    return Object.fromEntries(
+      [...appearances].map(([userId, { ring, frame }]) => [userId, { ring, frame }]),
+    );
+  } catch {
+    return {};
+  }
 }
 
 /** Aceita. Retorna lobbyId quando o aceite fecha os 10 (todos aceitos). */
