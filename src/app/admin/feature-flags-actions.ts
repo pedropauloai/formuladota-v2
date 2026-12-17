@@ -20,13 +20,16 @@ export async function setFeatureFlag(
 
   const service = createServiceClient();
   const table = service.from("feature_flags" as never) as unknown as {
+    upsert: (v: Record<string, unknown>, options: { onConflict: string }) => PromiseLike<{ error: { message: string } | null }>;
     update: (v: Record<string, unknown>) => {
       eq: (c: string, val: string) => PromiseLike<{ error: { message: string } | null }>;
     };
   };
-  const { error } = await table
-    .update({ enabled, updated_at: new Date().toISOString() })
-    .eq("key", key);
+  const values = { enabled, updated_at: new Date().toISOString() };
+  // Chave nova: cria o registro só quando o admin usar o controle pela primeira vez.
+  const { error } = key === "times_torneios_nav"
+    ? await table.upsert({ key, ...values, description: "Times e Torneios na barra da Liga" }, { onConflict: "key" })
+    : await table.update(values).eq("key", key);
   if (error) return { success: false, error: error.message };
 
   // Flags mudam a UI em toda rota (topbar, sidebar, menu) → revalida tudo.

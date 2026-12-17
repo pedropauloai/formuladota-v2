@@ -17,6 +17,7 @@ interface FlagDef {
 
 const FLAG_DEFS: FlagDef[] = [
   { key: "fila_competitiva", label: "Busca de partida e liga (bot do Dota)" },
+  { key: "times_torneios_nav", label: "Times e Torneios na barra", description: "Oculta só as duas abas. Não pausa a busca nem muda as páginas existentes." },
   { key: "salas_manuais", label: "Salas criadas pelo jogador" },
   { key: "conduta_liga", label: "Conduta da liga (denúncia, punição e aviso da fila)", description: "Ligar junto com a busca de partida." },
   { key: "battlepass_venda", label: "Venda do Battlepass" },

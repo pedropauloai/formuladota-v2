@@ -91,6 +91,7 @@ interface Props {
   showLoja: boolean;
   /** Flag fila_competitiva (a liga): sem ela, somem as abas da liga e o contador mostra só o online. */
   showLiga: boolean;
+  showTimesTorneios: boolean;
   /** Flag sala_voz: a aba da sala de voz pública da live. */
   showSala: boolean;
   /** Flag battlepass_venda: a placa dourada do Battlepass à direita, que leva à /planos. */
@@ -124,6 +125,7 @@ export function DashboardTopBar({
   showRankedComPro,
   showLoja,
   showLiga,
+  showTimesTorneios,
   showSala,
   showBattlepass = false,
   showMinhasPartidas = false,
@@ -135,7 +137,7 @@ export function DashboardTopBar({
 }: Props) {
   const t = useTranslations();
   const inQueue = myQueues.length > 0;
-  const principalTabs: TopBarTabDef[] = principalTabDefs({ showRankedComPro, showLoja, showLiga, showSala }).map(
+  const principalTabs: TopBarTabDef[] = principalTabDefs({ showRankedComPro, showLoja, showLiga, showTimesTorneios, showSala }).map(
     (d) => ({ href: d.href, label: t(`nav.${d.key}`), live: d.key === "fila" && lojaLive })
   );
 

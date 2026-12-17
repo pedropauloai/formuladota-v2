@@ -14,6 +14,7 @@ export type FeatureFlagKey =
   | "matchmaking_mmr_range"
   | "loja"
   | "fila_competitiva"
+  | "times_torneios_nav"
   | "salas_manuais"
   | "battlepass_venda"
   | "enquete_liga"
@@ -39,6 +40,8 @@ export interface FeatureFlags {
   /** Fila competitiva (migration 166). OFF = busca pausada para todos: sem o bot da Steam
    *  no ar a partida formada nunca vira sala. Religar quando o bot voltar. */
   fila_competitiva: boolean;
+  /** Mostra Times e Torneios na navegação da Liga. Não muda o acesso às rotas. */
+  times_torneios_nav: boolean;
   /** Salas criadas pelo jogador (migration 223). OFF = criar e entrar em sala manual pausados, mesmo com a busca de
    *  volta: o bot ainda não cria sala manual. */
   salas_manuais: boolean;
@@ -74,6 +77,7 @@ const DEFAULTS: FeatureFlags = {
   matchmaking_mmr_range: true,
   loja: false,
   fila_competitiva: false,
+  times_torneios_nav: false,
   salas_manuais: false,
   battlepass_venda: false,
   enquete_liga: false,
