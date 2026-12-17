@@ -1601,6 +1601,7 @@ export type Database = {
       }
       dota_meta_7000_matches: {
         Row: {
+          build_attempt_count: number
           build_attempted: number | null
           build_detail_version: number
           build_details: Json | null
@@ -1612,6 +1613,7 @@ export type Database = {
           start_epoch: number
         }
         Insert: {
+          build_attempt_count?: number
           build_attempted?: number | null
           build_detail_version?: number
           build_details?: Json | null
@@ -1623,6 +1625,7 @@ export type Database = {
           start_epoch: number
         }
         Update: {
+          build_attempt_count?: number
           build_attempted?: number | null
           build_detail_version?: number
           build_details?: Json | null

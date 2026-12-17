@@ -76,3 +76,22 @@ export function parseVerifiedBuild(matchId: string, picks: unknown, positions: n
   }
   return result;
 }
+
+/** A partida só está completa se os dez heróis confirmados têm ambos os detalhes essenciais. */
+export function mergeVerifiedBuilds(picks: unknown, previous: unknown, incoming: ReturnType<typeof parseVerifiedBuild>) {
+  const heroes = [...new Set(list(picks).map(p => idOf(list(p)[0])).filter(Boolean))];
+  const details: ReturnType<typeof parseVerifiedBuild> = {};
+  let changed = false;
+  for (const hero of heroes) {
+    const old = detail.safeParse(record(previous)?.[hero]);
+    const fresh = incoming[hero];
+    const existing = old.success && old.data.skills.length && old.data.purchases.length ? old.data : undefined;
+    if (fresh) {
+      details[hero] = { ...existing, ...fresh };
+      changed = true;
+    } else if (existing) {
+      details[hero] = existing;
+    }
+  }
+  return { details, changed, complete: heroes.length === 10 && Object.keys(details).length === 10 };
+}
