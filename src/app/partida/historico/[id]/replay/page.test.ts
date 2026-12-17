@@ -1,7 +1,10 @@
 import { readFileSync } from "node:fs";
 import { describe, expect, it, vi } from "vitest";
 
-const dados = vi.hoisted(() => ({ party: vi.fn(), ranked: vi.fn(), locale: vi.fn(async () => "pt"), relatorioOn: vi.fn(async () => true) }));
+const dados = vi.hoisted(() => ({
+  site: vi.fn(), uuid: vi.fn(), party: vi.fn(), ranked: vi.fn(),
+  locale: vi.fn(async () => "pt"), relatorioOn: vi.fn(async () => true),
+}));
 vi.mock("next-intl/server", () => ({ getTranslations: async () => (key: string) => key, getLocale: dados.locale }));
 vi.mock("next/navigation", () => ({ notFound: () => { throw new Error("404"); } }));
 vi.mock("@/components/client-shell/shell", () => ({ ClientShell: vi.fn() }));
@@ -13,11 +16,12 @@ vi.mock("@/lib/analise/flag", () => ({ minhasPartidasOn: dados.relatorioOn }));
 vi.mock("@/lib/dota/replay-3d/access", () => ({ canWatchReplay3D: vi.fn() }));
 vi.mock("@/lib/dota/party-scoreboard-server", () => ({ loadPartyScoreboard: dados.party }));
 vi.mock("@/lib/dota/ranked-scoreboard-server", () => ({ loadRankedScoreboard: dados.ranked }));
-vi.mock("../site-match", () => ({ loadSiteMatch: vi.fn() }));
-vi.mock("../page", () => ({ siteMatchUuid: async () => null }));
+vi.mock("../site-match", () => ({ loadSiteMatch: dados.site }));
+vi.mock("../page", () => ({ siteMatchUuid: dados.uuid }));
 
 import ReplayPartidaPage, { generateMetadata } from "./page";
 import { EXEMPLO_PUBLICO_RELATORIO } from "@/lib/analise/relatorio/exemplo-publico";
+import liga from "@/lib/analise/relatorio/__fixtures__/liga-8876899542.json";
 import { buildTimeline, sourceFromMatch } from "@/lib/dota/timeline/build";
 import { localizePath } from "@/i18n/pathnames";
 import { momentoAlvo, replayUrl } from "@/lib/dota/timeline/replay-links";
@@ -35,34 +39,55 @@ describe("voltar do replay da amostra pública", () => {
     dados.party.mockResolvedValue(placar);
     const element = await abrir(id, Object.fromEntries(url.searchParams));
     expect(element.props.backHref).toBe("/minhas-partidas");
-    expect(element.props.sp).toEqual({ t: 580, heroi: 0 });
+    expect(element.props.sp).toEqual({ t: 580, heroi: 8 });
   });
 
-  it("liga os dois lances só pela amostra e mantém o replay comum no mesmo endereço", async () => {
+  async function viewer(search: Parameters<typeof abrir>[1], partida: string = id): Promise<Record<string, unknown>> {
+    const page = await abrir(partida, search);
+    if (typeof page.type !== "function") throw new Error("ReplayFor ausente");
+    const shell = await Reflect.apply(page.type, undefined, [page.props]) as { props: { reserveReportControls?: boolean; children: { props: Record<string, unknown> } } };
+    return { ...shell.props.children.props, reserva: shell.props.reserveReportControls };
+  }
+
+  it("abre a Liga pelo Battle Pass e por Minhas partidas sem desviar o link comum", async () => {
+    const timeline = buildTimeline(sourceFromMatch(liga, new Map()));
+    const daLiga = (search: Parameters<typeof abrir>[1]) => {
+      dados.uuid.mockResolvedValueOnce("liga");
+      dados.site.mockResolvedValueOnce({ data: { timeline } });
+      return viewer(search);
+    };
+    for (const [locale, planos] of [["pt", "/planos"], ["en", "/plans"], ["es", "/planes"]] as const) {
+      dados.locale.mockResolvedValueOnce(locale);
+      expect(await daLiga({ origem: "planos" })).toMatchObject({
+        backHref: planos + "#bp-relatorio", initialT: 453, initialHero: 8, reserva: true, showOwnReport: true,
+      });
+    }
+    expect(await daLiga({ origem: "amostra", t: "580", heroi: "8" }))
+      .toMatchObject({ backHref: "/minhas-partidas", initialT: 580, initialHero: 8, reserva: true });
+    expect(await daLiga({ t: "453", heroi: "8" }))
+      .toMatchObject({ backHref: "/partida/historico/8876899542", initialT: 453, initialHero: 8, momentos: undefined });
+  });
+
+  it("preserva a amostra histórica do Tinker e mantém o replay comum no mesmo endereço", async () => {
     const raw = JSON.parse(readFileSync(new URL("../../../../../lib/dota/__fixtures__/opendota-9112676726-analisada.json", import.meta.url), "utf8"));
     const timeline = buildTimeline(sourceFromMatch(raw, new Map()));
     dados.party.mockResolvedValue({ kind: "placar", scoreboard: { timeline } });
-    async function viewer(search: Parameters<typeof abrir>[1]): Promise<Record<string, unknown>> {
-      const page = await abrir(id, search);
-      if (typeof page.type !== "function") throw new Error("ReplayFor ausente");
-      const shell = await Reflect.apply(page.type, undefined, [page.props]) as { props: { reserveReportControls?: boolean; children: { props: Record<string, unknown> } } };
-      return { ...shell.props.children.props, reserva: shell.props.reserveReportControls };
-    }
+    const historico = (search: Parameters<typeof abrir>[1]) => viewer(search, "9112676726");
     dados.relatorioOn.mockClear();
-    const planos = await viewer({ origem: "planos" });
+    const planos = await historico({ origem: "planos" });
     expect(planos).toMatchObject({ backHref: "/planos#bp-relatorio", initialT: 481, initialHero: 0, reserva: true, showOwnReport: true });
     expect(planos.momentos).toHaveLength(2);
-    expect(await viewer({ origem: "amostra", t: "580", heroi: "0" }))
+    expect(await historico({ origem: "amostra", t: "580", heroi: "0" }))
       .toMatchObject({ backHref: "/minhas-partidas", initialT: 580, initialHero: 0, momentos: planos.momentos, reserva: true, showOwnReport: true });
-    expect(await viewer({ t: "580", heroi: "0" })).toMatchObject({ initialT: 580, initialHero: 0, momentos: undefined, reserva: false, showOwnReport: false });
-    expect(await viewer({ origem: "amostra", t: "170", heroi: "5" }))
+    expect(await historico({ t: "580", heroi: "0" })).toMatchObject({ initialT: 580, initialHero: 0, momentos: undefined, reserva: false, showOwnReport: false });
+    expect(await historico({ origem: "amostra", t: "170", heroi: "5" }))
       .toMatchObject({ backHref: "/minhas-partidas", initialT: 170, initialHero: 5, momentos: undefined, reserva: false, showOwnReport: false });
     expect(dados.relatorioOn).toHaveBeenCalledTimes(2); // Só nas duas entradas do relatório guiado.
 
     dados.relatorioOn.mockResolvedValueOnce(false);
-    expect(await viewer({ origem: "planos" })).toMatchObject({ momentos: planos.momentos, showOwnReport: false });
+    expect(await historico({ origem: "planos" })).toMatchObject({ momentos: planos.momentos, showOwnReport: false });
     dados.relatorioOn.mockRejectedValueOnce(new Error("chave indisponível"));
-    expect(await viewer({ origem: "planos" })).toMatchObject({ momentos: planos.momentos, showOwnReport: false });
+    expect(await historico({ origem: "planos" })).toMatchObject({ momentos: planos.momentos, showOwnReport: false });
   });
 
   it("não muda o voltar do replay comum nem aceita destino na query", async () => {
@@ -103,8 +128,7 @@ describe("voltar do replay da amostra pública", () => {
 });
 
 describe("canônico do replay editorial", () => {
-  it("retém uma URL estável sem fixar minuto, herói ou origem", async () => {
-    const id = EXEMPLO_PUBLICO_RELATORIO.id;
+  it.each([EXEMPLO_PUBLICO_RELATORIO.id, "9112676726"])("retém uma URL estável para %s sem fixar minuto, herói ou origem", async id => {
     const metadata = await generateMetadata({ params: Promise.resolve({ id }) });
     expect(metadata.alternates?.canonical).toBe(`/partida/historico/${id}/replay`);
   });

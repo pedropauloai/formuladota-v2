@@ -5,6 +5,7 @@ import { Coins, Play, Skull } from "lucide-react";
 import { useFormatter, useTranslations } from "next-intl";
 import { plate } from "@/components/v2";
 import { lerLance } from "@/lib/analise/relatorio/painel-replay";
+import { exemploDoReplay } from "@/lib/analise/relatorio/exemplo-publico";
 import type { MomentoDoRelatorio } from "@/lib/analise/relatorio/replay";
 import { dicaHeroi } from "@/lib/dota/dicas/alvo";
 import { levelOf } from "@/lib/dota/timeline/with-replay";
@@ -33,6 +34,7 @@ export function Lances({ data, focus, sample, moments, active, onSelect }: Info 
 }) {
   const r = useTranslations("minhasPartidas");
   const player = data.players[focus];
+  const exemplo = sample ? exemploDoReplay(data.matchId) : undefined;
   const assists = data.assists[focus];
   const kills = data.kills[focus];
   const deaths = data.deaths.filter(d => d.victim === focus && d.t <= active.time).length;
@@ -68,7 +70,7 @@ export function Lances({ data, focus, sample, moments, active, onSelect }: Info 
                 !chosen ? "border-transparent" : isDeath ? "border-brand-text bg-brand-primary/20" : "border-gold bg-gold/10")}>
               <Icon size={18} className={cn("hidden shrink-0 sm:block", isDeath ? "text-brand-text" : "text-gold-bright")} aria-hidden="true" />
               <span className="flex min-w-0 flex-1 flex-wrap items-center justify-between gap-x-1.5 gap-y-0.5 max-sm:flex-col max-sm:items-start text-sm font-semibold leading-tight text-text-display lg:text-base">
-                {isDeath ? sample ? r("replayAmbush") : r("replayDeath") : r("replayPace")}
+                {isDeath ? r(exemplo?.titulo ?? "replayDeath") : r("replayPace")}
                 <time className={cn("font-display-condensed text-xl tabular-nums", isDeath ? "text-brand-text" : "text-gold-bright")}>{time(m.time)}</time>
               </span>
             </button>
@@ -83,12 +85,12 @@ export function Lances({ data, focus, sample, moments, active, onSelect }: Info 
   );
 }
 
-function Morte({ info, sample }: { info: Extract<Leitura, { tipo: "morte" }>; sample?: boolean }) {
+function Morte({ info, exemplo }: { info: Extract<Leitura, { tipo: "morte" }>; exemplo: ReturnType<typeof exemploDoReplay> }) {
   const r = useTranslations("minhasPartidas");
   const { fora, autor, assistentes } = info;
   return (
     <>
-      <h3 className={heading}>{sample ? r("replayAdvance") : r("replayRisk")}</h3>
+      <h3 className={heading}>{r(exemplo?.pergunta ?? "replayRisk")}</h3>
       {fora !== null && <div className="border-y border-border-subtle py-3">
         <strong className={cn(number, "text-brand-text")}>{fora} s</strong>
         <p className="mt-1 font-semibold text-text-body">{r("replayOff")}</p>
@@ -100,7 +102,7 @@ function Morte({ info, sample }: { info: Extract<Leitura, { tipo: "morte" }>; sa
         <p className="font-semibold text-text-display">{r("replayKiller", { hero: autor.heroName })}</p>
         {assistentes.length > 0 && <p className="text-sm text-text-muted">{r("replayAssist", { heroes: assistentes.map(p => p.heroName).join(", ") })}</p>}
       </div>}
-      <p className="leading-snug text-text-body">{sample ? r("replayCheckTop") : r("replayCheck")}</p>
+      <p className="leading-snug text-text-body">{r(exemplo?.dica ?? "replayCheck")}</p>
     </>
   );
 }
@@ -148,7 +150,9 @@ export function LeituraDoLance({ data, focus, sample, active, onReview, onSeek }
         <p className={cn(label, info.tipo === "morte" ? "text-brand-text" : "text-gold-bright")}>
           {r(info.tipo === "morte" ? "replayMorte" : "replayFarm", { time: time(active.time) })}
         </p>
-        {info.tipo === "morte" ? <Morte info={info} sample={sample} /> : <Farm info={info} serie={data.series.gold?.[focus] ?? []} onSeek={onSeek} />}
+        {info.tipo === "morte"
+          ? <Morte info={info} exemplo={sample ? exemploDoReplay(data.matchId) : undefined} />
+          : <Farm info={info} serie={data.series.gold?.[focus] ?? []} onSeek={onSeek} />}
       </section>
       <button type="button" onClick={onReview} className={cn(plate({ kind: "cta", block: true }), "gap-2")}>
         <Play size={17} aria-hidden="true" /> {r("replayRewind")}

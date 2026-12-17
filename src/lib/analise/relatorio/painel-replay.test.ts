@@ -2,11 +2,41 @@ import { readFileSync } from "node:fs";
 import { describe, expect, it } from "vitest";
 import { buildTimeline, sourceFromMatch } from "@/lib/dota/timeline/build";
 import { amostraInterativa, lerLance } from "./painel-replay";
+import liga from "./__fixtures__/liga-8876899542.json";
 
 const partida = JSON.parse(readFileSync(new URL("../../dota/__fixtures__/opendota-9112676726-analisada.json", import.meta.url), "utf8"));
 const dados = buildTimeline(sourceFromMatch(partida, new Map()))!;
+// Recorte do placar público da Liga, sem identidades. Séries de ouro e somente os abates do Nyx como vítima.
+const comunidade = buildTimeline(sourceFromMatch(liga, new Map()))!;
 
 describe("painel do relatório", () => {
+  it("acompanha Nyx de suporte 4 na Liga e só exibe o que o placar mediu", () => {
+    const amostra = amostraInterativa(comunidade, null, null)!;
+    expect(amostra).toEqual({
+      foco: 8, inicio: 453,
+      momentos: [{ key: "morte", time: 473, start: 453 }, { key: "farm", time: 600, start: 580 }],
+    });
+    expect(lerLance(comunidade, 8, amostra.momentos[0]!)).toMatchObject({
+      tipo: "morte", fora: null, autor: { heroName: "Naga Siren" }, assistentes: [],
+    });
+    expect(lerLance(comunidade, 8, amostra.momentos[1]!)).toEqual({ tipo: "farm", ouro: 2220, meta: 2500, depois: 3320 });
+    for (const t of [453, 466, 473, 580, 600]) expect(amostraInterativa(comunidade, t, 8)?.inicio).toBe(t);
+  });
+
+  it("abre o replay comum quando o foco, a função, o abate ou o ouro divergem do recorte", () => {
+    expect(amostraInterativa(comunidade, 453, 7)).toBeNull();
+    expect(amostraInterativa(comunidade, 510, 8)).toBeNull();
+    const alterada = structuredClone(comunidade);
+    alterada.players[8]!.position = 5;
+    expect(amostraInterativa(alterada, null, null)).toBeNull();
+    const outroAbate = structuredClone(comunidade);
+    outroAbate.deaths.find(d => d.t === 473)!.killer = 2;
+    expect(amostraInterativa(outroAbate, null, null)).toBeNull();
+    const outroOuro = structuredClone(comunidade);
+    outroOuro.series.gold![8]![10] = 0;
+    expect(amostraInterativa(outroOuro, null, null)).toBeNull();
+  });
+
   it("diferencia a emboscada editorial da primeira morte e do pior erro agregado", () => {
     const amostra = amostraInterativa(dados, null, null)!;
     expect(amostra.inicio).toBe(481);
