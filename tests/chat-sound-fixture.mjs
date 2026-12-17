@@ -1,8 +1,8 @@
-const { test } = require("node:test");
-const assert = require("node:assert/strict");
-const fs = require("node:fs");
-const vm = require("node:vm");
-const ts = require("typescript");
+import { test } from "node:test";
+import assert from "node:assert/strict";
+import fs from "node:fs";
+import vm from "node:vm";
+import ts from "typescript";
 const jsx = (type, props) => ({ type, props });
 
 function runFixture(expanded, senderId) {
@@ -40,9 +40,9 @@ function runFixture(expanded, senderId) {
   const load = (path) => {
     const source = fs.readFileSync(path, "utf8");
     const compiled = ts.transpileModule(source, { compilerOptions: { module: ts.ModuleKind.CommonJS, jsx: ts.JsxEmit.ReactJSX } }).outputText;
-    const module = { exports: {} };
-    vm.runInNewContext(compiled, { exports: module.exports, require: (id) => deps[id] ?? {}, crypto, setTimeout: () => null });
-    return module.exports;
+    const fixtureModule = { exports: {} };
+    vm.runInNewContext(compiled, { exports: fixtureModule.exports, require: (id) => deps[id] ?? {}, crypto, setTimeout: () => null });
+    return fixtureModule.exports;
   };
   const { ToastProvider } = load("src/components/ui/toast.tsx");
   toastApi = ToastProvider({children: null}).props.value;
