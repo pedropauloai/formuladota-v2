@@ -14,13 +14,6 @@
   --lume: var(--color-metal-silver, #c2c8d1);
   --volta: 4s;
 }
-.aro[data-aro="aco"] {
-  --claro: #9aa7b2;
-  --medio: #58626d;
-  --escuro: #252c34;
-  --fio: #77838d;
-  --lume: #8997a4;
-}
 .aro[data-aro="mare"] {
   --claro: #d8fff1;
   --medio: #4eae9f;

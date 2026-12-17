@@ -79,6 +79,19 @@
     box-shadow var(--motion-duration-micro) var(--motion-ease-snappy);
 }
 
+/* Grafite acetinado nas placas de aço, sem escurecer logo, dourado ou botão vermelho. */
+.plate:not(.gold, .brand)::before {
+  --plate-top: color-mix(in oklab, var(--color-bg-elevated), var(--color-bg-deep) 28%);
+  --plate-bottom: color-mix(in oklab, var(--color-bg-base), var(--color-bg-deep) 35%);
+  --plate-edge: color-mix(in oklab, var(--color-text-display) 6%, transparent);
+  --light: color-mix(in oklab, var(--color-text-display) 5%, transparent);
+  --reflection: color-mix(in oklab, var(--color-text-display) 3%, transparent);
+}
+
+.plate:not(.gold, .brand):hover::before {
+  filter: brightness(1.18);
+}
+
 .plate:hover {
   color: var(--color-text-display);
 }
