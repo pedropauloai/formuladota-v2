@@ -149,16 +149,25 @@ export function DashboardTopBar({
     });
   }
 
-  // A fila ativa precisa reservar o botão Sair. Quando faltaria espaço para
-  // uma ação, a gaveta incorpora as abas e os atalhos, sem ocultar destinos.
+  // Larguras fixas por faixa da barra. Usa a gaveta antes de faltar espaço
+  // para busca, retorno, login, saldo, assinatura ou o botão Sair da fila.
   const tabCount = principalTabs.length + contextualTabs.length;
-  const nav = tabCount > 8
-    ? { drawer: "min-[120rem]:hidden", tabs: "min-[120rem]:flex" }
-    : inQueue && (tabCount > 6 || backHref)
-      ? { drawer: "2xl:hidden", tabs: "2xl:flex" }
-      : inQueue || backHref || tabCount > 7
-        ? { drawer: "xl:hidden", tabs: "xl:flex" }
-        : { drawer: "lg:hidden", tabs: "lg:flex" };
+  // No modo de visitante o admin perde sua aba, mas o botão para voltar fica.
+  const slots = tabCount + Number(realIsAdmin && !isAdmin);
+  let nav = { drawer: "lg:hidden", tabs: "lg:flex" };
+  if (slots > 8) {
+    nav = inQueue
+      ? { drawer: "min-[158rem]:hidden", tabs: "min-[158rem]:flex" }
+      : backHref
+        ? { drawer: "min-[124rem]:hidden", tabs: "min-[124rem]:flex" }
+        : { drawer: "min-[120rem]:hidden", tabs: "min-[120rem]:flex" };
+  } else if (inQueue && (slots > 6 || backHref)) {
+    nav = { drawer: "min-[112.5rem]:hidden", tabs: "min-[112.5rem]:flex" };
+  } else if (inQueue || slots > 7 || (showLiga && showTimesTorneios) || (slots > 6 && backHref)) {
+    nav = { drawer: "2xl:hidden", tabs: "2xl:flex" };
+  } else if (backHref || slots > 6) {
+    nav = { drawer: "xl:hidden", tabs: "xl:flex" };
+  }
 
   const isActive = (tab: TopBarTabDef) =>
     currentRoute?.startsWith(tab.matchPrefix ?? tab.href) ?? false;
@@ -166,7 +175,8 @@ export function DashboardTopBar({
   return (
     <header
       data-com-voltar={backHref ? "" : undefined}
-      data-densa={tabCount > 7 || inQueue || backHref ? "" : undefined}
+      data-fila-e-abas={inQueue && slots > 8 ? "" : undefined}
+      data-densa={slots > 6 || inQueue || backHref ? "" : undefined}
       className={cn(
         topBarSkin,
         showBattlepass && isVisitor && topBarVisitorBattlepass,
@@ -307,6 +317,7 @@ function PreviewModeToggle({ previewActive }: { previewActive: boolean }) {
     <form action={togglePreviewMode}>
       <button
         type="submit"
+        data-preview-mode=""
         aria-label={previewActive ? t("previewBackAria") : t("previewAsUserAria")}
         className={`inline-flex items-center gap-1.5 rounded-md border px-2.5 py-1 font-display text-sm font-semibold transition-colors xl:px-3 ${
           previewActive

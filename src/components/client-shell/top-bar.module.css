@@ -8,10 +8,11 @@
 .bar {
   /* Sulco diagonal: na referência a aresta avança ~30px em 80px de altura (cerca de 20 graus). */
   --plate-skew: -20deg;
-  /* Micro-riscos cruzados, sem bitmaps nem filtros em execução. */
+  /* Grão só nas placas interativas, sem imagem externa nem filtro. */
   --steel-grain:
     repeating-linear-gradient(116deg, transparent 0 3px, color-mix(in oklab, var(--color-text-display) 3%, transparent) 3.5px, transparent 5px 8px),
     repeating-linear-gradient(163deg, transparent 0 2px, color-mix(in oklab, var(--color-bg-deep) 16%, transparent) 3px, transparent 4px 7px);
+  --nav-tab-width: 4.5rem;
   --plate-top: color-mix(in oklab, var(--color-bg-elevated), var(--color-text-display) 7%);
   --plate-bottom: var(--color-bg-base);
   --plate-edge: color-mix(in oklab, var(--color-text-display) 9%, transparent);
@@ -24,7 +25,7 @@
   --logo-shoulder: 0.5rem;
   --logo-face-inset: 0.375rem;
 
-  background: var(--steel-grain), linear-gradient(to bottom, var(--color-bg-base), var(--color-bg-deep));
+  background: linear-gradient(to bottom, var(--color-bg-base), var(--color-bg-deep));
   border-bottom: 1px solid color-mix(in oklab, var(--color-brand-primary) 60%, transparent);
   box-shadow: var(--shadow-elevated);
   /* Corta só na horizontal (placa da ponta passa da borda); a placa do logo segue descendo. */
@@ -34,6 +35,7 @@
 @media (min-width: 80rem) {
   .bar {
     --bar-h: 3.5rem;
+    --nav-tab-width: 5rem;
     --logo-hang: 10px;
     --logo-shoulder: 0.875rem;
     --logo-face-inset: 0.5rem;
@@ -105,35 +107,40 @@
   box-shadow: inset 0 0 0 2px var(--color-text-display);
 }
 
-/* Até 1536px a barra divide espaço com a fila, os contadores e os atalhos: placas justas.
-   Entre 1024 e 1279px a barra do usuário logado está no limite, então tudo encolhe mais. */
+/* Largura única para cada placa, inclusive PRO/Admin. Rótulos mais longos
+   podem usar duas linhas inteiras; não mudam a largura da aba ou de suas vizinhas. */
 .tab {
-  white-space: nowrap;
-  padding-inline: 0.5rem;
-}
-
-@media (min-width: 80rem) {
-  .tab {
-    padding-inline: 0.625rem;
-  }
+  flex: 0 0 var(--nav-tab-width);
+  inline-size: var(--nav-tab-width);
+  padding-inline: 0.25rem;
+  font-size: clamp(1rem, 0.7vw, 1.125rem);
+  line-height: 1.05;
+  letter-spacing: 0.02em;
+  text-align: center;
+  text-wrap: balance;
 }
 
 @media (min-width: 96rem) {
-  .tab {
-    padding-inline: 0.75rem;
+  .bar {
+    --nav-tab-width: 5.5rem;
   }
 }
 
-/* Mesmo recuo dos dois lados do nome, inclusive em monitor ultralargo. */
-@media (min-width: 112.5rem) {
-  .tab {
-    padding-inline: 1rem;
+@media (min-width: 120rem) {
+  .bar {
+    --nav-tab-width: 6rem;
   }
 }
 
 @media (min-width: 150rem) {
-  .tab {
-    padding-inline: 1.5rem;
+  .bar {
+    --nav-tab-width: 6.5rem;
+  }
+}
+
+@media (min-width: 180rem) {
+  .bar {
+    --nav-tab-width: 7rem;
   }
 }
 
@@ -522,16 +529,6 @@
   }
 }
 
-/* Mais abas, volta do relatório ou fila ativa: a largura continua em função do
-   texto, não de um min-width que separaria mais as palavras curtas. */
-@media (width < 180rem) {
-  .bar[data-densa] .tab {
-    padding-inline: 0.375rem;
-    letter-spacing: 0.06em;
-    font-size: 1rem;
-  }
-}
-
 @media (width < 136rem) {
   .bar[data-densa] .logoImage {
     height: clamp(0.875rem, 4.4vw, 1.5rem);
@@ -551,15 +548,33 @@
   }
 }
 
+/* Fila + muitas abas: só a marca e o controle do modo de visualização
+   ficam compactos. A placa dourada e a saída da fila mantêm destaque. */
+@media (136rem <= width < 170rem) {
+  .bar[data-fila-e-abas] .logoImage {
+    height: 1.5rem;
+  }
+
+  .bar[data-fila-e-abas] .logo {
+    padding-inline: 0.25rem;
+  }
+
+  .bar[data-fila-e-abas] [data-preview-mode] > span {
+    display: none;
+  }
+}
+
+@media (64rem <= width < 80rem) {
+  .bar {
+    gap: 0.375rem;
+    padding-inline-start: 0.5rem;
+  }
+}
+
 @media (64rem <= width < 84rem) {
   .bar .logoImage,
   .bar[data-densa] .logoImage {
     height: 1.125rem;
-  }
-
-  .bar .tab {
-    padding-inline: 0.375rem;
-    letter-spacing: 0.06em;
   }
 }
 
