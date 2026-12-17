@@ -38,7 +38,8 @@ import { forgetMini } from "@/components/profile/mini-profile-cache";
 import { CapaMiniperfil } from "@/components/profile/capa-miniperfil";
 import { FriendsList } from "@/components/profile/friends-list";
 import { PartyFrame } from "@/components/party/party-frame";
-import { SeloEquipado } from "@/components/cosmetics/selo-equipado";
+import { EquippedIdentityPreview } from "@/components/cosmetics/equipped-identity-preview";
+import { useOwnCosmeticPreview } from "@/components/profile/own-cosmetic-preview";
 import { XpAvatarRing } from "@/components/ui/xp-avatar-ring";
 import type { FriendListEntry } from "@/lib/queries/friends";
 import type { PartyView } from "@/lib/queries/party";
@@ -395,6 +396,7 @@ function ExpandedPanel({
 }) {
   const t = useTranslations("shell");
   const name = persona ?? t("anon");
+  const ownAppearance = useOwnCosmeticPreview(currentUserId ?? "");
   return (
     <aside
       aria-label={t("miniProfileAria")}
@@ -422,8 +424,9 @@ function ExpandedPanel({
           />
           <div className="flex-1 min-w-0">
             <div className="flex min-w-0 items-center gap-1.5">
-              <p className="min-w-0 truncate font-display text-lg font-semibold text-text-display">{name}</p>
-              {badge && <SeloEquipado asset={badge} />}
+              <div className="flex min-w-0 items-center gap-1.5 font-display text-lg font-semibold text-text-display">
+                <EquippedIdentityPreview name={name} cosmetics={ownAppearance ?? { badge }} />
+              </div>
             </div>
             <p className="font-display text-sm font-semibold text-brand-primary/80 mt-0.5">
               [{tag}]

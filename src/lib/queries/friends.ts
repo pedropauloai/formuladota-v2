@@ -7,6 +7,7 @@
 
 import { createClient } from "@/lib/supabase/server";
 import { xpProgress } from "@/lib/levels";
+import { getPublicCompactCosmeticsByUserIds, type MiniProfileCosmetics } from "@/lib/queries/cosmetics";
 import { getIdentityMap } from "@/lib/queries/identities";
 import {
   getFriendContextMap,
@@ -22,6 +23,7 @@ export interface FriendListEntry {
   friendLevel: number;
   /** Progresso 0..1 do nível atual — pro anel de XP preencher. */
   friendXpPct: number;
+  cosmetics?: Pick<MiniProfileCosmetics, "ring" | "frame" | "badge">;
   friendLastSeenAt: string | null;
   friendStatusMessage: string | null;
   // direction: "outgoing" se eu fiz o pedido; "incoming" se recebi
@@ -73,13 +75,14 @@ export async function getFriendsPanel(): Promise<FriendsPanelData> {
 
   // Nome e avatar pela identidade pública e "visto há" pela função dos amigos: a regra de profiles
   // esconde a linha dos outros, então ler profiles aqui só funcionava para o admin.
-  const [identityMap, presenceRes, contextMap, levelsRes] = await Promise.all([
+  const [identityMap, presenceRes, contextMap, levelsRes, cosmetics] = await Promise.all([
     getIdentityMap(supabase, friendIds),
     supabase.rpc("my_friends_presence"),
     getFriendContextMap(supabase, acceptedIds),
     friendIds.length
       ? supabase.from("user_levels").select("user_id, total_xp_earned").in("user_id", friendIds)
       : Promise.resolve({ data: [] as { user_id: string; total_xp_earned: number }[] }),
+    getPublicCompactCosmeticsByUserIds(supabase, acceptedIds),
   ]);
   const presenceRows = (presenceRes.data ?? []) as PresenceRow[];
   const presenceMap = new Map(presenceRows.map((p) => [p.user_id, p]));
@@ -104,6 +107,7 @@ export async function getFriendsPanel(): Promise<FriendsPanelData> {
       friendAvatarUrl: ident?.avatarUrl ?? null,
       friendLevel: xpMap.get(friendId)?.level ?? 1,
       friendXpPct: xpMap.get(friendId)?.pct ?? 0,
+      ...(row.status === "accepted" && { cosmetics: cosmetics.get(friendId) }),
       friendLastSeenAt: presence?.last_seen_at ?? null,
       friendStatusMessage: presence?.status_message ?? null,
       direction,

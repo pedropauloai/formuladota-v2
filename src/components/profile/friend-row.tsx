@@ -13,6 +13,7 @@
 import { useState, useTransition } from "react";
 import { useTranslations } from "next-intl";
 import { X, Check, Swords, Loader2, MessageCircle, UsersRound } from "lucide-react";
+import { SeloEquipado } from "@/components/cosmetics/selo-equipado";
 import { XpAvatarRing } from "@/components/ui/xp-avatar-ring";
 import { UserHoverCard } from "@/components/profile/user-hover-card";
 import { removeFriend, acceptFriendRequest, rejectFriendRequest } from "@/actions/friends";
@@ -103,14 +104,17 @@ export function FriendRow({ friend, presenceStatus, currentLobbyId = null }: Pro
             level={friend.friendLevel}
             pct={friend.friendXpPct}
             size={28}
+            ringVariant={friend.cosmetics?.ring}
+            frame={friend.cosmetics?.frame}
           />
         </span>
         <div className="flex-1 min-w-0">
-          <p
-            className={`font-display text-[13px] font-semibold truncate ${isOnline ? "text-text-body" : "text-text-faded"}`}
-          >
-            {name}
-          </p>
+          <div className="flex min-w-0 items-center gap-1">
+            <p className={`font-display text-[13px] font-semibold truncate ${isOnline ? "text-text-body" : "text-text-faded"}`}>
+              {name}
+            </p>
+            {friend.cosmetics?.badge && <SeloEquipado asset={friend.cosmetics.badge} />}
+          </div>
           <StatusLine friend={friend} presenceStatus={presenceStatus} isOnline={isOnline} />
         </div>
       </UserHoverCard>
