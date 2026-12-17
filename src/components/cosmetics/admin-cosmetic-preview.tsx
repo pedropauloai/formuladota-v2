@@ -7,11 +7,12 @@ import { Gravura } from "@/app/planos/previa-identidade/gravura";
 import { isAdminPlateModel, isAdminSealModel } from "@/lib/cosmetics-admin-catalog";
 import type { Cosmetic } from "@/lib/cosmetics";
 
-export function AdminCosmeticPreview({ item, nome = "FORMULADOTA", interativo = false }: {
+export function AdminCosmeticPreview({ item, nome = "FORMULADOTA", interativo = false, animarEntrada = true }: {
   item: Pick<Cosmetic, "slot" | "name" | "assetRef">;
   nome?: string;
   /** Só habilite fora de um card clicável. */
   interativo?: boolean;
+  animarEntrada?: boolean;
 }) {
   const [entrada, setEntrada] = useState<number>();
   const locale = useLocale();
@@ -24,7 +25,7 @@ export function AdminCosmeticPreview({ item, nome = "FORMULADOTA", interativo = 
   if (kind === "admin-entry") {
     const label = locale === "en" ? "Play entrance" : locale === "es" ? "Reproducir entrada" : "Reproduzir entrada";
     return <div className="flex min-w-0 flex-col items-center gap-1">
-      <Placa nome={nome} acabamento={modelo} entrada={entrada ?? 0} />
+      <Placa nome={nome} acabamento={modelo} entrada={animarEntrada ? entrada ?? 0 : undefined} />
       {interativo && <button type="button" className="min-h-6 text-xs text-text-display underline focus-visible:outline" onClick={() => setEntrada((n) => (n ?? 0) + 1)}>
         {label}
       </button>}
