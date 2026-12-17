@@ -524,3 +524,24 @@
     height: clamp(0.625rem, calc(13vw - 2rem), 1rem);
   }
 }
+
+/* Sobram abas na combinação Liga + PRO + Admin, inclusive nos pontos
+   em que a marca e as placas passam para o tamanho de monitor ultralargo. */
+@media (width < 48rem) {
+  .bar[data-com-voltar] .logo {
+    padding-inline: 0.125rem;
+  }
+}
+
+@media (112.5rem <= width < 124rem) {
+  .bar[data-com-voltar] .cta > span {
+    display: none;
+  }
+}
+
+@media (min-width: 150rem) {
+  .bar[data-com-voltar] .tab {
+    min-width: 0;
+    padding-inline: 0.625rem;
+  }
+}
