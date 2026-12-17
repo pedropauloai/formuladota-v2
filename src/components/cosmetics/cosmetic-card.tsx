@@ -13,6 +13,8 @@ import { panel, plate } from "@/components/v2/plate";
 import { XpAvatarRing } from "@/components/ui/xp-avatar-ring";
 import { ShaderSmoke } from "@/components/ui/shader-smoke";
 import { equipCosmetic, unequipSlot } from "@/actions/cosmetics";
+import { toggleAdminCosmetic } from "@/actions/admin-collection";
+import { AdminCosmeticPreview } from "./admin-cosmetic-preview";
 import { useToast } from "@/components/ui/toast";
 import { useSound } from "@/lib/sound/hooks";
 import {
@@ -35,6 +37,9 @@ function BadgeIcon({ name }: { name?: string }) {
 
 /** A prévia real do efeito por tipo; a loja de Shards (/planos) usa a mesma. */
 export function CosmeticPreview({ item, level }: { item: Pick<CollectionItem, "slot" | "name" | "assetRef">; level: number }) {
+  if (item.assetRef.kind === "admin-plate" || item.assetRef.kind === "admin-entry" || item.assetRef.kind === "admin-seal") {
+    return <AdminCosmeticPreview item={item} />;
+  }
   if (item.slot === "ring") {
     return (
       <XpAvatarRing
@@ -112,11 +117,11 @@ export function CosmeticCard({
   function handleClick() {
     if (!item.owned || pending) return;
     start(async () => {
-      const res = item.equipped
+      const res = item.adminTest ? await toggleAdminCosmetic(item.id) : item.equipped
         ? await unequipSlot(item.slot)
         : await equipCosmetic(item.id);
       if (!res.success) {
-        toast({ type: "error", title: res.error ?? t("equipError") });
+        toast({ type: "error", title: ("error" in res ? res.error : undefined) ?? t("equipError") });
         return;
       }
       // Equipou/desequipou com sucesso — som do baú do cliente Dota (treasure).

@@ -23,7 +23,7 @@ const SELOS = {
   juntos: "epico", funcoes: "epico", brasa: "lendario", tempo: "lendario",
 } as const satisfies Record<Selo, RaridadePrevia>;
 
-function Placa({ nome, acabamento, entrada }: Escolha & { nome: string }) {
+export function Placa({ nome, acabamento, entrada }: Escolha & { nome: string }) {
   if (!acabamento) return <bdi>{nome}</bdi>;
   return (
     <span className={styles.palco} data-placa-ativa={acabamento}>

@@ -15,7 +15,7 @@ export default async function ColecaoPage() {
   const collection = await getMyCollection();
   return (
     <ClientShell currentRoute="/colecao">
-      <div className="px-6 py-10 xl:px-12">
+      <div className="px-3 py-4 sm:px-6 xl:px-10">
         <CollectionView collection={collection} />
       </div>
     </ClientShell>

@@ -1,10 +1,24 @@
 {
   "colecao": {
+    "categories": "Collection categories",
+    "rarity": "Rarity",
+    "allRarities": "All",
+    "previousItems": "Previous items",
+    "nextItems": "Next items",
+    "preview": "Preview",
+    "rarities": {
+      "comum": "Common",
+      "raro": "Rare",
+      "epico": "Epic",
+      "lendario": "Legendary",
+      "imortal": "Immortal"
+    },
     "badgeInitiated": "Initiated",
     "badgeMystic": "Mystic",
     "metaTitle": "Collection",
     "eyebrow": "Customization",
     "title": "Your Collection",
+    "adminSubtitle": "Private test mode. Try any item without spending Shards or changing your real collection.",
     "subtitle": "Equip cosmetics you earned or redeemed with Shards.",
     "empty": "Nothing here yet. Level up to unlock your first cosmetics.",
     "equip": "Equip",
