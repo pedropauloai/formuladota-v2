@@ -37,9 +37,13 @@ export function ReplayScreen({ data, initialT, initialHero, showReplay3D, backHr
   const timeline = data.timeline;
   if (!timeline) return null;
   return (
-    <MatchFrame radiantWin={data.radiantWin}>
-      <header className="flex flex-wrap items-center gap-x-4 gap-y-2">
-        <PageTitle label={momentos ? r("replayReport") : t("tabReplay")} backHref={backHref} backLabel={t("histBack")} />
+    <MatchFrame radiantWin={data.radiantWin} report={!!momentos}>
+      <header className={cn("flex flex-wrap items-center gap-x-4 gap-y-2", momentos && "min-h-14 border-b border-border-subtle px-1 pt-2 pb-1")}>
+        {momentos ? (
+          <h1 className="font-display-condensed text-2xl uppercase leading-none tracking-wide text-text-display md:text-3xl">{r("replayReport")}</h1>
+        ) : (
+          <PageTitle label={t("tabReplay")} backHref={backHref} backLabel={t("histBack")} />
+        )}
         <span className="font-body text-sm text-text-muted">
           {t("replayMatchId", { id: data.dotaMatchId })}
         </span>
@@ -53,6 +57,7 @@ export function ReplayScreen({ data, initialT, initialHero, showReplay3D, backHr
         base={timeline}
         url={data.replay ?? null}
         firstView="replay"
+        detlFallback={momentos ? showReplay3D : undefined}
         active
         initialT={initialT ?? undefined}
         initialSelected={initialHero !== null ? [initialHero] : undefined}

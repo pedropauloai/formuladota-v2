@@ -151,7 +151,11 @@ async function ReplayFor({ id, data, sp, backHref, amostra }: {
     destaque !== null ? minhasPartidasOn().catch(() => false) : false,
   ]);
   return (
-    <ClientShell currentRoute={`/partida/historico/${id}/replay`} reserveReportControls={destaque !== null}>
+    <ClientShell
+      currentRoute={`/partida/historico/${id}/replay`}
+      reserveReportControls={destaque !== null}
+      backHref={destaque ? backHref : undefined}
+    >
       <ReplayScreen
         data={data} showReplay3D={showReplay3D} backHref={backHref}
         initialT={destaque?.inicio ?? initialT} initialHero={destaque?.foco ?? initialHero}

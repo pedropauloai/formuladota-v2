@@ -1,10 +1,11 @@
+import { sameDetlRoster } from "./replay-detl";
 import { readFileSync } from "node:fs";
 import { describe, expect, it } from "vitest";
 import { buildTimeline, nameKey, sourceFromMatch } from "./build";
 import type { Raw } from "./read";
 import { REPLAY_VIEW_VERSION, type ReplayView } from "./replay";
 import type { TimelineData } from "./types";
-import { chanceAt, levelOf, metricRanking, metricsWithReplay, playerValueAt, replayData } from "./with-replay";
+import { chanceAt, combineReplay, levelOf, metricRanking, metricsWithReplay, playerValueAt, replayData, withReplaySources } from "./with-replay";
 
 const MATCH = JSON.parse(
   readFileSync(new URL("../__fixtures__/opendota-9112676726-analisada.json", import.meta.url), "utf8"),
@@ -70,5 +71,49 @@ describe("a linha do tempo com a reprodução do STRATZ", () => {
     expect(chanceAt(DATA, 0)).toBe(0.46);
     expect(chanceAt(DATA, 90)).toBeCloseTo(0.505, 5);
     expect(chanceAt(BASE, 90)).toBeNull();
+  });
+});
+
+describe("posições do mapa 2D do relatório", () => {
+  const full = replayData(BASE, VIEW);
+  const backup = replayData(BASE, { ...VIEW, winRates: null, players: VIEW.players.map(p => ({ ...p, x: [130], levels: [0] })) });
+
+  it("a reprodução STRATZ completa tem prioridade", () => {
+    expect(combineReplay(full, backup)).toEqual({ ...full, source: "stratz" });
+  });
+
+  it("se uma trilha vier vazia, usa as posições completas do 3D sem perder os níveis e a chance do STRATZ", () => {
+    const incomplete = replayData(BASE, { ...VIEW, players: VIEW.players.map((p, i) => i ? p : { ...p, t: [], x: [], y: [] }) });
+    const result = combineReplay(incomplete, backup);
+    expect(result?.positions).toBe(true);
+    expect(result?.players).toHaveLength(10);
+    expect(result?.players.every(p => p?.x[0] === 130)).toBe(true);
+    expect(result?.players[TINKER]?.levels).toEqual(full.players[TINKER]?.levels);
+    expect(result?.winRates).toEqual(VIEW.winRates);
+    expect(result?.source).toBe("stratz");
+  });
+
+  it("sem resposta do STRATZ, aceita apenas as trilhas válidas da segunda fonte", () => {
+    expect(combineReplay(null, backup)).toEqual({ ...backup, source: "detl" });
+    expect(combineReplay(null, { ...backup, positions: false })).toBeNull();
+    expect(combineReplay(null, null)).toBeNull();
+  });
+});
+
+describe("dados preexistentes e identidade do replay", () => {
+  it("não troca uma reprodução pronta ou uma tela comum por dados vazios", () => {
+    expect(withReplaySources(DATA, null, null, true)).toBe(DATA);
+    expect(withReplaySources(DATA, { ...DATA.replay!, positions: false }, null, true)).toBe(DATA);
+    expect(withReplaySources(BASE, null, null, false)).toBe(BASE);
+    expect(withReplaySources(BASE, null, null, true).replay).toBeNull();
+  });
+
+  it("confere também a identidade do herói por slot, não só a equipe do .detl", () => {
+    const names = ["tinker", "ringmaster", "luna", "clinkz", "nyx_assassin", "shadow_shaman", "mirana", "lycan", "tidehunter", "jakiro"];
+    const roster = names.map((name, slot) => ({ name: "npc_dota_hero_" + name, slot, team: slot < 5 ? 2 as const : 3 as const }));
+    expect(sameDetlRoster(roster, BASE.players)).toBe(true);
+    expect(sameDetlRoster(roster.slice(1), BASE.players)).toBe(false);
+    expect(sameDetlRoster(roster.map(h => h.slot === 0 ? { ...h, name: "npc_dota_hero_luna" } : h), BASE.players)).toBe(false);
+    expect(sameDetlRoster(roster.map(h => h.slot === 0 ? { ...h, team: 3 } : h), BASE.players)).toBe(false);
   });
 });
