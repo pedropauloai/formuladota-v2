@@ -16,6 +16,7 @@
  */
 require("dotenv").config();
 const path = require("path");
+const { validarElenco, elencoPronto, registrarSnapshot } = require("./lobby-guards");
 const readline = require("readline");
 const protobuf = require("protobufjs");
 const SteamUser = require("steam-user");
@@ -139,6 +140,8 @@ let LobbyKick, ChatJoin, ChatJoinResp, ChatMsg;
 // Job atual (1 lobby por vez nesta V1 — bot único). Enquanto != null, o polling pausa.
 let jobAtivo = null; // { dbLobbyId, expectedPlayers, launched, steamLobbyId, matchId, invited[], membros[], cronometro, minutosRestantes, anunciados:Set }
 let processando = false;
+let gcConectado = false;
+let pollingIniciado = false;
 let chatChannelId = null; // id do canal de chat do lobby atual (pra postar as frases)
 let chatJoinPedido = false; // já pedi pra entrar no chat deste lobby?
 
@@ -260,15 +263,7 @@ function enforceSlots(lobby, botId) {
 }
 
 function capturaLobby(lobby) {
-  if (!lobby || !jobAtivo) return;
-  if (lobby.lobbyId) jobAtivo.steamLobbyId = String(lobby.lobbyId);
-  if (lobby.matchId && String(lobby.matchId) !== "0") jobAtivo.matchId = String(lobby.matchId);
-
-  // server_steam_id do servidor da partida (aparece no SO cache após o lançamento) —
-  // é o que o GetRealtimeStats exige pra telemetria AO VIVO (mesmos campos do spike).
-  const sid =
-    lobby.serverId || lobby.serverSteamId || lobby.gameServerSteamId || lobby.serverSteamID;
-  if (sid && String(sid) !== "0") jobAtivo.serverSteamId = String(sid);
+  if (!jobAtivo || !registrarSnapshot(jobAtivo, lobby) || jobAtivo.launched) return;
 
   const botId = client.steamID ? client.steamID.toString() : "";
 
@@ -294,27 +289,47 @@ function capturaLobby(lobby) {
   // LOCK POR SLOT: quem entrou no time/slot errado vai pro pool (não posiciona à força).
   enforceSlots(lobby, botId);
 
-  // Anuncia no chat cada jogador NOVO (cita o nome) e dispara a contagem no 1º que entra.
+  // A contagem já corre desde a abertura, mesmo se ninguém entrar.
   for (const m of jobAtivo.membros) {
     const sid = String(m.id);
     if (jobAtivo.anunciados.has(sid)) continue;
     jobAtivo.anunciados.add(sid);
     const faltam = Math.max(0, jobAtivo.expectedPlayers - jobAtivo.membros.length);
     anunciarEntrada(sid, faltam);
-    if (!jobAtivo.cronometro) iniciarCronometro(jobAtivo);
   }
+  agendarSeCompleta(jobAtivo);
+}
 
-  if (jobAtivo.launched) return;
-  // conta só quem já entrou num TIME (Iluminados=0 / Temidos=1); no pool não conta.
-  const players = (lobby.allMembers || []).filter(
-    (m) => String(m.id) !== botId && (m.team === 0 || m.team === 1)
-  );
-  if (jobAtivo.expectedPlayers >= 1 && players.length >= jobAtivo.expectedPlayers) {
-    jobAtivo.launched = true;
-    console.log(`[BOT] ${players.length}/${jobAtivo.expectedPlayers} jogadores entraram — lançando em 5s...`);
-    const job = jobAtivo;
-    setTimeout(() => lancarEFechar(job), 5000);
+function agendarSeCompleta(job) {
+  if (!elencoPronto(job) || !gcConectado) {
+    job.agendamento = null;
+    return;
   }
+  if (job.agendamento) return;
+  // Uma saída invalida o timer antigo, mesmo se o jogador voltar nesses 5s.
+  const ticket = Symbol();
+  job.agendamento = ticket;
+  setTimeout(async () => {
+    const pronto = () => jobAtivo === job && gcConectado && job.agendamento === ticket && elencoPronto(job);
+    if (!pronto()) return;
+    try {
+      const { data, error } = await supabase.from("lobbies").select("status, steam_lobby_id")
+        .eq("id", job.dbLobbyId).maybeSingle();
+      if (!pronto()) return; // o elenco pode mudar enquanto a leitura está em voo
+      if (error) {
+        job.agendamento = null;
+        agendarSeCompleta(job);
+        return;
+      }
+      if (data?.status !== "open" || data.steam_lobby_id !== job.steamLobbyId) {
+        return await liberarSeExterna(job, data);
+      }
+      await lancarEFechar(job);
+    } catch (err) {
+      console.error("[BOT] erro na confirmação da sala:", err.message);
+      await encerrarSemPartida(job, "Confirmação indisponível.");
+    }
+  }, 5000);
 }
 
 // Manda uma mensagem no chat do lobby (se já entrou no canal).
@@ -345,10 +360,10 @@ function anunciarEntrada(steamId, faltam) {
 function iniciarCronometro(job) {
   if (job.cronometro) clearInterval(job.cronometro);
   job.minutosRestantes = EXPIRA_MIN;
-  console.log(`[BOT] ⏰ 1º jogador entrou — contagem iniciada. Expira em ${EXPIRA_MIN} min.`);
+  console.log(`[BOT] Sala aberta. Expira em ${EXPIRA_MIN} min.`);
   enviarChatLobby(`Sala aberta. Expira em ${EXPIRA_MIN} minutos se não completar.`);
   job.cronometro = setInterval(async () => {
-    if (jobAtivo !== job) {
+    if (jobAtivo !== job || job.encerrando || job.launched) {
       clearInterval(job.cronometro);
       return;
     }
@@ -358,15 +373,7 @@ function iniciarCronometro(job) {
       job.cronometro = null;
       console.log("[BOT] ⏰ tempo esgotado sem completar — DESCARTANDO a sala (timeout).");
       enviarChatLobby("Tempo esgotado. Sala descartada.");
-      await descartarLobbySteam(job);
-      try {
-        await supabase
-          .from("lobbies")
-          .update({ status: "cancelled", bot_error: `timeout ${EXPIRA_MIN}min sem completar` })
-          .eq("id", job.dbLobbyId);
-      } catch (e) {}
-      await marcarBotLivre();
-      jobAtivo = null;
+      await encerrarSemPartida(job, `timeout ${EXPIRA_MIN}min sem completar`, "cancelled");
       return;
     }
     console.log(`[BOT] ⏰ o lobby expira em ${job.minutosRestantes} min...`);
@@ -463,6 +470,9 @@ client.on("loggedOn", () => {
 });
 
 dota2.on("connectedToGC", () => {
+  gcConectado = true;
+  if (pollingIniciado) return; // não duplicar timers nem sair da sala no reconnect
+  pollingIniciado = true;
   console.log("[BOT] GC do Dota CONECTADO. Saindo de lobby anterior e iniciando o polling...");
   try {
     dota2.sendRawBuffer(MSG_LEAVE_LOBBY, Buffer.from(LobbyLeave.encode(LobbyLeave.create({})).finish()));
@@ -554,28 +564,32 @@ function normalizeRealtime(d) {
 }
 
 dota2.on("disconnectedFromGC", (reason) => {
+  gcConectado = false;
+  if (jobAtivo) {
+    jobAtivo.agendamento = null;
+    jobAtivo.membros = []; // exigir um snapshot novo depois de reconectar
+  }
   console.log(`[BOT] GC desconectou (motivo ${reason}). Tentando reconectar...`);
 });
 
 // ---- Loop de polling: pega 1 partida pendente por vez --------------
 async function loop() {
-  if (processando) return;
+  if (!gcConectado || processando) return;
   processando = true;
   try {
     // Já tem lobby ativo? Em vez de pegar outro, VIGIA se o admin/criador descartou a
     // partida no painel (lobbies.status='cancelled') → expulsa todos e finaliza o lobby Steam.
     if (jobAtivo) {
-      const { data: cur } = await supabase
+      const job = jobAtivo;
+      if (job.launched || job.encerrando) return;
+      const { data: cur, error } = await supabase
         .from("lobbies")
-        .select("status")
+        .select("status, steam_lobby_id")
         .eq("id", jobAtivo.dbLobbyId)
         .maybeSingle();
-      if (cur && cur.status === "cancelled") {
-        console.log("[BOT] partida descartada no painel — finalizando o lobby Steam.");
-        const job = jobAtivo;
-        await descartarLobbySteam(job);
-        await marcarBotLivre();
-        jobAtivo = null;
+      if (error || job !== jobAtivo || job.launched || job.encerrando) return;
+      if (cur?.status !== "open" || cur.steam_lobby_id !== job.steamLobbyId) {
+        await liberarSeExterna(job, cur);
       } else {
         await baterHeartbeat(); // mantém a fila do site sabendo que o bot segue vivo/ocupado
       }
@@ -593,7 +607,14 @@ async function loop() {
       console.error("[BOT] erro ao consultar lobbies:", error.message);
       return;
     }
-    if (lobbies && lobbies.length > 0) await processarLobby(lobbies[0]);
+    if (lobbies && lobbies.length > 0 && gcConectado) {
+      try {
+        await processarLobby(lobbies[0]);
+      } catch (e) {
+        console.error("[BOT] falha ao preparar sala:", e.message);
+        if (jobAtivo) await encerrarSemPartida(jobAtivo, "Falha ao verificar ou criar a sala.");
+      }
+    }
   } catch (e) {
     console.error("[BOT] erro no loop:", e.message);
   } finally {
@@ -605,6 +626,11 @@ async function processarLobby(lobby) {
   // Trava o polling pra este job já no começo (evita pegar outro lobby no meio).
   jobAtivo = {
     dbLobbyId: lobby.id,
+    nome: `FORMULADOTA ${String(lobby.id).slice(0, 8)}`,
+    criacaoPedida: false,
+    publicado: false,
+    encerrando: false,
+    confirmada: false,
     expectedPlayers: 0,
     launched: false,
     steamLobbyId: null,
@@ -620,26 +646,34 @@ async function processarLobby(lobby) {
   };
   chatChannelId = null;
   chatJoinPedido = false;
+  const job = jobAtivo;
   await marcarBotOcupado(lobby.id); // fila do site: "bot ocupado" a partir de agora
-  console.log(`\n[BOT] === Nova partida ${lobby.id} === senha=${lobby.password} modo=${lobby.game_mode}`);
+  console.log(`\n[BOT] === Nova partida ${lobby.id} === modo=${lobby.game_mode}`);
 
   // Busca os jogadores e seus SteamIDs.
   // Fonte da verdade do vínculo Steam = tabela `steam_links` (coluna steam_id_64),
   // gravada pelo callback /auth/steam/callback. A coluna profiles.steam_id é LEGADA
   // e nunca é preenchida — ler dela deixava steamIds vazio e o bot não convidava ninguém.
   // Busca role + team (pro lock por slot) além do user_id.
-  const { data: lps } = await supabase
+  const { data: propostas, error: erroProposta } = await supabase
+    .from("match_proposals").select("status, match_size, assignments").eq("lobby_id", lobby.id);
+  if (erroProposta) throw new Error("Proposta indisponível.");
+  const { data: lps, error: erroElenco } = await supabase
     .from("lobby_players")
     .select("user_id, team, role")
     .eq("lobby_id", lobby.id);
+  if (erroElenco) throw new Error("Elenco indisponível.");
+  let vinculos = [];
   const userIds = (lps || []).map((p) => p.user_id);
   let steamIds = [];
   const steamByUser = new Map();
   if (userIds.length) {
-    const { data: links } = await supabase
+    const { data: links, error: erroLinks } = await supabase
       .from("steam_links")
-      .select("user_id, steam_id_64")
+      .select("user_id, steam_id_64, verified_at")
       .in("user_id", userIds);
+    if (erroLinks) throw new Error("Identificação Steam indisponível.");
+    vinculos = links;
     for (const l of links || []) {
       if (typeof l.steam_id_64 === "string" && RE_STEAMID64.test(l.steam_id_64)) {
         steamByUser.set(l.user_id, l.steam_id_64);
@@ -647,6 +681,7 @@ async function processarLobby(lobby) {
     }
     steamIds = [...steamByUser.values()];
   }
+  job.esperados = validarElenco(propostas, lps, vinculos, String(client.steamID));
   jobAtivo.expectedPlayers = steamIds.length;
   jobAtivo.invited = steamIds;
 
@@ -670,7 +705,7 @@ async function processarLobby(lobby) {
   await wait(800);
 
   const cfg = {
-    gameName: `FORMULADOTA ${String(lobby.id).slice(0, 8)}`,
+    gameName: job.nome,
     gameMode: GAME_MODE_MAP[lobby.game_mode] || 22,
     doPlayerDraft: false, // Player Draft via GC não sobe a partida; draft fica no site (decisão Pedro)
     // Servidor Valve pela REGIÃO da partida (lobbies.region, migration 121).
@@ -686,6 +721,8 @@ async function processarLobby(lobby) {
     passKey: lobby.password,
   };
 
+  if (!gcConectado) throw new Error("GC desconectado.");
+  job.criacaoPedida = true;
   try {
     dota2.sendRawBuffer(
       MSG_CREATE_LOBBY,
@@ -694,10 +731,13 @@ async function processarLobby(lobby) {
     console.log("[BOT] lobby Steam: create enviado.");
   } catch (e) {
     console.error("[BOT] erro no create:", e.message);
-    await falhar(lobby.id, "create falhou: " + e.message);
+    await encerrarSemPartida(job, "Falha ao criar sala no Dota.");
     return;
   }
-  await wait(2200);
+  // Nunca enviar convites ou tocar outra sala com base apenas no envio de CREATE.
+  if (!(await aguardarGC(job, () => job.steamLobbyId, 15000))) {
+    return encerrarSemPartida(job, "O Dota não confirmou a criação da sala.");
+  }
   try {
     dota2.sendRawBuffer(MSG_SET_DETAILS, Buffer.from(LobbySetDetails.encode(LobbySetDetails.create(cfg)).finish()));
   } catch (e) {}
@@ -717,8 +757,19 @@ async function processarLobby(lobby) {
   } catch (e) {}
   await wait(500);
 
+  // Só este worker pode convidar depois de vencer a gravação condicional.
+  const dados = { steam_lobby_id: job.steamLobbyId, bot_account_name: BOT_ID };
+  if (job.matchId) dados.dota_match_id = job.matchId;
+  const { data, error } = await supabase.from("lobbies").update(dados).eq("id", lobby.id)
+    .eq("status", "open").is("steam_lobby_id", null).select("id").maybeSingle();
+  if (error || !data) return encerrarSemPartida(job, error ? "Falha ao registrar a sala." : null);
+  job.publicado = true;
+  if (!gcConectado) return encerrarSemPartida(job, "GC desconectado durante a criação.");
+  iniciarCronometro(job);
+  agendarSeCompleta(job);
   // Convida cada jogador (popup no cliente Dota).
   for (const sid of steamIds) {
+    if (!gcConectado || job.launched || job.encerrando) break;
     try {
       dota2.sendRawBuffer(
         MSG_INVITE_LOBBY,
@@ -731,68 +782,83 @@ async function processarLobby(lobby) {
     await wait(300);
   }
 
-  // Grava steam_lobby_id de volta (marca como "criado" pra não reprocessar).
-  // No lobby de liga o dota_match_id já vem junto no SO cache — gravamos os DOIS
-  // aqui pra a URL canônica do site (= dota_match_id) ficar disponível cedo.
-  await wait(1500);
-  const updLobby = {
-    steam_lobby_id: jobAtivo.steamLobbyId || "created",
-    bot_account_name: BOT_ID,
-  };
-  if (jobAtivo.matchId) updLobby.dota_match_id = jobAtivo.matchId;
-  await supabase.from("lobbies").update(updLobby).eq("id", lobby.id);
+  console.log(`[BOT] Sala confirmada no Dota. Aguardando ${steamIds.length} jogadores.`);
+}
 
-  console.log(
-    `[BOT] ✅ Lobby pronto (steam_lobby_id=${jobAtivo.steamLobbyId || "?"}). ` +
-      `Convites: ${steamIds.length}. Aguardando os jogadores entrarem pra lançar...`
-  );
+async function aguardarGC(job, condicao, limiteMs) {
+  for (let t = 0; t < limiteMs && gcConectado && jobAtivo === job; t += 250) {
+    if (condicao()) return true;
+    await wait(250);
+  }
+  return Boolean(gcConectado && jobAtivo === job && condicao());
 }
 
 async function lancarEFechar(job) {
-  // Partida vai subir — para a contagem e os lembretes no chat.
-  if (job.cronometro) {
-    clearInterval(job.cronometro);
-    job.cronometro = null;
-  }
+  job.launched = true;
+  if (job.cronometro) clearInterval(job.cronometro);
   enviarChatLobby("Sala completa. Boa partida — e lembrem: a culpa nunca é do outro.");
-  console.log("[BOT] Lançando a partida...");
   try {
     dota2.sendRawBuffer(MSG_LAUNCH_LOBBY, Buffer.from(LobbyLaunch.encode(LobbyLaunch.create({})).finish()));
-  } catch (e) {
-    console.log("[BOT] erro no launch:", e.message);
+  } catch {
+    return encerrarSemPartida(job, "Erro ao solicitar início da partida.");
   }
-  await wait(6000); // espera o match_id E o server_steam_id aparecerem no SO cache
-  const matchId = job.matchId || null;
-  const serverSteamId = job.serverSteamId || null; // pro GetRealtimeStats (telemetria ao vivo)
-  try {
-    dota2.sendRawBuffer(MSG_ABANDON, Buffer.from(Abandon.encode(Abandon.create({})).finish()));
-    console.log("[BOT] bot abandonou o portão de loading (a partida sobe sem ele).");
-  } catch (e) {}
-  try {
-    dota2.sendRawBuffer(MSG_LEAVE_LOBBY, Buffer.from(LobbyLeave.encode(LobbyLeave.create({})).finish()));
-  } catch (e) {}
 
-  try {
-    const upd = { status: "in_progress", dota_match_id: matchId };
-    if (serverSteamId) upd.server_steam_id = serverSteamId; // habilita o poller ao vivo
-    await supabase.from("lobbies").update(upd).eq("id", job.dbLobbyId);
-  } catch (e) {
-    console.error("[BOT] erro ao gravar match_id:", e.message);
+  // Id de liga pré-alocado, timeout e envio bem-sucedido não são prova de partida.
+  if (!(await aguardarGC(job, () => job.confirmada, 30000))) {
+    return encerrarSemPartida(job, "O Dota não confirmou o início da partida.");
   }
-  console.log(
-    `[BOT] ✅ Partida ${job.dbLobbyId} LANÇADA. match_id=${matchId}. ` +
-      `server_steam_id=${serverSteamId || "(não capturado)"}. Liberando pro próximo.`
-  );
-  await marcarBotLivre();
-  jobAtivo = null; // libera o polling pro próximo job
+  const upd = { status: "in_progress", dota_match_id: job.matchId };
+  if (job.serverSteamId) upd.server_steam_id = job.serverSteamId;
+  try {
+    const { data, error } = await supabase.from("lobbies").update(upd).eq("id", job.dbLobbyId)
+      .eq("status", "open").eq("steam_lobby_id", job.steamLobbyId).select("id").maybeSingle();
+    if (error || !data) console.error("[BOT] Partida iniciada no Dota, mas não registrada:", job.dbLobbyId);
+    else console.log(`[BOT] Partida ${job.dbLobbyId} confirmada no Dota.`);
+  } finally {
+    try {
+      dota2.sendRawBuffer(MSG_ABANDON, Buffer.from(Abandon.encode(Abandon.create({})).finish()));
+    } catch {}
+    try {
+      dota2.sendRawBuffer(MSG_LEAVE_LOBBY, Buffer.from(LobbyLeave.encode(LobbyLeave.create({})).finish()));
+    } catch {}
+    await marcarBotLivre();
+    jobAtivo = null;
+  }
 }
 
-async function falhar(dbLobbyId, motivo) {
+async function liberarSeExterna(job, atual) {
+  // O dono pode ter iniciado uma sala manual pelo site ou o registro pode ter mudado
+  // de proprietário. Nesse caso sair sem expulsar jogadores nem alterar o registro.
+  if (atual && (atual.status !== "cancelled" || atual.steam_lobby_id !== job.steamLobbyId)) {
+    job.membros = [];
+  }
+  await encerrarSemPartida(job);
+}
+
+async function encerrarSemPartida(job, motivo, status = "bot_unavailable") {
+  if (job !== jobAtivo || job.encerrando) return;
+  job.encerrando = true;
+  if (job.cronometro) clearInterval(job.cronometro);
   try {
-    await supabase.from("lobbies").update({ status: "bot_unavailable", bot_error: motivo }).eq("id", dbLobbyId);
-  } catch (e) {}
-  await marcarBotLivre();
-  jobAtivo = null;
+    if (job.criacaoPedida) {
+      // Sem confirmação de launch não chutar um elenco que já pode estar jogando.
+      if (job.launched) job.membros = [];
+      await descartarLobbySteam(job);
+    }
+    if (motivo) {
+      const query = supabase.from("lobbies").update({ status, bot_error: motivo })
+        .eq("id", job.dbLobbyId).eq("status", "open");
+      const { error } = await (job.publicado
+        ? query.eq("steam_lobby_id", job.steamLobbyId)
+        : query.is("steam_lobby_id", null));
+      if (error) console.error("[BOT] Não foi possível encerrar a sala:", job.dbLobbyId);
+    }
+  } catch (err) {
+    console.error("[BOT] Falha ao encerrar a sala:", err.message);
+  } finally {
+    await marcarBotLivre();
+    jobAtivo = null;
+  }
 }
 
 process.on("SIGINT", () => {
