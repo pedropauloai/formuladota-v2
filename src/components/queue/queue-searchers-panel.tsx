@@ -14,7 +14,6 @@
 // get_queue_searchers (só ALIVE); refetch via realtime de queue_live_stats.
 
 import { useEffect, useId, useMemo, useRef, useState } from "react";
-import Image from "next/image";
 import { useTranslations } from "next-intl";
 import { Users, Check } from "lucide-react";
 import { createClient } from "@/lib/supabase/client";
@@ -25,7 +24,7 @@ import {
 } from "@/app/queue/actions";
 import { SeasonRankMedal } from "@/components/ui/season-rank-medal";
 import { UserHoverCard } from "@/components/profile/user-hover-card";
-import { XpAvatarRing } from "@/components/ui/xp-avatar-ring";
+import { QueuePlayerAvatar } from "./queue-player-avatar";
 import { ROLES, MODE_LABEL, MODE_ORDER } from "@/lib/queue/constants";
 import { QueueRoleIcon, QueueRoleCount, QueueRoleTotals, roleOffers } from "./queue-role";
 
@@ -395,18 +394,7 @@ function AvatarStack({
     <>
       <span className="flex flex-wrap gap-y-1">
         {searchers.slice(0, max).map((s, i) => {
-          const img = s.avatar ? (
-            <Image
-              src={s.avatar}
-              alt=""
-              width={24}
-              height={24}
-              className="size-6 rounded-sm object-cover"
-              unoptimized
-            />
-          ) : (
-            <span className="block size-6 rounded-sm bg-bg-elevated" aria-hidden="true" />
-          );
+          const img = <QueuePlayerAvatar player={s} appearance={s.appearance} size={24} stack />;
           return (
             <span
               key={s.userId}
@@ -442,14 +430,7 @@ function SearcherRow({ s }: { s: QueueSearcher }) {
         className="flex min-w-0 flex-1 items-center gap-2"
       >
         {/* Avatar com anel de XP + badge de nível (padrão da plataforma). */}
-        <XpAvatarRing
-          src={s.avatar}
-          alt={s.name}
-          fallback={s.name.slice(0, 2).toUpperCase()}
-          level={s.level}
-          pct={s.xpPct}
-          size={24}
-        />
+        <QueuePlayerAvatar player={s} appearance={s.appearance} size={24} />
         {/* Medalha FORMULADOTA da season (entre foto e nome, fiel ao Dota). */}
         <SeasonRankMedal mmr={s.mmr} size="sm" className="shrink-0" />
         <span className="min-w-0 flex-1 truncate font-body text-xs text-text-body hover:text-text-display">

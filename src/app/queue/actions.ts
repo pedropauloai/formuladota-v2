@@ -8,6 +8,7 @@
 import { revalidatePath } from "next/cache";
 import { createClient } from "@/lib/supabase/server";
 import { createServiceClient } from "@/lib/supabase/service";
+import type { QueueAvatarAppearance } from "@/lib/queue/avatar-appearance";
 import { xpProgress } from "@/lib/levels";
 import type { Database } from "@/types/database";
 import { getFeatureFlags } from "@/lib/queries/feature-flags";
@@ -86,6 +87,7 @@ export type QueueGameMode =
 // filadas + nível/HONOR de cada waiting. Refetchado pelo realtime da fila.
 export interface QueueSearcher {
   userId: string;
+  appearance?: QueueAvatarAppearance;
   name: string;
   avatar: string | null;
   roles: QueueRole[];
@@ -114,11 +116,21 @@ export async function getQueueSearchers(): Promise<QueueSearcher[]> {
     mmr?: number | null;
     total_xp?: number | null;
   })[];
+  // O RPC define quem é visível; a consulta adicional usa apenas esses IDs e o mesmo RLS.
+  const cosmetics = rows.length
+    ? await import("@/lib/queries/cosmetics")
+        .then(({ getPublicCompactCosmeticsByUserIds }) =>
+          getPublicCompactCosmeticsByUserIds(supabase, rows.map((r) => r.user_id)),
+        )
+        .catch(() => null)
+    : null;
   return rows.map((r) => {
+    const equipped = cosmetics?.get(r.user_id);
     const modes = Array.isArray(r.game_modes) ? (r.game_modes as QueueGameMode[]) : [];
     const xp = xpProgress(typeof r.total_xp === "number" ? r.total_xp : 0);
     return {
       userId: r.user_id,
+      ...(equipped && { appearance: { ring: equipped.ring, frame: equipped.frame } }),
       name: r.name,
       avatar: r.avatar,
       roles: Array.isArray(r.roles) ? (r.roles as QueueRole[]) : [],
