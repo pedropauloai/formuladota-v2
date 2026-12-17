@@ -41,10 +41,10 @@ function encontrarHref(html: string, path: string) {
 describe("retorno pelos botões reais de Shards", () => {
   const cosmeticos = { nivel: 1, itens: [] };
   it.each([
-    ["pt", "/planos#shards", "/vincular/steam"],
-    ["en", "/plans#shards", "/link/steam"],
-    ["es", "/planes#shards", "/vincular/steam"],
-  ] as const)("leva %s de volta à seção após autenticar", (locale, retorno, caminhoSteam) => {
+    ["pt", "/planos/shards", "/vincular/steam"],
+    ["en", "/plans/shards", "/link/steam"],
+    ["es", "/planes/shards", "/vincular/steam"],
+  ] as const)("leva %s de volta à loja após autenticar", (locale, retorno, caminhoSteam) => {
     const pacotes = render(locale, createElement(Pacotes, {
       pacotes: [{
         id: "fixture", slug: "fixture", label: "Pacote fictício", precoCents: 1_000,

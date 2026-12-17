@@ -199,7 +199,7 @@ async function annualRefund(browser, buyer, prices, shards) {
 
 /** "Como ganhar Shards" mostra o que o banco credita. */
 async function earnBlock(page, creditedBonus) {
-  await openPlanos(page);
+  await page.goto(`${BASE}/planos/shards`, { waitUntil: "domcontentloaded" });
   await page.locator("[data-shards-ganhar]").first().waitFor({ timeout: 60_000 });
   const { data: regras, error } = await db.rpc("progresso_regras");
   if (error) throw new Error(`progresso_regras: ${error.message}`);
@@ -233,6 +233,7 @@ async function captures(browser) {
     await shotAt(page, "#bp-titulo", `battlepass-mensal-${w}x${h}.png`);
     await choosePlan(page, "anual");
     await shotAt(page, "#bp-titulo", `battlepass-anual-${w}x${h}.png`);
+    await page.goto(`${BASE}/planos/shards`, { waitUntil: "domcontentloaded" });
     await shotAt(page, "[data-shards-ganhar]", `como-ganhar-shards-${w}x${h}.png`);
     done.push(`${w}x${h}`);
     await context.close();

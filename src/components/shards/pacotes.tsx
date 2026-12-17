@@ -1,6 +1,6 @@
 "use client";
 
-// Os pacotes de Shards na /planos: três cartões com os Shards, o bônus e o preço, e o Pix ou o cartão na própria
+// Os pacotes de Shards na /planos/shards: três cartões com os Shards, o bônus e o preço, e o Pix ou o cartão na própria
 // página. O pagamento em aberto abre dentro do cartão do pacote escolhido (os outros continuam à mão); a página
 // confere o Mercado Pago a cada 4 s e, quando o pagamento cai, mostra os Shards que entraram (o crédito é do
 // banco, migration 224).
@@ -8,7 +8,11 @@
 import { useEffect, useRef, useState, useTransition, type ReactNode } from "react";
 import { useRouter } from "next/navigation";
 import { useLocale, useTranslations } from "next-intl";
-import { CheckCircle2, CreditCard, Gem, LogIn } from "lucide-react";
+import { CheckCircle2, CreditCard, LogIn } from "lucide-react";
+import { Comparador, GravuraDoPacote } from "./vitrine";
+import { sugerirPacote } from "./sugestao";
+import styles from "./vitrine.module.css";
+import { cn } from "@/lib/utils";
 import { Link } from "@/i18n/navigation";
 import { useSound } from "@/lib/sound/hooks";
 import { formatarNumero } from "@/lib/progresso/extrato";
@@ -16,7 +20,7 @@ import { linkDeEntradaDosShards } from "@/lib/loja/shards/retorno";
 import type { Pacote } from "@/lib/loja/shards/pacotes";
 import type { PedidoDeShardsPendente } from "@/lib/loja/shards/server";
 import { comprarShards, conferirCompraDeShards } from "@/app/planos/shards-actions";
-import { CtaWarp, Panel, Price, plate } from "@/components/v2";
+import { CtaWarp, Panel, plate } from "@/components/v2";
 import { BrandGlyph } from "@/components/loja/brand-glyph";
 import { PixPanel } from "@/components/loja/pix-panel";
 import { CardPaymentBox } from "@/components/loja/card-payment-box";
@@ -73,29 +77,28 @@ function PagamentoPendente({ pendente, mpPublicKey, onConferir }: { pendente: Pe
 interface CartaoProps {
   pacote: Pacote;
   destaque: boolean;
+  grau: number;
+  sugestao: boolean;
   logado: boolean;
   ocupado: string | null;
   pagamento: ReactNode;
   onComprar: (m: Metodo) => void;
 }
 
-function CartaoDoPacote({ pacote, destaque, logado, ocupado, pagamento, onComprar }: CartaoProps) {
+function CartaoDoPacote({ pacote, destaque, grau, sugestao, logado, ocupado, pagamento, onComprar }: CartaoProps) {
   const t = useTranslations("shards");
   const locale = useLocale();
   const [outroMeio, setOutroMeio] = useState(false);
   const comPagamento = pagamento !== null && !outroMeio;
   return (
-    <Panel tone={destaque ? "gold" : "neutral"} shadow={destaque ? "gold" : "dark"} className="flex flex-col gap-4 p-5" data-shards-pacote={pacote.slug}>
-      <div className="flex min-h-7 items-start justify-between gap-2">
-        <span className="flex items-center gap-2 text-sm font-medium uppercase tracking-wide text-text-muted">
-          <Gem size={16} className="text-info" aria-hidden="true" /> Shards
-        </span>
-        {pacote.bonusPct > 0 && <span className={plate({ kind: "tag", tone: "gold" })}>{t("bonus", { pct: pacote.bonusPct })}</span>}
-      </div>
-      <p className="font-display-condensed text-[3.6rem] leading-[0.85] tabular-nums text-gold [text-shadow:0_0_24px_var(--fd-raw-gold-glow)]">{formatarNumero(pacote.shards)}</p>
-      <Price cents={pacote.precoCents} className="text-[2rem]" />
+    <Panel
+      tone={destaque ? "gold" : "neutral"} shadow={destaque ? "gold" : "dark"}
+      wrapperClassName="min-w-0" className={cn(styles.pack, "flex flex-col gap-4 p-5")}
+      role="group" aria-label={pacote.label} data-shards-pacote={pacote.slug} data-sugestao={sugestao ? "1" : "0"}
+    >
+      <GravuraDoPacote pacote={pacote} grau={grau} />
       {!logado ? (
-        <a href={linkDeEntradaDosShards("login", locale)} className={plate({ kind: "brand", block: true })}>
+        <a href={linkDeEntradaDosShards("login", locale)} className={cn(plate({ kind: "brand", block: true }), "whitespace-normal px-2 py-1 text-center")}>
           <CtaWarp />
           <LogIn size={18} aria-hidden="true" /> {t("loginCta")}
         </a>
@@ -174,26 +177,33 @@ function useCompra(pendente: PedidoDeShardsPendente | null) {
 export function Pacotes({ pacotes, logado, pendente, mpPublicKey }: PacotesProps) {
   const t = useTranslations("shards");
   const { ocupado, erro, creditado, comprar, conferirAgora } = useCompra(pendente);
+  const [texto, setTexto] = useState("");
+  const sugestao = sugerirPacote(texto, pacotes);
   const maior = Math.max(...pacotes.map((p) => p.shards));
   const aberto = creditado === null ? pendente : null;
+  const indicado = !aberto && sugestao.tipo === "pacote" ? sugestao.pacote.id : null;
+  const emFoco = aberto?.pacoteId ?? indicado;
 
   return (
     <section aria-labelledby="shards-comprar" className={SECAO}>
-      <h3 id="shards-comprar" className={TITULO_SECAO}>
-        {t("buyTitle")}
-      </h3>
+      <div className="flex flex-wrap items-center justify-between gap-3">
+        <h2 id="shards-comprar" className={TITULO_SECAO}>{t("buyTitle")}</h2>
+        {!aberto && <Comparador texto={texto} sugestao={sugestao} onChange={setTexto} />}
+      </div>
       {creditado !== null && (
         <p role="status" data-shards-creditado={creditado} className="flex items-center gap-2 rounded-sm border border-success/40 bg-success/10 px-3 py-2 text-sm text-text-display">
           <CheckCircle2 size={18} className="shrink-0 text-success" aria-hidden="true" /> {t("paid", { count: formatarNumero(creditado) })}
         </p>
       )}
-      <div className="grid grid-cols-1 items-start gap-4 sm:grid-cols-3 2xl:gap-5">
+      <div className={styles.packs}>
         {/* A chave muda com o pedido novo (outro meio ou outro pacote): o cartão volta ao estado de pagamento. */}
         {pacotes.map((p) => (
           <CartaoDoPacote
             key={`${p.id}:${aberto?.pacoteId === p.id ? aberto.id : ""}`}
             pacote={p}
-            destaque={p.shards === maior}
+            grau={p.shards === maior ? 3 : p.bonusPct > 0 ? 2 : 1}
+            sugestao={indicado === p.id}
+            destaque={emFoco ? emFoco === p.id : sugestao.tipo === "vazio" && p.shards === maior}
             logado={logado}
             ocupado={ocupado}
             pagamento={aberto?.pacoteId === p.id ? <PagamentoPendente pendente={aberto} mpPublicKey={mpPublicKey} onConferir={conferirAgora} /> : null}

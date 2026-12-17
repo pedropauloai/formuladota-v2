@@ -2,6 +2,7 @@ import { createElement } from "react";
 import { renderToStaticMarkup } from "react-dom/server";
 import { describe, expect, it, vi } from "vitest";
 import { plate } from "@/components/v2/plate";
+import { POSITION_ICON } from "@/lib/dota/hero-assets";
 import { DashboardBottomBar } from "./bottom-bar";
 import type { PlayMenuState } from "@/lib/play-menu-preference";
 
@@ -49,6 +50,17 @@ describe("menu de buscar partida restaurado", () => {
     expect(html).toContain('aria-haspopup="dialog"');
     expect(html).toContain(plate({ kind: "cta" }));
     expect(html).not.toContain('href="/fila"');
+  });
+
+  it("usa os cinco ícones do Meta e mantém a seleção da busca", () => {
+    const html = render({ s: "expanded", r: ["offlane"] });
+    const buttons = (html.match(/<button\b.*?<\/button>/g) ?? [])
+      .filter((button) => button.includes("/dota/positions/"));
+    expect(buttons).toHaveLength(5);
+    Object.values(POSITION_ICON).forEach((icon, i) => {
+      expect(buttons[i]).toContain(`src="${icon}"`);
+      expect(buttons[i]).toContain(`aria-pressed="${i === 2}"`);
+    });
   });
 
   it("mantém as ações competitivas desabilitadas durante a pausa", () => {

@@ -38,6 +38,7 @@ import {
   Vote,
   type LucideIcon,
 } from "lucide-react";
+import { ShardIcon } from "@/components/shards/shard-icon";
 import { cn } from "@/lib/utils";
 import { plate } from "@/components/v2";
 import { UserAvatar } from "@/components/ui/avatar";
@@ -45,7 +46,7 @@ import type { HeroiBusca } from "@/lib/busca/herois";
 import type { ChavePagina } from "@/lib/busca/paginas";
 
 // Os mesmos ícones da barra de cima e da coluna do admin.
-const ICONE: Record<ChavePagina, LucideIcon> = {
+const ICONE: Record<ChavePagina, LucideIcon | typeof ShardIcon> = {
   fila: ListOrdered,
   sala: Headphones,
   partidas: Swords,
@@ -53,6 +54,7 @@ const ICONE: Record<ChavePagina, LucideIcon> = {
   meta: BarChart3,
   loja: ShoppingBag,
   planos: Crown,
+  shards: ShardIcon,
   liga: Award,
   ranking: Medal,
   mmr: Trophy,

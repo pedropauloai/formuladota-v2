@@ -1,13 +1,14 @@
 "use client";
 
-// Arrependimento na /planos: os pacotes que ainda se devolvem (pagos há menos de 7 dias e nunca usados) e os que
+// Arrependimento na /planos/shards: os pacotes que ainda se devolvem (pagos há menos de 7 dias e nunca usados) e os que
 // já começaram a voltar. Devolver pede o segundo toque: o dinheiro volta pelo Mercado Pago e os Shards saem do
 // saldo na mesma operação (regra do "não gasto" em docs/loja/shards.md).
 
 import { useState, useTransition } from "react";
 import { useRouter } from "next/navigation";
 import { useTranslations } from "next-intl";
-import { CheckCircle2, Gem, RotateCcw } from "lucide-react";
+import { CheckCircle2, RotateCcw } from "lucide-react";
+import { ShardIcon } from "./shard-icon";
 import { useSound } from "@/lib/sound/hooks";
 import { formatPrice } from "@/lib/loja/money";
 import { formatarNumero } from "@/lib/progresso/extrato";
@@ -29,7 +30,7 @@ function Linha({ pacote, armado, ocupado, onDevolver }: { pacote: PacoteADevolve
     <li data-shards-devolucao={pacote.id} data-andamento={andamento ? "1" : "0"} className={cn(panel("neutral"), "flex flex-wrap items-center justify-between gap-3 px-4 py-3")}>
       <div className="min-w-0 space-y-0.5">
         <p className="flex items-center gap-2 text-sm font-semibold text-text-display">
-          <Gem size={14} className="text-info" aria-hidden="true" />
+          <ShardIcon size={14} />
           {t("refundRow", { count: formatarNumero(pacote.shards), price: preco, date: DIA.format(new Date(pacote.pagoEm)) })}
         </p>
         <p className="text-sm text-text-muted">
@@ -79,9 +80,9 @@ export function Devolucoes({ pacotes }: { pacotes: PacoteADevolver[] }) {
 
   return (
     <section aria-labelledby="shards-devolver" className={SECAO}>
-      <h3 id="shards-devolver" className={TITULO_SECAO}>
+      <h2 id="shards-devolver" className={TITULO_SECAO}>
         {t("refundTitle")}
-      </h3>
+      </h2>
       {recado && (
         <p role={recado.ok ? "status" : "alert"} data-shards-recado-devolucao={recado.ok ? "ok" : "erro"} className={cn("flex items-center gap-2 rounded-sm border px-3 py-2 text-sm", recado.ok ? "border-success/40 bg-success/10 text-text-display" : "border-error/40 bg-error/10 text-text-body")}>
           {recado.ok && <CheckCircle2 size={18} className="shrink-0 text-success" aria-hidden="true" />}

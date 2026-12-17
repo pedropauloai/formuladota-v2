@@ -4,7 +4,8 @@
 
 import type { ReactNode } from "react";
 import { useTranslations } from "next-intl";
-import { Crown, Gem, Package, Swords, Trophy } from "lucide-react";
+import { Crown, Package, Swords, Trophy } from "lucide-react";
+import { ShardIcon } from "./shard-icon";
 import { formatPrice } from "@/lib/loja/money";
 import { formatarNumero } from "@/lib/progresso/extrato";
 import type { ComoGanhar as Regras } from "@/lib/progresso/regras";
@@ -16,7 +17,7 @@ const SUBTITULO = "font-display-condensed text-[1.6rem] uppercase leading-none t
 function Shards({ valor, mais = true }: { valor: number; mais?: boolean }) {
   return (
     <span className="inline-flex items-center gap-1 font-display-condensed text-[1.5rem] leading-none tabular-nums text-gold">
-      <Gem size={14} className="text-info" aria-hidden="true" />
+      <ShardIcon size={14} />
       {mais ? "+" : ""}
       {formatarNumero(valor)}
     </span>
@@ -136,21 +137,21 @@ export function ComoGanhar({ regras, battlepassAVenda }: { regras: Regras; battl
   const t = useTranslations("shards");
   return (
     <section aria-labelledby="shards-ganhar" data-shards-ganhar className={SECAO}>
-      <h3 id="shards-ganhar" className={TITULO_SECAO}>
+      <h2 id="shards-ganhar" className={TITULO_SECAO}>
         {t("earnTitle")}
-      </h3>
+      </h2>
       <div className="grid gap-4 lg:grid-cols-[minmax(0,1.2fr)_minmax(0,0.8fr)]">
         <Panel wrapperClassName="h-full" className="h-full px-5 py-2">
           <FontesDeShards regras={regras} battlepassAVenda={battlepassAVenda} />
         </Panel>
         <Panel wrapperClassName="h-full" className="h-full space-y-1 px-5 pb-2 pt-4">
-          <h4 className={SUBTITULO}>{t("earnXpTitle")}</h4>
+          <h3 className={SUBTITULO}>{t("earnXpTitle")}</h3>
           <FontesDeXp xp={regras.xp} />
         </Panel>
       </div>
       {regras.niveis.length > 0 && (
         <Panel className="space-y-3 p-5">
-          <h4 className={SUBTITULO}>{t("earnLevelsTitle")}</h4>
+          <h3 className={SUBTITULO}>{t("earnLevelsTitle")}</h3>
           <ShardsPorNivel niveis={regras.niveis} />
         </Panel>
       )}

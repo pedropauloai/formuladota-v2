@@ -2,7 +2,7 @@ import { describe, expect, it } from "vitest";
 import { LIGA_TABS, principalTabDefs, type TopBarTabFlags } from "./top-bar-tabs";
 
 // O estado de hoje: loja ligada; liga, sala de voz e Ranked com PRO desligados.
-const HOJE: TopBarTabFlags = { showRankedComPro: false, showLoja: true, showLiga: false, showSala: false };
+const HOJE: TopBarTabFlags = { showRankedComPro: false, showLoja: true, showLiga: false, showTimesTorneios: false, showSala: false };
 const hrefs = (flags: Partial<TopBarTabFlags> = {}) => principalTabDefs({ ...HOJE, ...flags }).map((d) => d.href);
 
 describe("abas principais do topbar", () => {
@@ -34,13 +34,14 @@ describe("abas principais do topbar", () => {
     expect(hrefs()).not.toContain("/ranked-com-pro");
   });
 
-  it("Times e Torneios continuam fechados até a liga voltar", () => {
+  it("o Find pode ficar ligado com Times e Torneios escondidos", () => {
     expect([...LIGA_TABS].sort()).toEqual(["times", "torneios"]);
-    for (const href of ["/times", "/torneios"]) {
-      expect(hrefs({ showLiga: false })).not.toContain(href);
-      expect(hrefs({ showLiga: true })).toContain(href);
-    }
-    expect(hrefs({ showLiga: true }).slice(-2)).toEqual(["/times", "/torneios"]);
+    expect(hrefs({ showLiga: true, showTimesTorneios: false })).toEqual(hrefs());
+  });
+
+  it("Times e Torneios aparecem só com a chave própria e a Liga ligada", () => {
+    expect(hrefs({ showLiga: false, showTimesTorneios: true })).toEqual(hrefs());
+    expect(hrefs({ showLiga: true, showTimesTorneios: true }).slice(-2)).toEqual(["/times", "/torneios"]);
   });
 
   it("a Sala de voz vem logo depois da Liga, só com a flag sala_voz", () => {
@@ -50,7 +51,7 @@ describe("abas principais do topbar", () => {
   });
 
   it("o Battlepass não é aba de navegação: vive na placa dourada da direita (PPA, 02/12/2026)", () => {
-    const tudoLigado = { showRankedComPro: true, showLoja: true, showLiga: true, showSala: true, ...{ showBattlepass: true } };
+    const tudoLigado = { showRankedComPro: true, showLoja: true, showLiga: true, showTimesTorneios: true, showSala: true, ...{ showBattlepass: true } };
     expect(principalTabDefs(tudoLigado).map((d) => d.href)).not.toContain("/planos");
     expect(principalTabDefs(tudoLigado).map((d) => d.key)).not.toContain("battlepass");
   });

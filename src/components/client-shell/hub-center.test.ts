@@ -77,6 +77,17 @@ describe("capa Jogar, Evoluir e Personalizar", () => {
     expect(unavailable).toContain('data-home-mini="methodology"');
   });
 
+  it("exibe os cinco emblemas decorativos sem criar atalhos ou focos extras", () => {
+    const html = render({ showLiga: true });
+    const icons = [...html.matchAll(/<svg[^>]*data-home-emblem="([^"]+)"[^>]*>/g)];
+    expect(icons.map((icon) => icon[1])).toEqual(["jogar", "evoluir", "personalizar", "battlepass", "methodology"]);
+    for (const [icon] of icons) {
+      expect(icon).toContain('aria-hidden="true"');
+      expect(icon).toContain('focusable="false"');
+    }
+    expect(render({ showBattlepass: false })).not.toContain('data-home-emblem="battlepass"');
+  });
+
   it("preserva o placar móvel depois dos minis e não repete História de partidas", () => {
     const html = render({
       mobileHistory: createElement("a", { href: "/partidas", "data-mobile-history": "liga" }, "Placar recente"),

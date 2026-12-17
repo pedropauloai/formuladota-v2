@@ -4,7 +4,7 @@
 // níveis e o histórico antigo de XP saíram da tela.
 
 import { getLocale, getTranslations } from "next-intl/server";
-import { Gem } from "lucide-react";
+import { ShardIcon } from "@/components/shards/shard-icon";
 import { Panel } from "@/components/v2";
 import { XpAvatarRing } from "@/components/ui/xp-avatar-ring";
 import { getEquippedForUser, type EquippedCosmetics } from "@/lib/queries/cosmetics";
@@ -128,7 +128,7 @@ async function Nivel({ identidade, xpTotal, premioDoProximo }: { identidade: Ide
               {premioDoProximo > 0 && (
                 <span className="inline-flex items-center gap-1.5 text-text-muted">
                   {t("proximoNivel", { nivel: proximo })}
-                  <Gem size={13} className="text-info" aria-hidden="true" />
+                  <ShardIcon size={13} />
                   <span className="tabular-nums text-gold">+{formatarNumero(premioDoProximo)}</span>
                 </span>
               )}
@@ -144,7 +144,7 @@ async function Saldo({ shards }: { shards: number }) {
   const t = await getTranslations("perfil");
   return (
     <div className="flex items-center gap-4 border-border-subtle lg:border-l lg:pl-8" data-progresso-shards={shards}>
-      <Gem size={40} className="shrink-0 text-info" aria-hidden="true" />
+      <ShardIcon size={48} className="shrink-0" />
       <p className="flex flex-col">
         <span className={NUMERO_GRANDE}>{formatarNumero(shards)}</span>
         <span className={cn(ROTULO, "mt-1")}>{t("shardsLabel")}</span>
@@ -204,7 +204,7 @@ function LinhaDoExtrato({
         {linha.shards !== 0 && (
           <>
             {comSinal(linha.shards)}
-            <Gem size={12} className="text-info" aria-label={shardsLabel} />
+            <ShardIcon size={12} aria-label={shardsLabel} />
           </>
         )}
       </span>

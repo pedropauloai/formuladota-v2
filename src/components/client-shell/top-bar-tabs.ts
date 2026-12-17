@@ -1,4 +1,4 @@
-// Partidas e Ranking são consultas públicas; Times e Torneios seguem a fila competitiva.
+// Partidas e Ranking são públicos. Times e Torneios têm uma chave própria na Liga.
 export type PrincipalTabKey =
   | "subirMmr"
   | "liga"
@@ -29,7 +29,7 @@ const PRINCIPAL_TAB_DEFS: readonly PrincipalTabDef[] = [
   { href: "/torneios", key: "torneios" },
 ];
 
-/** As abas que só existem com a liga ligada. */
+/** Abas da Liga que só aparecem quando o admin libera as duas. */
 export const LIGA_TABS: ReadonlySet<PrincipalTabKey> = new Set(["times", "torneios"]);
 
 export interface TopBarTabFlags {
@@ -37,8 +37,10 @@ export interface TopBarTabFlags {
   showRankedComPro: boolean;
   /** Flag loja: abas "Fila" e "Loja" (sem a loja não há fila da party). */
   showLoja: boolean;
-  /** Flag fila_competitiva (a liga): abas "Times" e "Torneios". */
+  /** Flag fila_competitiva: a Liga precisa estar disponível para abrir suas abas. */
   showLiga: boolean;
+  /** Flag times_torneios_nav: visibilidade das abas Times e Torneios. */
+  showTimesTorneios: boolean;
   /** Flag sala_voz: aba da sala de voz pública da live (/sala). */
   showSala: boolean;
 }
@@ -49,7 +51,7 @@ export function principalTabDefs(flags: TopBarTabFlags): PrincipalTabDef[] {
     if (def.key === "subirMmr") return flags.showRankedComPro;
     if (def.key === "fila" || def.key === "loja") return flags.showLoja;
     if (def.key === "sala") return flags.showSala;
-    if (LIGA_TABS.has(def.key)) return flags.showLiga;
+    if (LIGA_TABS.has(def.key)) return flags.showLiga && flags.showTimesTorneios;
     return true;
   });
 }

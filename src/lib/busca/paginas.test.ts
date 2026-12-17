@@ -10,6 +10,7 @@ const DESLIGADO: FiltroPaginas = {
   logado: false,
   admin: false,
   loja: false,
+  lojaShards: false,
   sala: false,
   liga: false,
   rankedComPro: false,
@@ -22,6 +23,12 @@ const chaves = (filtro: Partial<FiltroPaginas>) => paginasDaBusca({ ...DESLIGADO
 describe("páginas da busca: filtro por chave e por admin", () => {
   it("visitante com tudo desligado vê só as páginas abertas", () => {
     expect(chaves({})).toEqual(["meta", "liga", "partidas", "ranking", "mmr", "overlay", "planos", "novidades", "conduta"]);
+  });
+
+  it("separa a loja de Shards da loja e só a oferece com a chave própria", () => {
+    expect(chaves({ loja: true, admin: true })).not.toContain("shards");
+    expect(chaves({ lojaShards: true })).toContain("shards");
+    expect(TODAS_AS_PAGINAS.find((p) => p.chave === "shards")?.href).toBe("/planos/shards");
   });
 
   it("quem entrou ganha coleção, perfil e configurações", () => {

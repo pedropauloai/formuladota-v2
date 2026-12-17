@@ -3,7 +3,7 @@
 // extrato.
 
 import { useTranslations } from "next-intl";
-import { Gem } from "lucide-react";
+import { ShardIcon } from "@/components/shards/shard-icon";
 import { Link } from "@/i18n/navigation";
 import { formatarNumero } from "@/lib/progresso/extrato";
 import { cn } from "@/lib/utils";
@@ -21,7 +21,7 @@ export function ShardsCounter({ shards, className }: { shards: number; className
         className
       )}
     >
-      <Gem size={14} className="shrink-0 text-info" aria-hidden="true" />
+      <ShardIcon size={20} className="shrink-0" />
       <span className="font-display-condensed text-[1.3rem] leading-none tabular-nums text-gold">{valor}</span>
     </Link>
   );

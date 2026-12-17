@@ -5,12 +5,13 @@
 
 import { signInWithDiscordReturning } from "@/app/login/actions";
 import { Link } from "@/i18n/navigation";
-import { ArrowRight, ChartNoAxesCombined, Crown, Palette, Swords, Timer, type LucideIcon } from "lucide-react";
+import { ArrowRight } from "lucide-react";
 import { useCallback, useEffect, useState, type ReactNode } from "react";
 import { useLocale, useTranslations } from "next-intl";
 import { cn } from "@/lib/utils";
 import { Embers, lift, panel, Panel, textLink, v2Page } from "@/components/v2";
 import { abrirMenuJogar } from "./play-menu-evento";
+import { HubEmblem } from "./hub-emblem";
 import styles from "./hub-center.module.css";
 import { PAGINA_RELATORIO } from "@/lib/analise/retorno-relatorio";
 
@@ -71,7 +72,6 @@ type PortalId = "jogar" | "evoluir" | "personalizar";
 
 interface Portal {
   id: PortalId;
-  icon: LucideIcon;
   title: string;
   detail: string;
   description: string;
@@ -116,20 +116,19 @@ function PortalAction({ portal }: { portal: Portal }) {
 }
 
 function PortalCard({ portal }: { portal: Portal }) {
-  const Icon = portal.icon;
   return (
     <li className="min-w-0">
       <Panel
         as="article"
-        tone={portal.id === "jogar" ? "shine" : "neutral"}
-        className={cn(styles.portal, styles[portal.id], "flex h-full min-w-0 flex-col")}
+        tone="shine"
+        className={cn(styles.card, styles[portal.id], "flex h-full min-w-0 flex-col")}
         wrapperClassName="h-full"
         data-home-portal={portal.id}
       >
         <div aria-hidden="true" className={styles.art} />
         <div className={styles.copy}>
           <p className="flex items-center gap-1.5 font-body text-sm font-semibold leading-tight text-gold-bright">
-            <Icon size={15} aria-hidden="true" className="shrink-0" />
+            <HubEmblem kind={portal.id} />
             {portal.detail}
           </p>
           <h2 className="mt-1 font-display-condensed text-[clamp(1.65rem,4cqi,2.25rem)] uppercase leading-none text-text-display">
@@ -151,7 +150,6 @@ function usePortals({ isVisitor, showLiga, showRelatorio }: Pick<HubCenterProps,
   const t = useTranslations("capa");
   const jogar: Portal = {
     id: "jogar",
-    icon: Swords,
     title: t("playTitle"),
     detail: t(showLiga ? "playDetail" : "playPaused"),
     description: t(showLiga ? "playRulesBody" : "playPreviewBody"),
@@ -159,7 +157,6 @@ function usePortals({ isVisitor, showLiga, showRelatorio }: Pick<HubCenterProps,
   };
   const evoluir: Portal = {
     id: "evoluir",
-    icon: ChartNoAxesCombined,
     title: t("improveTitle"),
     detail: t(showRelatorio ? "reportDetail" : "metaDetail"),
     description: t(showRelatorio ? "reportBody" : "metaBody"),
@@ -168,7 +165,6 @@ function usePortals({ isVisitor, showLiga, showRelatorio }: Pick<HubCenterProps,
   };
   const personalizar: Portal = {
     id: "personalizar",
-    icon: Palette,
     title: t("styleTitle"),
     detail: t("styleDetail"),
     description: t("styleBody"),
@@ -224,15 +220,15 @@ function HomeMini({ kind, title, detail }: {
   detail: string;
 }) {
   const isPass = kind === "battlepass";
-  const Icon = isPass ? Crown : Timer;
   return (
     <Link
       href={isPass ? "/planos" : "/metodologia"}
       prefetch={false}
-      className={cn(panel(isPass ? "gold" : "neutral"), lift(), styles.mini, styles[kind])}
+      className={cn(panel("shine"), lift(), styles.card, styles.mini, styles[kind])}
       data-home-mini={kind}
     >
-      <Icon size={20} aria-hidden="true" className={styles.miniIcon} />
+      <span aria-hidden="true" className={styles.miniArt} />
+      <HubEmblem kind={kind} className={styles.miniIcon} />
       <span className={styles.miniCopy}>
         <strong className={styles.miniTitle}>{title}</strong>
         <span className={styles.miniDetail}>{detail}</span>
@@ -252,6 +248,7 @@ export function HubCenter({ isVisitor, showRankedComPro, showLiga, showRelatorio
       <section
         className={cn(
           v2Page,
+          styles.deck,
           "@container relative z-[1] mx-auto flex min-h-full w-full max-w-6xl flex-col justify-center gap-3 px-4 py-3 sm:px-6 xl:gap-5 xl:py-5 hero:gap-7",
         )}
       >

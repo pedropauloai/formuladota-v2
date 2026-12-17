@@ -48,6 +48,7 @@ import { DashboardTopBar } from "./top-bar";
 import { getCommunityCounters } from "@/actions/community";
 import { getFeatureFlags } from "@/lib/queries/feature-flags";
 import { minhasPartidasOn } from "@/lib/analise/flag";
+import { lojaShardsOn } from "@/lib/loja/shards/flag";
 import { battlepassVendaOn } from "@/lib/battlepass/flag";
 import { condutaLigaOn } from "@/lib/conduta/flag";
 import { paginasRotuladas } from "@/lib/busca/paginas-server";
@@ -244,8 +245,9 @@ export async function ClientShell({
   const queuePaused = !featureFlags.fila_competitiva;
   // Flag salas_manuais: criar e entrar em sala criada pelo jogador têm chave própria, separada da busca.
   const roomsPaused = !featureFlags.salas_manuais;
-  // A liga desligada tira do site o que era dela: abas de Ranking, Times e Torneios, Mural e top do ranking.
+  // O Find e os elementos da Liga seguem a flag competitiva; as duas abas têm controle próprio.
   const showLiga = featureFlags.fila_competitiva;
+  const showTimesTorneios = featureFlags.times_torneios_nav;
   // Flag sala_voz: a aba da sala de voz pública da live entra na barra ao lado da Fila.
   const showSala = featureFlags.sala_voz;
   // Flag battlepass_venda: a aba do Battlepass entra no menu junto com a venda (a mesma leitura da /planos).
@@ -259,6 +261,7 @@ export async function ClientShell({
     logado: !isVisitor,
     admin: adminFlag,
     loja: showLoja,
+    lojaShards: await lojaShardsOn(),
     sala: showSala,
     liga: showLiga,
     rankedComPro: showRankedComPro,
@@ -317,6 +320,7 @@ export async function ClientShell({
             showRankedComPro={showRankedComPro}
             showLoja={showLoja}
             showLiga={showLiga}
+            showTimesTorneios={showTimesTorneios}
             showSala={showSala}
             showBattlepass={showBattlepass}
             showMinhasPartidas={showMinhasPartidas}
@@ -464,6 +468,7 @@ export async function ClientShell({
         showRankedComPro={showRankedComPro}
         showLoja={showLoja}
         showLiga={showLiga}
+        showTimesTorneios={showTimesTorneios}
         showSala={showSala}
         showBattlepass={showBattlepass}
         showMinhasPartidas={showMinhasPartidas}

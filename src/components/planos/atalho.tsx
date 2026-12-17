@@ -1,8 +1,9 @@
 // Atalhos para o relatório disponível nesta conta e para os recursos de assinantes.
 
 import { useTranslations } from "next-intl";
-import { ArrowRight, FileSearch, Gem, ListChecks } from "lucide-react";
+import { ArrowRight, FileSearch, ListChecks } from "lucide-react";
 import { Link } from "@/i18n/navigation";
+import { BP_HEX } from "@/components/battlepass/layout";
 import { cn } from "@/lib/utils";
 import { HexBadge, Panel, plate } from "@/components/v2";
 import type { AcaoRelatorioGratis } from "@/lib/analise/acao-planos";
@@ -22,47 +23,30 @@ export function LinkRelatorioGratis({ acao, className }: { acao: AcaoRelatorioGr
 export function AtalhoGratis({ acao }: { acao: AcaoRelatorioGratis }) {
   const t = useTranslations("battlepass");
   return (
-    <Panel className="flex items-start gap-4 p-5" data-bp-atalho="gratis">
-      <HexBadge size={44}>
-        <FileSearch size={18} className="text-gold" aria-hidden="true" />
-      </HexBadge>
-      <div className="min-w-0 space-y-3">
-        <div className="space-y-1">
-          <p className="font-display-condensed text-[1.45rem] uppercase leading-[0.95] text-text-display">{t("freeReportTitle")}</p>
+    <Panel className="flex flex-wrap items-center gap-x-4 gap-y-3 p-4" data-bp-atalho="gratis">
+      <div className="flex min-w-0 flex-[1_1_18rem] gap-3">
+        <HexBadge size={38} className={BP_HEX}>
+          <FileSearch size={18} className="text-gold" aria-hidden="true" />
+        </HexBadge>
+        <div className="min-w-0 space-y-1">
+          <h3 className="font-display-condensed text-[1.4rem] uppercase leading-none text-text-display">{t("freeReportTitle")}</h3>
           {acao.tipo === "testar" && <p className="font-body text-sm leading-snug text-text-muted">{t("freeReportText")}</p>}
         </div>
-        <LinkRelatorioGratis acao={acao} className={plate({ kind: "ghost", small: true })} />
       </div>
+      <LinkRelatorioGratis acao={acao} className={plate({ kind: "ghost" })} />
     </Panel>
   );
 }
 
-const LINHA = cn(plate({ kind: "ghost", block: true }), "justify-between");
-
-/** Para quem assina: Minhas partidas (com a chave ligada) e a loja de Shards (quando ela está na página). */
-export function AtalhoAssinante({ partidas, shards }: { partidas: boolean; shards: boolean }) {
+export function AtalhoAssinante() {
   const t = useTranslations("battlepass");
-  if (!partidas && !shards) return null;
   return (
-    <div className="grid gap-2" data-bp-atalho="assinante">
-      {partidas && (
-        <Link href="/me?tab=conta" className={LINHA}>
-          <span className="flex items-center gap-2">
-            <ListChecks size={16} aria-hidden="true" />
-            {t("memberMatches")}
-          </span>
-          <ArrowRight size={14} aria-hidden="true" />
-        </Link>
-      )}
-      {shards && (
-        <a href="#shards" className={LINHA}>
-          <span className="flex items-center gap-2">
-            <Gem size={16} aria-hidden="true" />
-            {t("memberShards")}
-          </span>
-          <ArrowRight size={14} aria-hidden="true" />
-        </a>
-      )}
-    </div>
+    <Link href="/me?tab=conta" data-bp-atalho="assinante" className={cn(plate({ kind: "ghost", block: true }), "justify-between")}>
+      <span className="flex items-center gap-2">
+        <ListChecks size={16} aria-hidden="true" />
+        {t("memberMatches")}
+      </span>
+      <ArrowRight size={14} aria-hidden="true" />
+    </Link>
   );
 }

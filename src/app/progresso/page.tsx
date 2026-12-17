@@ -9,7 +9,9 @@ import { getTranslations } from "next-intl/server";
 import { getCurrentUser } from "@/lib/supabase/server";
 import { ClientShell } from "@/components/client-shell/shell";
 import { TabProgresso } from "@/components/profile/tab-progresso";
-import { v2Page } from "@/components/v2";
+import { Link } from "@/i18n/navigation";
+import { lojaShardsOn } from "@/lib/loja/shards/flag";
+import { v2Page, plate } from "@/components/v2";
 import { cn } from "@/lib/utils";
 
 export async function generateMetadata(): Promise<Metadata> {
@@ -24,12 +26,15 @@ export default async function ProgressoPage() {
   const user = await getCurrentUser();
   if (!user) redirect("/");
 
-  const t = await getTranslations("account");
+  const [t, ts, loja] = await Promise.all([getTranslations("account"), getTranslations("shards"), lojaShardsOn()]);
 
   return (
     <ClientShell currentRoute="/progresso" hideRightSidebar>
       <div className={cn(v2Page, "mx-auto w-full max-w-6xl space-y-5 overflow-x-clip px-4 py-6 md:px-8 md:py-8 min-[2600px]:max-w-[1500px]")}>
-        <h1 className="font-display-condensed text-[2.6rem] uppercase leading-none text-text-display">{t("progressTitle")}</h1>
+        <div className="flex flex-wrap items-center justify-between gap-2">
+          <h1 className="font-display-condensed text-[2.6rem] uppercase leading-none text-text-display">{t("progressTitle")}</h1>
+          {loja && <Link href="/planos/shards" prefetch={false} className={plate({ kind: "ghost" })}>{ts("storeTitle")}</Link>}
+        </div>
         <TabProgresso userId={user.id} isOwn />
       </div>
     </ClientShell>

@@ -1,13 +1,14 @@
 "use client";
 
 import { useState } from "react";
-import { RoleIcon } from "@/components/match/role-icon";
+import { QueueRoleCount, QueueRoleIcon } from "@/components/queue/queue-role";
+import type { QueuePosition } from "@/lib/queue/constants";
 import { plate } from "@/components/v2";
 import { cn } from "@/lib/utils";
 import { FIND_DEMO_IDEAL, findDemoCount, proximoFindDemo, type FindDemoRole } from "./find-demo-state";
 
 function LinhaDaFuncao({ role, pos, label, selected, count, onSelect }: {
-  role: FindDemoRole; pos: number; label: string; selected: boolean;
+  role: FindDemoRole; pos: QueuePosition; label: string; selected: boolean;
   count: number; onSelect: (r: FindDemoRole) => void;
 }) {
   return (
@@ -15,15 +16,15 @@ function LinhaDaFuncao({ role, pos, label, selected, count, onSelect }: {
       <button type="button" aria-pressed={selected} onClick={() => onSelect(role)} data-demo-role={role}
         className={cn("flex min-h-11 w-full items-center gap-3 rounded-sm border px-3 text-left focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-gold",
           selected ? "border-play-primary/70 bg-play-primary/10 text-text-display" : "border-border-subtle bg-bg-deep/70 text-text-body hover:border-border-strong")}>
-        <RoleIcon slot={pos} size={18} label="" />
+        <QueueRoleIcon pos={pos} size={18} />
         <span className="min-w-0 flex-1 break-words text-sm">{label}</span>
-        <span className="font-display-condensed text-lg tabular-nums">{count}/{FIND_DEMO_IDEAL}</span>
+        <QueueRoleCount pos={pos} count={count} target={FIND_DEMO_IDEAL} />
       </button>
     </li>
   );
 }
 
-type FuncaoDemo = { role: FindDemoRole; pos: number; label: string; selected: string; searching: string };
+type FuncaoDemo = { role: FindDemoRole; pos: QueuePosition; label: string; selected: string; searching: string };
 type TextosDemo = { title: string; notice: string; roles: string; start: string; stop: string };
 
 export function FindDemo({ funcoes, textos }: { funcoes: FuncaoDemo[]; textos: TextosDemo }) {

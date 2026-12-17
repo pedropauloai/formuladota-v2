@@ -27,6 +27,7 @@ import { SeasonRankMedal } from "@/components/ui/season-rank-medal";
 import { UserHoverCard } from "@/components/profile/user-hover-card";
 import { XpAvatarRing } from "@/components/ui/xp-avatar-ring";
 import { ROLES, MODE_LABEL, MODE_ORDER } from "@/lib/queue/constants";
+import { QueueRoleIcon, QueueRoleCount, QueueRoleTotals, roleOffers } from "./queue-role";
 
 const ROLE_TARGET = 2; // jogadores por função pra fechar partida cheia
 const ROLE_IDS: QueueRole[] = ROLES.map((r) => r.id);
@@ -164,13 +165,7 @@ export function QueueSearchersPanel({
   // Quantos jogadores OFERECEM cada função (headcount; flexível conta em cada uma que topa).
   // Base intuitiva do nudge (Pedro 2026-07-01): substitui o X/2 de vagas — que confundia,
   // pois um flexível enche 1 vaga só e fazia a função marcada aparecer "0/2".
-  const offers = useMemo(() => {
-    const o: Record<QueueRole, number> = {
-      safelane: 0, midlane: 0, offlane: 0, support: 0, support_dedicated: 0,
-    };
-    for (const s of visible) for (const r of s.roles) if (r in o) o[r as QueueRole] += 1;
-    return o;
-  }, [visible]);
+  const offers = useMemo(() => roleOffers(visible), [visible]);
   const myRoleSet = useMemo(() => new Set(myRoles ?? []), [myRoles]);
   // Funções carentes (menos de 2 ofertas) que EU ainda não cubro → o que vale a pena pegar.
   const neededRoles = ROLES.filter((r) => offers[r.id] < ROLE_TARGET && !myRoleSet.has(r.id));
@@ -206,6 +201,8 @@ export function QueueSearchersPanel({
           ))}
         </div>
       )}
+
+      {!onToggleRole && total > 0 && <QueueRoleTotals offers={offers} />}
 
       {/* QUEM: stack deduplicado */}
       {total === 0 ? (
@@ -308,21 +305,15 @@ export function QueueSearchersPanel({
                   title={t(r.key)}
                   className={`flex w-full items-center gap-2 rounded-sm border px-2 py-1.5 transition-colors ${rowCls}`}
                 >
-                  <Image
-                    src={`/dota/positions/pos-${r.pos}.png`}
-                    alt=""
-                    width={16}
-                    height={16}
-                    className="size-4 shrink-0 object-contain"
-                    aria-hidden="true"
-                  />
+                  <QueueRoleIcon pos={r.pos} size={16} />
                   <span
-                    className={`flex-1 text-left font-display text-[0.72rem] font-semibold uppercase tracking-wide ${
+                    className={`min-w-0 flex-1 break-words text-left font-display text-[0.72rem] font-semibold uppercase tracking-wide ${
                       on ? "text-play-primary" : isFull ? "text-text-muted" : "text-gold"
                     }`}
                   >
                     {t(r.key)}
                   </span>
+                  <QueueRoleCount pos={r.pos} count={covered} />
                   {/* Vagas: 2 pontos — cheio verde / falta dourado / vazio contornado. */}
                   <span className="flex items-center gap-1" aria-hidden="true">
                     {Array.from({ length: ROLE_TARGET }).map((_, i) => (
@@ -362,7 +353,7 @@ export function QueueSearchersPanel({
                 title={t(r.key)}
                 className="flex items-center gap-1 rounded-sm border border-border-subtle bg-bg-elevated px-1.5 py-0.5 font-display text-[0.7rem] font-semibold uppercase tracking-wide text-text-muted"
               >
-                <Image src={`/dota/positions/pos-${r.pos}.png`} alt="" width={14} height={14} className="size-3.5 shrink-0 object-contain" aria-hidden="true" />
+                <QueueRoleIcon pos={r.pos} size={14} />
                 <span className="truncate">{t(r.key)}</span>
               </span>
             ))}
@@ -443,6 +434,7 @@ function AvatarStack({
 }
 
 function SearcherRow({ s }: { s: QueueSearcher }) {
+  const t = useTranslations("playMenu");
   return (
     <li className="flex items-center gap-2 rounded-sm border border-border-subtle/60 bg-bg-surface px-2 py-1">
       <UserHoverCard
@@ -466,15 +458,7 @@ function SearcherRow({ s }: { s: QueueSearcher }) {
       </UserHoverCard>
       <span className="flex shrink-0 items-center gap-0.5">
         {ROLES.filter((r) => s.roles.includes(r.id)).map((r) => (
-          <Image
-            key={r.id}
-            src={`/dota/positions/pos-${r.pos}.png`}
-            alt=""
-            width={14}
-            height={14}
-            className="size-3.5 object-contain"
-            aria-hidden="true"
-          />
+          <QueueRoleIcon key={r.id} pos={r.pos} size={14} label={t(r.key)} />
         ))}
       </span>
       {/* Modo(s) que o jogador está buscando. */}
