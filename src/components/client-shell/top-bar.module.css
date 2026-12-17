@@ -597,3 +597,22 @@
     padding-inline: 0.125rem;
   }
 }
+
+/* O sino continua sendo um link. A seta abre a prévia por teclado ou toque. */
+.bar .newsToggle {
+  width: 1.5rem;
+}
+
+.newsPanel {
+  position: absolute;
+  inset-block-start: 100%;
+  inset-inline-end: 0;
+  z-index: var(--z-modal);
+  width: min(22rem, calc(100vw - 1rem));
+}
+
+.newsScroll {
+  max-height: min(14rem, calc(100dvh - 7rem));
+  overflow-y: auto;
+  overscroll-behavior: contain;
+}

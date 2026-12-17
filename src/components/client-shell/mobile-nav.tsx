@@ -9,22 +9,27 @@ import { Link } from "@/i18n/navigation";
 import { Menu, X, Monitor, MessageSquare, BookOpen, LogIn, LogOut, Palette, Bell, LineChart, LayoutGrid } from "lucide-react";
 import { useTranslations } from "next-intl";
 import { signOut, signInWithDiscord } from "@/app/login/actions";
-import { Tooltip } from "@/components/ui/tooltip";
 import { LanguageSwitcher } from "@/components/i18n/language-switcher";
+import { NewsPreviewEntries, type NewsPreviewEntry } from "./top-bar-news";
 
 type Tab = { href: string; label: string; live?: boolean };
 
-type Access = { isVisitor: boolean; showOverlay?: boolean };
+type Access = { isVisitor: boolean; showOverlay?: boolean; showMinhasPartidas?: boolean };
 
 const shortcut = "flex min-h-11 items-center gap-2.5 px-3 font-body text-base text-text-body transition-colors hover:bg-bg-elevated hover:text-text-display focus-visible:bg-bg-elevated focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-gold-bright";
 
-function ShortcutLinks({ isVisitor, showOverlay, close }: Access & { close: () => void }) {
+function ShortcutLinks({ isVisitor, showOverlay, showMinhasPartidas, close }: Access & { close: () => void }) {
   const t = useTranslations();
   return (
     <>
       {!isVisitor && (
         <Link href="/colecao" onClick={close} className={shortcut}>
           <Palette size={16} aria-hidden="true" /> {t("shell.collection")}
+        </Link>
+      )}
+      {!isVisitor && showMinhasPartidas && (
+        <Link href="/me?tab=conta" onClick={close} className={shortcut}>
+          <LineChart size={16} aria-hidden="true" /> {t("minhasPartidas.atalho")}
         </Link>
       )}
       {showOverlay && (
@@ -42,24 +47,22 @@ function ShortcutLinks({ isVisitor, showOverlay, close }: Access & { close: () =
   );
 }
 
-export function ShortcutsPopover({ isVisitor, showOverlay, className }: Access & { className: string }) {
+export function ShortcutsPopover({ isVisitor, showOverlay, showMinhasPartidas, className }: Access & { className: string }) {
   const [open, setOpen] = useState(false);
   const t = useTranslations("shell");
   const label = t("shortcuts");
   return (
     <Popover.Root open={open} onOpenChange={setOpen}>
-      <Tooltip content={label} contentClassName={open ? "hidden" : undefined} side="bottom" focusable={false} className="h-full">
-        <Popover.Trigger className={className} aria-label={label}>
-          <LayoutGrid size={16} aria-hidden="true" />
-        </Popover.Trigger>
-      </Tooltip>
+      <Popover.Trigger className={className} aria-label={label} openOnHover delay={90} closeDelay={120}>
+        <LayoutGrid size={16} aria-hidden="true" />
+      </Popover.Trigger>
       <Popover.Portal>
         <Popover.Positioner side="bottom" align="end" sideOffset={5} collisionPadding={8} className="z-[var(--z-modal)]">
           <Popover.Popup
             aria-label={label}
             className="max-h-[var(--available-height)] w-64 overflow-y-auto border border-border-strong border-t-gold bg-bg-deep p-1.5 shadow-[var(--shadow-cinematic)]"
           >
-            <ShortcutLinks isVisitor={isVisitor} showOverlay={showOverlay} close={() => setOpen(false)} />
+            <ShortcutLinks isVisitor={isVisitor} showOverlay={showOverlay} showMinhasPartidas={showMinhasPartidas} close={() => setOpen(false)} />
           </Popover.Popup>
         </Popover.Positioner>
       </Popover.Portal>
@@ -75,12 +78,13 @@ export function MobileNav({
   showOverlay,
   showMinhasPartidas,
   unread = 0,
+  changelogPreview = [],
 }: Access & {
   principalTabs: Tab[];
   visibility?: string;
   contextualTabs: Tab[];
-  showMinhasPartidas?: boolean;
   unread?: number;
+  changelogPreview?: NewsPreviewEntry[];
 }) {
   const [open, setOpen] = useState(false);
   const t = useTranslations();
@@ -116,15 +120,16 @@ export function MobileNav({
             <nav aria-label={t("topbar.mainNavAria")} className="flex-1 overflow-y-auto p-2">
               {!isVisitor && (
                 <div className="mb-2 border-b border-border-subtle pb-2 sm:hidden">
-                  <Link href="/novidades" onClick={close} className={shortcut}>
+                  <Link href="/novidades" onClick={close} className={shortcut} aria-label={unread > 0 ? `${t("shell.news")} (${unread})` : undefined}>
                     <Bell size={16} aria-hidden="true" /> {t("shell.news")}
-                    {unread > 0 && <span className="ml-auto bg-brand-primary px-1.5 text-sm text-text-display">{unread}</span>}
+                    {unread > 0 && <span aria-hidden="true" className="ml-auto bg-brand-primary px-1.5 text-sm text-text-display">{unread}</span>}
                   </Link>
-                  {showMinhasPartidas && (
-                    <Link href="/me?tab=conta" onClick={close} className={shortcut}>
-                      <LineChart size={16} aria-hidden="true" /> {t("minhasPartidas.atalho")}
-                    </Link>
-                  )}
+                  <details>
+                    <summary className="min-h-11 cursor-pointer px-3 py-2.5 text-sm text-text-muted hover:text-text-display focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-gold-bright">
+                      {t("shell.newsPreview")}
+                    </summary>
+                    <NewsPreviewEntries entries={changelogPreview} close={close} />
+                  </details>
                 </div>
               )}
               {principalTabs.map((tab) => (
@@ -161,7 +166,8 @@ export function MobileNav({
               )}
 
               <div className="my-2 h-px bg-border-subtle" />
-              <ShortcutLinks isVisitor={isVisitor} showOverlay={showOverlay} close={close} />
+              <p className="px-3 pt-1 font-display text-xs uppercase tracking-wider text-text-muted">{t("shell.shortcuts")}</p>
+              <ShortcutLinks isVisitor={isVisitor} showOverlay={showOverlay} showMinhasPartidas={showMinhasPartidas} close={close} />
             </nav>
 
             <div className="flex items-center justify-between gap-2 border-t border-border-subtle p-3">
