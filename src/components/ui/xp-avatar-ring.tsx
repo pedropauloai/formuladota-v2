@@ -54,8 +54,8 @@ interface Props {
   tracadoReflexo?: boolean;
   /** Variação de acabamento na superfície de destaque; não é dado de posse. */
   tracadoPreset?: TracadoPreset;
-  /** No perfil/coleção, anima os modelos já animados apenas durante uma volta. */
-  molduraEmDestaque?: boolean;
+  /** Uma volta ao interagir, ou loop automático nos miniperfis abertos. */
+  molduraEmDestaque?: boolean | "loop";
   /**
    * Liga o BRILHO WebGL na ponta da barra (fagulhas + calda). Cada instância é 1 contexto
    * WebGL — caro e limitado pelo navegador (~10-16 por página). Por isso é OPT-IN: só nos
@@ -169,7 +169,12 @@ export function XpAvatarRing({
       aria-label={t("xpRingAria", { level, pct: Math.round(clamped * 100) })}
     >
       {/* Moldura equipa somente a camada externa; o nível não depende dela. */}
-      <MolduraEquipada frame={frame} destaque={molduraEmDestaque} reproduzir={tracadoReflexo} preset={tracadoPreset} />
+      <MolduraEquipada
+        frame={frame}
+        destaque={molduraEmDestaque === true}
+        reproduzir={tracadoReflexo || (molduraEmDestaque === "loop" && frame?.kind !== "solid")}
+        preset={tracadoPreset}
+      />
       {/* Borda-progresso */}
       <svg
         className={cn("absolute inset-0", cfg.color)}
