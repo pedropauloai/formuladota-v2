@@ -1,7 +1,8 @@
 import { useId } from "react";
+import type { FrameModel } from "@/lib/cosmetics";
 import s from "./aro.module.css";
 
-export type Modelo = "aco" | "mare" | "tracado" | "coroa" | "forja" | "dourada" | "mistica" | "cobre" | "gelo" | "raio" | "eclipse";
+export type Modelo = FrameModel | "forja" | "dourada" | "mistica";
 export type TracadoPreset = "pulso" | "feixe" | "faiscas";
 type Props = {
   modelo: Modelo;

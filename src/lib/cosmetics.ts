@@ -49,8 +49,19 @@ export function profileThemeThumbCss(css: string | null): string | null {
   );
 }
 
-/** O miniperfil só carrega miniaturas instaladas. Capas antigas/externas mantêm o fundo neutro. */
+// Estes SVGs locais são vetoriais, sem mídia externa e menores que 36 kB.
+// A lista é de arte instalada, NÃO de concessões ou IDs da coleção.
+const MINI_PROFILE_ART = new Set([
+  'url("/cosmeticos/fundos/vigilia-do-rio.svg")',
+  'url("/cosmeticos/fundos/estandarte-da-forja.svg")',
+  'url("/cosmeticos/fundos/orrerio-do-eclipse.svg")',
+  'url("/cosmeticos/fundos/portal-das-mares.svg")',
+  'url("/cosmeticos/fundos/bosque-do-ocaso.svg")',
+]);
+
+/** Só arte instalada; capas antigas ou externas mantêm o fundo neutro. */
 export function miniProfileThemeCss(css: string | null): string | null {
+  if (css && MINI_PROFILE_ART.has(css)) return css;
   const thumb = profileThemeThumbCss(css);
   return thumb && /^url\("\/dota\/backgrounds\/bg-(?:0[1-9]|10)-thumb\.jpg"\)$/.test(thumb)
     ? thumb
@@ -79,7 +90,12 @@ export type RingAsset =
   | { kind: "effect"; effect: RingEffectId } // efeito cosmético rico plugável
   | { kind: "none" };
 export type SmokeAsset = { mid: string; hot: string };
+// Compartilhados com o provador. Só o catálogo define quem possui cada peça.
+export const FRAME_MODELS = ["aco", "cobre", "mare", "gelo", "tracado", "raio", "coroa", "eclipse"] as const;
+export type FrameModel = (typeof FRAME_MODELS)[number];
+
 export type FrameAsset =
+  | { kind: "aro"; model: FrameModel }
   | { kind: "none" }
   | { kind: "solid"; color: "brand" | "gold" }
   | { kind: "animated"; color: "brand" | "gold" }
@@ -206,6 +222,10 @@ export function asSmokeAsset(ref: Record<string, unknown>): SmokeAsset | null {
 }
 
 export function asFrameAsset(ref: Record<string, unknown>): FrameAsset {
+  if (ref.kind === "aro") {
+    const model = FRAME_MODELS.find((id) => id === ref.model);
+    return model ? { kind: "aro", model } : { kind: "none" };
+  }
   if (ref.kind === "tracado") return { kind: "tracado" };
   if (
     (ref.kind === "solid" || ref.kind === "animated") &&
