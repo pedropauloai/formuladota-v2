@@ -1,34 +1,25 @@
 /* Os três recortes vêm das miniaturas do próprio acervo, não do vídeo da capa.
-   Só a luz sobre o metal se move. A arte não toma o espaço do texto. */
+   O recorte não se move: a ilustração cresce dentro dele. */
 .jogar {
+  --hub-rest: var(--hub-idle, 1);
   --scene: url("/dota/backgrounds/bg-10-thumb.jpg");
-  --light: var(--color-play-primary);
 }
 
-.evoluir {
-  --scene: url("/dota/backgrounds/bg-09-thumb.jpg");
-  --light: var(--color-text-display);
-}
-
-.personalizar {
-  --scene: url("/dota/backgrounds/bg-02-thumb.jpg");
-  --light: var(--color-gold-bright);
-}
+.evoluir { --scene: url("/dota/backgrounds/bg-09-thumb.jpg"); }
+.personalizar { --scene: url("/dota/backgrounds/bg-02-thumb.jpg"); }
 
 .art {
   position: relative;
   overflow: hidden;
   height: clamp(5.5rem, 14cqi, 10rem);
-  background: var(--scene) center / cover;
   mask-image: linear-gradient(black 60%, transparent);
 }
 
-.art::after {
+:is(.art, .miniArt)::before {
   content: "";
   position: absolute;
   inset: 0;
-  transform: translateX(-100%);
-  background: linear-gradient(115deg, transparent 29%, color-mix(in oklab, var(--light) 36%, transparent) 50%, transparent 60%);
+  background: var(--scene) var(--position, center) / cover no-repeat;
 }
 
 .copy {
@@ -100,33 +91,55 @@
   }
 }
 
+/* Destaque único, sem apagar o anel de foco quando o mouse está sobre outro cartão. */
+.deck:has(.card:focus-visible, .card :focus-visible) { --hub-idle: 0; }
+.card:is(:focus-visible, :has(:focus-visible)) { --hub-action: var(--hub-keyboard, 1); }
+
+@media (hover: hover) and (pointer: fine) {
+  .deck:has(.card:hover) {
+    --hub-idle: 0;
+    --hub-keyboard: 0;
+  }
+
+  .deck .card:hover { --hub-action: 1; }
+}
+
+/* A placa shine do kit v2 já tem o metal e a aresta em ouro. Uma borda
+   opaca cobre essa aresta nos demais cartões, sem deslocar o conteúdo. */
+.card {
+  --hub-edge: max(var(--hub-rest, 0), var(--hub-action, 0));
+  border-color: color-mix(in oklab, var(--rim), transparent calc(100% * var(--hub-edge)));
+}
+
+.card::after { opacity: var(--hub-edge); animation: none; }
+
+.mini:focus-visible {
+  outline: 2px solid var(--color-text-display);
+  outline-offset: 3px;
+}
+
 @media (prefers-reduced-motion: no-preference) {
-  .portal {
-    transition: transform var(--motion-duration-standard) var(--motion-ease-soft-landing);
+  .card { transition: border-color var(--motion-duration-micro) var(--motion-ease-soft-landing); }
+  .card::after {
+    --beam-angle: calc(215deg * var(--hub-action, 0));
+    transition:
+      opacity var(--motion-duration-micro) var(--motion-ease-soft-landing),
+      --beam-angle var(--motion-duration-hero) var(--motion-ease-soft-landing);
   }
 
-  .art::after {
-    animation: reflexo var(--motion-duration-cinematic) var(--motion-ease-cinematic) 1;
-  }
-
-  .evoluir .art::after { animation-delay: var(--motion-duration-standard); }
-  .personalizar .art::after { animation-delay: var(--motion-duration-hero); }
-
-  .portal:is(:hover, :focus-within) {
-    transform: translateY(-3px);
-  }
-
-  .portal:is(:hover, :focus-within) .art::after {
-    animation: reflexoAtivo var(--motion-duration-cinematic) var(--motion-ease-cinematic) 1;
+  :is(.art, .miniArt)::before {
+    transform: scale(calc(1 + 0.065 * var(--hub-action, 0)));
+    transition: transform var(--motion-duration-hero) var(--motion-ease-snappy);
   }
 }
 
-@keyframes reflexo {
-  to { transform: translateX(100%); }
+@media (prefers-reduced-motion: reduce) {
+  .card :is(button, a):hover > svg { transform: none; transition: none; }
 }
 
-@keyframes reflexoAtivo {
-  to { transform: translateX(100%); }
+@media (forced-colors: active) {
+  .card { border-color: CanvasText; }
+  .mini:focus-visible { outline-color: Highlight; }
 }
 
 /* A medalha é uma ilustração do ranking, não a medalha do visitante. */
@@ -216,29 +229,25 @@
 }
 
 .battlepass {
-  --mini-art: url("/cosmeticos/fundos/estandarte-da-forja.svg");
+  --scene: url("/cosmeticos/fundos/estandarte-da-forja.svg");
   --mini-tint: var(--color-gold-bright);
-  --mini-position: 68% 35%;
 }
 
 .methodology {
-  --mini-art: url("/dota/backgrounds/bg-08-thumb.jpg");
+  --scene: url("/dota/backgrounds/bg-08-thumb.jpg");
   --mini-tint: var(--color-text-display);
-  --mini-position: 68% 35%;
 }
 
-.mini::before {
+.miniArt {
+  --position: 68% 35%;
   position: absolute;
   z-index: -1;
   inset: 1px 1px 1px 24%;
-  content: "";
-  background: var(--mini-art) var(--mini-position) / cover no-repeat;
+  overflow: hidden;
   mask-image: linear-gradient(to right, transparent 7%, black);
   opacity: 0.7;
   pointer-events: none;
 }
-
-.mini:is(:hover, :focus-visible) { border-color: color-mix(in oklab, var(--mini-tint) 68%, transparent); }
 
 .miniIcon, .miniArrow {
   flex-shrink: 0;
@@ -279,10 +288,11 @@
 }
 
 @container (width < 31rem) {
-  .miniIcon { display: none; }
-  .mini::before { opacity: 0.48; }
+  .miniIcon { width: 1.125rem; height: 1.125rem; padding: 0; border: 0; }
+  .miniArrow { display: none; }
+  .miniArt { opacity: 0.48; }
 }
 
-@container (width < 17rem) {
+@container (width < 21rem) {
   .miniGrid { grid-template-columns: minmax(0, 1fr); }
 }
