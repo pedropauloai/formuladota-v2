@@ -397,18 +397,19 @@ function ExpandedPanel({
   const t = useTranslations("shell");
   const name = persona ?? t("anon");
   const ownAppearance = useOwnCosmeticPreview(currentUserId ?? "");
+  const appearance = ownAppearance ?? { badge };
   return (
     <aside
       aria-label={t("miniProfileAria")}
       className="flex w-[332px] 2xl:w-[352px] flex-col gap-3 rounded-t-md rounded-b-none border border-b-0 border-brand-primary/40 bg-bg-deep/95 backdrop-blur-xl p-4 shadow-2xl shadow-black/80 h-[calc(100dvh-152px)] xl:h-[calc(100dvh-168px)] overflow-hidden animate-in slide-in-from-bottom-4 fade-in duration-200"
     >
       {/* Header — avatar + nome = Link pra /me */}
-      <header className="relative isolate">
+      <header className="relative isolate shrink-0">
         <CapaMiniperfil fundo={profileTheme} />
         <Link
           href="/me"
           aria-label={t("viewProfile")}
-          className="flex items-start gap-3 rounded hover:bg-bg-elevated/40 transition-colors p-1 -m-1"
+          className="grid grid-cols-[auto_minmax(0,1fr)_auto] items-center gap-3 rounded p-1 -m-1 transition-colors hover:bg-bg-elevated/40"
         >
           <XpAvatarRing
             src={avatar}
@@ -422,25 +423,26 @@ function ExpandedPanel({
             molduraEmDestaque
             premiumEffect
           />
-          <div className="flex-1 min-w-0">
-            <div className="flex min-w-0 items-center gap-1.5">
-              <div className="flex min-w-0 items-center gap-1.5 font-display text-lg font-semibold text-text-display">
-                <EquippedIdentityPreview name={name} cosmetics={ownAppearance ?? { badge }} />
-              </div>
+          <div className="min-w-0 space-y-1.5">
+            <div title={name} className="min-w-0 font-display text-lg leading-tight font-semibold text-text-display">
+              <EquippedIdentityPreview name={name} cosmetics={appearance} part="name" />
             </div>
-            <p className="font-display text-sm font-semibold text-brand-primary/80 mt-0.5">
-              [{tag}]
+            <div className="flex min-w-0 flex-wrap items-center gap-x-2 gap-y-1">
+              <span className="min-w-0 max-w-full break-words font-display text-sm font-semibold text-brand-primary/80">
+                [{tag}]
+              </span>
               {isAdmin && (
-                <Crown size={12} className="ml-1 inline text-gold" aria-label={t("admin")} />
+                <Crown size={14} className="shrink-0 text-gold" aria-label={t("admin")} />
               )}
-            </p>
+              <EquippedIdentityPreview name={name} cosmetics={appearance} part="seal" />
+            </div>
           </div>
           {/* Medalha real da Valve; o hover abre para a direita do mini-perfil. Sem medalha pública, nada. */}
           {valveMedal && (
             <MedalPair
               dotaRank={valveMedal.rank}
               dotaStars={valveMedal.stars}
-              size="lg"
+              size="md"
               side="right"
               align="start"
               className="shrink-0 self-center"
@@ -454,8 +456,9 @@ function ExpandedPanel({
       <LevelProgressCard level={level} xpPct={xpPct} />
 
       {/* Lista de amigos (scrollable) */}
-      <div className="flex-1 min-h-0 overflow-y-auto">
+      <div className="flex flex-1 min-h-0 flex-col">
         <FriendsList
+          scrollRows
           currentUserId={currentUserId ?? ""}
           initialFriends={initialFriends}
           initialPending={initialPending}
@@ -502,7 +505,7 @@ function LevelProgressCard({ level, xpPct }: { level: number; xpPct: number }) {
   const maxed = level >= 30;
   const pct = Math.max(0, Math.min(100, Math.round(xpPct * 100)));
   return (
-    <div className="rounded border border-border-subtle bg-bg-elevated/40 px-3 py-2">
+    <div className="shrink-0 rounded border border-border-subtle bg-bg-elevated/60 px-3 py-2">
       <div className="flex items-center justify-between">
         <span className="flex items-center gap-2 font-display text-sm font-semibold text-text-body">
           <TrendingUp size={12} className="text-brand-primary" aria-hidden="true" />
@@ -518,7 +521,7 @@ function LevelProgressCard({ level, xpPct }: { level: number; xpPct: number }) {
           style={{ width: `${maxed ? 100 : pct}%` }}
         />
       </div>
-      <p className="mt-1 font-display text-xs text-text-faded">
+      <p className="mt-1.5 font-display text-sm leading-tight text-text-muted">
         {maxed ? t("levelMaxed") : t("levelToNext", { pct, next: level + 1 })}
       </p>
     </div>

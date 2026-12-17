@@ -19,6 +19,7 @@ interface Props {
   initialPending?: FriendListEntry[];
   /** Sala ABERTA do viewer — habilita "Convidar pra sala" nos rows online. */
   currentLobbyId?: string | null;
+  scrollRows?: boolean;
 }
 
 export function FriendsList({
@@ -26,6 +27,7 @@ export function FriendsList({
   initialFriends,
   initialPending = [],
   currentLobbyId = null,
+  scrollRows = false,
 }: Props) {
   const t = useTranslations("perfil");
   const presenceMap = usePresenceChannel(currentUserId);
@@ -53,9 +55,11 @@ export function FriendsList({
   const isEmpty = initialFriends.length === 0 && pendingSorted.length === 0;
 
   return (
-    <div className="flex flex-col gap-2">
-      {/* Busca SEMPRE visível — é o caminho de entrada de novos amigos */}
-      <FriendSearch />
+    <div className={`flex flex-col gap-2 ${scrollRows ? "min-h-0 flex-1" : ""}`}>
+      <div className={scrollRows ? "shrink-0 [&_[role=list]]:max-h-32 [&_[role=list]]:overflow-y-auto" : undefined}>
+        <FriendSearch />
+      </div>
+      <div className={`flex flex-col gap-2 ${scrollRows ? "min-h-0 flex-1 overflow-y-auto overscroll-contain" : ""}`}>
 
       {isEmpty ? (
         <EmptyState
@@ -135,6 +139,7 @@ export function FriendsList({
           )}
         </>
       )}
+      </div>
     </div>
   );
 }
