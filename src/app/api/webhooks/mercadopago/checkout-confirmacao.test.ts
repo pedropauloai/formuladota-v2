@@ -238,6 +238,28 @@ describe("confirmação local de pagamento do Battle Pass pelo webhook", () => {
     expect(await active()).toBe(false);
   });
 
+  it("não libera acesso quando a validação aprovada do cartão chega sem fatura recorrente", async () => {
+    await provision("mp", "mensal");
+    const next = new Date(Date.now() + 31 * 86_400_000).toISOString();
+    mp("/preapproval/" + preapproval, { id: preapproval, status: "authorized", next_payment_date: next });
+    mp("/authorized_payments/search?preapproval_id=" + preapproval + "&limit=50", { results: [] });
+    mp("/v1/payments/" + pay, {
+      id: pay,
+      status: "approved",
+      currency_id: "BRL",
+      transaction_amount: 1,
+      description: "Recurring payment validation",
+      external_reference: "battlepass-" + sub,
+      live_mode: false,
+    });
+
+    await event("payment", String(pay));
+    await event("subscription_preapproval", preapproval);
+    expect(await active()).toBe(false);
+    expect(await ledger()).toEqual([]);
+    expect(m.notice).not.toHaveBeenCalled();
+  });
+
   it("uma rodada de renovação usa a cobrança nova mais recente em um único aviso", async () => {
     await provision("mp", "mensal");
     await db.query("update subscriptions set status='authorized', next_payment_date = now() + interval '1 day' where id=$1", [sub]);
