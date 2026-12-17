@@ -1,0 +1,72 @@
+.emblem {
+  display: block;
+  flex-shrink: 0;
+  pointer-events: none;
+}
+
+.seam {
+  fill: none;
+  stroke-width: 1.6;
+  stroke: var(--color-bg-base);
+  opacity: 0.6;
+}
+
+.facet {
+  fill: var(--color-bg-base);
+  opacity: 0.34;
+}
+
+.spark {
+  opacity: 0;
+  fill: var(--color-gold-cream);
+}
+
+/* Cada emblema responde à ativação do cartão inteiro, não ao alvo minúsculo.
+   A saída usa a mesma trajetória invertida. Nenhum loop ou temporizador. */
+@media (prefers-reduced-motion: no-preference) {
+  .emblem {
+    --strike: var(--hub-action, 0);
+  }
+
+  .bladeA, .bladeB, .hand, .deckLeft, .deckRight, .crown, .rank {
+    transform-origin: 16px 16px;
+    transition: transform var(--motion-duration-standard) var(--motion-ease-spring);
+  }
+
+  .bladeA {
+    transform: rotate(calc(10deg * var(--strike)));
+  }
+
+  .bladeB {
+    transform: rotate(calc(-10deg * var(--strike)));
+  }
+
+  .spark {
+    opacity: var(--strike);
+    transition: opacity var(--motion-duration-micro) var(--motion-ease-soft-landing);
+  }
+
+  .rank {
+    transform: translateY(calc(-2.5px * var(--strike)));
+  }
+
+  .deckLeft {
+    transform-origin: 8px 25px;
+    transform: rotate(calc(-10deg * var(--strike)));
+  }
+
+  .deckRight {
+    transform-origin: 24px 25px;
+    transform: rotate(calc(10deg * var(--strike)));
+  }
+
+  .crown {
+    transform: translateY(calc(-2px * var(--strike)));
+  }
+
+  .hand {
+    transform-origin: 16px 18px;
+    transform: rotate(calc(130deg * var(--strike)));
+    transition-duration: var(--motion-duration-hero);
+  }
+}
