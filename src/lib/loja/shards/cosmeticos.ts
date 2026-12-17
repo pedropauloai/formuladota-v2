@@ -1,4 +1,4 @@
-// Os cosméticos da coleção que se trocam por Shards (os de mérito), com o preço pela raridade e se quem está
+// Os cosméticos da coleção que se trocam por Shards (só os autorizados), com o preço pela raridade e se quem está
 // logado já tem cada um (pelo nível ou por troca). Leitura pela sessão: o catálogo é público, e a posse e o nível
 // de cada um saem da própria conta.
 
@@ -31,6 +31,7 @@ interface LinhaDoCosmetico {
   requirement: unknown;
   asset_ref: unknown;
   sort_order: number;
+  troca_shards: boolean;
 }
 
 export interface VitrineDeCosmeticos {
@@ -42,7 +43,7 @@ export interface VitrineDeCosmeticos {
 export async function lerCosmeticosATroca(userId: string | null): Promise<VitrineDeCosmeticos> {
   const supabase = await createClient();
   const [catalogo, posse, nivel] = await Promise.all([
-    supabase.from("cosmetics").select("id, slug, slot, name, rarity, requirement, asset_ref, sort_order").eq("active", true),
+    supabase.from("cosmetics").select("id, slug, slot, name, rarity, requirement, asset_ref, sort_order, troca_shards").eq("active", true).eq("troca_shards", true),
     userId ? supabase.from("user_cosmetics").select("cosmetic_id").eq("user_id", userId) : Promise.resolve({ data: [] as { cosmetic_id: string }[] }),
     userId ? supabase.from("user_levels").select("total_xp_earned").eq("user_id", userId).maybeSingle() : Promise.resolve({ data: null }),
   ]);
@@ -52,7 +53,7 @@ export async function lerCosmeticosATroca(userId: string | null): Promise<Vitrin
   const itens = ((catalogo.data ?? []) as LinhaDoCosmetico[]).flatMap((c): CosmeticoATroca[] => {
     const requirement = (c.requirement ?? { kind: "free" }) as CosmeticRequirement;
     const rarity = c.rarity as CosmeticRarity;
-    const preco = precoDoCosmetico({ rarity, requirement });
+    const preco = precoDoCosmetico({ rarity, requirement, trocaShards: c.troca_shards });
     if (preco === null) return [];
     const jaTem = userId !== null && (meus.has(c.id) || meetsRequirement(requirement, level));
     return [{ id: c.id, slug: c.slug, slot: c.slot as CosmeticSlot, name: c.name, rarity, assetRef: (c.asset_ref ?? {}) as Record<string, unknown>, preco, jaTem }];

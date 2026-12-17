@@ -20,9 +20,9 @@ export const PRECO_POR_RARIDADE: Record<CosmeticRarity, number> = {
   imortal: 5000,
 };
 
-/** Preço do cosmético em Shards; null quando ele não se troca (grátis para todos ou exclusivo de plano). */
-export function precoDoCosmetico(item: { rarity: CosmeticRarity; requirement: CosmeticRequirement }): number | null {
-  if (item.requirement.kind !== "merito") return null;
+/** Preço pela raridade somente para uma troca autorizada. Mérito sozinho não coloca a peça à venda. */
+export function precoDoCosmetico(item: { rarity: CosmeticRarity; requirement: CosmeticRequirement; trocaShards?: boolean }): number | null {
+  if (item.trocaShards !== true || item.requirement.kind !== "merito") return null;
   return PRECO_POR_RARIDADE[item.rarity] ?? null;
 }
 

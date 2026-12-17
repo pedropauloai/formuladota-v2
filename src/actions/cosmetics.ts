@@ -37,9 +37,8 @@ export async function getProfileThemeOptions(): Promise<ProfileThemeOption[]> {
     await Promise.all([
       supabase
         .from("cosmetics")
-        .select("id, name, rarity, requirement, asset_ref, sort_order")
+        .select("id, name, rarity, requirement, asset_ref, sort_order, active")
         .eq("slot", "profile_theme")
-        .eq("active", true)
         .order("sort_order"),
       supabase.from("user_levels").select("total_xp_earned").eq("user_id", user.id).maybeSingle(),
       supabase.from("user_cosmetics").select("cosmetic_id").eq("user_id", user.id),
@@ -48,17 +47,19 @@ export async function getProfileThemeOptions(): Promise<ProfileThemeOption[]> {
   const { level } = xpProgress(levelRow?.total_xp_earned ?? 0);
   const ownedIds = new Set((owned ?? []).map((o) => o.cosmetic_id));
   const equippedIds = new Set((equipped ?? []).map((e) => e.cosmetic_id));
-  return (catalog ?? []).map((row) => {
+  return (catalog ?? []).flatMap((row): ProfileThemeOption[] => {
+    const possui = ownedIds.has(row.id);
+    if (row.active !== true && !possui) return [];
     const req = (row.requirement ?? { kind: "free" }) as CosmeticRequirement;
     const ref = (row.asset_ref ?? {}) as Record<string, unknown>;
-    return {
+    return [{
       id: row.id as string,
       name: row.name as string,
       rarity: row.rarity as string,
       bg: profileThemeCss(ref),
-      owned: ownedIds.has(row.id) || meetsRequirement(req, level),
+      owned: possui || meetsRequirement(req, level),
       equipped: equippedIds.has(row.id),
-    };
+    }];
   });
 }
 
@@ -77,9 +78,8 @@ export async function equipCosmetic(cosmeticId: string): Promise<ActionResult> {
 
   const { data: cos } = await supabase
     .from("cosmetics")
-    .select("id, requirement")
+    .select("id, requirement, active")
     .eq("id", cosmeticId)
-    .eq("active", true)
     .maybeSingle();
   if (!cos) return { success: false, error: "Cosmético inexistente" };
 
@@ -91,6 +91,7 @@ export async function equipCosmetic(cosmeticId: string): Promise<ActionResult> {
     .eq("user_id", user.id)
     .eq("cosmetic_id", cosmeticId)
     .maybeSingle();
+  if (cos.active !== true && !own) return { success: false, error: "Cosmético inexistente" };
   if (req.kind === "locked") {
     if (!own) return { success: false, error: "Você ainda não tem esse item." };
   } else if (!own) {

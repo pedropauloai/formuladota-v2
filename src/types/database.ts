@@ -1284,6 +1284,7 @@ export type Database = {
           slug: string
           sort_order: number
           source: string
+          troca_shards: boolean
         }
         Insert: {
           active?: boolean
@@ -1299,6 +1300,7 @@ export type Database = {
           slug: string
           sort_order?: number
           source?: string
+          troca_shards?: boolean
         }
         Update: {
           active?: boolean
@@ -1314,6 +1316,7 @@ export type Database = {
           slug?: string
           sort_order?: number
           source?: string
+          troca_shards?: boolean
         }
         Relationships: []
       }
@@ -6925,6 +6928,13 @@ export type Database = {
       voice_room_tick: { Args: { p_hand: boolean; p_muted: boolean; p_room: string; p_user: string }; Returns: Json }
       voice_usage_bytes: { Args: { p_is_test: boolean; p_since: string }; Returns: number }
       voice_usage_measured: { Args: { p_since: string }; Returns: number }
+      visual_cosmetico_equipado: {
+        Args: { p_user_id: string }
+        Returns: {
+          asset_ref: Json
+          slot: string
+        }[]
+      }
       wall_of_shame: { Args: never; Returns: Json }
     }
     Enums: {
