@@ -89,7 +89,7 @@ export async function MetaPanel({ data }: { data: MetaPageData }) {
           <StateLine data={data} className="pb-1" />
         </div>
         <PeriodTabs data={data} />
-        <HighMmrPanel activePatch={data.currentPatch} />
+        <HighMmrPanel period={data.view.period} />
       </header>
       <BestBlock data={data} />
       <section id="meta-ranking-completo" className="scroll-mt-24 space-y-2 pt-2" aria-labelledby="meta-full-title">
