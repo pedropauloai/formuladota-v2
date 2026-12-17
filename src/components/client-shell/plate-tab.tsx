@@ -23,6 +23,7 @@ export function PlateTab({ href, label, active, live = false, liveLabel }: Plate
   return (
     <Link
       href={href}
+      data-ui-rollover=""
       aria-current={active ? "page" : undefined}
       onClick={() => {
         if (!active) play("tab");

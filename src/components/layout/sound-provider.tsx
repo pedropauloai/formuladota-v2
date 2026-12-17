@@ -15,6 +15,7 @@
 
 import { useEffect } from "react";
 import { getSoundManager } from "@/lib/sound/manager";
+import { listenForUiRollover } from "@/lib/sound/ui-rollover";
 import { useFirstGesture } from "@/lib/sound/hooks";
 
 interface SoundProviderProps {
@@ -33,6 +34,8 @@ export function SoundProvider({ children }: SoundProviderProps) {
       "/sounds/ui-sprite.mp3"
     );
   }, []);
+
+  useEffect(() => listenForUiRollover(document, () => getSoundManager().play("hover")), []);
 
   // Log informativo apenas em dev — confirma que o AudioContext foi ativado
   useEffect(() => {

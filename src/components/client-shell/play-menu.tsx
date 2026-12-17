@@ -13,6 +13,7 @@ import { useState, useEffect, useRef, useCallback, useTransition } from "react";
 import { QueueRoleIcon } from "@/components/queue/queue-role";
 import { useRouter } from "next/navigation";
 import { useTranslations } from "next-intl";
+import { useSound } from "@/lib/sound/hooks";
 import {
   X,
   ChevronDown,
@@ -140,6 +141,7 @@ export function PlayMenu({
   const [showQuiz, setShowQuiz] = useState(false);
   const [pending, startTransition] = useTransition();
   const roleWrite = useRef(false);
+  const play = useSound();
   const [searching, setSearching] = useState(false);
   const [elapsed, setElapsed] = useState(0); // segundos da busca atual (contador na bottom-bar)
   // Painel "quem está findando" no contador de busca — EXPANDIDO por padrão.
@@ -387,6 +389,7 @@ export function PlayMenu({
           router.push(`/partida/${pres.matchedLobbyId}`);
           return;
         }
+        play("queue_start");
         setElapsed(0);
         setSearching(true);
         setSearchPanelOpen(true);
@@ -415,6 +418,7 @@ export function PlayMenu({
       }
       // Buscando: retrai o drawer pro estado "button" — a busca passa a viver na
       // bottom-bar (contador + painel), liberando a plataforma pra navegação.
+      play("queue_start");
       setElapsed(0);
       setSearching(true);
       setSearchPanelOpen(true);
@@ -460,11 +464,24 @@ export function PlayMenu({
       // Rede de segurança: só encerra a busca na UI se o servidor CONFIRMAR que saí.
       // Sem isso, um cancelamento que errou o alvo escondia o painel e a entry
       // sobrevivente ressuscitava a busca no próximo mount.
-      const st = await getQueueStatus();
-      if (st.status === "waiting") {
+      let st: Awaited<ReturnType<typeof getQueueStatus>>;
+      try {
+        st = await getQueueStatus({ requireVerified: true });
+      } catch {
         setError(t("cancelFailed"));
         return;
       }
+      if (st.status === "matched" && st.matchedLobbyId) {
+        setSearching(false);
+        setActiveMatchId(st.matchedLobbyId);
+        pushToMatchOnce(st.matchedLobbyId);
+        return;
+      }
+      if (st.inQueue || st.status === "waiting" || st.status === "matched") {
+        setError(t("cancelFailed"));
+        return;
+      }
+      play("queue_stop");
       setSearching(false);
       setSearchPanelOpen(false);
     });
@@ -670,6 +687,7 @@ export function PlayMenu({
           type="button"
           ref={dockRef}
           data-cta="jogar-dota"
+          data-ui-rollover={hasSala ? undefined : ""}
           data-home-primary={hasSala ? undefined : ""}
           aria-haspopup="dialog"
           onClick={openPlayMenu}

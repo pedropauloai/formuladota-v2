@@ -105,6 +105,7 @@ export function ReadyCheckOverlay({
   const [confirmedLobby, setConfirmedLobby] = useState<string | null>(null);
   const [confirmedAt, setConfirmedAt] = useState(0);
   const soundedFor = useRef<string | null>(null);
+  const accepting = useRef(false);
 
   // userId do viewer (pra saber se EU já aceitei).
   useEffect(() => {
@@ -273,23 +274,31 @@ export function ReadyCheckOverlay({
   const dire = proposal.members.filter((m) => m.team === "dire");
 
   function accept() {
-    if (!proposal) return;
-    play("ready_accept"); // som "aceitei" do cliente Dota (ready_check_yes)
+    if (!proposal || accepting.current || pending || proposal.members.some((m) => m.userId === userId && m.accepted)) return;
     const id = proposal.id;
+    accepting.current = true;
     startTransition(async () => {
-      const { lobbyId } = await acceptMatchProposal(id);
-      if (lobbyId) goToMatch(lobbyId);
-      else
-        setProposal((cur) =>
-          cur
-            ? {
-                ...cur,
-                members: cur.members.map((m) =>
-                  m.userId === userId ? { ...m, accepted: true } : m
-                ),
-              }
-            : cur
-        );
+      try {
+        const { accepted, lobbyId } = await acceptMatchProposal(id);
+        if (!accepted) return;
+        play("ready_accept"); // aceite confirmado pelo servidor
+        if (lobbyId) goToMatch(lobbyId);
+        else
+          setProposal((cur) =>
+            cur?.id === id
+              ? {
+                  ...cur,
+                  members: cur.members.map((m) =>
+                    m.userId === userId ? { ...m, accepted: true } : m
+                  ),
+                }
+              : cur
+          );
+      } catch {
+        // Sem confirmação de rede: não toca nem marca presença; permite tentar de novo.
+      } finally {
+        accepting.current = false;
+      }
     });
   }
 
