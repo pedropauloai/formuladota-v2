@@ -26,7 +26,7 @@ const PainelDoReplay = lazy(async () => ({ default: (await import("@/components/
 export function ReplayScreen({ data, initialT, initialHero, showReplay3D, backHref, momentos, showOwnReport = false }: {
   momentos?: MomentoDoRelatorio[];
   showOwnReport?: boolean;
-  data: MatchData;
+  data: Pick<MatchData, "timeline" | "replay" | "radiantWin" | "dotaMatchId">;
   initialT: number | null;
   initialHero: number | null;
   showReplay3D: boolean;

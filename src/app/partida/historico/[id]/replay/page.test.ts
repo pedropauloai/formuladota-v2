@@ -51,21 +51,26 @@ describe("voltar do replay da amostra pública", () => {
 
   it("abre a Liga pelo Battle Pass e por Minhas partidas sem desviar o link comum", async () => {
     const timeline = buildTimeline(sourceFromMatch(liga, new Map()));
+    const dosControles = { timeline, replay: "/partida/historico/8876899542/reproducao", radiantWin: true, dotaMatchId: id };
+    const placarCompleto = { ...dosControles, heatmaps: { fixture: "apenas no placar" }, players: [{ fixture: true }] };
     const daLiga = (search: Parameters<typeof abrir>[1]) => {
       dados.uuid.mockResolvedValueOnce("liga");
-      dados.site.mockResolvedValueOnce({ data: { timeline } });
+      dados.site.mockResolvedValueOnce({ data: placarCompleto });
       return viewer(search);
     };
     for (const [locale, planos] of [["pt", "/planos"], ["en", "/plans"], ["es", "/planes"]] as const) {
       dados.locale.mockResolvedValueOnce(locale);
-      expect(await daLiga({ origem: "planos" })).toMatchObject({
+      const guiado = await daLiga({ origem: "planos" });
+      expect(guiado).toMatchObject({
         backHref: planos + "#bp-relatorio", initialT: 453, initialHero: 8, reserva: true, showOwnReport: true,
       });
+      expect(guiado.data).toStrictEqual(dosControles);
     }
     expect(await daLiga({ origem: "amostra", t: "580", heroi: "8" }))
       .toMatchObject({ backHref: "/minhas-partidas", initialT: 580, initialHero: 8, reserva: true });
-    expect(await daLiga({ t: "453", heroi: "8" }))
-      .toMatchObject({ backHref: "/partida/historico/8876899542", initialT: 453, initialHero: 8, momentos: undefined });
+    const comum = await daLiga({ t: "453", heroi: "8" });
+    expect(comum).toMatchObject({ backHref: "/partida/historico/8876899542", initialT: 453, initialHero: 8, momentos: undefined });
+    expect(comum.data).toStrictEqual(dosControles);
   });
 
   it("preserva a amostra histórica do Tinker e mantém o replay comum no mesmo endereço", async () => {
