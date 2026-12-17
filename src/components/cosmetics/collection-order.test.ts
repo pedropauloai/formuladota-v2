@@ -14,7 +14,7 @@ describe("ordem dos itens da coleção", () => {
   it("ordena raridades globalmente sem separar peças novas e antigas", () => {
     const groups = collectionBands(items);
     expect(groups.map(group => group.rarity)).toEqual(["comum", "raro", "epico", "lendario", "imortal"]);
-    expect(groups[1].items.map(item => item.id)).toEqual(["legacy-rare", "new-rare"]);
+    expect(groups.find(group => group.rarity === "raro")?.items.map(item => item.id)).toEqual(["legacy-rare", "new-rare"]);
     expect(groups.flatMap(group => group.items).length).toBe(items.length);
   });
 
