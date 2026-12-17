@@ -3,7 +3,7 @@
 // Card de um cosmético na coleção: preview do efeito + estado (equipado/desbloqueado/
 // bloqueado) + ação equipar/desequipar. Preview real do efeito por slot.
 
-import { Lock, Pause, Play, Sparkles, GraduationCap } from "lucide-react";
+import { Lock, Sparkles, GraduationCap } from "lucide-react";
 import { useTranslations } from "next-intl";
 import { Raridade } from "./raridade";
 import { gravuraDoSelo, SeloEquipado } from "./selo-equipado";
@@ -104,35 +104,23 @@ export function CosmeticPreview({ item, level, animate = true }: {
   return null;
 }
 
-export function CosmeticCard({ item, level, busy, onEquip, previewCycle, onPreview }: {
+export function CosmeticCard({ item, level, busy, onEquip, showType }: {
   item: CollectionItem;
   level: number;
   busy: boolean;
   onEquip: () => void;
-  previewCycle?: number;
-  onPreview: () => void;
+  showType?: boolean;
 }) {
   const t = useTranslations("colecao");
-  const frame = item.slot === "frame" ? asFrameAsset(item.assetRef) : null;
-  const playable = (item.slot === "smoke" && asSmokeAsset(item.assetRef))
-    || (frame && frame.kind !== "none" && frame.kind !== "solid")
-    || item.assetRef.kind === "admin-entry";
-  const animating = previewCycle !== undefined;
-  const smokeOn = item.slot === "smoke" && animating;
-  const playLabel = t(smokeOn ? "stopPreview" : "playPreview", { item: item.name });
   return (
     <article aria-label={item.name} data-equipped={item.equipped || undefined}
       className={cn(panel("neutral"), styles.card, RARITY_META[item.rarity].border)}>
       <div className={styles.preview} data-slot={item.slot}>
-        <CosmeticPreview key={previewCycle ?? "static"} item={item} level={level} animate={animating} />
-        {playable && (
-          <button type="button" className={styles.play} onClick={onPreview} aria-label={playLabel} title={playLabel}>
-            {smokeOn ? <Pause size={14} aria-hidden="true" /> : <Play size={14} aria-hidden="true" />}
-          </button>
-        )}
+        <CosmeticPreview item={item} level={level} animate={false} />
       </div>
       <div className={styles.info}>
-        <h2 className={styles.name}>{item.name}</h2>
+        <h3 className={styles.name}>{item.name}</h3>
+        {showType && <span className={styles.desc}>{t(`slots.${item.slot}`)}</span>}
         <Raridade grau={item.rarity} rotulo={t(`rarities.${item.rarity}`)} />
         {item.description && <p className={styles.desc}>{item.description}</p>}
       </div>

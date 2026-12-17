@@ -7,19 +7,21 @@
 // nada da página cobre. Agrupa idioma, efeitos sonoros, atalho pro perfil e sair.
 
 import { useEffect, useState } from "react";
-import { Settings, User, LogOut } from "lucide-react";
+import { Eye, EyeOff, Settings, User, LogOut } from "lucide-react";
 import { useTranslations } from "next-intl";
 import { Link } from "@/i18n/navigation";
 import { LanguageSwitcher } from "@/components/i18n/language-switcher";
 import { signOut } from "@/app/login/actions";
+import { togglePreviewMode } from "@/lib/auth/preview-mode";
 import { cn } from "@/lib/utils";
 import { Dialog } from "@/components/ui/dialog";
 import { SoundSettings } from "./sound-settings";
 import { EVENTO_CONFIGURACOES } from "./configuracoes-evento";
 
-export function SettingsPopup() {
+export function SettingsPopup({ realIsAdmin, previewActive }: { realIsAdmin: boolean; previewActive: boolean }) {
   const t = useTranslations();
   const [open, setOpen] = useState(false);
+  const isPreviewing = realIsAdmin && previewActive;
 
   // A busca do site (Ctrl+K) abre este modal pelo item "Configurações".
   useEffect(() => {
@@ -35,8 +37,9 @@ export function SettingsPopup() {
         aria-label={t("topbar.settings")}
         className={cn(
           "flex size-8 items-center justify-center rounded-md transition-colors",
-          "text-white/60 hover:bg-white/5 hover:text-white",
-          "data-[popup-open]:bg-white/10 data-[popup-open]:text-white",
+          isPreviewing
+            ? "text-warning hover:bg-warning/10 hover:text-warning data-[popup-open]:bg-warning/10"
+            : "text-white/60 hover:bg-white/5 hover:text-white data-[popup-open]:bg-white/10 data-[popup-open]:text-white",
         )}
       >
         <Settings size={16} aria-hidden="true" />
@@ -56,7 +59,7 @@ export function SettingsPopup() {
         {/* Efeitos sonoros: liga/desliga e volume (Pedro 18/11/2026) */}
         <SoundSettings />
 
-        {/* Ações — perfil + sair */}
+        {/* Ações — perfil, modo de visualização (admin) e sair */}
         <div className="mt-[var(--space-4)] flex flex-col gap-1 border-t border-border-subtle pt-[var(--space-4)]">
           <Link
             href="/me"
@@ -65,6 +68,21 @@ export function SettingsPopup() {
           >
             <User size={14} aria-hidden="true" /> {t("topbar.myProfile")}
           </Link>
+          {realIsAdmin && (
+            <form action={togglePreviewMode}>
+              <button
+                type="submit"
+                data-preview-mode=""
+                className={cn(
+                  "flex w-full items-center gap-2 rounded-md px-3 py-2.5 text-start font-display text-[13px] transition-colors hover:bg-bg-elevated",
+                  isPreviewing ? "text-warning" : "text-text-body",
+                )}
+              >
+                {isPreviewing ? <EyeOff size={14} aria-hidden="true" /> : <Eye size={14} aria-hidden="true" />}
+                {t(isPreviewing ? "topbar.previewBackAria" : "topbar.previewAsUserAria")}
+              </button>
+            </form>
+          )}
           <form action={signOut}>
             <button
               type="submit"

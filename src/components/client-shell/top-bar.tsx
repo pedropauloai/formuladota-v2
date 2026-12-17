@@ -15,8 +15,6 @@ import {
   ArrowLeft,
   LogIn,
   Crown,
-  Eye,
-  EyeOff,
   Radio,
   Swords,
   Bell,
@@ -24,7 +22,6 @@ import {
   type LucideIcon,
 } from "lucide-react";
 import { signInWithDiscord } from "@/app/login/actions";
-import { togglePreviewMode } from "@/lib/auth/preview-mode";
 import { Tooltip } from "@/components/ui/tooltip";
 import { ShardsCounter } from "@/components/progresso/shards-counter";
 import { cn } from "@/lib/utils";
@@ -63,7 +60,7 @@ type TopBarTabDef = {
 interface Props {
   currentRoute?: string;
   backHref?: string;
-  /** Visitante deslogado: esconde logout, troca botão direita por Entrar, esconde PreviewToggle. */
+  /** Visitante deslogado: esconde logout, troca botão direita por Entrar, esconde configurações. */
   isVisitor: boolean;
   /** Effective admin (false se admin tá em preview mode). Usado pra UI condicional. */
   isAdmin: boolean;
@@ -197,7 +194,7 @@ export function DashboardTopBar({
         />
         {!isVisitor && (
           <>
-            <SettingsPopup />
+            <SettingsPopup realIsAdmin={realIsAdmin} previewActive={previewActive} />
             <div className="h-5 w-px bg-text-display/15 xl:h-6" aria-hidden="true" />
           </>
         )}
@@ -281,7 +278,7 @@ export function DashboardTopBar({
       {/* Busca (Ctrl+K) fora do grupo da direita: é a única peça que encolhe quando falta espaço (busca-barra.tsx). */}
       <BuscaBarra paginas={paginasBusca} />
 
-      {/* Direita: contadores da comunidade + preview do admin + placas de atalho e chamadas */}
+      {/* Direita: contadores da comunidade + placas de atalho e chamadas */}
       <div className="flex h-full shrink-0 items-center gap-1.5 xl:gap-2">
         {/* Online + banidos empilhados num só bloco sutil, clicável para /mural. */}
         <CommunityCountersBar initial={communityCounters} isLoggedIn={!isVisitor} showMural={showLiga} />
@@ -291,7 +288,6 @@ export function DashboardTopBar({
             <ShardsCounter shards={shards} />
           </Tooltip>
         )}
-        {realIsAdmin && <PreviewModeToggle previewActive={previewActive} />}
         <div className={cn(topBarEndcap, "flex h-full items-stretch")}>
           {!isVisitor && (
             <>
@@ -308,39 +304,6 @@ export function DashboardTopBar({
         </div>
       </div>
     </header>
-  );
-}
-
-function PreviewModeToggle({ previewActive }: { previewActive: boolean }) {
-  const t = useTranslations("topbar");
-  return (
-    <form action={togglePreviewMode}>
-      <button
-        type="submit"
-        data-preview-mode=""
-        aria-label={previewActive ? t("previewBackAria") : t("previewAsUserAria")}
-        className={`inline-flex items-center gap-1.5 rounded-md border px-2.5 py-1 font-display text-sm font-semibold transition-colors xl:px-3 ${
-          previewActive
-            ? "border-amber-500/60 bg-amber-500/10 text-amber-300 hover:bg-amber-500/20"
-            : "border-white/15 bg-white/5 text-white/60 hover:border-white/30 hover:text-white"
-        }`}
-      >
-        {/* Em telas estreitas o botão conserva o rótulo acessível e o ícone. */}
-        {previewActive ? (
-          <>
-            <EyeOff size={11} aria-hidden="true" />
-            <span className="hidden min-[150rem]:inline">{t("previewBack")}</span>
-            <span className="hidden min-[112.5rem]:inline min-[150rem]:hidden">Admin</span>
-          </>
-        ) : (
-          <>
-            <Eye size={11} aria-hidden="true" />
-            <span className="hidden min-[150rem]:inline">{t("previewAsUser")}</span>
-            <span className="hidden min-[112.5rem]:inline min-[150rem]:hidden">User</span>
-          </>
-        )}
-      </button>
-    </form>
   );
 }
 

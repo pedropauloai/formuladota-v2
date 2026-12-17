@@ -558,8 +558,7 @@
   }
 }
 
-/* Fila + muitas abas: só a marca e o controle do modo de visualização
-   ficam compactos. A placa dourada e a saída da fila mantêm destaque. */
+/* Fila + muitas abas: só a marca fica compacta. A placa dourada e a saída da fila mantêm destaque. */
 @media (136rem <= width < 170rem) {
   .bar[data-fila-e-abas] .logoImage {
     height: 1.5rem;
@@ -567,10 +566,6 @@
 
   .bar[data-fila-e-abas] .logo {
     padding-inline: 0.25rem;
-  }
-
-  .bar[data-fila-e-abas] [data-preview-mode] > span {
-    display: none;
   }
 }
 
