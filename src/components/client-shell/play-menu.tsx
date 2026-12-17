@@ -10,7 +10,7 @@
 // Pedro 2026-06-03.
 
 import { useState, useEffect, useRef, useCallback, useTransition } from "react";
-import Image from "next/image";
+import { QueueRoleIcon } from "@/components/queue/queue-role";
 import { useRouter } from "next/navigation";
 import { useTranslations } from "next-intl";
 import {
@@ -918,15 +918,7 @@ function MenuView({
                       on ? "border-brand-primary bg-brand-primary/10" : "border-border-subtle bg-bg-elevated hover:border-brand-primary/50"
                     }`}
                   >
-                    {/* Ícone da função (pos-N, estilo dota2protracker). */}
-                    <Image
-                      src={`/dota/positions/pos-${r.pos}.png`}
-                      alt=""
-                      width={20}
-                      height={20}
-                      className="size-5 shrink-0 object-contain"
-                      aria-hidden="true"
-                    />
+                    <QueueRoleIcon pos={r.pos} size={20} />
                     <span className="flex-1 truncate font-body text-sm text-text-body">{t(r.key)}</span>
                     {/* Marca de selecionado (a demanda vive no painel acima). */}
                     {on && <Check size={15} className="shrink-0 text-brand-primary" aria-hidden="true" />}

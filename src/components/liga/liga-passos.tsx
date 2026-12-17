@@ -15,7 +15,7 @@ export async function LigaPassos() {
   const [t, roleText] = await Promise.all([getTranslations("liga"), getTranslations("playMenu")]);
   const funcoes = ROLES.map(({ id, key, pos }) => {
     const funcao = roleText(key);
-    return { role: id, pos: Number(pos), label: funcao,
+    return { role: id, pos, label: funcao,
       selected: t("findDemoSelected", { funcao }), searching: t("findDemoSearching", { funcao }) };
   });
   return (
