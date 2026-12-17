@@ -157,7 +157,8 @@ async function ReplayFor({ id, data, sp, backHref, amostra }: {
       backHref={destaque ? backHref : undefined}
     >
       <ReplayScreen
-        data={data} showReplay3D={showReplay3D} backHref={backHref}
+        data={{ timeline, replay: data.replay, radiantWin: data.radiantWin, dotaMatchId: data.dotaMatchId }}
+        showReplay3D={showReplay3D} backHref={backHref}
         initialT={destaque?.inicio ?? initialT} initialHero={destaque?.foco ?? initialHero}
         momentos={destaque?.momentos} showOwnReport={showOwnReport}
       />
