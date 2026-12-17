@@ -6,7 +6,7 @@
 
 import { useId } from "react";
 import { useLocale, useTranslations } from "next-intl";
-import { ArrowRight, BadgeCheck, FileChartColumn, Gem, MonitorPlay, ShieldCheck } from "lucide-react";
+import { ArrowRight, BadgeCheck, FileChartColumn, MonitorPlay, ShieldCheck } from "lucide-react";
 import { BATTLEPASS } from "@/lib/battlepass/config";
 import { monthlyEquivalentCents, type Plano } from "@/lib/battlepass/plano";
 import { formatPrice } from "@/lib/loja/money";
@@ -16,6 +16,7 @@ import { localizePath } from "@/i18n/pathnames";
 import { cn } from "@/lib/utils";
 import { CtaWarp, Price, plate } from "@/components/v2";
 import type { BattlepassActions } from "./use-battlepass-actions";
+import { ShardIcon } from "@/components/shards/shard-icon";
 import { PlanSwitch } from "./plan-switch";
 
 const PRICE_SIZE = "text-[4.2rem] md:text-[4.6rem]";
@@ -180,7 +181,7 @@ function IncludedList() {
   const items = [
     { icon: FileChartColumn, text: t("includesReport") },
     { icon: MonitorPlay, text: t("includesLive") },
-    { icon: Gem, text: t("includesShards", { shards: formatarNumero(BATTLEPASS.bonusShards) }) },
+    { icon: ShardIcon, text: t("includesShards", { shards: formatarNumero(BATTLEPASS.bonusShards) }) },
     { icon: BadgeCheck, text: t("includesBadge") },
   ];
   return (

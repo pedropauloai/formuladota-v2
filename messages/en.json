@@ -105,7 +105,7 @@
     "metaTitle": "Battlepass FORMULADOTA",
     "metaDescription": "Analysis of your ranked games and league matches, with the FORMULADOTA Report, for {price} a month or {annualPrice} a year, by card or Pix. 7-day guarantee.",
     "title": "<gold>Battlepass</gold> FORMULADOTA",
-    "lead": "Find what cost you most in a match and get one thing to work on next. The FORMULADOTA Report analyzes your ranked and league matches.",
+    "lead": "Reports on your ranked and League matches, plus a live review each cycle.",
     "freeQueueNote": "League matchmaking is free. The Battle Pass does not change your queue position or rank.",
     "panelLabel": "Battlepass subscription",
     "perMonth": "per month",
@@ -224,6 +224,14 @@
     "liveText": "Starting on day 8 of each new subscription, you can ask PPA to review one of your matches on stream."
   },
   "shards": {
+    "storeTitle": "Shard Shop",
+    "storeUnavailable": "Packs are unavailable. Try again shortly.",
+    "compareLabel": "How many Shards do you need?",
+    "compareHint": "Compare packs",
+    "matchPack": "Suggested pack: {count} Shards for {price}.",
+    "wholeNumber": "Use a positive whole number without separators.",
+    "overPack": "No single pack covers this amount.",
+    "includedBonus": "Includes {pct}% bonus",
     "metaTitle": "FORMULADOTA Shards",
     "metaDescription": "Buy Shards with Pix or card and trade them for a match with PPA or a collection cosmetic.",
     "title": "<gold>Shards</gold>",
@@ -5737,13 +5745,21 @@
     "balSemRegra": "Smallest difference, but puts the two strongest together"
   },
   "planos": {
+    "workspace": {
+      "label": "Benefits",
+      "report": "Report",
+      "overlay": "Overlay",
+      "live": "Live review",
+      "collection": "Collection",
+      "rules": "Terms"
+    },
     "report": {
       "metaTitle": "Take the 7K+ Meta into your next match",
       "metaBody": "See what is being played in high-level public ranked games, then use the task in your FORMULADOTA Report to decide what to practice. The Meta is public; the report analyzes your match.",
       "metaCta": "See the 7,000+ MMR Meta",
       "shortcut": "See how the report works",
-      "replay": "Watch this match replay",
-      "caption": "This is the match featured in the example report above. The replay runs in your browser, no install needed."
+      "replay": "Watch a sample replay",
+      "caption": "Opens in your browser. No installation needed."
     },
     "overlay": {
       "shortcut": "Explore the Overlay beta",
@@ -6017,6 +6033,7 @@
       "meta": "Meta",
       "loja": "Store",
       "planos": "Plans",
+      "shards": "Shard Shop",
       "liga": "League",
       "ranking": "Ranking",
       "mmr": "How MMR works",
@@ -6054,7 +6071,8 @@
       "overlay": "download windows in-game reminders draft",
       "meta": "heroes tier list builds stats",
       "loja": "buy duo coaching",
-      "planos": "battlepass subscription shards",
+      "planos": "battlepass subscription",
+      "shards": "buy packs redeem cosmetics balance",
       "liga": "poll free",
       "ranking": "leaderboard mmr",
       "mmr": "league medals points season",

@@ -48,6 +48,7 @@ import { DashboardTopBar } from "./top-bar";
 import { getCommunityCounters } from "@/actions/community";
 import { getFeatureFlags } from "@/lib/queries/feature-flags";
 import { minhasPartidasOn } from "@/lib/analise/flag";
+import { lojaShardsOn } from "@/lib/loja/shards/flag";
 import { battlepassVendaOn } from "@/lib/battlepass/flag";
 import { condutaLigaOn } from "@/lib/conduta/flag";
 import { paginasRotuladas } from "@/lib/busca/paginas-server";
@@ -260,6 +261,7 @@ export async function ClientShell({
     logado: !isVisitor,
     admin: adminFlag,
     loja: showLoja,
+    lojaShards: await lojaShardsOn(),
     sala: showSala,
     liga: showLiga,
     rankedComPro: showRankedComPro,

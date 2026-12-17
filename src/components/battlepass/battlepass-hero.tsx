@@ -1,16 +1,10 @@
-// Primeira dobra da /planos. À venda (ou para quem assina): à esquerda o nome, a frase do que ele faz e a tela real do
-// Relatório FORMULADOTA; à direita o painel (a compra ou o estado de quem assina) e, embaixo dele, o atalho (o relatório
-// grátis ou o caminho de quem assina). No celular a ordem é nome, painel e tela: a compra fica na primeira tela. Fora
-// de venda: o nome, quando ele volta e a chamada para jogar com o PPA na /fila.
-
 import type { ReactNode } from "react";
 import { useTranslations } from "next-intl";
-import { Play } from "lucide-react";
+import { ArrowDown, Play } from "lucide-react";
 import { Link } from "@/i18n/navigation";
 import { cn } from "@/lib/utils";
 import { CtaWarp, Panel, Price, plate } from "@/components/v2";
-import { CAPTURAS } from "@/components/planos/capturas";
-import { Tela } from "@/components/planos/tela";
+import styles from "@/components/planos/beneficios.module.css";
 import { WRAP } from "./layout";
 
 const LEAD = "max-w-2xl font-display text-lg font-medium leading-snug text-text-display md:text-[1.3rem]";
@@ -26,30 +20,28 @@ function Title({ as: Tag = "h1", className }: { as?: "h1" | "h2"; className?: st
   );
 }
 
-export function BattlepassHero({ panel, aside, quickAccess }: { panel: ReactNode; aside?: ReactNode; quickAccess?: ReactNode }) {
+/** A assinatura é um painel independente. Em telas estreitas, o atalho leva direto às abas abaixo. */
+export function BattlepassHero({ panel, loja, children }: { panel: ReactNode; loja: ReactNode; children: ReactNode }) {
   const t = useTranslations("battlepass");
+  const w = useTranslations("planos.workspace");
   return (
-    <section aria-labelledby="bp-titulo" className={cn(WRAP, "relative pt-6 md:pt-8")}>
-      <div className="grid grid-cols-[minmax(0,1fr)] gap-6 lg:grid-cols-[minmax(0,1fr)_380px] lg:gap-x-8 min-[2600px]:grid-cols-[minmax(0,1fr)_440px]">
-        <header className="min-w-0 space-y-3 lg:col-start-1 lg:row-start-1">
-          <Title className="text-[3rem] md:text-[4.25rem]" />
-          <p className={LEAD}>{t("lead")}</p>
-          <p className="max-w-xl font-body text-sm leading-snug text-text-muted">{t("freeQueueNote")}</p>
-          {quickAccess && <div className="max-w-sm">{quickAccess}</div>}
-        </header>
-        <div className="min-w-0 space-y-4 lg:col-start-2 lg:row-span-2 lg:row-start-1">
-          {panel}
-          {aside}
+    <section aria-labelledby="bp-titulo" className={styles.workspace}>
+      <header className={styles.banner}>
+        <Title className={styles.title} />
+        <p className={styles.lead}>{t("lead")}</p>
+        <div className="mt-2 flex flex-wrap items-center gap-x-5 gap-y-1">
+          <a href="#bp-beneficios" className={cn(plate({ kind: "ghost", small: true }), "lg:hidden")}>
+            {w("label")}
+            <ArrowDown size={14} aria-hidden="true" />
+          </a>
+          {loja}
         </div>
-        <Tela
-          className="lg:col-start-1 lg:row-start-2"
-          captura={CAPTURAS.relatorio}
-          alt={t("heroShotAlt")}
-          legenda={t("heroShotCaption")}
-          prioridade
-          tamanhos="(min-width: 1024px) 55vw, 100vw"
-        />
+      </header>
+      <div className={styles.purchase}>
+        {panel}
+        <p className="font-body text-sm leading-snug text-text-muted">{t("freeQueueNote")}</p>
       </div>
+      {children}
     </section>
   );
 }

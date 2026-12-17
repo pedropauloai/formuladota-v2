@@ -12,6 +12,7 @@ export type ChavePagina =
   | "meta"
   | "loja"
   | "planos"
+  | "shards"
   | "liga"
   | "ranking"
   | "mmr"
@@ -43,7 +44,7 @@ export type ChavePagina =
   | "adminPartidas";
 
 /** A chave de que a página depende (o mesmo nome da prop na barra de cima). */
-export type Requisito = "loja" | "sala" | "liga" | "rankedComPro" | "minhasPartidas" | "condutaLiga" | "chatGlobal";
+export type Requisito = "lojaShards" | "loja" | "sala" | "liga" | "rankedComPro" | "minhasPartidas" | "condutaLiga" | "chatGlobal";
 
 export interface PaginaDef {
   chave: ChavePagina;
@@ -66,6 +67,7 @@ export interface FiltroPaginas {
   /** Admin de verdade e fora do modo de visualização. */
   admin: boolean;
   loja: boolean;
+  lojaShards: boolean;
   sala: boolean;
   liga: boolean;
   rankedComPro: boolean;
@@ -86,6 +88,7 @@ const SITE: readonly PaginaDef[] = [
   { chave: "loja", href: "/loja", grupo: "site", requer: "loja" },
   { chave: "fila", href: "/fila", grupo: "site", requer: "loja" },
   { chave: "planos", href: "/planos", grupo: "site" },
+  { chave: "shards", href: "/planos/shards", grupo: "site", requer: "lojaShards" },
   { chave: "times", href: "/times", grupo: "site", requer: "liga" },
   { chave: "torneios", href: "/torneios", grupo: "site", requer: "liga" },
   { chave: "subirMmr", href: "/ranked-com-pro", grupo: "site", requer: "rankedComPro" },

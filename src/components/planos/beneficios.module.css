@@ -1,0 +1,219 @@
+/* A altura disponível já desconta a barra superior e o dock no ClientShell. */
+.workspace {
+  --inset: clamp(1rem, 1.45vw, 2rem);
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 1rem;
+  max-width: 112rem;
+  margin-inline: auto;
+  padding: 0.75rem clamp(0.75rem, 2.25vw, 3rem) 10rem;
+}
+
+.banner {
+  position: relative;
+  isolation: isolate;
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  padding: var(--inset);
+  background: var(--color-bg-deep);
+  border-block: 1px solid var(--color-gold-muted);
+}
+
+.banner::before,
+.banner::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+}
+
+.banner::before {
+  background:
+    linear-gradient(to right, var(--color-bg-deep) 5%, color-mix(in oklab, var(--color-bg-deep) 81%, transparent) 52%, transparent 94%),
+    url("/dota/backgrounds/bg-02.jpg") right 24% / 79% auto no-repeat;
+}
+
+.banner::after {
+  opacity: 0.07;
+  background: url("/images/textures/ripple-texture.png") center / cover no-repeat;
+  pointer-events: none;
+}
+
+.title {
+  font-size: clamp(2.3rem, 3.5vw, 4.75rem);
+  text-wrap: balance;
+}
+
+.lead {
+  margin-top: 0.65rem;
+  font: 500 clamp(1rem, 1.05vw, 1.25rem) / 1.28 var(--font-body);
+  max-width: min(38rem, 70%);
+  color: var(--color-text-body);
+  text-shadow: 0 1px 4px var(--color-bg-deep);
+}
+
+.store {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.4rem;
+  min-height: 2.75rem;
+  font: 600 1rem / 1.15 var(--font-display);
+  color: var(--color-gold-cream);
+}
+
+.store:hover { color: var(--color-text-display); }
+.store:focus-visible,
+.tabs > button:focus-visible,
+.detail:focus-visible {
+  outline: 2px solid var(--color-gold-bright);
+  outline-offset: -2px;
+}
+
+.purchase {
+  display: flex;
+  flex-direction: column;
+  gap: 0.8rem;
+  min-width: 0;
+}
+
+.purchase > * { flex-shrink: 0; }
+
+.details {
+  display: grid;
+  grid-template-rows: auto minmax(0, 1fr);
+  min-width: 0;
+  background: color-mix(in oklab, var(--color-bg-base) 92%, transparent);
+  scroll-margin-top: 1rem;
+  container-type: inline-size;
+}
+
+.tabs {
+  display: flex;
+  flex-wrap: wrap;
+  border-block: 1px solid var(--color-border-strong);
+  background: linear-gradient(var(--color-bg-surface), var(--color-bg-elevated));
+}
+
+.tabs > button {
+  cursor: pointer;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.5rem;
+  flex: 1 1 auto;
+  min-height: 3rem;
+  padding: 0.45rem 0.6rem;
+  border-right: 1px solid var(--color-bg-base);
+  color: var(--color-text-muted);
+  font: 700 1rem / 1.12 var(--font-display);
+  letter-spacing: 0.025em;
+  text-transform: uppercase;
+}
+
+.tabs > button:last-child { border-right: 0; }
+.tabs > button:hover { color: var(--color-text-display); }
+.tabs > button[aria-selected="true"] {
+  color: var(--color-gold-cream);
+  background: linear-gradient(var(--color-bg-elevated), color-mix(in oklab, var(--color-gold) 23%, var(--color-bg-elevated)));
+  box-shadow: inset 0 -2px var(--color-gold);
+}
+.tabs > button[aria-selected="true"] svg { color: var(--color-gold-bright); }
+
+.detail {
+  min-width: 0;
+  padding: var(--inset);
+}
+
+.detail > section {
+  padding-inline: 0;
+  max-width: none;
+}
+
+.detail > section + section {
+  margin-top: 1.5rem;
+  border-top: 1px solid var(--color-border-strong);
+  padding-top: 1.5rem;
+}
+
+.detail h2 { font-size: clamp(1.9rem, 3.6cqi, 3rem); }
+
+@media (min-width: 64rem) {
+  .workspace {
+    grid-template-columns: minmax(0, 1fr) clamp(23rem, 26vw, 29rem);
+    grid-template-rows: auto minmax(0, 1fr);
+    height: 100%;
+    min-height: 35rem;
+    column-gap: var(--inset);
+    padding-block: clamp(0.75rem, 2vh, 1.5rem);
+  }
+
+  /* A placa de visitante é mais alta que o dock; nada fica atrás dela. */
+  .details { margin-bottom: 2.5rem; }
+
+  .purchase {
+    grid-column: 2;
+    grid-row: 1 / -1;
+    padding-inline: 0.5rem;
+  }
+
+  .purchase,
+  .detail {
+    min-height: 0;
+    overflow-y: auto;
+    scrollbar-gutter: stable;
+    scroll-padding-block: 0.5rem;
+  }
+}
+
+@media (min-width: 80rem) { .details { margin-bottom: 1.25rem; } }
+@media (min-width: 96rem) { .details { margin-bottom: 0; } }
+
+@media (min-width: 64rem) and (max-height: 54rem) {
+  .banner { padding-block: 0.65rem; }
+  .title { font-size: 2.9rem; }
+  .workspace { row-gap: 0.65rem; }
+  .purchase > div > section { gap: 0.9rem; padding: 1rem; }
+  .detail { padding-block: 0.875rem 1.25rem; }
+}
+
+@media (max-width: 40rem) {
+  .banner::before {
+    opacity: 0.42;
+    background-size: cover;
+  }
+  .lead { max-width: 100%; }
+  .banner { padding-block: 0.875rem; }
+  .banner > div { column-gap: 0.7rem; }
+  .store { font-size: 0.94rem; }
+  .purchase > div > section { padding-inline: clamp(0.7rem, 4vw, 1.2rem); }
+  .purchase button,
+  .purchase a { white-space: normal; }
+  .detail { padding-inline: 0.8125rem; }
+}
+
+@container (width < 44rem) {
+  .tabs > button {
+    flex: 1 1 18%;
+    flex-direction: column;
+    font: 600 1.08rem / 1 var(--font-display-condensed);
+  }
+
+  .detail > section { grid-template-columns: minmax(0, 1fr); }
+}
+
+@container (width < 28rem) {
+  .tabs > button { flex: 1 1 30%; }
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .detail:not([hidden]) {
+    animation: reveal var(--motion-duration-standard) var(--motion-ease-snappy);
+  }
+  .tabs > button { transition: color var(--motion-duration-micro); }
+}
+
+@keyframes reveal {
+  from { opacity: 0.55; transform: translateY(0.25rem); }
+  to { opacity: 1; transform: translateY(0); }
+}

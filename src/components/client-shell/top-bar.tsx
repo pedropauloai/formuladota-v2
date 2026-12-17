@@ -2,10 +2,9 @@
 // Ref: "docs/assets/referencias-dota2/dota 2 menu.png" (medidas em docs/foundations/DOTA2_CLIENT_REFERENCE.md).
 //
 // Esquerda: engrenagem + placa do logo (desce abaixo da barra, com brilho) + abas em placas
-// chanfradas. Centro: status da fila ou PROs online. Direita: busca do site (Ctrl+K, 02/12/2026) +
-// contadores da comunidade + BATTLEPASS na placa dourada (com a venda ligada, no lugar do Dota Plus
-// do cliente: a assinatura vale mais que a navegação, PPA 02/12/2026) + atalhos em placas (Novidades
-// e Coleção) + CONDUTA e ENTRAR em placas vermelhas.
+// chanfradas. Centro: status da fila ou PROs online. Direita: busca, comunidade, saldo,
+// Novidades, Minhas partidas, Atalhos e a assinatura na placa dourada. No celular, a
+// gaveta reúne os atalhos que deixam a barra para preservar a marca e o login.
 //
 // Abas principais: visíveis para todos, inclusive visitante (Pedro 2026-06-18). "Subir MMR"
 // e "Loja" obedecem às flags ranked_com_pro e loja, que são autoritativas (top-bar-tabs.ts).
@@ -15,16 +14,13 @@ import { Link } from "@/i18n/navigation";
 import {
   ArrowLeft,
   LogIn,
-  Shield,
   Crown,
   Eye,
   EyeOff,
   Radio,
   Swords,
-  Palette,
   Bell,
   LineChart,
-  Monitor,
   type LucideIcon,
 } from "lucide-react";
 import { signInWithDiscord } from "@/app/login/actions";
@@ -36,7 +32,7 @@ import { QueueStatusPill } from "@/components/queue/queue-status-pill";
 import { MatchQueuePill } from "@/components/queue/match-queue-pill";
 import { CommunityCountersBar } from "./community-counters";
 import { AvisoFilaPill } from "@/components/conduta/aviso-fila-pill";
-import { MobileNav } from "./mobile-nav";
+import { MobileNav, ShortcutsPopover } from "./mobile-nav";
 import type { MyQueueEntry } from "@/lib/queries/queue";
 import type { CommunityCounters } from "@/actions/community";
 import { useTranslations } from "next-intl";
@@ -153,13 +149,16 @@ export function DashboardTopBar({
     });
   }
 
-  // O relatório também precisa comportar as abas extras de Liga, PRO e Admin.
-  // Onde não couberem, reaproveita a gaveta inteira em vez de cortar atalhos.
-  const nav = !backHref
-    ? { drawer: "lg:hidden", tabs: "lg:flex" }
-    : principalTabs.length + contextualTabs.length > 7
-      ? { drawer: "min-[112.5rem]:hidden", tabs: "min-[112.5rem]:flex" }
-      : { drawer: "xl:hidden", tabs: "xl:flex" };
+  // A fila ativa precisa reservar o botão Sair. Quando faltaria espaço para
+  // uma ação, a gaveta incorpora as abas e os atalhos, sem ocultar destinos.
+  const tabCount = principalTabs.length + contextualTabs.length;
+  const nav = tabCount > 8
+    ? { drawer: "min-[120rem]:hidden", tabs: "min-[120rem]:flex" }
+    : inQueue && (tabCount > 6 || backHref)
+      ? { drawer: "2xl:hidden", tabs: "2xl:flex" }
+      : inQueue || backHref || tabCount > 7
+        ? { drawer: "xl:hidden", tabs: "xl:flex" }
+        : { drawer: "lg:hidden", tabs: "lg:flex" };
 
   const isActive = (tab: TopBarTabDef) =>
     currentRoute?.startsWith(tab.matchPrefix ?? tab.href) ?? false;
@@ -167,6 +166,7 @@ export function DashboardTopBar({
   return (
     <header
       data-com-voltar={backHref ? "" : undefined}
+      data-densa={tabCount > 7 || inQueue || backHref ? "" : undefined}
       className={cn(
         topBarSkin,
         showBattlepass && isVisitor && topBarVisitorBattlepass,
@@ -180,6 +180,8 @@ export function DashboardTopBar({
           principalTabs={principalTabs}
           visibility={nav.drawer}
           showOverlay={showBattlepass}
+          showMinhasPartidas={showMinhasPartidas}
+          unread={changelogUnread}
           contextualTabs={contextualTabs}
           isVisitor={isVisitor}
         />
@@ -208,7 +210,7 @@ export function DashboardTopBar({
         {/* A primeira aba encaixa no ombro do logo, com o mesmo sulco fino entre as abas. */}
         <nav
           aria-label={t("topbar.mainNavAria")}
-          className={cn(topBarNavMain, "hidden h-full items-stretch gap-1", nav.tabs)}
+          className={cn(topBarNavMain, "hidden h-full items-stretch", nav.tabs)}
         >
           {principalTabs.map((tab) => (
             <PlateTab key={tab.href} href={tab.href} label={tab.label} active={isActive(tab)} live={tab.live} liveLabel={t("topbar.lojaLive")} />
@@ -218,7 +220,7 @@ export function DashboardTopBar({
         {contextualTabs.length > 0 && (
           <nav
             aria-label={t("topbar.contextNavAria")}
-            className={cn("ml-2 hidden h-full items-stretch gap-1", nav.tabs)}
+            className={cn("-ml-1.5 hidden h-full items-stretch xl:-ml-2", nav.tabs)}
           >
             {contextualTabs.map((tab) => (
               <PlateTab key={tab.href} href={tab.href} label={tab.label} active={isActive(tab)} />
@@ -232,7 +234,7 @@ export function DashboardTopBar({
           Fora da fila as pílulas ocupam a sobra da barra numa linha só: a que não cabe
           quebra para uma segunda linha escondida, em vez de passar por cima das abas. */}
       {inQueue ? (
-        <div className="flex min-w-0 flex-1 justify-center">
+        <div className="hidden grow justify-center whitespace-nowrap xl:flex">
           <QueueStatusPill queues={myQueues} />
         </div>
       ) : (
@@ -279,24 +281,19 @@ export function DashboardTopBar({
             <ShardsCounter shards={shards} />
           </Tooltip>
         )}
-        {realIsAdmin && <PreviewModeToggle previewActive={previewActive} compact={!!backHref} />}
-        <div className={cn(topBarEndcap, "flex h-full items-stretch gap-1")}>
-          {showBattlepass && <BattlepassBadge />}
-          {showBattlepass && <div className="hidden h-full 2xl:flex">
-            <TopBarIconTip icon={Monitor} label="FORMULADOTA Overlay" href="/overlay" />
-          </div>}
-          {/* Atalhos do jogador: só ícone, com o nome no hover. */}
+        {realIsAdmin && <PreviewModeToggle previewActive={previewActive} />}
+        <div className={cn(topBarEndcap, "flex h-full items-stretch")}>
           {!isVisitor && (
-            <div className="hidden h-full items-stretch gap-1 sm:flex">
+            <>
               <ChangelogBell unread={changelogUnread} label={t("shell.news")} />
               {showMinhasPartidas && <TopBarIconTip icon={LineChart} label={t("minhasPartidas.atalho")} href="/me?tab=conta" />}
-              <TopBarIconTip icon={Palette} label={t("shell.collection")} href="/colecao" />
-            </div>
+            </>
           )}
-          {/* Conduta fica fora no mobile (vive na gaveta MobileNav) para caber na barra. */}
-          <div className="hidden h-full sm:flex">
-            <CondutaBadge />
+          {/* Uma só entrada para os atalhos secundários: gaveta OU menu, nunca os dois. */}
+          <div className={cn("hidden h-full", nav.tabs)}>
+            <ShortcutsPopover isVisitor={isVisitor} showOverlay={showBattlepass} className={plateClass("icon")} />
           </div>
+          {showBattlepass && <BattlepassBadge />}
           {isVisitor && <EntrarBadge />}
         </div>
       </div>
@@ -304,7 +301,7 @@ export function DashboardTopBar({
   );
 }
 
-function PreviewModeToggle({ previewActive, compact }: { previewActive: boolean; compact: boolean }) {
+function PreviewModeToggle({ previewActive }: { previewActive: boolean }) {
   const t = useTranslations("topbar");
   return (
     <form action={togglePreviewMode}>
@@ -317,18 +314,18 @@ function PreviewModeToggle({ previewActive, compact }: { previewActive: boolean;
             : "border-white/15 bg-white/5 text-white/60 hover:border-white/30 hover:text-white"
         }`}
       >
-        {/* Rótulo longo só a partir de 2400px: abaixo disso a barra do admin não cabe inteira. */}
+        {/* Em telas estreitas o botão conserva o rótulo acessível e o ícone. */}
         {previewActive ? (
           <>
             <EyeOff size={11} aria-hidden="true" />
             <span className="hidden min-[150rem]:inline">{t("previewBack")}</span>
-            <span className={cn("min-[150rem]:hidden", compact && "max-xl:hidden")}>Admin</span>
+            <span className="hidden min-[112.5rem]:inline min-[150rem]:hidden">Admin</span>
           </>
         ) : (
           <>
             <Eye size={11} aria-hidden="true" />
             <span className="hidden min-[150rem]:inline">{t("previewAsUser")}</span>
-            <span className={cn("min-[150rem]:hidden", compact && "max-xl:hidden")}>User</span>
+            <span className="hidden min-[112.5rem]:inline min-[150rem]:hidden">User</span>
           </>
         )}
       </button>
@@ -336,55 +333,35 @@ function PreviewModeToggle({ previewActive, compact }: { previewActive: boolean;
   );
 }
 
-// Texto das chamadas vermelhas: Ubuntu caixa-alta espaçada, como os botões grandes do cliente.
+// Tipografia comum às placas de assinatura e login.
 const CTA_TEXT =
   "font-display text-sm font-bold uppercase tracking-[0.12em] xl:tracking-[0.15em] 2xl:tracking-[0.2em]";
 
-function CondutaBadge() {
-  // CTA institucional sempre visível: manifesto e filosofia da plataforma, lido antes da
-  // primeira PT. Placa vermelha da marca.
-  const t = useTranslations();
-  return (
-    <span className="inline-flex h-full max-w-full">
-      <Link
-        href="/codigo-de-conduta"
-        aria-label={t("nav.conduta")}
-        className={cn(plateClass("cta", "brand"), CTA_TEXT)}
-      >
-        <Shield size={12} aria-hidden="true" />
-        <span>{t("nav.conduta")}</span>
-      </Link>
-    </span>
-  );
-}
-
 function BattlepassBadge() {
-  // A assinatura em destaque, fora da navegação: placa dourada como a do Dota Plus no cliente. Entre 1024 px e
-  // 1536 px fica só a coroa, para caber ao lado das abas e dos atalhos de quem entrou. Abaixo de 1024 px a
-  // navegação some (hambúrguer); abaixo de 420 px a coroa sozinha preserva o botão Entrar.
+  // A coroa guarda o lugar da assinatura quando não cabe o texto da placa.
   const t = useTranslations("nav");
   return (
     <span className="inline-flex h-full max-w-full">
       <Link href="/planos" aria-label={t("battlepass")} className={cn(plateClass("cta", "gold"), CTA_TEXT)}>
         <Crown size={13} aria-hidden="true" />
-        <span className="hidden min-[420px]:max-lg:inline 2xl:inline">{t("battlepass")}</span>
+        <span className="hidden min-[32rem]:max-sm:inline min-[54rem]:max-lg:inline 2xl:inline">{t("battlepass")}</span>
       </Link>
     </span>
   );
 }
 
 function EntrarBadge() {
-  // Entrada pelo Discord para visitante: mesma placa vermelha da Conduta, ao lado dela.
-  const t = useTranslations("nav");
+  // Entrada pelo Discord para visitante.
+  const t = useTranslations();
   return (
     <form action={signInWithDiscord} className="flex h-full">
       <button
         type="submit"
-        aria-label="Entrar com Discord"
+        aria-label={t("shell.signInDiscord")}
         className={cn(plateClass("cta", "brand"), CTA_TEXT)}
       >
         <LogIn size={12} aria-hidden="true" />
-        <span>{t("entrar")}</span>
+        <span>{t("nav.entrar")}</span>
       </button>
     </form>
   );
@@ -395,10 +372,10 @@ function EntrarBadge() {
 function ChangelogBell({ unread, label }: { unread: number; label: string }) {
   const has = unread > 0;
   return (
-    <Tooltip content={label} side="bottom" focusable={false} className="h-full">
+    <Tooltip content={label} side="bottom" focusable={false} className="hidden h-full sm:flex">
       <PlateIconLink href="/novidades" label={has ? `${label} (${unread})` : label} icon={Bell}>
         {has && (
-          <span className="absolute right-1 top-2 flex min-w-4 items-center justify-center rounded-full bg-brand-primary px-1 font-display text-[0.6rem] font-bold leading-4 text-text-display xl:top-2.5">
+          <span className="absolute right-0 top-1 flex min-w-4 items-center justify-center rounded-full bg-brand-primary px-1 font-display text-[0.6rem] font-bold leading-4 text-text-display xl:top-1.5">
             {unread > 9 ? "9+" : unread}
           </span>
         )}
@@ -420,7 +397,7 @@ function TopBarIconTip({
   tone?: "neutral" | "gold";
 }) {
   return (
-    <Tooltip content={label} side="bottom" focusable={false} className="h-full">
+    <Tooltip content={label} side="bottom" focusable={false} className="hidden h-full sm:flex">
       <PlateIconLink href={href} label={label} icon={icon} tone={tone} />
     </Tooltip>
   );

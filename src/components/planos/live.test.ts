@@ -8,12 +8,12 @@ import en from "../../../messages/en.json";
 import es from "../../../messages/es.json";
 import { BeneficioLive } from "./live";
 
-describe("captura do pedido na live em Planos", () => {
+describe("análise na live em Planos", () => {
   it.each([
-    ["pt", pt, "/planos/analise-na-live.webp"],
-    ["en", en, "/planos/analise-na-live-en.webp"],
-    ["es", es, "/planos/analise-na-live-es.webp"],
-  ] as const)("renderiza só a captura de %s sem mudar o espaço reservado", (locale, messages, arquivo) => {
+    ["pt", pt],
+    ["en", en],
+    ["es", es],
+  ] as const)("apresenta os três passos em %s sem expor uma partida do PPA", (locale, messages) => {
     const props: ComponentProps<typeof NextIntlClientProvider> = {
       locale,
       messages: { battlepass: messages.battlepass },
@@ -21,13 +21,10 @@ describe("captura do pedido na live em Planos", () => {
       children: createElement(BeneficioLive),
     };
     const html = renderToStaticMarkup(jsx(NextIntlClientProvider, props));
-    const imagens = html.match(/<img\b[^>]*>/g);
-    expect(imagens).toHaveLength(1);
-    const img = decodeURIComponent(imagens?.[0] ?? "");
-    expect(img).toContain(arquivo);
-    expect(img).toContain(messages.battlepass.liveShotAlt);
-    expect(img).toContain('width="992" height="632"');
-    expect(img).toContain('loading="lazy"');
-    expect(html).not.toContain('rel="preload"');
+    expect(html.match(/data-bp-analise-ao-vivo/g)).toHaveLength(1);
+    expect(html.match(/<li\b/g)).toHaveLength(3);
+    expect(html).toContain(messages.battlepass.liveText);
+    expect(html).toContain(messages.battlepass.liveStep3Title);
+    expect(html).not.toMatch(/analise-na-live.*webp|Tinker|9112676726/i);
   });
 });

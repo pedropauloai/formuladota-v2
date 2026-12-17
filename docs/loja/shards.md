@@ -6,7 +6,7 @@ Aberta em 02/12/2026. Plano da progressão: nota `gamificacao-moeda-e-analises.m
 
 ## O que faz
 
-Quem entra na `/planos` compra Shards em pacotes (Pix na própria página ou cartão no formulário do Mercado Pago, também na página), vê o saldo subir quando o pagamento confirma e troca os Shards por uma partida na party do PPA ou por um cosmético da coleção. A partida trocada entra no saldo de partidas da fila, como uma compra. Quem se arrepende em até 7 dias devolve o pacote que não usou: o dinheiro volta pelo Mercado Pago e os Shards saem do saldo na mesma operação. Embaixo continua o Battlepass, fora de venda enquanto a chave `battlepass_venda` estiver desligada.
+Quem entra na `/planos/shards` compra Shards em pacotes (Pix na própria página ou cartão no formulário do Mercado Pago, também na página), vê o saldo subir quando o pagamento confirma e troca os Shards por uma partida na party do PPA ou por um cosmético da coleção. A partida trocada entra no saldo de partidas da fila, como uma compra. Quem se arrepende em até 7 dias devolve o pacote que não usou: o dinheiro volta pelo Mercado Pago e os Shards saem do saldo na mesma operação. O Battlepass fica separado, na `/planos`, e sua venda continua sob a chave `battlepass_venda`.
 
 A venda nasce desligada (chave `loja_shards`). Ligar é decisão do PPA.
 
@@ -70,7 +70,7 @@ Cada uma com o porquê em uma linha.
 8. **O cosmético trocado entra em `user_cosmetics` com `acquired_via = 'shards'`**, e equipar passa a aceitar a posse também nos itens de mérito (`equip_cosmetic` no banco e `equipCosmetic` no servidor). A chave do débito é `cosmetico:<pessoa>:<item>`: o mesmo item nunca cobra duas vezes.
 9. **Devolução segura os Shards antes do estorno.** `shards_devolver_pacote` confere a regra com a linha da pessoa travada e debita (origem `pacote_devolvido`, chave `<pedido>:<tentativa>`); o servidor pede o estorno ao Mercado Pago com a chave de idempotência `shards-devolucao-<pedido>-<tentativa>`. Estornou: o pedido vira `reembolsado`. O Mercado Pago recusou: `shards_desfazer_devolucao` devolve os Shards (origem `pacote_restituido`) e a pessoa pode tentar de novo. Sem resposta: os Shards ficam segurados e o próximo toque repete o estorno com a mesma chave, que nunca devolve duas vezes. Segurar antes impede trocar os mesmos Shards durante o estorno.
 10. **Estorno feito fora do site** (painel do Mercado Pago, contestação no cartão): o webhook marca o pedido `reembolsado` e o gatilho tira os Shards daquele pacote que ainda estiverem no saldo, nunca abaixo de zero. Se a devolução pelo site já tirou, não tira de novo.
-11. **Chave `loja_shards`, autoritativa.** Desligada, a parte dos Shards some da `/planos` para todos, inclusive o admin, e as ações recusam. Para testar no servidor local com a chave de produção desligada, o servidor de desenvolvimento lê outra linha por `SHARDS_FLAG_KEY` (só nomes `loja_shards_*`; o e2e usa `loja_shards_e2e`), o precedente da sala de voz. Produção lê sempre a `loja_shards`.
+11. **Chave `loja_shards`, autoritativa.** Desligada, `/planos/shards` devolve 404 para todos, inclusive o admin; os atalhos da loja somem e as ações recusam. Para testar no servidor local com a chave de produção desligada, o servidor de desenvolvimento lê outra linha por `SHARDS_FLAG_KEY` (só nomes `loja_shards_*`; o e2e usa `loja_shards_e2e`), o precedente da sala de voz. Produção lê sempre a `loja_shards`.
 12. **Cartão dentro da página, pelo formulário do Mercado Pago (Card Payment Brick) e a API de Payments**, a mesma máquina da `/fila` (`src/lib/loja/card-payment.ts`). A loja deixou o Checkout Pro em 11/2026; a aplicação FormulaDota do Mercado Pago tem permissão em Payments. Fatura com `FORMULADOTA` (`statement_descriptor`).
 13. **O Pix dos Shards vence em 30 minutos.** Sem vaga a segurar, o prazo curto só evita um QR velho na página; Pix pago depois de vencer ainda credita (a loja aceita aprovado tarde).
 14. **O pedido dos Shards exige login com o Discord, e não a Steam.** A Steam só é pedida na troca por partida, porque o convite da party vai por ela.
@@ -88,7 +88,7 @@ Cada uma com o porquê em uma linha.
 
 | Onde | O quê |
 |---|---|
-| `/planos` | pública; com a chave ligada, saldo, pacotes, trocas e devolução em cima, Battlepass embaixo |
+| `/planos/shards` | saldo, comparação local de pacotes do catálogo, compra, trocas e devolução. A comparação nunca altera o valor nem gera pedido. A rota só abre com a chave da loja de Shards ligada |
 | `comprarShards` | cria o pedido do pacote (login) e devolve o Pix ou o pedido de cartão |
 | `pagarComCartao` (`src/app/loja/cartao.ts`) | a mesma ação da loja cobra o pedido de cartão |
 | `conferirCompraDeShards` | concilia o pedido pendente com o Mercado Pago (no máximo a cada 3 s) e devolve o saldo |
@@ -99,7 +99,7 @@ Cada uma com o porquê em uma linha.
 
 ## Como ganhar Shards (02/12/2026)
 
-Pedido do PPA, nas palavras dele: "mostrar quanto que ganha por nível, quanto que ganha por participar, em cada um dos sistemas do site". No fim da loja de Shards da `/planos`, o bloco "Como ganhar Shards" mostra cada fonte e quanto dá, cada número lido de onde ele é creditado:
+Pedido do PPA, nas palavras dele: "mostrar quanto que ganha por nível, quanto que ganha por participar, em cada um dos sistemas do site". No fim da loja de Shards da `/planos/shards`, o bloco "Como ganhar Shards" mostra cada fonte e quanto dá, cada número lido de onde ele é creditado:
 
 | Fonte | Quanto | De onde a tela lê |
 |---|---|---|
@@ -116,7 +116,7 @@ O que hoje não dá Shards (a liga, a sala de voz) não aparece. Provas: `src/li
 
 - Vitest de regra pura, escritos antes do código: `pacotes.test.ts` (pacote e bônus), `trocas.test.ts` (preço das trocas e o estado do botão), `devolucao.test.ts` (prazo, menor saldo e elegibilidade), `flag-chave.test.ts` (a linha de teste só no servidor local).
 - `scripts/seguranca/shards.sql`: termina em `RESULTADO`, cada item `=ok`. Sem a 224, os itens ficam `FALHOU`.
-- `scripts/loja/e2e-shards.mjs`: no servidor local com o sandbox, compra um pacote no Pix e outro no cartão, o webhook credita uma vez só, troca por partida e por cosmético, confere o extrato e devolve um pacote (estorno no sandbox e débito). Tira as capturas da `/planos` em 1920x1080 e 3440x1440. Rodar com `node <scratchpad>/rodar-com-branch.mjs <clone> <cópia principal> scripts/loja/e2e-shards.mjs 3120 SHARDS_FLAG_KEY=loja_shards_e2e`.
+- `scripts/loja/e2e-shards.mjs`: no servidor local com o sandbox, compra um pacote no Pix e outro no cartão, o webhook credita uma vez só, troca por partida e por cosmético, confere o extrato e devolve um pacote (estorno no sandbox e débito). Tira as capturas da `/planos/shards` em 1920x1080 e 3440x1440. Rodar com `node <scratchpad>/rodar-com-branch.mjs <clone> <cópia principal> scripts/loja/e2e-shards.mjs 3120 SHARDS_FLAG_KEY=loja_shards_e2e`.
 - `scripts/seguranca/funcoes-abertas.sql` continua vazio, e os outros testes de `scripts/seguranca/` dão o mesmo resultado de antes da 224.
 
 ## Definição de pronto
@@ -135,7 +135,7 @@ Cada item se responde com sim ou não, sem ler o código. Denominador: os 14 ite
 10. Com a chave `loja_shards` desligada, a `/planos` mostra só o Battlepass, igual a antes, inclusive para o admin?
 11. A chave `loja_shards` de produção continua desligada depois de todo o trabalho?
 12. A página de termos tem a seção dos Shards (não vencem, não se transferem, arrependimento de 7 dias só do pacote não usado)?
-13. Existem as capturas da `/planos` com os Shards em 1920x1080 e 3440x1440?
+13. Existem as capturas da `/planos/shards` com os Shards em 1920x1080 e 3440x1440?
 14. O PR está aberto com o CI verde, conferido por `gh pr checks`?
 
 O percentual de itens com "sim" não diz que a venda está ligada nem que um pagamento de verdade passou: a prova de dinheiro de verdade é a primeira compra depois que o PPA ligar a chave.
@@ -152,5 +152,5 @@ O percentual de itens com "sim" não diz que a venda está ligada nem que um pag
 - A devolução que o Mercado Pago não responde fica com os Shards segurados até alguém tocar de novo em "Devolver". A tela mostra "Devolução em andamento" com o botão de tentar de novo.
 - O estorno exige saldo disponível na conta do Mercado Pago; sem saldo, ele recusa e os Shards voltam para a pessoa.
 - Um pacote só se devolve inteiro. Quem usou parte fala com o PPA.
-- Com a chave desligada, a parte dos Shards some inteira da `/planos`, inclusive o arrependimento: quem comprou enquanto ela estava ligada fala com o PPA, que devolve pelo painel do Mercado Pago (o gatilho tira os Shards, decisão 10).
+- Com a chave desligada, toda a loja em `/planos/shards` fica indisponível, inclusive o arrependimento: quem comprou enquanto ela estava ligada fala com o PPA, que devolve pelo painel do Mercado Pago (o gatilho tira os Shards, decisão 10).
 - A venda de um pacote sai no aviso de venda do Discord como qualquer compra da loja ("nova venda: Shards (2.750 Shards)"), sem nada a entregar à mão.

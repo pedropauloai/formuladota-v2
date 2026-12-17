@@ -105,7 +105,7 @@
     "metaTitle": "Battlepass FORMULADOTA",
     "metaDescription": "A análise das suas ranked e das partidas da liga, com o Relatório FORMULADOTA, por {price} por mês ou {annualPrice} por ano, no cartão ou no Pix. Garantia de 7 dias.",
     "title": "<gold>Battlepass</gold> FORMULADOTA",
-    "lead": "Descubra o que mais custou na sua partida e saia com uma tarefa para a próxima. O Relatório FORMULADOTA analisa suas ranqueadas e partidas da liga.",
+    "lead": "Relatórios das suas ranqueadas e partidas da Liga, com análise ao vivo a cada ciclo.",
     "freeQueueNote": "Buscar partidas na liga é grátis. O Battle Pass não muda sua posição na fila nem seu ranking.",
     "panelLabel": "Assinatura do Battlepass",
     "perMonth": "por mês",
@@ -224,6 +224,14 @@
     "liveText": "A partir do 8º dia de cada nova assinatura, você pode pedir para o PPA analisar uma partida sua na live."
   },
   "shards": {
+    "storeTitle": "Loja de Shards",
+    "storeUnavailable": "Os pacotes estão indisponíveis. Tente novamente em instantes.",
+    "compareLabel": "Quantos Shards faltam?",
+    "compareHint": "Compare os pacotes",
+    "matchPack": "Pacote sugerido: {count} Shards por {price}.",
+    "wholeNumber": "Use um número inteiro positivo, sem pontos.",
+    "overPack": "Nenhum pacote cobre sozinho essa quantidade.",
+    "includedBonus": "Inclui {pct}% de bônus",
     "metaTitle": "Shards do FORMULADOTA",
     "metaDescription": "Compre Shards no Pix ou no cartão e troque por partida com o PPA ou por cosmético da coleção.",
     "title": "<gold>Shards</gold>",
@@ -5737,13 +5745,21 @@
     "balSemRegra": "Menor diferença, mas junta os dois mais fortes"
   },
   "planos": {
+    "workspace": {
+      "label": "Benefícios",
+      "report": "Relatório",
+      "overlay": "Overlay",
+      "live": "Ao vivo",
+      "collection": "Coleção",
+      "rules": "Regras"
+    },
     "report": {
       "metaTitle": "Do Meta 7 mil+ para sua próxima partida",
       "metaBody": "Veja o que aparece nas ranqueadas públicas de alto nível e use a tarefa do seu Relatório FORMULADOTA para decidir o que treinar. O Meta é aberto; o relatório analisa a sua partida.",
       "metaCta": "Ver Meta 7.000+ MMR",
       "shortcut": "Ver como funciona o relatório",
-      "replay": "Assistir ao replay desta partida",
-      "caption": "É a mesma partida do relatório de exemplo acima. O replay abre no navegador, sem instalar nada."
+      "replay": "Ver replay de exemplo",
+      "caption": "Abre no navegador, sem instalar nada."
     },
     "overlay": {
       "shortcut": "Conhecer o Overlay em beta",
@@ -6017,6 +6033,7 @@
       "meta": "Meta",
       "loja": "Loja",
       "planos": "Planos",
+      "shards": "Loja de Shards",
       "liga": "Liga",
       "ranking": "Ranking",
       "mmr": "Como funciona o MMR",
@@ -6054,7 +6071,8 @@
       "overlay": "download baixar windows jogo lembretes draft",
       "meta": "heróis tier list builds estatísticas",
       "loja": "comprar duo mentoria",
-      "planos": "battlepass assinatura shards",
+      "planos": "battlepass assinatura",
+      "shards": "comprar pacotes trocar cosméticos saldo",
       "liga": "enquete grátis",
       "ranking": "classificação mmr",
       "mmr": "liga medalhas pontuação temporada",

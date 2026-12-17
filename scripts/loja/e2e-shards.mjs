@@ -2,7 +2,7 @@
 // com a chave desligada a /planos é só o Battlepass (inclusive para o admin); com ela ligada, compra um pacote no
 // Pix e outro no cartão, o webhook credita uma vez só (mesmo chegando duas vezes), troca por partida na party e
 // por um cosmético, o extrato mostra cada linha, e o arrependimento devolve o pacote não usado (estorno no sandbox
-// e débito) e recusa o usado. Tira as capturas da /planos em 1920x1080 e 3440x1440.
+// e débito) e recusa o usado. Tira as capturas da /planos/shards em 1920x1080 e 3440x1440.
 // O servidor local precisa ler a linha de teste da chave: SHARDS_FLAG_KEY=loja_shards_e2e (nunca a loja_shards de
 // produção; pnpm loja:shards já sobe o servidor assim). Com outro servidor: node <scratchpad>/rodar-com-branch.mjs <clone> <cópia principal> scripts/loja/e2e-shards.mjs 3120 SHARDS_FLAG_KEY=loja_shards_e2e
 // Tudo de teste: pedido is_test no sandbox, reserva da fila is_test, usuário criado e apagado no fim. Sai com código
@@ -44,7 +44,7 @@ async function flagOff(page, buyer) {
 }
 
 async function comprarNoPix(page, buyer) {
-  await page.goto(`${BASE}/planos`);
+  await page.goto(`${BASE}/planos/shards`);
   await page.locator("[data-shards-loja]").waitFor({ timeout: 120_000 });
   check("chave de teste ligada: a loja de Shards aparece com o saldo zerado", (await page.locator("[data-shards-saldo='0']").count()) === 1);
   check("os três pacotes aprovados na tela", (await page.locator("[data-shards-pacote]").count()) === 3);
@@ -129,13 +129,13 @@ async function capturas(browser, buyer) {
     const ctx = await buyerContext(browser, buyer, { desktop: w > 400 });
     const page = await ctx.newPage();
     await page.setViewportSize({ width: w, height: h });
-    await page.goto(`${BASE}/planos`);
+    await page.goto(`${BASE}/planos/shards`);
     await page.locator("[data-shards-loja]").waitFor({ timeout: 120_000 });
     await page.waitForTimeout(1500);
     feitas.push(`${w}: ${await capturarRolando(page, `planos-${w}x${h}`)} partes`);
     await ctx.close();
   }
-  check("capturas da /planos em 1920x1080, 3440x1440 e no celular", true, feitas.join(", "));
+  check("capturas da /planos/shards em 1920x1080, 3440x1440 e no celular", true, feitas.join(", "));
 }
 
 async function extrato(page) {
@@ -147,7 +147,7 @@ async function extrato(page) {
 }
 
 async function devolver(page, buyer, pix, cartao, pagamentoPix) {
-  await page.goto(`${BASE}/planos`);
+  await page.goto(`${BASE}/planos/shards`);
   await page.locator("[data-shards-loja]").waitFor({ timeout: 120_000 });
   check("só o pacote não usado se devolve (o de 2.750 foi usado pelas trocas)", (await page.locator(`[data-shards-devolver='${pix.id}']`).count()) === 1 && (await page.locator(`[data-shards-devolver='${cartao.id}']`).count()) === 0);
   const { data: gasto } = await db.rpc("shards_devolver_pacote", { p_user_id: buyer.id, p_order_id: cartao.id });
