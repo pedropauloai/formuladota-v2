@@ -55,7 +55,7 @@ import { paginasRotuladas } from "@/lib/busca/paginas-server";
 import { chatGlobalEmTeste, chatGlobalOn } from "@/lib/chat-global/flag";
 import { topicoDoChat } from "@/lib/chat-global/flag-chave";
 import { avisoFilaAtivo } from "@/lib/conduta/aviso-fila-server";
-import { getUnreadChangelogCount } from "@/lib/queries/changelog";
+import { getChangelogPreview, getUnreadChangelogCount } from "@/lib/queries/changelog";
 import { isLiveOnAir } from "@/lib/loja/fila/server";
 import { displayName, displayAvatar } from "@/lib/identity";
 import { OwnCosmeticPreviewProvider } from "@/components/profile/own-cosmetic-preview";
@@ -150,6 +150,7 @@ export async function ClientShell({
     communityCounters,
     featureFlags,
     changelogUnread,
+    changelogPreview,
     liveOnAir,
     avisoFila,
   ] = await Promise.all([
@@ -184,6 +185,8 @@ export async function ClientShell({
     getFeatureFlags(),
     // Novidades não-lidas (badge do sino no topbar) — 0 pra visitante.
     isVisitor ? Promise.resolve(0) : getUnreadChangelogCount(),
+    // O hover não faz chamadas. Envie só metadados das cinco notas públicas.
+    isVisitor ? Promise.resolve([]) : getChangelogPreview(),
     // Live do Pedro no ar (fila da party): ponto na aba Loja e no botão verde.
     isLiveOnAir(),
     // Fila da liga quase cheia (chave conduta_liga): o aviso na barra de cima, só para quem está logado.
@@ -307,7 +310,8 @@ export async function ClientShell({
           />
         )}
 
-        <div className="absolute top-0 inset-x-0 z-[var(--z-overlay)]">
+        {/* A prévia de Novidades desce na mesma coluna da lateral, mas fica acima dela. */}
+        <div className="absolute top-0 inset-x-0 z-[calc(var(--z-overlay)+1)]">
           <DashboardTopBar
             currentRoute={currentRoute}
             backHref={backHref}
@@ -329,6 +333,7 @@ export async function ClientShell({
             showMinhasPartidas={showMinhasPartidas}
             lojaLive={lojaLive}
             changelogUnread={changelogUnread}
+            changelogPreview={changelogPreview}
             shards={userShards}
             avisoFila={avisoFila}
             paginasBusca={paginasBusca}
@@ -479,6 +484,7 @@ export async function ClientShell({
         showMinhasPartidas={showMinhasPartidas}
         lojaLive={lojaLive}
         changelogUnread={changelogUnread}
+        changelogPreview={changelogPreview}
         shards={userShards}
         avisoFila={avisoFila}
         paginasBusca={paginasBusca}
