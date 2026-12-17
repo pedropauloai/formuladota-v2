@@ -1,6 +1,9 @@
 // Leitura do changelog (novidades). A RLS entrega só os publicados pro público;
 // admin vê tudo. Tabela nova (migration 143) fora dos tipos gerados → cast cirúrgico.
 
+import { cache } from "react";
+import { getLocale } from "next-intl/server";
+import { decemberArchive, mergeDecemberArchive } from "@/lib/changelog/december-2026";
 import { createClient } from "@/lib/supabase/server";
 
 export type ChangelogCategory = "novidade" | "melhoria" | "correcao" | "balanceamento";
@@ -34,7 +37,7 @@ function mapRow(r: RawRow): ChangelogEntry {
 }
 
 /** Todas as entradas PUBLICADAS (mais recentes primeiro). */
-export async function getPublishedChangelog(): Promise<ChangelogEntry[]> {
+export const getPublishedChangelog = cache(async (): Promise<ChangelogEntry[]> => {
   const supabase = await createClient();
   const q = supabase.from("changelog_entries" as never) as unknown as {
     select: (c: string) => {
@@ -47,7 +50,34 @@ export async function getPublishedChangelog(): Promise<ChangelogEntry[]> {
     .select("id, published_at, title, category, body_md")
     .eq("published", true)
     .order("published_at", { ascending: false });
-  return (data ?? []).map(mapRow);
+  return mergeDecemberArchive((data ?? []).map(mapRow), decemberArchive(await getLocale()));
+});
+
+export type ChangelogPreviewEntry = Omit<ChangelogEntry, "bodyMd">;
+
+/** Five latest public summaries, without downloading or serializing article bodies. */
+export const getChangelogPreview = cache(async (): Promise<ChangelogPreviewEntry[]> => {
+  const supabase = await createClient();
+  const query = supabase.from("changelog_entries" as never) as unknown as {
+    select: (columns: string) => {
+      eq: (key: string, value: boolean) => {
+        order: (key: string, options: { ascending: boolean }) => {
+          limit: (n: number) => PromiseLike<{ data: Omit<RawRow, "body_md">[] | null }>;
+        };
+      };
+    };
+  };
+  const { data } = await query
+    .select("id, published_at, title, category")
+    .eq("published", true)
+    .order("published_at", { ascending: false })
+    .limit(5);
+  const summaries = (data ?? []).map(row => summarize(mapRow({ ...row, body_md: "" })));
+  return mergeDecemberArchive(summaries, decemberArchive(await getLocale()).map(summarize)).slice(0, 5);
+});
+
+function summarize({ id, publishedAt, title, category }: ChangelogEntry): ChangelogPreviewEntry {
+  return { id, publishedAt, title, category };
 }
 
 /** Nº de novidades publicadas DEPOIS da última visita do usuário (pro badge). */
