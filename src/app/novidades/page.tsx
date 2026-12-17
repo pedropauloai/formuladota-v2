@@ -12,13 +12,13 @@ export async function generateMetadata(): Promise<Metadata> {
 }
 
 // /novidades — patch notes públicos do FORMULADOTA (o que mudou, no estilo das
-// atualizações do Dota). Fonte: changelog_entries (migration 143). Abrir a página
+// atualizações do Dota). Fonte: changelog_entries e arquivo editorial. Abrir a página
 // zera o badge do sino (mark_changelog_seen, disparado no client).
 export default async function NovidadesPage() {
   const entries = await getPublishedChangelog();
   return (
     <ClientShell currentRoute="/novidades" hideRightSidebar>
-      <div className="px-6 py-10 xl:px-12">
+      <div className="px-4 py-6 sm:px-7 sm:py-9 xl:px-12">
         <NovidadesView entries={entries} />
       </div>
     </ClientShell>
