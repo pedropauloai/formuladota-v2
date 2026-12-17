@@ -3,6 +3,7 @@
 // resultado.
 
 import "server-only";
+import { isRetiredCosmetic } from "@/lib/cosmetic-retirement";
 import { z } from "zod";
 import { createServiceClient } from "@/lib/supabase/service";
 import { isTestMode } from "@/lib/mercadopago";
@@ -35,7 +36,12 @@ export async function trocarPorPartida(userId: string): Promise<TrocaResult> {
 
 /** O cosmético entra na coleção da pessoa pelo preço da raridade. */
 export async function trocarPorCosmetico(userId: string, cosmeticId: string): Promise<TrocaResult> {
-  const { data, error } = await createServiceClient().rpc("shards_trocar_por_cosmetico", { p_user_id: userId, p_cosmetic_id: cosmeticId });
+  const db = createServiceClient();
+  const { data: item, error: lookupError } = await db.from("cosmetics").select("slug").eq("id", cosmeticId).eq("active", true).maybeSingle();
+  if (lookupError) throw new Error(`consultar cosmético da troca falhou: ${lookupError.message}`);
+  if (!item || isRetiredCosmetic(item.slug)) return { ok: false, motivo: "item" };
+
+  const { data, error } = await db.rpc("shards_trocar_por_cosmetico", { p_user_id: userId, p_cosmetic_id: cosmeticId });
   if (error) throw new Error(`trocar por cosmético falhou: ${error.message}`);
   return lerResposta(data);
 }

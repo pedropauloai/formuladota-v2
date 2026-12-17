@@ -19,11 +19,20 @@ afterEach(() => { vi.unstubAllEnvs(); preview.mockReset(); });
 
 describe("Colecao de teste do dono", () => {
   it("filters invalid picks, rejects other account cookies and keeps distinct slots", () => {
-    const raw = JSON.stringify({ owner, picks: { frame: "admin:frame:aco", badge: "garbage", name_effect: "admin:plate:sol", entry: "admin:entry:sol", fake: "admin:frame:cobre" } });
+    const raw = JSON.stringify({ owner, picks: { frame: "admin:frame-aco", badge: "garbage", name_effect: "admin:plate-sol", entry: "admin:entry-sol", fake: "admin:frame:cobre" } });
     expect(decodeAdminCosmeticPicks(raw, other)).toEqual({});
-    expect(decodeAdminCosmeticPicks(raw, owner)).toEqual({frame:"admin:frame:aco",name_effect:"admin:plate:sol",entry:"admin:entry:sol"});
+    expect(decodeAdminCosmeticPicks(raw, owner)).toEqual({frame:"admin:frame-aco",name_effect:"admin:plate-sol"});
     expect(decodeAdminCosmeticPicks("[]", owner)).toEqual({});
     expect(adminCosmeticSlot({slot:"name_effect", assetRef:{kind:"admin-entry"}})).toBe("entry");
+  });
+
+  it("restores legacy entry-only picks and never overwrites a chosen plate", () => {
+    const legacy = (picks: Record<string, string>) => decodeAdminCosmeticPicks(JSON.stringify({owner, picks}), owner);
+    expect(legacy({entry: "admin:entry-convergencia", frame: "admin:frame-aco"}))
+      .toEqual({name_effect: "admin:plate-convergencia", frame: "admin:frame-aco"});
+    expect(legacy({entry: "admin:entry-sol", name_effect: "admin:plate-mare"}))
+      .toEqual({name_effect: "admin:plate-mare"});
+    expect(legacy({entry: "admin:entry-fake"})).toEqual({});
   });
 
   it("rejects another admin and refuses when owner was not configured", async () => {

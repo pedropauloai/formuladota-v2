@@ -32,7 +32,6 @@ type Locale = keyof typeof textos;
 
 function catalog(locale: Locale): Cosmetic[] {
   const t = textos[locale];
-  const entrada = { pt: "Entrada", en: "Entrance", es: "Entrada" }[locale];
   const list: Cosmetic[] = [];
   const add = (id: string, slot: CosmeticSlot, name: string, rarity: CosmeticRarity, assetRef: Cosmetic["assetRef"]) => {
     list.push({ id: `admin:${id}`, slug: `admin-${id}`, slot, name, description: null, rarity,
@@ -50,7 +49,6 @@ function catalog(locale: Locale): Cosmetic[] {
   }
   for (const [modelo, [label, rarity]] of Object.entries(plates)) {
     add(`plate-${modelo}`, "name_effect", t[label], rarity, { kind: "admin-plate", modelo });
-    add(`entry-${modelo}`, "name_effect", `${entrada}: ${t[label]}`, rarity, { kind: "admin-entry", modelo });
   }
   return list;
 }

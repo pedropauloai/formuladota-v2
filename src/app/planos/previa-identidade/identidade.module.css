@@ -249,6 +249,17 @@
 .pagina button:focus-visible { outline: 2px solid var(--color-gold-bright); outline-offset: 2px; }
 @media (prefers-reduced-motion: reduce) { .pecas > button { display: none; } }
 .palco { position: relative; display: block; min-width: 0; }
+.palco[data-placa-ativa="convergencia"] > [data-fd-acabamento="convergencia"] {
+  min-block-size: 1.61em;
+  padding-inline: .78em .48em;
+}
+.palco[data-placa-ativa="convergencia"] > [data-fd-acabamento="convergencia"] > svg {
+  inline-size: 2.16em;
+  block-size: 1.36em;
+}
+.palco[data-placa-ativa="convergencia"] > [data-fd-acabamento="convergencia"] > bdi {
+  max-inline-size: calc(100% - 1.8em);
+}
 @media (max-width: 30rem) {
   .opcoes button { font-size: .8125rem; }
   .blocoDoSelo { gap: .65rem; }

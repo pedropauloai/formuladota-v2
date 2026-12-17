@@ -7,6 +7,7 @@
 import { z } from "zod";
 import { revalidatePath } from "next/cache";
 import { createClient } from "@/lib/supabase/server";
+import { isRetiredCosmetic } from "@/lib/cosmetic-retirement";
 import { xpProgress } from "@/lib/levels";
 import {
   meetsRequirement,
@@ -25,6 +26,7 @@ export interface ProfileThemeOption {
   bg: string | null; // valor CSS de background-image (null = fundo limpo)
   owned: boolean;
   equipped: boolean;
+  retired?: true; // Preserva a prévia do fundo atual, nunca gera uma opção selecionável.
 }
 
 export async function getProfileThemeOptions(): Promise<ProfileThemeOption[]> {
@@ -37,7 +39,7 @@ export async function getProfileThemeOptions(): Promise<ProfileThemeOption[]> {
     await Promise.all([
       supabase
         .from("cosmetics")
-        .select("id, name, rarity, requirement, asset_ref, sort_order")
+        .select("id, slug, name, rarity, requirement, asset_ref, sort_order")
         .eq("slot", "profile_theme")
         .eq("active", true)
         .order("sort_order"),
@@ -48,17 +50,20 @@ export async function getProfileThemeOptions(): Promise<ProfileThemeOption[]> {
   const { level } = xpProgress(levelRow?.total_xp_earned ?? 0);
   const ownedIds = new Set((owned ?? []).map((o) => o.cosmetic_id));
   const equippedIds = new Set((equipped ?? []).map((e) => e.cosmetic_id));
-  return (catalog ?? []).map((row) => {
+  return (catalog ?? []).flatMap((row): ProfileThemeOption[] => {
+    const retired = isRetiredCosmetic(row.slug);
+    if (retired && !equippedIds.has(row.id)) return [];
     const req = (row.requirement ?? { kind: "free" }) as CosmeticRequirement;
     const ref = (row.asset_ref ?? {}) as Record<string, unknown>;
-    return {
+    return [{
       id: row.id as string,
       name: row.name as string,
       rarity: row.rarity as string,
       bg: profileThemeCss(ref),
       owned: ownedIds.has(row.id) || meetsRequirement(req, level),
       equipped: equippedIds.has(row.id),
-    };
+      ...(retired ? { retired: true as const } : {}),
+    }];
   });
 }
 
@@ -77,11 +82,11 @@ export async function equipCosmetic(cosmeticId: string): Promise<ActionResult> {
 
   const { data: cos } = await supabase
     .from("cosmetics")
-    .select("id, requirement")
+    .select("id, slug, requirement")
     .eq("id", cosmeticId)
     .eq("active", true)
     .maybeSingle();
-  if (!cos) return { success: false, error: "Cosmético inexistente" };
+  if (!cos || isRetiredCosmetic(cos.slug)) return { success: false, error: "Cosmético inexistente" };
 
   const req = (cos.requirement ?? { kind: "free" }) as CosmeticRequirement;
   // A posse vale para todo item: o de mérito trocado por Shards (migration 224) é da pessoa mesmo sem o nível.

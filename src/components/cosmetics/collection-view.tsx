@@ -11,13 +11,8 @@ import { useToast } from "@/components/ui/toast";
 import { useSound } from "@/lib/sound/hooks";
 import type { CollectionItem, MyCollection } from "@/lib/queries/cosmetics";
 import type { CosmeticRarity, CosmeticSlot } from "@/lib/cosmetics";
-import { collectionBands, COLLECTION_RARITIES } from "./collection-order";
+import { collectionGroups, COLLECTION_RARITIES } from "./collection-order";
 import styles from "./collection-view.module.css";
-
-const SLOT_ORDER: CosmeticSlot[] = [
-  "frame", "profile_theme", "badge", "name_effect", "ring", "smoke",
-  "notification_sound", "chat_reaction",
-];
 
 function useCollectionEquip() {
   const router = useRouter();
@@ -57,16 +52,20 @@ export function CollectionView({ collection }: { collection: MyCollection | null
   const [slot, setSlot] = useState<CosmeticSlot>();
   const [rarity, setRarity] = useState<CosmeticRarity>();
   const { busy, equip } = useCollectionEquip();
-  const groups = (collection?.slots ?? []).filter(group => group.items.length > 0)
-    .sort((a, b) => SLOT_ORDER.indexOf(a.slot) - SLOT_ORDER.indexOf(b.slot));
-
-  if (!collection || groups.length === 0) {
+  const groups = collection?.slots ?? [];
+  const allTypes = collectionGroups(groups);
+  if (!collection || !allTypes.length) {
     return <p className="py-16 text-center font-display text-sm text-text-faded">{t("empty")}</p>;
   }
-  const selected = groups.some(group => group.slot === slot) ? slot : undefined;
-  const scoped = (selected ? groups.filter(group => group.slot === selected) : groups).flatMap(group => group.items);
-  const bands = collectionBands(scoped, rarity);
-  const count = bands.reduce((n, band) => n + band.items.length, 0);
+  const selected = allTypes.find(group => group.slot === slot);
+  const visible = selected ? collectionGroups(groups, selected.slot, rarity) : allTypes;
+  const count = visible.reduce((total, group) => total + group.bands.reduce((n, band) => n + band.items.length, 0), 0);
+
+  function chooseType(type?: CosmeticSlot) {
+    setSlot(type);
+    setRarity(undefined);
+  }
+
   return (
     <div className={styles.collection}>
       <header className={styles.header}>
@@ -74,39 +73,44 @@ export function CollectionView({ collection }: { collection: MyCollection | null
         <h1 className="font-display text-2xl uppercase tracking-tight text-text-display">{t("title")}</h1>
       </header>
       <nav className={styles.categories} aria-label={t("categories")}>
-        <button type="button" aria-pressed={!selected} onClick={() => setSlot(undefined)}>{t("allTypes")}</button>
-        {groups.map((entry) => (
-          <button type="button" key={entry.slot} aria-pressed={entry.slot === selected}
-            onClick={() => setSlot(entry.slot)}>
+        <button type="button" aria-pressed={!selected} onClick={() => chooseType()}>{t("allTypes")}</button>
+        {allTypes.map((entry) => (
+          <button type="button" key={entry.slot} aria-pressed={entry.slot === selected?.slot}
+            onClick={() => chooseType(entry.slot)}>
             {t(`slots.${entry.slot}`)}
           </button>
         ))}
       </nav>
-      <section className={styles.inventory} aria-label={selected ? t(`slots.${selected}`) : t("allTypes")}>
+      <section className={styles.inventory} aria-label={selected ? t(`slots.${selected.slot}`) : t("allTypes")}>
         <div className={styles.toolbar}>
-          <label className={styles.filter}>
+          {selected && <label className={styles.filter}>
             {t("rarity")}
             <select value={rarity ?? ""} onChange={(event) =>
               setRarity(event.target.value ? event.target.value as CosmeticRarity : undefined)}>
               <option value="">{t("allRarities")}</option>
-              {COLLECTION_RARITIES.map((grade) => (
+              {COLLECTION_RARITIES.filter(grade => selected.bands.some(band => band.rarity === grade)).map((grade) => (
                 <option key={grade} value={grade}>{t(`rarities.${grade}`)}</option>
               ))}
             </select>
-          </label>
+          </label>}
           <p role="status" className={styles.count}>{t("itemCount", { count })}</p>
         </div>
         {count === 0 && <p className={styles.empty}>{t("emptyFilter")}</p>}
-        {bands.map((band) => (
-          <section key={band.rarity} className={styles.band} aria-label={t(`rarities.${band.rarity}`)}>
-            <h2 className={styles.bandTitle}>{t(`rarities.${band.rarity}`)}</h2>
-            <ul className={styles.grid}>
-              {band.items.map((item) => (
-                <li key={item.id} className={styles.item}>
-                  <CosmeticCard item={item} level={collection.level} busy={busy} onEquip={() => equip(item)} showType={!selected} />
-                </li>
-              ))}
-            </ul>
+        {visible.map((group) => (
+          <section key={group.slot} className={styles.type}>
+            <h2 className={styles.typeTitle}>{t(`slots.${group.slot}`)}</h2>
+            {group.bands.map((band) => (
+              <div key={band.rarity} className={styles.band}>
+                <h3 className={styles.bandTitle}>{t(`rarities.${band.rarity}`)}</h3>
+                <ul className={styles.grid}>
+                  {band.items.map((item) => (
+                    <li key={item.id} className={styles.item}>
+                      <CosmeticCard item={item} level={collection.level} busy={busy} onEquip={() => equip(item)} />
+                    </li>
+                  ))}
+                </ul>
+              </div>
+            ))}
           </section>
         ))}
       </section>

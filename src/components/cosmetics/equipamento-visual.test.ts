@@ -38,6 +38,29 @@ describe("apresentação do catálogo que já existe", () => {
     expect(perfil).toMatch(/width:84px;height:84px/);
   });
 
+  it("anima a fumaça em loop sem canvas e mantém uma imagem com movimento desligado", () => {
+    const item = { slot: "smoke" as const, name: "Brasa", assetRef: { mid: "#a13322", hot: "#ffad65" } };
+    expect(vitrine(item.slot, item.assetRef)).toMatch(/data-smoke-motion="loop"/);
+    expect(vitrine(item.slot, item.assetRef)).not.toContain("<canvas");
+    const staticPreview = render(h(CosmeticPreview, { item, level: 15, animate: false }));
+    expect(staticPreview).toContain("--smoke-mid:#a13322");
+    expect(staticPreview).not.toContain("data-smoke-motion");
+  });
+
+  it("usa o efeito contínuo só nas molduras animáveis, sem alterar as sólidas", () => {
+    expect(vitrine("frame", { kind: "solid", color: "brand" })).not.toContain("data-aro-movimento");
+    expect(vitrine("frame", { kind: "aro", model: "tracado" })).toContain('data-aro-movimento="loop"');
+    expect(vitrine("frame", { kind: "aro", model: "raio" })).toContain('data-aro-movimento="loop"');
+    expect(vitrine("frame", { kind: "none" })).not.toContain("data-aro-movimento");
+  });
+
+  it("exibe a animação nativa da placa no próprio card sem um controle separado", () => {
+    const html = vitrine("name_effect", { kind: "admin-plate", modelo: "sol" });
+    expect(html).toContain('data-placa-ativa="sol"');
+    expect(html).toContain('data-entrada="sol"');
+    expect(html).not.toContain("<button");
+  });
+
   it("não substitui ausência de item, anel Clássico ou formato desconhecido", () => {
     const sem = render(h(XpAvatarRing, base));
     expect(quadro({ kind: "none" }, 44)).toBe(sem);

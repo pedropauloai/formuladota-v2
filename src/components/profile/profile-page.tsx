@@ -224,9 +224,6 @@ export function ProfilePage({
                   {cosmetics?.adminIdentity?.seal
                     ? <AdminCosmeticPreview item={cosmetics.adminIdentity.seal} />
                     : cosmetics?.badge && <SeloEquipado asset={cosmetics.badge} />}
-                  {cosmetics?.adminIdentity?.entry && (
-                    <AdminCosmeticPreview item={cosmetics.adminIdentity.entry} nome={profile.username ?? t("anonymous")} interativo />
-                  )}
                   {battlepass && <BattlepassSeal />}
                   {/* Link do perfil no STRATZ (a medalha da Valve já está entre a foto e o nome). */}
                   {career && (

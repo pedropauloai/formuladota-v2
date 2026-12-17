@@ -4,6 +4,7 @@
 
 import "server-only";
 import { createClient } from "@/lib/supabase/server";
+import { isRetiredCosmetic } from "@/lib/cosmetic-retirement";
 import { xpProgress } from "@/lib/levels";
 import { meetsRequirement, type CosmeticRarity, type CosmeticRequirement, type CosmeticSlot } from "@/lib/cosmetics";
 import { precoDoCosmetico } from "./trocas";
@@ -50,6 +51,7 @@ export async function lerCosmeticosATroca(userId: string | null): Promise<Vitrin
   const meus = new Set((posse.data ?? []).map((p) => p.cosmetic_id));
   const level = userId ? xpProgress(nivel.data?.total_xp_earned ?? 0).level : 1;
   const itens = ((catalogo.data ?? []) as LinhaDoCosmetico[]).flatMap((c): CosmeticoATroca[] => {
+    if (isRetiredCosmetic(c.slug)) return [];
     const requirement = (c.requirement ?? { kind: "free" }) as CosmeticRequirement;
     const rarity = c.rarity as CosmeticRarity;
     const preco = precoDoCosmetico({ rarity, requirement });
