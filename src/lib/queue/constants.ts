@@ -3,9 +3,12 @@
 // queue-searchers-panel.tsx (adicionar um modo exigia editar os dois). Centralizado aqui.
 
 import type { QueueRole, QueueGameMode } from "@/app/queue/actions";
+import type { POSITION_ICON } from "@/lib/dota/hero-assets";
+
+export type QueuePosition = keyof typeof POSITION_ICON;
 
 // Funções (posição no minimapa estilo dota2protracker + chave i18n do namespace playMenu).
-export const ROLES: { id: QueueRole; pos: string; key: string }[] = [
+export const ROLES: { id: QueueRole; pos: QueuePosition; key: string }[] = [
   { id: "safelane", pos: "1", key: "roleSafelane" },
   { id: "midlane", pos: "2", key: "roleMidlane" },
   { id: "offlane", pos: "3", key: "roleOfflane" },

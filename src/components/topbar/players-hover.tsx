@@ -6,7 +6,8 @@
 // do leaderboard pros Imortais) + nome + funções (quando é fila).
 
 import { useState, type ReactNode } from "react";
-import Image from "next/image";
+import { useTranslations } from "next-intl";
+import { QueueRoleIcon, QueueRoleTotals, roleOffers } from "@/components/queue/queue-role";
 import { HoverCard, HoverCardTrigger, HoverCardContent } from "@/components/ui/hover-card";
 import { XpAvatarRing } from "@/components/ui/xp-avatar-ring";
 import { SeasonRankMedal } from "@/components/ui/season-rank-medal";
@@ -36,6 +37,7 @@ export function PlayersHover({
   title: string;
   emptyText: string;
 }) {
+  const t = useTranslations("playMenu");
   const [players, setPlayers] = useState<HoverPlayer[] | null>(null);
   const [loading, setLoading] = useState(false);
 
@@ -56,6 +58,9 @@ export function PlayersHover({
         <p className="mb-1.5 px-1 font-display text-xs font-bold uppercase tracking-wide text-text-faded">
           {title}
         </p>
+        {!loading && players?.some((p) => p.roles?.length) && (
+          <QueueRoleTotals offers={roleOffers(players)} />
+        )}
         {players === null || loading ? (
           <ul className="space-y-1">
             {[0, 1, 2].map((i) => (
@@ -89,15 +94,7 @@ export function PlayersHover({
                 {p.roles && p.roles.length > 0 && (
                   <span className="flex shrink-0 items-center gap-0.5">
                     {ROLES.filter((r) => p.roles!.includes(r.id)).map((r) => (
-                      <Image
-                        key={r.id}
-                        src={`/dota/positions/pos-${r.pos}.png`}
-                        alt=""
-                        width={14}
-                        height={14}
-                        className="size-3.5 object-contain"
-                        aria-hidden="true"
-                      />
+                      <QueueRoleIcon key={r.id} pos={r.pos} size={14} label={t(r.key)} />
                     ))}
                   </span>
                 )}
