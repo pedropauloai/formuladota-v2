@@ -3,6 +3,7 @@ import { beforeEach, describe, expect, it, vi } from "vitest";
 import { getPublicMiniProfile } from "./public-profile";
 
 const db = vi.hoisted(() => ({ createClient: vi.fn() }));
+vi.mock("server-only", () => ({}));
 vi.mock("@/lib/supabase/server", () => db);
 
 const dono = "10000000-0000-4000-8000-000000000001";

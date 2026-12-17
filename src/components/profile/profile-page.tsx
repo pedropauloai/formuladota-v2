@@ -58,6 +58,7 @@ import type { ProfileForMe } from "@/lib/queries/profile";
 import type { CareerStats } from "@/lib/dota/career";
 import type { ValveMedal } from "@/lib/dota/rank-badges";
 import type { CoachingReview } from "@/lib/queries/coaching-reviews";
+import { AdminCosmeticPreview } from "@/components/cosmetics/admin-cosmetic-preview";
 import { SeloEquipado } from "@/components/cosmetics/selo-equipado";
 import type { EquippedCosmetics } from "@/lib/queries/cosmetics";
 import { BattlepassSeal } from "@/components/battlepass/battlepass-seal";
@@ -71,7 +72,7 @@ interface Props {
   level: number;
   xpPct?: number;
   /** Itens equipados do dono deste perfil; a consulta do fundo já os entrega. */
-  cosmetics?: Pick<EquippedCosmetics, "ring" | "frame" | "badge">;
+  cosmetics?: Pick<EquippedCosmetics, "ring" | "frame" | "badge" | "adminIdentity">;
   editing: boolean;
   /** Stats de carreira OpenDota (cache 24h) — null = sem Steam/sem dados. */
   career: CareerStats | null;
@@ -216,9 +217,16 @@ export function ProfilePage({
               <div className="flex-1 min-w-0">
                 <div className="flex min-w-0 flex-wrap items-center gap-x-2.5 gap-y-1 sm:flex-nowrap">
                   <h1 className="min-w-0 truncate font-display text-xl font-bold leading-tight text-text-display sm:text-[28px]">
-                    {profile.username ?? t("anonymous")}
+                    {cosmetics?.adminIdentity?.plate
+                      ? <AdminCosmeticPreview item={cosmetics.adminIdentity.plate} nome={profile.username ?? t("anonymous")} />
+                      : profile.username ?? t("anonymous")}
                   </h1>
-                  {cosmetics?.badge && <SeloEquipado asset={cosmetics.badge} />}
+                  {cosmetics?.adminIdentity?.seal
+                    ? <AdminCosmeticPreview item={cosmetics.adminIdentity.seal} />
+                    : cosmetics?.badge && <SeloEquipado asset={cosmetics.badge} />}
+                  {cosmetics?.adminIdentity?.entry && (
+                    <AdminCosmeticPreview item={cosmetics.adminIdentity.entry} nome={profile.username ?? t("anonymous")} interativo />
+                  )}
                   {battlepass && <BattlepassSeal />}
                   {/* Link do perfil no STRATZ (a medalha da Valve já está entre a foto e o nome). */}
                   {career && (

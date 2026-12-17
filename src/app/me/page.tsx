@@ -19,7 +19,7 @@ import { valveMedal } from "@/lib/dota/rank-badges";
 import { getCoachingReviewsForUser } from "@/lib/queries/coaching-reviews";
 import { refreshSteamIdentity } from "@/lib/steam/refresh-identity";
 import { xpProgress } from "@/lib/levels";
-import { getEquippedForUser } from "@/lib/queries/cosmetics";
+import { getOwnEquippedWithAdminTest } from "@/lib/queries/cosmetics";
 import { createClient } from "@/lib/supabase/server";
 import { battlepassMembers } from "@/lib/battlepass/server";
 
@@ -69,7 +69,7 @@ export default async function MePage({ searchParams }: PageProps) {
       syncPlayerStats({ userId: profile.userId }),
       getFormulaDotaProfileStats(profile.userId),
       // Fundo do perfil (slot profile_theme equipado).
-      getEquippedForUser(supabase, profile.userId),
+      getOwnEquippedWithAdminTest(supabase, profile.userId),
     ]);
 
   // A medalha do perfil é a real da Valve (rank_tier público), a mesma do mini-perfil e do cartão do mouse.

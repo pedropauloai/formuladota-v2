@@ -3,6 +3,9 @@
 
 import { cache } from "react";
 import { createClient } from "@/lib/supabase/server";
+import { additionalAdminCosmetics } from "@/lib/cosmetics-admin-catalog";
+import { adminCosmeticSlot, getAdminCollectionOwner, readAdminCollectionPicks } from "@/lib/admin/cosmetics-collection";
+import { getLocale } from "next-intl/server";
 import { xpProgress } from "@/lib/levels";
 import {
   asRingAsset,
@@ -62,6 +65,7 @@ export interface EquippedCosmetics {
   /** Fundo do perfil (slot profile_theme) — URL da imagem. null = fundo premium limpo
       (default, Pedro 2026-07-01: sem herói automático de fundo). */
   profileTheme: string | null;
+  adminIdentity?: { seal?: CollectionItem; plate?: CollectionItem; entry?: CollectionItem };
 }
 
 const EMPTY_EQUIPPED: EquippedCosmetics = {
@@ -140,6 +144,7 @@ export async function getMiniProfileCosmetics(
 export interface CollectionItem extends Cosmetic {
   owned: boolean; // tem direito (mérito) OU posse materializada
   equipped: boolean;
+  adminTest?: true;
 }
 
 export interface CollectionSlot {
@@ -156,8 +161,8 @@ export interface MyCollection {
  * Coleção completa do user logado: catálogo + o que ele já desbloqueou (mérito
  * calculado no TS, ou posse materializada) + o que está equipado. Agrupado por slot.
  */
-export async function getMyCollection(): Promise<MyCollection | null> {
-  const supabase = await createClient();
+export const getMyCollection = cache(async function getMyCollection(client?: ServerClient): Promise<MyCollection | null> {
+  const supabase = client ?? await createClient();
   const {
     data: { user },
   } = await supabase.auth.getUser();
@@ -186,13 +191,17 @@ export async function getMyCollection(): Promise<MyCollection | null> {
   const ownedIds = new Set((owned ?? []).map((o) => o.cosmetic_id));
   const equippedIds = new Set((equipped ?? []).map((e) => e.cosmetic_id));
 
+  const owner = await getAdminCollectionOwner(supabase, user.id);
+  const picks = owner ? await readAdminCollectionPicks(owner) : null;
   const bySlot = new Map<CosmeticSlot, CollectionItem[]>();
-  for (const row of (catalog ?? []) as CosmeticRow[]) {
-    const c = rowToCosmetic(row);
+  const items = ((catalog ?? []) as CosmeticRow[]).map(rowToCosmetic);
+  if (owner) items.push(...additionalAdminCosmetics(items, await getLocale()));
+  for (const c of items) {
     const item: CollectionItem = {
       ...c,
-      owned: ownedIds.has(c.id) || meetsRequirement(c.requirement, level),
-      equipped: equippedIds.has(c.id),
+      owned: Boolean(owner) || ownedIds.has(c.id) || meetsRequirement(c.requirement, level),
+      equipped: picks ? picks[adminCosmeticSlot(c)] === c.id : equippedIds.has(c.id),
+      ...(owner ? { adminTest: true as const } : {}),
     };
     const list = bySlot.get(c.slot) ?? [];
     list.push(item);
@@ -204,4 +213,29 @@ export async function getMyCollection(): Promise<MyCollection | null> {
     items,
   }));
   return { level, slots };
+});
+
+/** Only for the current profile and shell; public profile and mini-profile never use test picks. */
+export async function getOwnEquippedWithAdminTest(supabase: ServerClient, userId: string) {
+  const existing = await getEquippedForUser(supabase, userId);
+  const owner = await getAdminCollectionOwner(supabase, userId);
+  if (!owner) return existing;
+  const collection = await getMyCollection(supabase);
+  const selected = (collection?.slots ?? []).flatMap(({ items }) =>
+    items.filter(item => item.adminTest && item.equipped)
+  );
+  const rows = selected.map(item => ({ slot: item.slot, asset_ref: item.assetRef }));
+  const seal = selected.find(item => item.assetRef.kind === "admin-seal");
+  const plate = selected.find(item => item.assetRef.kind === "admin-plate");
+  const entry = selected.find(item => item.assetRef.kind === "admin-entry");
+  const overlay = parseEquipped(rows);
+  const bySlot = new Set(rows.map(row => row.slot));
+  return {
+    ring: bySlot.has("ring") ? overlay.ring : existing.ring,
+    frame: bySlot.has("frame") ? overlay.frame : existing.frame,
+    smoke: bySlot.has("smoke") ? overlay.smoke : existing.smoke,
+    badge: bySlot.has("badge") ? (overlay.badge ?? existing.badge) : existing.badge,
+    profileTheme: bySlot.has("profile_theme") ? overlay.profileTheme : existing.profileTheme,
+    adminIdentity: { seal, plate, entry },
+  };
 }

@@ -8,6 +8,7 @@ import { PublicMiniProfileContent } from "./user-hover-card";
 import { CosmeticPreview } from "@/components/cosmetics/cosmetic-card";
 import { FRAME_MODELS, asFrameAsset, miniProfileThemeCss } from "@/lib/cosmetics";
 
+vi.mock("@/actions/admin-collection", () => ({ toggleAdminCosmetic: vi.fn() }));
 vi.mock("@/actions/cosmetics", () => ({}));
 
 vi.mock("@/lib/supabase/client", () => ({}));

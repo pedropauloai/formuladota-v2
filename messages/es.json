@@ -1,10 +1,24 @@
 {
   "colecao": {
+    "categories": "Categorías de la colección",
+    "rarity": "Rareza",
+    "allRarities": "Todas",
+    "previousItems": "Objetos anteriores",
+    "nextItems": "Siguientes objetos",
+    "preview": "Vista previa",
+    "rarities": {
+      "comum": "Común",
+      "raro": "Raro",
+      "epico": "Épico",
+      "lendario": "Legendario",
+      "imortal": "Inmortal"
+    },
     "badgeInitiated": "Doctrinado",
     "badgeMystic": "Místico",
     "metaTitle": "Colección",
     "eyebrow": "Personalización",
     "title": "Tu colección",
+    "adminSubtitle": "Modo de prueba privado. Prueba cualquier objeto sin gastar Shards ni cambiar tu colecci\u00f3n real.",
     "subtitle": "Equipa los cosméticos que desbloqueaste o canjeaste por Shards.",
     "empty": "Aún no hay nada aquí. Sube de nivel para desbloquear tus primeros cosméticos.",
     "equip": "Equipar",

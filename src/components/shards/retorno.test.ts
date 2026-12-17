@@ -10,6 +10,7 @@ import { safeInternalPath } from "@/lib/safe-next";
 import { Pacotes } from "./pacotes";
 import { Trocas } from "./trocas";
 
+vi.mock("server-only", () => ({}));
 vi.mock("next/navigation", () => ({ useRouter: () => ({ refresh: vi.fn() }) }));
 vi.mock("@/lib/sound/hooks", () => ({ useSound: () => vi.fn() }));
 vi.mock("@/components/loja/card-payment-box", () => ({ CardPaymentBox: () => null }));

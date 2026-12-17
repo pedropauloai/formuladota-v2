@@ -5,6 +5,7 @@ import { XpAvatarRing } from "@/components/ui/xp-avatar-ring";
 import { CosmeticPreview } from "./cosmetic-card";
 import { asFrameAsset, asRingAsset, type CosmeticSlot } from "@/lib/cosmetics";
 
+vi.mock("@/actions/admin-collection", () => ({ toggleAdminCosmetic: vi.fn() }));
 vi.mock("next-intl", () => ({ useTranslations: () => (key: string) => key }));
 vi.mock("@/actions/cosmetics", () => ({
   equipCosmetic: vi.fn(),

@@ -39,7 +39,7 @@ import { friendsStartOpen } from "./friends-start";
 import { getMyOpenLobby, getMyLobbyInvites } from "@/lib/queries/lobby-social";
 import { getDmInbox } from "@/lib/queries/messages";
 import { getMyParty, getPartyInvitesDetailed } from "@/lib/queries/party";
-import { getEquippedForUser } from "@/lib/queries/cosmetics";
+import { getOwnEquippedWithAdminTest } from "@/lib/queries/cosmetics";
 import { xpProgress } from "@/lib/levels";
 import { getPlayMenuState } from "@/lib/play-menu-preference";
 import { valveMedal } from "@/lib/dota/rank-badges";
@@ -176,7 +176,7 @@ export async function ClientShell({
     isVisitor ? Promise.resolve(null) : getMyParty(supabase, user.id),
     isVisitor ? Promise.resolve([]) : getPartyInvitesDetailed(supabase),
     // Cosméticos equipados (ring/frame no mini-perfil, smoke no card de busca).
-    isVisitor ? Promise.resolve(null) : getEquippedForUser(supabase, user.id),
+    isVisitor ? Promise.resolve(null) : getOwnEquippedWithAdminTest(supabase, user.id),
     // Contadores públicos do topbar (online + banidos) — estilo GamersClub.
     getCommunityCounters(),
     // Feature flags (ex.: ranked_com_pro) — liga/desliga entradas da feature.
