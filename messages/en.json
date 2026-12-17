@@ -1,11 +1,11 @@
 {
   "colecao": {
+    "allTypes": "All",
+    "emptyFilter": "No items match the filters.",
     "categories": "Collection categories",
     "rarity": "Rarity",
     "allRarities": "All",
     "itemCount": "{count, plural, =0 {No items} one {1 item} other {# items}}",
-    "playPreview": "Play preview: {item}",
-    "stopPreview": "Stop preview: {item}",
     "equipItem": "Equip {item}",
     "unequipItem": "Unequip {item}",
     "rarities": {
@@ -20,7 +20,6 @@
     "metaTitle": "Collection",
     "eyebrow": "Customization",
     "title": "Your Collection",
-    "adminSubtitle": "Private test mode. Try any item without spending Shards or changing your real collection.",
     "subtitle": "Equip cosmetics you earned or redeemed with Shards.",
     "empty": "Nothing here yet. Level up to unlock your first cosmetics.",
     "equip": "Equip",
