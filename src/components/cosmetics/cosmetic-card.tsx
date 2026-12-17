@@ -121,7 +121,7 @@ export function CosmeticCard({
         ? await unequipSlot(item.slot)
         : await equipCosmetic(item.id);
       if (!res.success) {
-        toast({ type: "error", title: ("error" in res ? res.error : undefined) ?? t("equipError") });
+        toast({ type: "error", title: "error" in res && typeof res.error === "string" ? res.error : t("equipError") });
         return;
       }
       // Equipou/desequipou com sucesso — som do baú do cliente Dota (treasure).
