@@ -71,11 +71,12 @@ export function CosmeticPreview({ item, level, animate = true }: {
     const s = asSmokeAsset(item.assetRef);
     return (
       <div className="relative h-16 w-full overflow-hidden rounded-sm border border-border-subtle bg-bg-deep">
-        {s && (animate
-          ? <ShaderSmoke mid={s.mid} hot={s.hot} intensity={1.15} className="inset-0" />
-          : <span className="absolute inset-0" style={{
+        {s && <>
+          <span className="absolute inset-0" style={{
             background: `radial-gradient(ellipse at 35% 85%, ${s.hot}, transparent 60%), radial-gradient(ellipse at 65% 55%, ${s.mid}, transparent 70%)`,
-          }} />)}
+          }} />
+          {animate && <ShaderSmoke mid={s.mid} hot={s.hot} intensity={1.15} className="inset-0" />}
+        </>}
       </div>
     );
   }

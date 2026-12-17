@@ -140,3 +140,7 @@
   .grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
   .card { padding: var(--space-1); }
 }
+
+@media (prefers-reduced-motion: reduce) {
+  .play { display: none; }
+}
