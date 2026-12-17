@@ -36,6 +36,7 @@ interface CosmeticRow {
   requirement: unknown;
   asset_ref: unknown;
   sort_order: number;
+  active: boolean;
 }
 
 function rowToCosmetic(r: CosmeticRow): Cosmetic {
@@ -80,27 +81,20 @@ export const getEquippedForUser = cache(async function getEquippedForUser(
   supabase: ServerClient,
   userId: string
 ): Promise<EquippedCosmetics> {
-  const { data: equipped } = await supabase
-    .from("user_equipped")
-    .select("slot, cosmetic_id")
-    .eq("user_id", userId);
-
-  const ids = (equipped ?? []).map((e) => e.cosmetic_id);
-  if (ids.length === 0) return EMPTY_EQUIPPED;
-
-  const { data: cosmetics } = await supabase
-    .from("cosmetics")
-    .select("slot, asset_ref")
-    .in("id", ids);
-
-  return parseEquipped(cosmetics ?? []);
+  const { data } = await supabase.rpc("visual_cosmetico_equipado", { p_user_id: userId });
+  return parseEquipped(Array.isArray(data) ? data : []);
 });
 
 type EquippedRow = { slot: string; asset_ref: unknown };
 
 function parseEquipped(cosmetics: EquippedRow[]): EquippedCosmetics {
   const out: EquippedCosmetics = { ...EMPTY_EQUIPPED };
+  const porSlot = new Map<string, EquippedRow | null>();
   for (const c of cosmetics) {
+    if (c && typeof c.slot === "string") porSlot.set(c.slot, porSlot.has(c.slot) ? null : c);
+  }
+  for (const c of porSlot.values()) {
+    if (!c) continue;
     const ref = (c.asset_ref ?? {}) as Record<string, unknown>;
     if (c.slot === "ring") out.ring = asRingAsset(ref);
     else if (c.slot === "smoke") out.smoke = asSmokeAsset(ref);
@@ -113,25 +107,12 @@ function parseEquipped(cosmetics: EquippedRow[]): EquippedCosmetics {
 
 export type MiniProfileCosmetics = Pick<EquippedCosmetics, "ring" | "frame" | "badge" | "profileTheme">;
 
-/** Só para o cartão aberto: uma leitura do equipado pela FK pública, nunca da posse privada. */
+/** O cartão só usa o visual equipado, nunca o catálogo privado ou o inventário. */
 export async function getMiniProfileCosmetics(
   supabase: ServerClient,
   userId: string
 ): Promise<MiniProfileCosmetics> {
-  const { data } = await supabase
-    .from("user_equipped")
-    .select("slot, cosmetics!inner(slot, asset_ref)")
-    .eq("user_id", userId)
-    .eq("cosmetics.active", true)
-    .in("slot", ["frame", "ring", "badge", "profile_theme"]);
-
-  // A FK aponta para uma peça. Sem tipos gerados no cliente SSR, o SDK também infere listas.
-  const rows: { slot: string; cosmetics: EquippedRow | EquippedRow[] | null }[] = data ?? [];
-  const { ring, frame, badge, profileTheme } = parseEquipped(rows.flatMap(({ slot, cosmetics }) => {
-    const items = Array.isArray(cosmetics) ? cosmetics : [cosmetics];
-    const item = items[0];
-    return items.length === 1 && item && item.slot === slot ? [item] : [];
-  }));
+  const { ring, frame, badge, profileTheme } = await getEquippedForUser(supabase, userId);
   return { ring, frame, badge, profileTheme: miniProfileThemeCss(profileTheme) };
 }
 
@@ -168,9 +149,8 @@ export async function getMyCollection(): Promise<MyCollection | null> {
       supabase
         .from("cosmetics")
         .select(
-          "id, slug, slot, name, description, rarity, source, requirement, asset_ref, sort_order"
+          "id, slug, slot, name, description, rarity, source, requirement, asset_ref, sort_order, active"
         )
-        .eq("active", true)
         .order("slot")
         .order("sort_order"),
       supabase
@@ -188,10 +168,12 @@ export async function getMyCollection(): Promise<MyCollection | null> {
 
   const bySlot = new Map<CosmeticSlot, CollectionItem[]>();
   for (const row of (catalog ?? []) as CosmeticRow[]) {
+    const possui = ownedIds.has(row.id);
+    if (row.active !== true && !possui) continue;
     const c = rowToCosmetic(row);
     const item: CollectionItem = {
       ...c,
-      owned: ownedIds.has(c.id) || meetsRequirement(c.requirement, level),
+      owned: possui || meetsRequirement(c.requirement, level),
       equipped: equippedIds.has(c.id),
     };
     const list = bySlot.get(c.slot) ?? [];

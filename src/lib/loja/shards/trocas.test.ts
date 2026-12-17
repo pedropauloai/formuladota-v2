@@ -16,11 +16,12 @@ describe("preço das trocas", () => {
     }
   });
 
-  it("só o cosmético de mérito se troca; o grátis e o exclusivo de plano não", () => {
-    expect(precoDoCosmetico({ rarity: "lendario", requirement: { kind: "merito", tier: "lendario" } })).toBe(4000);
-    expect(precoDoCosmetico({ rarity: "raro", requirement: { kind: "merito", minLevel: 6 } })).toBe(2000);
-    expect(precoDoCosmetico({ rarity: "comum", requirement: { kind: "free" } })).toBeNull();
-    expect(precoDoCosmetico({ rarity: "imortal", requirement: { kind: "locked" } })).toBeNull();
+  it("mérito só se troca com permissão explícita; grátis e exclusivo de plano não se trocam", () => {
+    expect(precoDoCosmetico({ rarity: "lendario", trocaShards: true, requirement: { kind: "merito", tier: "lendario" } })).toBe(4000);
+    expect(precoDoCosmetico({ rarity: "raro", trocaShards: true, requirement: { kind: "merito", minLevel: 6 } })).toBe(2000);
+    expect(precoDoCosmetico({ rarity: "raro", trocaShards: false, requirement: { kind: "merito", minLevel: 6 } })).toBeNull();
+    expect(precoDoCosmetico({ rarity: "comum", trocaShards: true, requirement: { kind: "free" } })).toBeNull();
+    expect(precoDoCosmetico({ rarity: "imortal", trocaShards: true, requirement: { kind: "locked" } })).toBeNull();
   });
 
   it("lugar na frente da fila nunca se vende: só existem a partida e o cosmético", () => {
