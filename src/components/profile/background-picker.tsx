@@ -138,7 +138,7 @@ export function BackgroundPicker() {
                       owned
                       onClick={() => setSelectedId(null)}
                     />
-                    {options.map((o) => (
+                    {options.filter((o) => !o.retired).map((o) => (
                       <ThumbButton
                         key={o.id}
                         label={o.name}

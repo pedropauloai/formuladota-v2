@@ -1,0 +1,48 @@
+/* Preserve the equipped smoke palette without a WebGL context per thumbnail. */
+.smoke { isolation: isolate; }
+
+.plume, .wisp {
+  position: absolute;
+  inset: -38% -18%;
+  pointer-events: none;
+}
+
+.plume {
+  background:
+    radial-gradient(ellipse 18% 21% at 34% 68%, color-mix(in srgb, var(--smoke-hot), transparent 16%), transparent 100%),
+    radial-gradient(ellipse 24% 18% at 55% 53%, var(--smoke-mid), transparent 100%),
+    radial-gradient(ellipse 18% 28% at 66% 68%, color-mix(in srgb, var(--smoke-mid), transparent 20%), transparent 100%),
+    radial-gradient(ellipse 42% 25% at 50% 82%, var(--smoke-mid), transparent 100%);
+  opacity: .82;
+}
+
+.wisp {
+  background:
+    radial-gradient(ellipse 16% 19% at 56% 67%, color-mix(in srgb, var(--smoke-hot), transparent 50%), transparent 100%),
+    radial-gradient(ellipse 32% 15% at 41% 60%, var(--smoke-mid), transparent 100%),
+    radial-gradient(ellipse 26% 20% at 62% 48%, color-mix(in srgb, var(--smoke-mid), transparent 15%), transparent 100%);
+  opacity: .64;
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .smoke[data-smoke-motion] .plume { animation: smokeDrift 5.4s ease-in-out infinite alternate; }
+  .smoke[data-smoke-motion] .wisp { animation: smokeDrift 4s ease-in-out -2s infinite alternate-reverse; }
+  .identity :global([data-entrada]) *,
+  .identity :global([data-entrada]) *::before,
+  .identity :global([data-entrada]) *::after {
+    animation-iteration-count: infinite;
+    animation-duration: 2.2s;
+  }
+}
+
+@keyframes smokeDrift {
+  0% { transform: translate(-12%, 11%) rotate(-11deg) scale(1.06); opacity: .68; }
+  50% { opacity: .94; }
+  100% { transform: translate(12%, -9%) rotate(10deg) scale(.93); opacity: .75; }
+}
+
+.viewport[data-motion-paused] *,
+.viewport[data-motion-paused] *::before,
+.viewport[data-motion-paused] *::after {
+  animation-play-state: paused !important;
+}

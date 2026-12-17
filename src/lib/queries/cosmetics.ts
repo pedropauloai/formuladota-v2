@@ -1,3 +1,4 @@
+import { isRetiredCosmetic } from "@/lib/cosmetic-retirement";
 // Queries de cosméticos (Compendium Fase 0). Leitura pública do EQUIPADO (perfil é
 // público) + coleção do user logado (pra rota /colecao). Ver docs/foundations/COMPENDIUM.md.
 
@@ -65,7 +66,7 @@ export interface EquippedCosmetics {
   /** Fundo do perfil (slot profile_theme) — URL da imagem. null = fundo premium limpo
       (default, Pedro 2026-07-01: sem herói automático de fundo). */
   profileTheme: string | null;
-  adminIdentity?: { seal?: CollectionItem; plate?: CollectionItem; entry?: CollectionItem };
+  adminIdentity?: { seal?: CollectionItem; plate?: CollectionItem };
 }
 
 const EMPTY_EQUIPPED: EquippedCosmetics = {
@@ -232,6 +233,7 @@ export const getMyCollection = cache(async function getMyCollection(client?: Ser
   const items = ((catalog ?? []) as CosmeticRow[]).map(rowToCosmetic);
   if (owner) items.push(...additionalAdminCosmetics(items, await getLocale()));
   for (const c of items) {
+    if (isRetiredCosmetic(c.slug)) continue;
     const item: CollectionItem = {
       ...c,
       owned: Boolean(owner) || ownedIds.has(c.id) || meetsRequirement(c.requirement, level),
@@ -262,7 +264,6 @@ export async function getOwnEquippedWithAdminTest(supabase: ServerClient, userId
   const rows = selected.map(item => ({ slot: item.slot, asset_ref: item.assetRef }));
   const seal = selected.find(item => item.assetRef.kind === "admin-seal");
   const plate = selected.find(item => item.assetRef.kind === "admin-plate");
-  const entry = selected.find(item => item.assetRef.kind === "admin-entry");
   const overlay = parseEquipped(rows);
   const bySlot = new Set(rows.map(row => row.slot));
   return {
@@ -271,6 +272,6 @@ export async function getOwnEquippedWithAdminTest(supabase: ServerClient, userId
     smoke: bySlot.has("smoke") ? overlay.smoke : existing.smoke,
     badge: bySlot.has("badge") ? (overlay.badge ?? existing.badge) : existing.badge,
     profileTheme: bySlot.has("profile_theme") ? overlay.profileTheme : existing.profileTheme,
-    adminIdentity: { seal, plate, entry },
+    adminIdentity: { seal, plate },
   };
 }

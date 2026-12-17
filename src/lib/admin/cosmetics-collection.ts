@@ -3,6 +3,7 @@ import { cache } from "react";
 import { cookies } from "next/headers";
 import { createClient } from "@/lib/supabase/server";
 import { getPreviewModeActive } from "@/lib/auth/preview-mode";
+import { isAdminPlateModel } from "@/lib/cosmetics-admin-catalog";
 import { COSMETIC_SLOTS, type CosmeticSlot } from "@/lib/cosmetics";
 
 const COOKIE = "fd_admin_collection_v1";
@@ -26,6 +27,13 @@ export function decodeAdminCosmeticPicks(raw: string | undefined, ownerId: strin
       const id = data.picks[slot];
       if (typeof id === "string" && ITEM.test(id)) result[slot] = id;
     }
+    // The older browser stored a second nameplate in a private entry slot.
+    // A selected plate takes precedence; an entry alone retains its matching look.
+    const legacy = /^admin:entry-(.+)$/.exec(result.entry ?? "")?.[1];
+    if (!result.name_effect && isAdminPlateModel(legacy)) {
+      result.name_effect = `admin:plate-${legacy}`;
+    }
+    delete result.entry;
     return result;
   } catch {
     return {};

@@ -1,28 +1,30 @@
 import { describe, expect, it } from "vitest";
-import { collectionBands } from "./collection-order";
+import { collectionGroups } from "./collection-order";
+import type { CosmeticRarity, CosmeticSlot } from "@/lib/cosmetics";
 
-const items = [
-  { id: "legacy-immortal", rarity: "imortal", slot: "frame" },
-  { id: "legacy-rare", rarity: "raro", slot: "frame" },
-  { id: "new-legendary", rarity: "lendario", slot: "frame" },
-  { id: "new-common", rarity: "comum", slot: "frame" },
-  { id: "legacy-epic", rarity: "epico", slot: "badge" },
-  { id: "new-rare", rarity: "raro", slot: "badge" },
+const groups: readonly { slot: CosmeticSlot; items: readonly { id: string; rarity: CosmeticRarity }[] }[] = [
+  { slot: "badge", items: [{ id: "selo-epico", rarity: "epico" }, { id: "selo-raro", rarity: "raro" }] },
+  { slot: "frame", items: [
+    { id: "legado-imortal", rarity: "imortal" }, { id: "legado-raro", rarity: "raro" },
+    { id: "nova-lendaria", rarity: "lendario" }, { id: "nova-comum", rarity: "comum" },
+    { id: "nova-rara", rarity: "raro" },
+  ] },
+  { slot: "profile_theme", items: [] },
 ] as const;
 
 describe("ordem dos itens da coleção", () => {
-  it("ordena raridades globalmente sem separar peças novas e antigas", () => {
-    const groups = collectionBands(items);
-    expect(groups.map(group => group.rarity)).toEqual(["comum", "raro", "epico", "lendario", "imortal"]);
-    expect(groups.find(group => group.rarity === "raro")?.items.map(item => item.id)).toEqual(["legacy-rare", "new-rare"]);
-    expect(groups.flatMap(group => group.items).length).toBe(items.length);
+  it("mostra tipos primeiro e mistura gerações somente dentro do mesmo tipo e raridade", () => {
+    const ordered = collectionGroups(groups);
+    expect(ordered.map(group => group.slot)).toEqual(["frame", "badge"]);
+    expect(ordered.map(group => group.bands.map(band => band.rarity)))
+      .toEqual([["comum", "raro", "lendario", "imortal"], ["raro", "epico"]]);
+    expect(ordered[0]?.bands[1]?.items.map(item => item.id)).toEqual(["legado-raro", "nova-rara"]);
   });
 
-  it("permite usar tipo e raridade juntos e voltar a todos", () => {
-    expect(collectionBands(items, "raro").flatMap(group => group.items)).toHaveLength(2);
-    expect(collectionBands(items.filter(item => item.slot === "badge"), "raro").flatMap(group => group.items))
-      .toEqual([items[5]]);
-    expect(collectionBands(items.filter(item => item.slot === "badge"), "comum")).toEqual([]);
-    expect(collectionBands(items)).toHaveLength(5);
+  it("só aceita filtro de raridade dentro de um tipo", () => {
+    expect(collectionGroups(groups, undefined, "raro")).toEqual(collectionGroups(groups));
+    expect(collectionGroups(groups, "badge", "raro").flatMap(group => group.bands.flatMap(band => band.items)))
+      .toEqual([{ id: "selo-raro", rarity: "raro" }]);
+    expect(collectionGroups(groups, "badge", "comum")[0]?.bands).toEqual([]);
   });
 });

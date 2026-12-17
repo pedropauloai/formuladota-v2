@@ -9,7 +9,9 @@ import { Raridade } from "./raridade";
 import { gravuraDoSelo, SeloEquipado } from "./selo-equipado";
 import { panel, plate } from "@/components/v2/plate";
 import { XpAvatarRing } from "@/components/ui/xp-avatar-ring";
-import { ShaderSmoke } from "@/components/ui/shader-smoke";
+import { useEffect, useRef, type CSSProperties } from "react";
+import { Placa } from "@/app/planos/previa-identidade/colecao";
+import { isAdminPlateModel } from "@/lib/cosmetics-admin-catalog";
 import { AdminCosmeticPreview } from "./admin-cosmetic-preview";
 import {
   RARITY_META,
@@ -23,6 +25,19 @@ import {
 import type { CollectionItem } from "@/lib/queries/cosmetics";
 import { cn } from "@/lib/utils";
 import styles from "./collection-view.module.css";
+import motion from "./cosmetic-motion.module.css";
+
+let previewObserver: IntersectionObserver | undefined;
+function observePreview(node: HTMLElement) {
+  if (!globalThis.IntersectionObserver) return;
+  previewObserver ??= new IntersectionObserver((entries) => {
+    for (const entry of entries) {
+      entry.target.toggleAttribute("data-motion-paused", !entry.isIntersecting);
+    }
+  });
+  previewObserver.observe(node);
+  return () => previewObserver?.unobserve(node);
+}
 
 // Ícone do badge — componente estático (evita "component created during render").
 function BadgeIcon({ name }: { name?: string }) {
@@ -36,6 +51,12 @@ export function CosmeticPreview({ item, level, animate = true }: {
   level: number;
   animate?: boolean;
 }) {
+  const { kind, modelo } = item.assetRef;
+  if (item.slot === "name_effect" && (kind === "admin-plate" || kind === "admin-entry") && isAdminPlateModel(modelo)) {
+    return <span className={animate ? motion.identity : undefined}>
+      <Placa nome="FORMULADOTA" acabamento={modelo} entrada={animate ? 0 : undefined} />
+    </span>;
+  }
   if (item.assetRef.kind === "admin-plate" || item.assetRef.kind === "admin-entry" || item.assetRef.kind === "admin-seal") {
     return <AdminCosmeticPreview item={item} animarEntrada={animate} />;
   }
@@ -53,6 +74,7 @@ export function CosmeticPreview({ item, level, animate = true }: {
     );
   }
   if (item.slot === "frame") {
+    const frame = asFrameAsset(item.assetRef);
     return (
       <XpAvatarRing
         src={null}
@@ -61,8 +83,8 @@ export function CosmeticPreview({ item, level, animate = true }: {
         level={level}
         pct={1}
         ringVariant={{ kind: "none" }}
-        frame={asFrameAsset(item.assetRef)}
-        molduraEmDestaque={animate}
+        frame={frame}
+        tracadoReflexo={animate && !!frame && frame.kind !== "none" && frame.kind !== "solid"}
         size={40}
       />
     );
@@ -70,13 +92,13 @@ export function CosmeticPreview({ item, level, animate = true }: {
   if (item.slot === "smoke") {
     const s = asSmokeAsset(item.assetRef);
     return (
-      <div className="relative h-16 w-full overflow-hidden rounded-sm border border-border-subtle bg-bg-deep">
-        {s && <>
-          <span className="absolute inset-0" style={{
-            background: `radial-gradient(ellipse at 35% 85%, ${s.hot}, transparent 60%), radial-gradient(ellipse at 65% 55%, ${s.mid}, transparent 70%)`,
-          }} />
-          {animate && <ShaderSmoke mid={s.mid} hot={s.hot} intensity={1.15} className="inset-0" />}
-        </>}
+      <div
+        className={cn("relative h-16 w-full overflow-hidden rounded-sm border border-border-subtle bg-bg-deep", s && motion.smoke)}
+        data-smoke-motion={s && animate ? "loop" : undefined}
+        style={s ? { "--smoke-mid": s.mid, "--smoke-hot": s.hot } as CSSProperties : undefined}
+        aria-hidden="true"
+      >
+        {s && <><span className={motion.plume} /><span className={motion.wisp} /></>}
       </div>
     );
   }
@@ -112,11 +134,15 @@ export function CosmeticCard({ item, level, busy, onEquip, showType }: {
   showType?: boolean;
 }) {
   const t = useTranslations("colecao");
+  const preview = useRef<HTMLDivElement>(null);
+  useEffect(() => {
+    if (preview.current) return observePreview(preview.current);
+  }, []);
   return (
     <article aria-label={item.name} data-equipped={item.equipped || undefined}
       className={cn(panel("neutral"), styles.card, RARITY_META[item.rarity].border)}>
-      <div className={styles.preview} data-slot={item.slot}>
-        <CosmeticPreview item={item} level={level} animate={false} />
+      <div ref={preview} className={cn(styles.preview, motion.viewport)} data-slot={item.slot}>
+        <CosmeticPreview item={item} level={level} />
       </div>
       <div className={styles.info}>
         <h3 className={styles.name}>{item.name}</h3>

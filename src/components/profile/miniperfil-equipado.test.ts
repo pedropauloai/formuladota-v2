@@ -99,13 +99,15 @@ describe("miniperfil equipado", () => {
     const vitrine = render(h(CosmeticPreview, { item: { slot: "frame", name: model, assetRef }, level: 14 }));
     const publico = render(h(PublicMiniProfileContent, { data: { ...jogador, cosmetics } }));
     const proprio = render(h(MiniProfilePanel, { ...painel, frame }));
+    expect(vitrine).toContain('data-aro-movimento="loop"');
     for (const html of [vitrine, proprio, publico]) {
       expect(html).toContain(`data-aro="${model}"`);
-      expect(html).toContain('data-aro-movimento="uma-volta"');
       expect(html).toContain("data-tracado-faisca");
-      expect(html).not.toMatch(/data-aro-movimento="loop"|<canvas/);
+      expect(html).not.toContain("<canvas");
     }
     for (const html of [proprio, publico]) {
+      expect(html).toContain('data-aro-movimento="uma-volta"');
+      expect(html).not.toContain('data-aro-movimento="loop"');
       expect(html).toContain('stroke-dashoffset="0.75"');
       expect(html).toContain('data-anel-acabamento="ember"');
       expect(html).toContain('data-selo-colecao="doutrinado"');
@@ -152,14 +154,13 @@ it("mostra os itens privados no próprio painel e hover, não em outro alvo", ()
     frame: { kind: "aro" as const, model: "aco" as const }, adminIdentity: {
       seal: piece("Selo somente do dono", "badge", "admin-seal", "olho"),
       plate: piece("Placa", "name_effect", "admin-plate", "mare"),
-      entry: piece("Entrada", "name_effect", "admin-entry", "sol"),
     } } };
   const ownHover = h(PublicMiniProfileContent, {data: jogador});
   const otherHover = h(PublicMiniProfileContent, {data: {...jogador, userId: "outro"}});
   for (const child of [h(MiniProfilePanel, painel), ownHover]) {
     const html = render(h(OwnCosmeticPreviewProvider, {value: preview, children: child}));
     expect(html).toContain('data-placa-ativa="mare"');
-    expect(html).toContain('data-entrada="sol"');
+    expect(html).toContain('data-entrada="mare"');
     expect(html).toContain('Selo somente do dono');
     expect(html).not.toContain('data-selo-colecao="doutrinado"');
   }
