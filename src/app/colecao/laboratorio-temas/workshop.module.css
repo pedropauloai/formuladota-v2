@@ -1,0 +1,24 @@
+.workshop { width:min(100%, 1280px); margin-inline:auto; padding:clamp(20px, 4vw, 64px); color:#eae3d7; }
+.workshop h1 { margin:0 0 28px; font:700 clamp(1.8rem, 4vw, 3rem)/.95 var(--font-display, sans-serif); letter-spacing:-.035em; }
+.workshop h2 { margin:0 0 10px; font:650 1rem/1.2 var(--font-display, sans-serif); }
+.grid { display:grid; align-items:start; grid-template-columns:minmax(0,2fr) minmax(0,1fr); gap:24px; }
+.scene { position:relative; overflow:hidden; isolation:isolate; background:#151716; border:1px solid #a994692f; aspect-ratio:3/1; }
+.mini .scene { aspect-ratio:1.65; }
+.atlas { position:absolute; inset-inline-start:0; width:100%; height:200%; max-width:none; object-fit:fill; inset-block-start:0; }
+.scene[data-theme="tide"] .atlas { inset-block-start:-100%; }
+.mini .atlas { width:180%; inset-inline-start:-80%; }
+.shade,.wisp { position:absolute; inset:0; pointer-events:none; }
+.shade { background:linear-gradient(90deg,#090c0ef2,#0a0c0c28 80%),linear-gradient(0deg,#080a0b9e,transparent 45%); }
+.wisp { background:radial-gradient(ellipse at 78% 68%, #eb842647, transparent 26%); mix-blend-mode:screen; animation:drift 7s ease-in-out infinite alternate; }
+.scene[data-theme="tide"] .wisp { background:radial-gradient(ellipse at 78% 68%, #33ccd64f, transparent 28%); }
+.identity { position:absolute; inset:auto 8% 14%; display:grid; gap:5px; text-shadow:0 2px 5px #050606; }
+.identity small { opacity:.82; font-size:.67rem; font-weight:700; letter-spacing:.19em; }
+.identity strong { font-size:clamp(1.25rem, 2.65vw, 2.25rem); line-height:1.05; }
+.mini .identity strong { font-size:1.15rem; }
+.picks { margin-top:12px; display:flex; flex-wrap:wrap; gap:6px; }
+.picks button { border:1px solid #a9946950; padding:8px 10px; min-height:44px; color:#eae3d7; background:#151716; font-size:.85rem; text-align:start; }
+.picks button[aria-pressed="true"] { color:#ffe1a0; background:#332b20; border-color:#bc9658; }
+.picks button:focus-visible { outline:2px solid #ffe1a0; outline-offset:2px; }
+@keyframes drift { from { opacity:.72; transform:translateX(-2%); } to { opacity:1; transform:translateX(2%); } }
+@media(max-width:720px) { .grid { grid-template-columns:minmax(0,1fr); } }
+@media(prefers-reduced-motion:reduce) { .wisp { animation:none; } }
