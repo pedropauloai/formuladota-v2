@@ -3,20 +3,14 @@
 // Card de um cosmético na coleção: preview do efeito + estado (equipado/desbloqueado/
 // bloqueado) + ação equipar/desequipar. Preview real do efeito por slot.
 
-import { useTransition } from "react";
-import { useRouter } from "next/navigation";
-import { Lock, Sparkles, GraduationCap } from "lucide-react";
+import { Lock, Pause, Play, Sparkles, GraduationCap } from "lucide-react";
 import { useTranslations } from "next-intl";
 import { Raridade } from "./raridade";
 import { gravuraDoSelo, SeloEquipado } from "./selo-equipado";
 import { panel, plate } from "@/components/v2/plate";
 import { XpAvatarRing } from "@/components/ui/xp-avatar-ring";
 import { ShaderSmoke } from "@/components/ui/shader-smoke";
-import { equipCosmetic, unequipSlot } from "@/actions/cosmetics";
-import { toggleAdminCosmetic } from "@/actions/admin-collection";
 import { AdminCosmeticPreview } from "./admin-cosmetic-preview";
-import { useToast } from "@/components/ui/toast";
-import { useSound } from "@/lib/sound/hooks";
 import {
   RARITY_META,
   asRingAsset,
@@ -28,6 +22,7 @@ import {
 } from "@/lib/cosmetics";
 import type { CollectionItem } from "@/lib/queries/cosmetics";
 import { cn } from "@/lib/utils";
+import styles from "./collection-view.module.css";
 
 // Ícone do badge — componente estático (evita "component created during render").
 function BadgeIcon({ name }: { name?: string }) {
@@ -36,9 +31,13 @@ function BadgeIcon({ name }: { name?: string }) {
 }
 
 /** A prévia real do efeito por tipo; a loja de Shards (/planos) usa a mesma. */
-export function CosmeticPreview({ item, level }: { item: Pick<CollectionItem, "slot" | "name" | "assetRef">; level: number }) {
+export function CosmeticPreview({ item, level, animate = true }: {
+  item: Pick<CollectionItem, "slot" | "name" | "assetRef">;
+  level: number;
+  animate?: boolean;
+}) {
   if (item.assetRef.kind === "admin-plate" || item.assetRef.kind === "admin-entry" || item.assetRef.kind === "admin-seal") {
-    return <AdminCosmeticPreview item={item} />;
+    return <AdminCosmeticPreview item={item} animarEntrada={animate} />;
   }
   if (item.slot === "ring") {
     return (
@@ -63,7 +62,7 @@ export function CosmeticPreview({ item, level }: { item: Pick<CollectionItem, "s
         pct={1}
         ringVariant={{ kind: "none" }}
         frame={asFrameAsset(item.assetRef)}
-        molduraEmDestaque
+        molduraEmDestaque={animate}
         size={40}
       />
     );
@@ -72,7 +71,11 @@ export function CosmeticPreview({ item, level }: { item: Pick<CollectionItem, "s
     const s = asSmokeAsset(item.assetRef);
     return (
       <div className="relative h-16 w-full overflow-hidden rounded-sm border border-border-subtle bg-bg-deep">
-        {s && <ShaderSmoke mid={s.mid} hot={s.hot} intensity={1.15} className="inset-0" />}
+        {s && (animate
+          ? <ShaderSmoke mid={s.mid} hot={s.hot} intensity={1.15} className="inset-0" />
+          : <span className="absolute inset-0" style={{
+            background: `radial-gradient(ellipse at 35% 85%, ${s.hot}, transparent 60%), radial-gradient(ellipse at 65% 55%, ${s.mid}, transparent 70%)`,
+          }} />)}
       </div>
     );
   }
@@ -100,73 +103,48 @@ export function CosmeticPreview({ item, level }: { item: Pick<CollectionItem, "s
   return null;
 }
 
-export function CosmeticCard({
-  item,
-  level,
-}: {
+export function CosmeticCard({ item, level, busy, onEquip, previewCycle, onPreview }: {
   item: CollectionItem;
   level: number;
+  busy: boolean;
+  onEquip: () => void;
+  previewCycle?: number;
+  onPreview: () => void;
 }) {
-  const router = useRouter();
-  const { toast } = useToast();
   const t = useTranslations("colecao");
-  const play = useSound();
-  const [pending, start] = useTransition();
-  const rarity = RARITY_META[item.rarity];
-
-  function handleClick() {
-    if (!item.owned || pending) return;
-    start(async () => {
-      const res = item.adminTest ? await toggleAdminCosmetic(item.id) : item.equipped
-        ? await unequipSlot(item.slot)
-        : await equipCosmetic(item.id);
-      if (!res.success) {
-        toast({ type: "error", title: "error" in res && typeof res.error === "string" ? res.error : t("equipError") });
-        return;
-      }
-      // Equipou/desequipou com sucesso — som do baú do cliente Dota (treasure).
-      if (!item.equipped) play("treasure");
-      router.refresh();
-    });
-  }
-
+  const frame = item.slot === "frame" ? asFrameAsset(item.assetRef) : null;
+  const playable = (item.slot === "smoke" && asSmokeAsset(item.assetRef))
+    || (frame && frame.kind !== "none" && frame.kind !== "solid")
+    || item.assetRef.kind === "admin-entry";
+  const animating = previewCycle !== undefined;
+  const smokeOn = item.slot === "smoke" && animating;
+  const playLabel = t(smokeOn ? "stopPreview" : "playPreview", { item: item.name });
   return (
-    <div
-      className={cn(
-        panel("neutral"), "flex min-w-0 flex-col items-center gap-2 p-2.5 transition-colors sm:p-3",
-        item.equipped ? "border-brand-primary" : rarity.border,
-        !item.owned && "opacity-60"
-      )}
-    >
-      <div className="flex h-[4.5rem] w-full items-center justify-center">
-        <CosmeticPreview item={item} level={level} />
+    <article aria-label={item.name} data-equipped={item.equipped || undefined}
+      className={cn(panel("neutral"), styles.card, RARITY_META[item.rarity].border)}>
+      <div className={styles.preview} data-slot={item.slot}>
+        <CosmeticPreview key={previewCycle ?? "static"} item={item} level={level} animate={animating} />
+        {playable && (
+          <button type="button" className={styles.play} onClick={onPreview} aria-label={playLabel} title={playLabel}>
+            {smokeOn ? <Pause size={14} aria-hidden="true" /> : <Play size={14} aria-hidden="true" />}
+          </button>
+        )}
       </div>
-      <div className="flex min-h-[3.1rem] w-full flex-1 flex-col items-center justify-center gap-0.5 text-center">
-        <p className="font-display text-[13px] font-semibold leading-tight text-text-display">
-          {item.name}
-        </p>
-        <Raridade grau={item.rarity} />
+      <div className={styles.info}>
+        <h2 className={styles.name}>{item.name}</h2>
+        <Raridade grau={item.rarity} rotulo={t(`rarities.${item.rarity}`)} />
+        {item.description && <p className={styles.desc}>{item.description}</p>}
       </div>
-
       {item.owned ? (
-        <button
-          type="button"
-          onClick={handleClick}
-          disabled={pending}
-          aria-pressed={item.equipped}
-          className={cn(
-            plate({ kind: "ghost", small: true, block: true }),
-            "min-h-11 sm:min-h-8",
-            item.equipped && "border-brand-primary text-text-display"
-          )}
-        >
+        <button type="button" onClick={onEquip} disabled={busy} aria-pressed={item.equipped}
+          aria-label={t(item.equipped ? "unequipItem" : "equipItem", { item: item.name })}
+          className={cn(plate({ kind: "ghost", small: true, block: true }), styles.action,
+            item.equipped && "border-brand-primary text-text-display")}>
           {item.equipped ? t("equipped") : t("equip")}
         </button>
       ) : (
-        <span className="flex items-center gap-1 py-1 font-display text-[11px] text-text-faded">
-          <Lock size={11} aria-hidden="true" /> {t("locked")}
-        </span>
+        <span className={styles.locked}><Lock size={12} aria-hidden="true" />{t("locked")}</span>
       )}
-    </div>
+    </article>
   );
 }
