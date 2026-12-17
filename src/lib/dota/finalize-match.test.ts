@@ -74,7 +74,7 @@ describe("finalizePendingMmr: contagem de partidas efetivamente pontuadas", () =
 
 describe("finalizeMatchmakingLobby: persistence and safe retry", () => {
   type Stage = "details" | "match" | "close";
-  const od = { match_id: 900000001, players: [], radiant_win: true } as OpenDotaMatch;
+  const od: OpenDotaMatch = { match_id: 900000001, players: [], radiant_win: true, duration: 1800, start_time: 1_790_000_000 };
 
   function fixture() {
     let enriched = false;
