@@ -17,11 +17,13 @@ type Tab = { href: string; label: string; live?: boolean };
 
 export function MobileNav({
   principalTabs,
+  visibility = "lg:hidden",
   contextualTabs,
   isVisitor,
   showOverlay,
 }: {
   principalTabs: Tab[];
+  visibility?: string;
   contextualTabs: Tab[];
   isVisitor: boolean;
   showOverlay?: boolean;
@@ -151,7 +153,7 @@ export function MobileNav({
   );
 
   return (
-    <div className="lg:hidden">
+    <div className={visibility}>
       <button
         type="button"
         onClick={() => setOpen(true)}

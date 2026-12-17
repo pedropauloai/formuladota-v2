@@ -71,6 +71,8 @@ interface ClientShellProps {
   children: React.ReactNode;
   /** Rota atual — destaca tab ativa no top-bar. */
   currentRoute?: string;
+  /** Só nas telas que transferem o retorno da área rolável para a barra fixa. */
+  backHref?: string;
   /** Override do right sidebar (raro — quando page tem widget próprio). */
   rightSidebar?: React.ReactNode;
   /** A capa divide a mesma prévia de partidas entre a lateral e o centro no celular. */
@@ -106,6 +108,7 @@ interface ClientShellProps {
 export async function ClientShell({
   children,
   currentRoute,
+  backHref,
   rightSidebar,
   matchHistory,
   hideLeftSidebar,
@@ -206,11 +209,11 @@ export async function ClientShell({
   // Pedro 2026-05-26: StickyQueueBanner antigo foi REMOVIDO. Status "Na fila"
   // agora vive como pílula DENTRO da topbar (QueueStatusPill substitui o
   // indicador "X PROs online"). Shell sempre h-screen — zero scroll de página.
-  const shellHeightCls = "h-screen";
+  const shellHeightCls = backHref ? "h-dvh" : "h-screen";
   // Reserva espaço de bottom-bar (~80-96px). Sem bottom-bar, sidebars/main vão
   // até o fim da viewport.
   // Na /sala (canais) e no /meta (tabela) a faixa da esquerda é da página: os amigos começam fechados (abrem no botão).
-  const friendsOpenAtStart = friendsStartOpen(currentRoute, sidebarExpanded);
+  const friendsOpenAtStart = !backHref && friendsStartOpen(currentRoute, sidebarExpanded);
   const bottomReserveCls = hideBottomBar ? "bottom-0" : "bottom-[80px] xl:bottom-[96px]";
   const { reserva: mainPbCls, altura: mainContentHeight } = rolagemCentral(currentRoute, !hideBottomBar, reserveReportControls);
 
@@ -301,6 +304,7 @@ export async function ClientShell({
         <div className="absolute top-0 inset-x-0 z-[var(--z-overlay)]">
           <DashboardTopBar
             currentRoute={currentRoute}
+            backHref={backHref}
             isVisitor={isVisitor}
             isAdmin={adminFlag}
             realIsAdmin={realIsAdmin}
@@ -447,6 +451,7 @@ export async function ClientShell({
 
       <DashboardTopBar
         currentRoute={currentRoute}
+        backHref={backHref}
         isVisitor={isVisitor}
         isAdmin={adminFlag}
         realIsAdmin={realIsAdmin}

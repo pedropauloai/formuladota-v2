@@ -19,6 +19,27 @@ export function replayData(data: TimelineData, view: ReplayView): ReplayData {
   };
 }
 
+/** Se o STRATZ não tem todas as trilhas, usa o mesmo mapa de posições do
+ * 3D. Preserva a chance de vitória e os níveis do STRATZ, com seu crédito. */
+export function combineReplay(primary: ReplayData | null, fallback: ReplayData | null): ReplayData | null {
+  if (primary?.positions || !fallback?.positions) return primary ? { ...primary, source: "stratz" } : null;
+  if (!primary) return { ...fallback, source: "detl" };
+  const players = fallback.players.map((track, i) => {
+    const levels = primary.players[i]?.levels;
+    return track && levels?.length ? { ...track, levels } : track;
+  });
+  return { ...fallback, players, levels: players.every(p => !!p?.levels?.length), winRates: primary.winRates, source: "stratz" };
+}
+
+/** No relatório, null indica o fim da busca sem trilhas. Nas demais telas,
+ * assim como quando a linha do tempo já vem pronta, preserva a referência. */
+export function withReplaySources(data: TimelineData, primary: ReplayData | null, backup: ReplayData | null, report: boolean): TimelineData {
+  if (data.replay?.positions && !primary?.positions) return data;
+  const replay = combineReplay(primary, backup);
+  if (!replay && (!report || data.replay !== undefined)) return data;
+  return { ...data, replay };
+}
+
 /** As subpáginas na ordem dos botões: Nível logo depois do Patrimônio (onde era o XP), Chance depois da Vantagem. */
 export function metricsWithReplay(metrics: readonly MetricId[], replay: ReplayData | null | undefined): MetricId[] {
   const out: MetricId[] = [];

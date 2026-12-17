@@ -9,6 +9,7 @@ import { getCurrentUser } from "@/lib/supabase/server";
 import { ClientShell } from "@/components/client-shell/shell";
 import { v2Page } from "@/components/v2";
 import { cn } from "@/lib/utils";
+import { PAGINA_RELATORIO } from "@/lib/analise/retorno-relatorio";
 import { podeVerRelatorio } from "@/lib/analise/acesso";
 import { acessoDe, relatorioGratisDe } from "@/lib/analise/pagina-server";
 import { relatorioGuardado, relatorioParaMostrar } from "@/lib/analise/relatorio-server";
@@ -58,8 +59,8 @@ export default async function RelatorioDaPartidaPage({ params }: { params: Promi
   const study = relatorio ? await studyParaErros(relatorio.relatorio) : {};
   if (user && pode && !relatorio) notFound();
   return (
-    <ClientShell currentRoute="/minhas-partidas" hideRightSidebar>
-      <div className={cn(v2Page, CONTEUDO)} data-minhas-partidas={acesso.estado.tipo}>
+    <ClientShell currentRoute={PAGINA_RELATORIO} hideRightSidebar backHref={relatorio ? PAGINA_RELATORIO : undefined}>
+      <div className={cn(v2Page, relatorio ? "w-full min-w-0 px-2 pb-3 [--report-workspace-head:12rem] md:px-4 2xl:px-6" : CONTEUDO)} data-minhas-partidas={acesso.estado.tipo}>
         {relatorio ? (
           <>
             <ReportOpenedBeacon />

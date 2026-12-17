@@ -5490,6 +5490,7 @@
     "replaySteps": "Gold earned per minute",
     "replayMinute": "{from} to {to}: {value} gold",
     "replayRever": "Watch the match",
+    "replaySemPosicoes": "Hero positions unavailable. The map shows match events.",
     "replayCarregando": "Loading replay…",
     "replayIndisponivel": "The replay for this match is unavailable.",
     "replayMomentos": "Moments to review",

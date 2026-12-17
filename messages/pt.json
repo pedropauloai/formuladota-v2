@@ -5490,6 +5490,7 @@
     "replaySteps": "Ouro ganho por minuto",
     "replayMinute": "{from} a {to}: {value} de ouro",
     "replayRever": "Rever a partida",
+    "replaySemPosicoes": "Sem posições dos heróis. O mapa mostra os eventos da partida.",
     "replayCarregando": "Buscando replay…",
     "replayIndisponivel": "O replay desta partida não está disponível.",
     "replayMomentos": "Momentos para rever",

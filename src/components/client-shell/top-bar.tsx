@@ -13,6 +13,7 @@
 
 import { Link } from "@/i18n/navigation";
 import {
+  ArrowLeft,
   LogIn,
   Shield,
   Crown,
@@ -65,6 +66,7 @@ type TopBarTabDef = {
 
 interface Props {
   currentRoute?: string;
+  backHref?: string;
   /** Visitante deslogado: esconde logout, troca botão direita por Entrar, esconde PreviewToggle. */
   isVisitor: boolean;
   /** Effective admin (false se admin tá em preview mode). Usado pra UI condicional. */
@@ -109,6 +111,7 @@ interface Props {
 
 export function DashboardTopBar({
   currentRoute,
+  backHref,
   isVisitor,
   isAdmin,
   realIsAdmin,
@@ -148,11 +151,20 @@ export function DashboardTopBar({
     });
   }
 
+  // O relatório também precisa comportar as abas extras de Liga, PRO e Admin.
+  // Onde não couberem, reaproveita a gaveta inteira em vez de cortar atalhos.
+  const nav = !backHref
+    ? { drawer: "lg:hidden", tabs: "lg:flex" }
+    : principalTabs.length + contextualTabs.length > 7
+      ? { drawer: "min-[112.5rem]:hidden", tabs: "min-[112.5rem]:flex" }
+      : { drawer: "xl:hidden", tabs: "xl:flex" };
+
   const isActive = (tab: TopBarTabDef) =>
     currentRoute?.startsWith(tab.matchPrefix ?? tab.href) ?? false;
 
   return (
     <header
+      data-com-voltar={backHref ? "" : undefined}
       className={cn(
         topBarSkin,
         showBattlepass && isVisitor && topBarVisitorBattlepass,
@@ -161,9 +173,10 @@ export function DashboardTopBar({
       )}
     >
       {/* Esquerda: hambúrguer (mobile) + engrenagem + placa do logo + abas em placas */}
-      <div className="flex h-full shrink-0 items-center gap-1.5 xl:gap-2">
+      <div className={cn("flex h-full shrink-0 items-center gap-1.5 xl:gap-2", backHref && "max-sm:gap-0.5")}>
         <MobileNav
           principalTabs={principalTabs}
+          visibility={nav.drawer}
           showOverlay={showBattlepass}
           contextualTabs={contextualTabs}
           isVisitor={isVisitor}
@@ -175,13 +188,25 @@ export function DashboardTopBar({
           </>
         )}
 
+        {backHref && (
+          <Link
+            href={backHref}
+            prefetch={false}
+            aria-label={t("scoreboard.histBack")}
+            className="flex size-11 shrink-0 items-center justify-center text-text-muted transition-colors hover:bg-text-display/5 hover:text-text-display focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-gold-bright"
+            data-report-back=""
+          >
+            <ArrowLeft size={21} aria-hidden="true" />
+          </Link>
+        )}
+
         {/* Visitante vai para a home; o /dashboard o mandaria para lá com um desvio a mais. */}
         <LogoPlate label={t("topbar.homeAria")} href={isVisitor ? "/" : "/dashboard"} />
 
         {/* A primeira aba encaixa no ombro do logo, com o mesmo sulco fino entre as abas. */}
         <nav
           aria-label={t("topbar.mainNavAria")}
-          className={cn(topBarNavMain, "hidden h-full items-stretch gap-1 lg:flex")}
+          className={cn(topBarNavMain, "hidden h-full items-stretch gap-1", nav.tabs)}
         >
           {principalTabs.map((tab) => (
             <PlateTab key={tab.href} href={tab.href} label={tab.label} active={isActive(tab)} live={tab.live} liveLabel={t("topbar.lojaLive")} />
@@ -191,7 +216,7 @@ export function DashboardTopBar({
         {contextualTabs.length > 0 && (
           <nav
             aria-label={t("topbar.contextNavAria")}
-            className="ml-2 hidden h-full items-stretch gap-1 lg:flex"
+            className={cn("ml-2 hidden h-full items-stretch gap-1", nav.tabs)}
           >
             {contextualTabs.map((tab) => (
               <PlateTab key={tab.href} href={tab.href} label={tab.label} active={isActive(tab)} />
@@ -252,7 +277,7 @@ export function DashboardTopBar({
             <ShardsCounter shards={shards} />
           </Tooltip>
         )}
-        {realIsAdmin && <PreviewModeToggle previewActive={previewActive} />}
+        {realIsAdmin && <PreviewModeToggle previewActive={previewActive} compact={!!backHref} />}
         <div className={cn(topBarEndcap, "flex h-full items-stretch gap-1")}>
           {showBattlepass && <BattlepassBadge />}
           {showBattlepass && <div className="hidden h-full 2xl:flex">
@@ -277,7 +302,7 @@ export function DashboardTopBar({
   );
 }
 
-function PreviewModeToggle({ previewActive }: { previewActive: boolean }) {
+function PreviewModeToggle({ previewActive, compact }: { previewActive: boolean; compact: boolean }) {
   const t = useTranslations("topbar");
   return (
     <form action={togglePreviewMode}>
@@ -295,13 +320,13 @@ function PreviewModeToggle({ previewActive }: { previewActive: boolean }) {
           <>
             <EyeOff size={11} aria-hidden="true" />
             <span className="hidden min-[150rem]:inline">{t("previewBack")}</span>
-            <span className="min-[150rem]:hidden">Admin</span>
+            <span className={cn("min-[150rem]:hidden", compact && "max-xl:hidden")}>Admin</span>
           </>
         ) : (
           <>
             <Eye size={11} aria-hidden="true" />
             <span className="hidden min-[150rem]:inline">{t("previewAsUser")}</span>
-            <span className="min-[150rem]:hidden">User</span>
+            <span className={cn("min-[150rem]:hidden", compact && "max-xl:hidden")}>User</span>
           </>
         )}
       </button>

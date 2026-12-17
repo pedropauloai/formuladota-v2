@@ -30,9 +30,14 @@ export async function MatchScreen({ header, notice, data }: { header: ReactNode;
 }
 
 /** O invólucro do design 2.0, também para a partida que ainda espera o placar. */
-export function MatchFrame({ radiantWin = null, children }: { radiantWin?: boolean | null; children: ReactNode }) {
+export function MatchFrame({ radiantWin = null, children, report = false }: { radiantWin?: boolean | null; children: ReactNode; report?: boolean }) {
   return (
-    <div data-estatistica className={cn(v2Page, "relative isolate mx-auto flex w-full max-w-[84rem] flex-col gap-3 overflow-x-clip px-4 py-3 md:px-8 md:py-4 min-[2600px]:max-w-[1500px]")}>
+    <div data-estatistica className={cn(
+      v2Page, "relative isolate flex w-full min-w-0 flex-col",
+      report
+        ? "gap-2 px-2 pb-3 [--report-workspace-head:7.5rem] md:px-4 2xl:px-6"
+        : "mx-auto max-w-[84rem] gap-3 overflow-x-clip px-4 py-3 md:px-8 md:py-4 min-[2600px]:max-w-[1500px]",
+    )}>
       <div aria-hidden="true" className={cn("pointer-events-none absolute inset-x-0 top-0 z-[var(--z-atmosphere)] h-[420px]", topGlow(radiantWin))} />
       {children}
     </div>

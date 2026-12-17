@@ -4,7 +4,7 @@
 
 import type { ReactNode } from "react";
 import { getLocale, getTranslations } from "next-intl/server";
-import { ArrowLeft, ExternalLink } from "lucide-react";
+import { ExternalLink } from "lucide-react";
 import { Link } from "@/i18n/navigation";
 import { cn } from "@/lib/utils";
 import { Panel, plate, textLink } from "@/components/v2";
@@ -118,7 +118,7 @@ function Numeros({ r, t, locale }: { r: RelatorioPartida; t: T; locale: string }
     </div>
   );
   return (
-    <dl className="flex flex-wrap gap-x-8 gap-y-3">
+    <dl className="flex flex-wrap gap-x-2 gap-y-1 max-sm:order-last max-sm:col-span-full max-sm:justify-between sm:gap-x-4 lg:gap-x-8">
       {n(p.kda.join("/"), t("colKda"), dicaEstatistica("kda", { focavel: false }))}
       {n(inteiro(p.gpm, locale), t("colGpm"), dicaEstatistica("gpm", { focavel: false }))}
       {n(inteiro(p.xpm, locale), t("colXpm"), dicaEstatistica("xpm", { focavel: false }))}
@@ -130,9 +130,9 @@ function Numeros({ r, t, locale }: { r: RelatorioPartida; t: T; locale: string }
 function Cabeca({ r, t, locale }: { r: RelatorioPartida; t: T; locale: string }) {
   const p = r.partida;
   return (
-    <Panel className="flex flex-wrap items-center gap-x-6 gap-y-4 px-5 py-4">
-      <HeroiRetrato heroId={p.heroiId} tamanho="lg" />
-      <div className="min-w-0 space-y-1.5">
+    <Panel className="grid grid-cols-[auto_minmax(0,1fr)_auto] items-center gap-x-2 gap-y-2 px-3 py-2 sm:flex sm:flex-wrap sm:gap-x-3 md:gap-x-6 lg:px-4">
+      <HeroiRetrato heroId={p.heroiId} tamanho="md" />
+      <div className="min-w-0 flex-1 basis-44 space-y-0.5">
         <p className="font-display text-xl font-bold uppercase tracking-[0.06em] text-text-display">{nomeDoHeroiNa(p.heroiId, locale)}</p>
         <p className="flex flex-wrap items-center gap-2 font-body text-sm text-text-muted">
           <span className={cn("font-display font-bold uppercase tracking-[0.08em]", p.vitoria ? "text-play-primary" : p.vitoria === false ? "text-brand-text" : "text-text-faded")}>
@@ -144,8 +144,8 @@ function Cabeca({ r, t, locale }: { r: RelatorioPartida; t: T; locale: string })
         </p>
       </div>
       <Numeros r={r} t={t} locale={locale} />
-      <Link href={partyMatchHref(p.id)} className={cn(textLink, "ml-auto gap-2")} data-ver-placar={p.id}>
-        {t("verPlacar")}
+      <Link href={partyMatchHref(p.id)} className={cn(textLink, "ml-auto min-h-10 min-w-10 justify-center gap-2")} data-ver-placar={p.id}>
+        <span className="max-sm:sr-only">{t("verPlacar")}</span>
         <ExternalLink size={13} aria-hidden="true" />
       </Link>
     </Panel>
@@ -164,20 +164,21 @@ export async function RelatorioView({ relatorio, mostrarAssinar, live, study }: 
   const position = Number.isInteger(partida.posicao) && partida.posicao >= 1 && partida.posicao <= 5 ? partida.posicao : null;
   const hrefMeta = heroi ? heroHref(heroSlug(heroi.name_en), { position, faixa: null, tab: "build" }, {}) : "/meta";
   return (
-    <article className="space-y-5" data-relatorio={partida.id} data-completo={partida.analisada ? "1" : "0"}>
-      <header className="flex items-center gap-4">
-        <Link href="/minhas-partidas" aria-label={t("voltar")} title={t("voltar")} className={cn(plate({ kind: "ghost", small: true }), "size-9 min-h-9 px-0")}>
-          <ArrowLeft size={16} aria-hidden="true" />
-        </Link>
-        <div className="min-w-0 space-y-1">
-          <h1 className="font-display-condensed text-[2.4rem] uppercase leading-none text-text-display">{t("relatorioTitulo")}</h1>
-          <p className="font-body text-sm text-text-muted" data-relatorio-subtitulo="">
-            {t("relatorioSubtitulo")}
-          </p>
-        </div>
-      </header>
-      <Cabeca r={relatorio} t={t} locale={locale} />
-      {partida.analisada && <RelatorioReplayButton id={partida.id} label={t("replayReport")} loading={t("replayCarregando")} />}
+    <article className="min-w-0 space-y-3" data-relatorio={partida.id} data-completo={partida.analisada ? "1" : "0"}>
+      <RelatorioReplayButton
+        id={partida.id}
+        enabled={partida.analisada}
+        label={t("replayReport")}
+        loading={t("replayCarregando")}
+        heading={(
+          <>
+            <h1 className="font-display-condensed text-xl uppercase leading-none tracking-wide text-text-display sm:text-2xl md:text-3xl">{t("relatorioTitulo")}</h1>
+            <p className="font-body text-sm text-text-muted max-lg:sr-only" data-relatorio-subtitulo="">{t("relatorioSubtitulo")}</p>
+          </>
+        )}
+      >
+        <Cabeca r={relatorio} t={t} locale={locale} />
+      </RelatorioReplayButton>
       {live}
       {!partida.analisada && <p className="font-body text-sm text-text-muted" data-aguardando-analise="">{t("aguardandoAnalise")}</p>}
       <div className="grid gap-3 xl:grid-cols-2">

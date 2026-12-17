@@ -7,7 +7,23 @@
 // (64–192, centro 128) — o inverso de cellToWorld ((célula − 128) × 128),
 // verificado nas torres da 9117037027 (backdrop-2d.ts).
 
+import { getHeroById } from "@/lib/queries/heroes";
+import type { HeroInfo } from "@/lib/dota/replay-3d/upstream/types";
+import type { TimelinePlayer } from "./types";
 import { REPLAY_VIEW_VERSION, type ReplayPlayer, type ReplayView } from "./replay";
+
+/** O arquivo identifica o herói pelo nome interno, não pelo ID numérico.
+ * Só associe uma trilha ao retrato se herói, slot e equipe forem os mesmos. */
+export function sameDetlRoster(
+  heroes: readonly Pick<HeroInfo, "slot" | "name" | "team">[],
+  players: readonly Pick<TimelinePlayer, "heroId" | "team">[],
+): boolean {
+  return heroes.length === 10 && players.length === 10 && heroes.every((h, i) => {
+    const p = players[i];
+    const hero = p && getHeroById(p.heroId);
+    return !!p && !!hero && h.slot === i && h.team === (p.team === "radiant" ? 2 : 3) && h.name === "npc_dota_hero_" + hero.slug;
+  });
+}
 
 /** Os quadros de herói do .detl (MatchData.frames), já decodificados. */
 export interface DetlFrames {

@@ -130,6 +130,7 @@ interface MinimapProps {
   interactive?: boolean;
   /** No painel do relatório, enquadra o herói quando chegam as posições reais. */
   followOnOpen?: boolean;
+  teamRingsOnOpen?: boolean;
   /** Os botões da barra abaixo do mapa (tela cheia, 3D): o mapa fica limpo, sem nada por cima dele. */
   children?: ReactNode;
 }
@@ -146,7 +147,7 @@ function inStage(p: CameraPoint, rect: DOMRect): CameraPoint {
 
 const CONTROL = "flex size-9 items-center justify-center rounded-md text-text-display hover:bg-white/10 disabled:opacity-35 focus-visible:outline-2 focus-visible:outline-gold-bright";
 
-export function InstantMinimap({ data, t, selected, heroSize, className, interactive = false, followOnOpen = false, children }: MinimapProps) {
+export function InstantMinimap({ data, t, selected, heroSize, className, interactive = false, followOnOpen = false, teamRingsOnOpen = followOnOpen, children }: MinimapProps) {
   const tr = useTranslations("linhaTempo");
   useEventTips(data);
   const at = atFor(data.minimap);
@@ -154,7 +155,7 @@ export function InstantMinimap({ data, t, selected, heroSize, className, interac
   const [camera, setCamera] = useState<MinimapCamera>(DEFAULT_MINIMAP_CAMERA);
   const [following, setFollowing] = useState(followOnOpen);
   // No painel guiado, distingue os adversários no recorte. No replay comum começa desligado.
-  const [showTeamRing, setShowTeamRing] = useState(followOnOpen);
+  const [showTeamRing, setShowTeamRing] = useState(teamRingsOnOpen);
   const studio = useRef<HTMLDivElement>(null);
   const pointers = useRef(new Map<number, MinimapPointer>());
   const dragged = useRef(false);
@@ -249,6 +250,8 @@ export function InstantMinimap({ data, t, selected, heroSize, className, interac
       }));
     } else return;
     event.preventDefault();
+    // As teclas da câmera não devem também alterar o segundo do replay.
+    event.stopPropagation();
   }
 
   return (
