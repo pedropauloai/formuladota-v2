@@ -43,30 +43,10 @@ export function GravuraDoPacote({ pacote, grau }: { pacote: Pacote; grau: number
   return (
     <div className={styles.art}>
       <span className={styles.emblem} data-grau={grau} aria-hidden="true">
-        <svg viewBox="0 0 270 120" className={styles.encaixe} fill="none" stroke="currentColor">
-          <path d="M13 32 30 15h56l10-8h78l10 8h56l17 17v54l-17 17h-56l-10 8H96l-10-8H30L13 86Z" opacity=".52" />
-          <path d="M25 43V36l11-11h44m110 0h44l11 11v7M25 76v7l11 11h44m110 0h44l11-11v-7" opacity=".78" />
-          <path d="M57 59h23m110 0h23m-86 42h16" opacity=".75" />
-          <path d="m56 59-4-4-4 4 4 4Zm166 0-4-4-4 4 4 4Z" />
-          <path d="M68 94h134m-112 6h90" opacity=".18" />
-        </svg>
-        <svg viewBox="0 0 148 104" className={styles.fragmentos} aria-hidden="true">
-          <g className={styles.fragmentsInner}>
-            <path fill="var(--color-gold)" d="m34 59 21 9 4 22-18-8-8-12Z" />
-            <path fill="var(--color-gold-cream)" d="m34 59 14 12 11 19-18-8-8-12Z" />
-            <path fill="var(--color-brand-text)" d="m41 82 7-11 11 19Z" />
-            <path fill="var(--color-gold)" d="m116 59-21 10-4 23 17-8 9-14Z" />
-            <path fill="var(--color-gold-bright)" d="m116 59-14 11-11 22 17-8 9-14Z" />
-            <path fill="var(--color-brand-text)" d="m108 84-6-14-11 22Z" />
-          </g>
-          <g className={styles.fragmentsOuter}>
-            <path fill="var(--color-gold)" d="m19 39 15 15 2 23-13-11-6-14Z" />
-            <path fill="var(--color-gold-bright)" d="m19 39 5 19 12 19-13-11-6-14Z" />
-            <path fill="var(--color-brand-text)" d="m24 58 10-4 2 23Z" />
-            <path fill="var(--color-gold)" d="m131 39-15 15-2 23 13-11 6-14Z" />
-            <path fill="var(--color-gold-bright)" d="m131 39-5 19-12 19 13-11 6-14Z" />
-            <path fill="var(--color-brand-text)" d="m126 58-10-4-2 23Z" />
-          </g>
+        <svg viewBox="0 0 200 120" className={styles.seal} fill="none" stroke="currentColor">
+          <circle cx="100" cy="60" r="50" strokeDasharray="66 9 3 .54" />
+          <circle cx="100" cy="60" r="46" strokeDasharray=".65 4.15" strokeWidth="3" />
+          <path d="M1 60h50m98 0h50M27 60l5-5 5 5-5 5zM163 60l5-5 5 5-5 5zM87 8l13-5 13 5m-26 104 13 5 13-5" />
         </svg>
         <ShardIcon size={100} className={styles.crystal} />
       </span>
