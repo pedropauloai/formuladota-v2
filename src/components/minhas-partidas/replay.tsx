@@ -9,6 +9,7 @@ import { Panel, plate, textLink } from "@/components/v2";
 import { cn } from "@/lib/utils";
 import type { ReplayDoRelatorio } from "@/lib/analise/relatorio/replay";
 import { clock } from "@/lib/dota/timeline/instant";
+import type { TimelineData } from "@/lib/dota/timeline/types";
 import { PlayControls } from "@/components/match/timeline/controls";
 import { InstantMinimap } from "@/components/match/timeline/instant-minimap";
 import { StratzCredit } from "@/components/match/timeline/stratz-credit";
@@ -37,13 +38,23 @@ export default function RelatorioReplay({ id }: { id: string }) {
     return <Panel className="px-4 py-3"><p role="status">{t(state ? "replayIndisponivel" : "replayCarregando")}</p></Panel>;
   }
   return (
-    <TimelineSession base={state.timeline} url={state.url} firstView="replay" active initialT={state.moments[0]?.start ?? 0} initialSelected={[state.focus]} detlFallback={state.ready3d}>
-      <PainelDoReplay focus={state.focus} moments={state.moments} ready3d={state.ready3d} />
-    </TimelineSession>
+    <SessaoDoRelatorio base={state.timeline} url={state.url} initialT={state.moments[0]?.start ?? 0}
+      focus={state.focus} moments={state.moments} ready3d={state.ready3d} />
   );
 }
 
 type PainelProps = Pick<ReplayDoRelatorio, "focus" | "moments" | "ready3d"> & { sample?: boolean };
+
+export function SessaoDoRelatorio({ base, url, initialT, ...panel }: PainelProps & {
+  base: TimelineData; url: string | null; initialT?: number;
+}) {
+  return (
+    <TimelineSession base={base} url={url} firstView="replay" active initialT={initialT}
+      initialSelected={[panel.focus]} detlFallback={panel.ready3d}>
+      <PainelDoReplay {...panel} />
+    </TimelineSession>
+  );
+}
 
 export function PainelDoReplay({ focus, moments, ready3d, sample }: PainelProps) {
   const { api, data } = useTimelineSession();
