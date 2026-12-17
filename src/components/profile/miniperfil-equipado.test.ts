@@ -3,6 +3,8 @@ import { renderToStaticMarkup as render } from "react-dom/server";
 import { describe, expect, it, vi } from "vitest";
 import type { PublicMiniProfile } from "@/actions/public-profile";
 import { XpAvatarRing } from "@/components/ui/xp-avatar-ring";
+import { OwnCosmeticPreviewProvider } from "./own-cosmetic-preview";
+import { FriendRow } from "./friend-row";
 import { MiniProfilePanel } from "@/components/client-shell/mini-profile-panel";
 import { PublicMiniProfileContent } from "./user-hover-card";
 import { CosmeticPreview } from "@/components/cosmetics/cosmetic-card";
@@ -14,13 +16,16 @@ vi.mock("@/actions/cosmetics", () => ({}));
 vi.mock("@/lib/supabase/client", () => ({}));
 vi.mock("@/lib/auth/sidebar-preference", () => ({}));
 vi.mock("@/actions/party", () => ({}));
+vi.mock("@/actions/friends", () => ({}));
+vi.mock("@/actions/lobby-invites", () => ({}));
+vi.mock("./user-hover-card", async (original) => ({ ...await original<typeof import("./user-hover-card")>(), UserHoverCard: ({children}: {children: ReactNode}) => children }));
 vi.mock("@/actions/public-profile", () => ({}));
 vi.mock("@/app/login/actions", () => ({ signInWithDiscord: "/" }));
 vi.mock("@/components/profile/friends-list", () => ({ FriendsList: () => null }));
 vi.mock("@/components/party/party-frame", () => ({ PartyFrame: () => null }));
 vi.mock("./person-menu", () => ({}));
 vi.mock("@/components/v2", () => ({ plate: () => "" }));
-vi.mock("next-intl", () => ({ useTranslations: () => (key: string, params?: { tier: string }) => params?.tier ?? key }));
+vi.mock("next-intl", () => ({ useLocale: () => "pt", useTranslations: () => (key: string, params?: { tier: string }) => params?.tier ?? key }));
 vi.mock("@/i18n/navigation", () => ({
   Link: ({ href, children, ...attrs }: { href: string; children: ReactNode }) => h("a", { href, ...attrs }, children),
 }));
@@ -134,4 +139,48 @@ describe("miniperfil equipado", () => {
   it.each([null, 'url("/dota/backgrounds/bg-11.jpg")', 'url("//externo.invalid/x.jpg")', 'url("/antigo.jpg")', 'url("/dota/backgrounds/bg-01.jpg"), url("/segunda.jpg")'])(
     "dispensa capa desconhecida (%s)", (css) => expect(miniProfileThemeCss(css)).toBeNull()
   );
+});
+
+
+it("mostra os itens privados no próprio painel e hover, não em outro alvo", () => {
+  const piece = (id: string, slot: "badge" | "name_effect", kind: string, modelo: string) => ({
+    id, slug: id, name: id, slot, rarity: "comum" as const, sortOrder: 1,
+    assetRef: { kind, modelo }, equipped: true, owned: true, adminTest: true as const,
+    source: "merito" as const, requirement: {kind: "free" as const}, description: null,
+  });
+  const preview = { viewerId: "dono", cosmetics: { ...visual, smoke: null,
+    frame: { kind: "aro" as const, model: "aco" as const }, adminIdentity: {
+      seal: piece("Selo somente do dono", "badge", "admin-seal", "olho"),
+      plate: piece("Placa", "name_effect", "admin-plate", "mare"),
+      entry: piece("Entrada", "name_effect", "admin-entry", "sol"),
+    } } };
+  const ownHover = h(PublicMiniProfileContent, {data: jogador});
+  const otherHover = h(PublicMiniProfileContent, {data: {...jogador, userId: "outro"}});
+  for (const child of [h(MiniProfilePanel, painel), ownHover]) {
+    const html = render(h(OwnCosmeticPreviewProvider, {value: preview, children: child}));
+    expect(html).toContain('data-placa-ativa="mare"');
+    expect(html).toContain('data-entrada="sol"');
+    expect(html).toContain('Selo somente do dono');
+    expect(html).not.toContain('data-selo-colecao="doutrinado"');
+  }
+  const visibleToOwnerForDifferentTarget = render(h(OwnCosmeticPreviewProvider, {value: preview, children: otherHover}));
+  const visibleToAnyone = render(ownHover);
+  for (const html of [visibleToOwnerForDifferentTarget, visibleToAnyone]) {
+    expect(html).not.toMatch(/Selo somente do dono|data-placa-ativa|data-entrada=/);
+    expect(html).toContain('data-selo-colecao="doutrinado"');
+    expect(html).toContain('data-aro="dourada"');
+  }
+});
+
+it("mostra a moldura, o anel e o selo da pessoa na própria linha de amigos", () => {
+  const friend = { friendshipId: "aceito", friendUserId: "outro", friendUsername: "Amigo",
+    friendAvatarUrl: null, friendLevel: 8, friendXpPct: .2, friendLastSeenAt: null,
+    friendStatusMessage: null, direction: "outgoing" as const, status: "accepted" as const, createdAt: "", context: null };
+  const plain = render(h(FriendRow, {friend, presenceStatus: "offline"}));
+  const row = render(h(FriendRow, {friend: {...friend, cosmetics: visual}, presenceStatus: "offline"}));
+  expect(row).toContain('data-aro="dourada"');
+  expect(row).toContain('data-anel-acabamento="ember"');
+  expect(row).toContain('data-selo-colecao="doutrinado"');
+  expect(row).not.toMatch(/<canvas|data-aro-movimento|background-image:\s*url/);
+  expect(plain).not.toMatch(/data-aro|data-selo-colecao|data-anel-acabamento/);
 });

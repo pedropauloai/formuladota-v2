@@ -131,12 +131,47 @@ export async function getMiniProfileCosmetics(
 
   // A FK aponta para uma peça. Sem tipos gerados no cliente SSR, o SDK também infere listas.
   const rows: { slot: string; cosmetics: EquippedRow | EquippedRow[] | null }[] = data ?? [];
+  return projectMiniProfileCosmetics(rows);
+}
+
+type MiniEquippedRow = { slot: string; cosmetics: EquippedRow | EquippedRow[] | null };
+
+function projectMiniProfileCosmetics(rows: MiniEquippedRow[]): MiniProfileCosmetics {
   const { ring, frame, badge, profileTheme } = parseEquipped(rows.flatMap(({ slot, cosmetics }) => {
     const items = Array.isArray(cosmetics) ? cosmetics : [cosmetics];
     const item = items[0];
     return items.length === 1 && item && item.slot === slot ? [item] : [];
   }));
   return { ring, frame, badge, profileTheme: miniProfileThemeCss(profileTheme) };
+}
+
+/** Batch of active, equipped public assets only. Never reads inventory or admin previews. */
+export async function getPublicCompactCosmeticsByUserIds(supabase: ServerClient, friendIds: string[]) {
+  const ids = [...new Set(friendIds)];
+  const result = new Map<string, Pick<MiniProfileCosmetics, "ring" | "frame" | "badge">>();
+  for (let start = 0; start < ids.length; start += 100) {
+    const batch = ids.slice(start, start + 100);
+    const accepted = new Set(batch);
+    const { data, error } = await supabase
+      .from("user_equipped")
+      .select("user_id, slot, cosmetics!inner(slot, asset_ref)")
+      .in("user_id", batch)
+      .in("slot", ["frame", "ring", "badge"])
+      .eq("cosmetics.active", true);
+    if (error) continue;
+    const grouped = new Map<string, MiniEquippedRow[]>();
+    for (const row of (data ?? []) as (MiniEquippedRow & { user_id: string })[]) {
+      if (!accepted.has(row.user_id)) continue;
+      const group = grouped.get(row.user_id) ?? [];
+      group.push(row);
+      grouped.set(row.user_id, group);
+    }
+    for (const [id, rows] of grouped) {
+      const { ring, frame, badge } = projectMiniProfileCosmetics(rows);
+      result.set(id, { ring, frame, badge });
+    }
+  }
+  return result;
 }
 
 // --- Coleção do user logado (rota /colecao) ----------------------------------

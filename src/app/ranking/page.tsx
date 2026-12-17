@@ -11,6 +11,7 @@ import { Link } from "@/i18n/navigation";
 import { Trophy, Search, HelpCircle } from "lucide-react";
 import { createClient } from "@/lib/supabase/server";
 import { getIdentityMap } from "@/lib/queries/identities";
+import { getPublicCompactCosmeticsByUserIds, type MiniProfileCosmetics } from "@/lib/queries/cosmetics";
 import { ClientShell } from "@/components/client-shell/shell";
 import { Card, CardContent } from "@/components/ui/card";
 import { plate, textLink } from "@/components/v2";
@@ -42,6 +43,7 @@ interface RankRow {
   mvps: number;
   /** Redes sociais VINCULADAS (só as configuradas) — vitrine do jogador. */
   socialLinks?: SocialLinks;
+  cosmetics?: Pick<MiniProfileCosmetics, "ring" | "frame">;
 }
 
 const PAGE_SIZE = 50;
@@ -150,11 +152,12 @@ export default async function RankingPage(props: {
   // Identidade via FONTE ÚNICA (getIdentityMap): Discord-first pra QUALQUER viewer
   // (visitante/user/admin) — antes caía no nick Steam pra não-admin por causa da RLS.
   const allUserIds = Array.from(new Set([...top3List, ...rows].map((r) => r.user_id as string)));
-  const [identityMap, levelsRes] = await Promise.all([
+  const [identityMap, levelsRes, cosmeticsMap] = await Promise.all([
     getIdentityMap(supabase, allUserIds),
     allUserIds.length > 0
       ? supabase.from("user_levels").select("user_id, total_xp_earned").in("user_id", allUserIds)
       : Promise.resolve({ data: [] as { user_id: string; total_xp_earned: number }[] }),
+    getPublicCompactCosmeticsByUserIds(supabase, allUserIds),
   ]);
 
   // Nível + progresso de XP a partir do XP total (fonte única xpProgress) — o anel
@@ -165,6 +168,7 @@ export default async function RankingPage(props: {
   const hydrate = (r: typeof rows[number]): RankRow => {
     const ident = identityMap.get(r.user_id);
     const xp = xpMap.get(r.user_id);
+    const equipped = cosmeticsMap.get(r.user_id);
     return {
       ...r,
       username: ident?.name ?? null,
@@ -172,6 +176,7 @@ export default async function RankingPage(props: {
       level: xp?.level ?? 1,
       xpPct: xp?.pct ?? 0,
       socialLinks: ident?.socialLinks,
+      cosmetics: equipped && { ring: equipped.ring, frame: equipped.frame },
     };
   };
 
@@ -312,6 +317,8 @@ function TopCard({ row, position }: { row: RankRow; position: number }) {
             fallback={(row.username ?? "??").slice(0, 2)}
             level={row.level}
             pct={row.xpPct}
+            ringVariant={row.cosmetics?.ring}
+            frame={row.cosmetics?.frame}
             size={56}
           />
           {/* Medalha ENTRE a foto e o nome (fiel ao Dota) e GRANDE — o pódio dá
@@ -443,6 +450,8 @@ function RankingRow({ row, position }: { row: RankRow; position: number | null }
             fallback={(row.username ?? "??").slice(0, 2)}
             level={row.level}
             pct={row.xpPct}
+            ringVariant={row.cosmetics?.ring}
+            frame={row.cosmetics?.frame}
             size={40}
           />
           {/* Medalha ENTRE a foto e o nome (fiel ao Dota 2) — FONTE ÚNICA

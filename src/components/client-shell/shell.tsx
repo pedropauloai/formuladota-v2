@@ -58,6 +58,7 @@ import { avisoFilaAtivo } from "@/lib/conduta/aviso-fila-server";
 import { getUnreadChangelogCount } from "@/lib/queries/changelog";
 import { isLiveOnAir } from "@/lib/loja/fila/server";
 import { displayName, displayAvatar } from "@/lib/identity";
+import { OwnCosmeticPreviewProvider } from "@/components/profile/own-cosmetic-preview";
 import { MiniProfilePanel } from "./mini-profile-panel";
 import { LobbyInviteListener } from "./lobby-invite-listener";
 import { PartyInvitePopup } from "@/components/party/party-invite-popup";
@@ -200,6 +201,7 @@ export async function ClientShell({
   const userShards = privateData?.shards ?? null;
   // Cosméticos equipados — ring/frame no avatar, smoke no card de busca (fallback null).
   const ringVariant = equipped?.ring ?? null;
+  const ownPreview = !isVisitor && equipped?.adminIdentity ? { viewerId: user.id, cosmetics: equipped } : null;
   const frameCosmetic = equipped?.frame ?? null;
   const smokeTheme = equipped?.smoke ?? null;
 
@@ -291,6 +293,7 @@ export async function ClientShell({
       // Pedro 2026-05-25: removido bg-black do wrapper (cobria o centerHero
       // que ficava em z=-10 atrás do bg-bg-deep do body). Wrapper agora
       // transparente — centerHero promovido a z-0 renderiza por cima do body.
+      <OwnCosmeticPreviewProvider value={ownPreview}>
       <div className={`relative ${shellHeightCls} overflow-hidden`}>
         {centerHero && (
           <div
@@ -444,6 +447,7 @@ export async function ClientShell({
           </div>
         )}
       </div>
+      </OwnCosmeticPreviewProvider>
     );
   }
 
@@ -451,6 +455,7 @@ export async function ClientShell({
   return (
     // Sem bg-black: o PremiumBackdrop global (root layout) é o fundo — evita o preto
     // chapado e vale pra todas as rotas. Pedro 2026-07-01.
+    <OwnCosmeticPreviewProvider value={ownPreview}>
     <div className={`relative flex ${shellHeightCls} flex-col overflow-hidden`}>
 
       <DashboardTopBar
@@ -589,6 +594,7 @@ export async function ClientShell({
         </div>
       )}
     </div>
+    </OwnCosmeticPreviewProvider>
   );
 }
 

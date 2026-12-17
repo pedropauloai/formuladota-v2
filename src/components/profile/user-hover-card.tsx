@@ -34,7 +34,8 @@ import { formatLastSeen } from "@/lib/realtime/presence";
 import { openChatWith } from "@/lib/chat/open-chat";
 import { inviteToParty } from "@/actions/party";
 import { fetchMini } from "./mini-profile-cache";
-import { SeloEquipado } from "@/components/cosmetics/selo-equipado";
+import { EquippedIdentityPreview } from "@/components/cosmetics/equipped-identity-preview";
+import { useOwnCosmeticPreview } from "./own-cosmetic-preview";
 import { CapaMiniperfil } from "./capa-miniperfil";
 import { PersonMenu } from "./person-menu";
 
@@ -122,6 +123,8 @@ function Skeleton() {
 
 export function PublicMiniProfileContent({ data, online }: { data: PublicMiniProfile; online?: boolean }) {
   const t = useTranslations("hoverCard");
+  const ownAppearance = useOwnCosmeticPreview(data.userId);
+  const cosmetics = ownAppearance ?? data.cosmetics;
 
   // Medalha real da Valve (rank_tier público), a mesma do /me e do mini-perfil. Sem medalha pública, nada.
   const valve = valveMedal(data.rankTier, data.leaderboardRank);
@@ -142,7 +145,7 @@ export function PublicMiniProfileContent({ data, online }: { data: PublicMiniPro
     <div className="space-y-3">
       {/* Identidade */}
       <div className="relative isolate flex items-start gap-3">
-        <CapaMiniperfil fundo={data.cosmetics.profileTheme} />
+        <CapaMiniperfil fundo={cosmetics.profileTheme} />
         <div className="relative shrink-0">
           <XpAvatarRing
             src={data.avatar}
@@ -151,8 +154,8 @@ export function PublicMiniProfileContent({ data, online }: { data: PublicMiniPro
             level={data.level}
             pct={data.xpPct}
             size={44}
-            ringVariant={data.cosmetics.ring}
-            frame={data.cosmetics.frame}
+            ringVariant={cosmetics.ring}
+            frame={cosmetics.frame}
             molduraEmDestaque
           />
           {online !== undefined && (
@@ -170,11 +173,8 @@ export function PublicMiniProfileContent({ data, online }: { data: PublicMiniPro
           </div>
         )}
         <div className="min-w-0 flex-1">
-          <div className="flex min-w-0 items-center gap-1">
-            <p className="truncate font-display text-base font-semibold text-text-display">
-              {data.name}
-            </p>
-            {data.cosmetics.badge && <SeloEquipado asset={data.cosmetics.badge} />}
+          <div className="flex min-w-0 items-center gap-1 font-display text-base font-semibold text-text-display">
+            <EquippedIdentityPreview name={data.name} cosmetics={cosmetics} />
           </div>
           <p className="font-display text-xs font-semibold uppercase tracking-wide text-text-muted">
             {t("level", { level: data.level })}
