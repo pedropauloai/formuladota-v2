@@ -5,7 +5,10 @@ import type { PublicMiniProfile } from "@/actions/public-profile";
 import { XpAvatarRing } from "@/components/ui/xp-avatar-ring";
 import { MiniProfilePanel } from "@/components/client-shell/mini-profile-panel";
 import { PublicMiniProfileContent } from "./user-hover-card";
-import { miniProfileThemeCss } from "@/lib/cosmetics";
+import { CosmeticPreview } from "@/components/cosmetics/cosmetic-card";
+import { FRAME_MODELS, asFrameAsset, miniProfileThemeCss } from "@/lib/cosmetics";
+
+vi.mock("@/actions/cosmetics", () => ({}));
 
 vi.mock("@/lib/supabase/client", () => ({}));
 vi.mock("@/lib/auth/sidebar-preference", () => ({}));
@@ -81,6 +84,51 @@ describe("miniperfil equipado", () => {
     expect(html).not.toMatch(/data-aro|data-selo-colecao|data-anel-acabamento|background-image/);
     expect(html).toContain('stroke-dashoffset="0.75"');
   });
+
+  it.each(FRAME_MODELS)("o modelo %s acompanha o dono na coleção, painel e cartão público", (model) => {
+    const assetRef = { kind: "aro", model };
+    const frame = asFrameAsset(assetRef);
+    expect(frame).toEqual(assetRef);
+    const cosmetics = { ...visual, frame };
+    const vitrine = render(h(CosmeticPreview, { item: { slot: "frame", name: model, assetRef }, level: 14 }));
+    const publico = render(h(PublicMiniProfileContent, { data: { ...jogador, cosmetics } }));
+    const proprio = render(h(MiniProfilePanel, { ...painel, frame }));
+    for (const html of [vitrine, proprio, publico]) {
+      expect(html).toContain(`data-aro="${model}"`);
+      expect(html).toContain('data-aro-movimento="uma-volta"');
+      expect(html).toContain("data-tracado-faisca");
+      expect(html).not.toMatch(/data-aro-movimento="loop"|<canvas/);
+    }
+    for (const html of [proprio, publico]) {
+      expect(html).toContain('stroke-dashoffset="0.75"');
+      expect(html).toContain('data-anel-acabamento="ember"');
+      expect(html).toContain('data-selo-colecao="doutrinado"');
+    }
+    const lista = render(h(XpAvatarRing, { alt: "Teste", fallback: "LX", size: 24, level: 14, pct: .25, frame }));
+    expect(lista).toContain(`data-aro="${model}"`);
+    expect(lista).not.toMatch(/data-aro-movimento|data-tracado-faisca/);
+  });
+
+  it.each([null, "", {}, ["aco"], "mistica", "forja", "dourada", "inexistente"])(
+    "não aceita valor inválido ou peça de mérito no formato novo: %j",
+    (model) => expect(asFrameAsset({ kind: "aro", model })).toEqual({ kind: "none" })
+  );
+
+  it.each(["vigilia-do-rio", "estandarte-da-forja", "orrerio-do-eclipse", "portal-das-mares", "bosque-do-ocaso"])(
+    "mostra só a arte vetorial instalada de %s nos dois miniperfis", (id) => {
+      const path = `/cosmeticos/fundos/${id}.svg`;
+      const profileTheme = miniProfileThemeCss(`url("${path}")`);
+      expect(profileTheme).toBe(`url("${path}")`);
+      const publico = render(h(PublicMiniProfileContent, { data: { ...jogador, cosmetics: { ...visual, profileTheme } } }));
+      const proprio = render(h(MiniProfilePanel, { ...painel, profileTheme }));
+      for (const html of [proprio, publico]) {
+        expect(html).toContain(path);
+        expect(html).not.toContain("bg-10");
+      }
+      expect(miniProfileThemeCss(`url("${path}?v=2")`)).toBeNull();
+      expect(miniProfileThemeCss(`url("${path}"),url("/segunda.svg")`)).toBeNull();
+    }
+  );
 
   it.each([null, 'url("/dota/backgrounds/bg-11.jpg")', 'url("//externo.invalid/x.jpg")', 'url("/antigo.jpg")', 'url("/dota/backgrounds/bg-01.jpg"), url("/segunda.jpg")'])(
     "dispensa capa desconhecida (%s)", (css) => expect(miniProfileThemeCss(css)).toBeNull()

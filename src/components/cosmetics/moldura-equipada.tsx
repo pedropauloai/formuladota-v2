@@ -19,8 +19,10 @@ export function MolduraEquipada({
   preset: TracadoPreset | undefined;
 }) {
   if (!frame || frame.kind === "none") return null;
-  const modelo = frame.kind === "tracado" ? "tracado" : MODELOS[frame.kind][frame.color];
-  const interacao = destaque && (frame.kind === "animated" || frame.kind === "tracado");
+  const modelo = frame.kind === "aro" ? frame.model
+    : frame.kind === "tracado" ? "tracado"
+    : MODELOS[frame.kind][frame.color];
+  const interacao = destaque && frame.kind !== "solid";
 
   return <Aro
     modelo={modelo}

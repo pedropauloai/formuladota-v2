@@ -5,13 +5,12 @@ import { Pause, Play } from "lucide-react";
 import { MedalPair } from "@/components/ui/medal-pair";
 import { XpAvatarRing } from "@/components/ui/xp-avatar-ring";
 import { Raridade } from "@/components/cosmetics/raridade";
-import type { CosmeticRarity } from "@/lib/cosmetics";
+import { FRAME_MODELS as PREVIAS, type CosmeticRarity } from "@/lib/cosmetics";
 import { panel, plate, v2Page } from "@/components/v2/plate";
 import { cn } from "@/lib/utils";
 import { Aro, type Modelo, type TracadoPreset } from "@/components/cosmetics/aro";
 import s from "./provador.module.css";
 
-const PREVIAS = ["aco", "cobre", "mare", "gelo", "tracado", "raio", "coroa", "eclipse"] as const;
 const MERITO = ["forja", "dourada", "mistica"] as const;
 const PECAS = {
   aco: { nome: "Aço Escovado", grau: "comum", metal: "Aço e rebites" },
