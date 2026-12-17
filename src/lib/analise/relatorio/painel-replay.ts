@@ -1,6 +1,6 @@
 import { momentoAlvo } from "@/lib/dota/timeline/replay-links";
 import type { TimelineData, TimelinePlayer } from "@/lib/dota/timeline/types";
-import { EXEMPLO_PUBLICO_RELATORIO as exemplo } from "./exemplo-publico";
+import { exemploDoReplay } from "./exemplo-publico";
 import { METAS } from "./metas";
 import type { MomentoDoRelatorio } from "./replay";
 
@@ -30,15 +30,20 @@ export function lerLance(data: TimelineData, foco: number, lance: MomentoDoRelat
   return { tipo: "morte", fora: morte.timeDead, autor, assistentes };
 }
 
-/** O recorte público é editorial: só vale nesta partida, com Tinker no slot correto. */
+/** Só abre o guia se o placar confirmar os dois lances da amostra correspondente. */
 export function amostraInterativa(data: TimelineData, t: number | null, heroi: number | null) {
+  const exemplo = exemploDoReplay(data.matchId);
+  if (!exemplo) return null;
   const foco = exemplo.indiceReplay;
-  if (data.matchId !== exemplo.id || data.players[foco]?.heroId !== 34 || (heroi !== null && heroi !== foco)) return null;
-  const momentos: MomentoDoRelatorio[] = [
-    { key: "morte", time: 501, start: momentoAlvo(501) },
-    { key: "farm", time: exemplo.seg, start: momentoAlvo(exemplo.seg) },
-  ];
-  if (momentos.some(m => !lerLance(data, foco, m))) return null;
+  const jogador = data.players[foco];
+  if (jogador?.heroId !== exemplo.heroiId || jogador.position !== exemplo.posicao || (heroi !== null && heroi !== foco)) return null;
+  const morte: MomentoDoRelatorio = { key: "morte", time: exemplo.morte, start: momentoAlvo(exemplo.morte) };
+  const farm: MomentoDoRelatorio = { key: "farm", time: exemplo.seg, start: momentoAlvo(exemplo.seg) };
+  const abate = lerLance(data, foco, morte);
+  const ouro = lerLance(data, foco, farm);
+  if (abate?.tipo !== "morte" || abate.autor?.heroId !== exemplo.autorId) return null;
+  if (ouro?.tipo !== "farm" || ouro.ouro !== exemplo.ouro || ouro.meta !== exemplo.meta) return null;
+  const momentos = [morte, farm];
   const alvo = t === null ? momentos[0] : momentos.find(m => t >= m.start && t <= m.time);
   // Um link para outro instante abre o visualizador normal, sem forçar o destaque.
   if (!alvo) return null;

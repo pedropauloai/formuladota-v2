@@ -3,6 +3,7 @@ import { describe, expect, it } from "vitest";
 import { parseBuildWeek } from "@/lib/dota/hero-meta/stratz-build";
 import { assembleBuild } from "@/lib/dota/hero-meta/assemble";
 import { EXEMPLO_PUBLICO_RELATORIO } from "./exemplo-publico";
+import liga from "./__fixtures__/liga-8876899542.json";
 import { metaItensDaBuild } from "./meta-itens";
 import { montarRelatorio, resumir } from "./montar";
 import { nomeDoItem } from "./nomes";
@@ -32,8 +33,9 @@ describe("montarRelatorio", () => {
 
   it("a amostra pública em Minhas partidas corresponde ao farm medido no replay", () => {
     const e = EXEMPLO_PUBLICO_RELATORIO;
-    expect(r.partida.id).toBe(e.id);
-    expect(r.resumo.erros.find((c) => c.id === "farm_10")).toMatchObject({
+    const amostra = montarRelatorio(liga, e.indiceReplay, { fonte: "liga" }, { metaItens: [], medianas: null });
+    expect(amostra.partida).toMatchObject({ id: e.id, heroiId: 88, posicao: 4, funcao: "suporte" });
+    expect(amostra.resumo.erros.find((c) => c.id === "farm_10")).toMatchObject({
       segundo: e.seg,
       ouro: e.meta - e.ouro,
       medida: { ouro: e.ouro, meta: e.meta },

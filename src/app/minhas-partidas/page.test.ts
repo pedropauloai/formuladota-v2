@@ -32,13 +32,14 @@ it("não anuncia variantes de idioma que não têm URL própria", async () => {
 
 it.each([
   { id: "pt", titulo: "Relatório grátis de Dota 2", amostra: "exemplo real" },
-  { id: "en", titulo: "Free Dota 2 match report", amostra: "real ranked match breakdown" },
+  { id: "en", titulo: "Free Dota 2 match report", amostra: "real League match breakdown" },
   { id: "es", titulo: "Informe gratis de Dota 2", amostra: "análisis real" },
 ] as const)("anuncia o exemplo e o benefício real nos metadados de $id", async ({ id, titulo, amostra }) => {
   locale.current = id;
   const metadata = await generateMetadata();
   expect(metadata.openGraph?.title).toBe(titulo + " · FORMULADOTA");
   expect(metadata.openGraph?.description).toContain(amostra);
+  expect(metadata.openGraph?.description).toContain("Nyx Assassin");
   expect(metadata.twitter).toMatchObject({ title: metadata.openGraph?.title, description: metadata.description });
   expect(metadata.alternates).toEqual({ canonical: "/minhas-partidas" });
 });

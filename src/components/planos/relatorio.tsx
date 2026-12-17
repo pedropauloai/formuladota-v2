@@ -3,11 +3,13 @@ import type { ReactNode } from "react";
 import { useTranslations } from "next-intl";
 import { ArrowRight, ChartLine, Play, CircleCheck, Crosshair, TriangleAlert, type LucideIcon } from "lucide-react";
 import { cn } from "@/lib/utils";
-import { HexBadge, plate, textLink } from "@/components/v2";
+import { HexBadge, textLink } from "@/components/v2";
 import { BP_HEX, CARD_TITLE, SECTION_LEAD, SECTION_TITLE, WRAP } from "@/components/battlepass/layout";
 import { Link } from "@/i18n/navigation";
 import { EXEMPLO_PUBLICO_RELATORIO } from "@/lib/analise/relatorio/exemplo-publico";
 import { replayUrl } from "@/lib/dota/timeline/replay-links";
+import { CAPTURAS } from "./capturas";
+import { Tela } from "./tela";
 
 const PARTES: readonly { chave: "Errors" | "Wins" | "Task" | "Trend"; icon: LucideIcon; cor: string }[] = [
   { chave: "Errors", icon: TriangleAlert, cor: "text-brand-text" },
@@ -39,14 +41,20 @@ export function BeneficioRelatorio({ acesso }: { acesso: ReactNode }) {
         ))}
       </ul>
       {acesso}
-      <div className="flex flex-wrap items-center gap-x-4 gap-y-2">
-        <Link href={replayUrl(EXEMPLO_PUBLICO_RELATORIO.id, { origem: "planos" })} className={cn(plate({ kind: "ghost" }), "max-w-full gap-2 whitespace-normal")} data-bp-replay-exemplo>
-          <Play size={16} className="shrink-0" aria-hidden="true" />
-          {rt("replay")}
-          <ArrowRight size={14} className="shrink-0" aria-hidden="true" />
-        </Link>
-        <p className="font-body text-sm leading-snug text-text-muted">{rt("caption")}</p>
-      </div>
+      <Link
+        href={replayUrl(EXEMPLO_PUBLICO_RELATORIO.id, { origem: "planos" })}
+        className="group flex w-fit max-w-full items-center gap-3 focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-gold-bright @lg:gap-4"
+        data-bp-replay-exemplo
+      >
+        <Tela captura={CAPTURAS.replay} alt="" className="w-24 shrink-0 @lg:w-36" />
+        <span className="min-w-0 space-y-1">
+          <span className="flex items-center gap-2 text-balance font-display-condensed text-lg font-bold leading-tight text-gold-bright group-hover:text-gold-cream @lg:font-display">
+            <Play size={16} className="shrink-0" aria-hidden="true" />
+            {rt("replay", { heroi: EXEMPLO_PUBLICO_RELATORIO.heroi })}
+          </span>
+          <span className="block font-body text-sm leading-snug text-text-muted">{rt("caption")}</span>
+        </span>
+      </Link>
       <Link href="/meta" className={cn(textLink, "inline-flex min-h-11 items-center gap-2")} data-bp-meta-7000>
         {rt("metaCta")}
         <ArrowRight size={14} aria-hidden="true" />

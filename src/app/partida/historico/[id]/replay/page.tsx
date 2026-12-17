@@ -18,7 +18,7 @@ import { Panel } from "@/components/v2";
 import { PageTitle } from "@/components/match/match-history-header";
 import { MatchFrame } from "@/components/match/match-screen";
 import type { MatchData } from "@/components/match/match-panels";
-import { EXEMPLO_PUBLICO_RELATORIO, voltaDoReplayDaAmostra } from "@/lib/analise/relatorio/exemplo-publico";
+import { exemploDoReplay, voltaDoReplayDaAmostra } from "@/lib/analise/relatorio/exemplo-publico";
 import { minhasPartidasOn } from "@/lib/analise/flag";
 import { amostraInterativa } from "@/lib/analise/relatorio/painel-replay";
 import { parseReplayParams, replayUrl } from "@/lib/dota/timeline/replay-links";
@@ -42,7 +42,7 @@ export async function generateMetadata({ params }: { params: Promise<{ id: strin
     title,
     description,
     // Só o exemplo editorial. O endereço compartilhado pode preservar instante, herói e origem.
-    ...(id === EXEMPLO_PUBLICO_RELATORIO.id ? { alternates: { canonical: replayUrl(id) } } : {}),
+    ...(exemploDoReplay(id) ? { alternates: { canonical: replayUrl(id) } } : {}),
     openGraph: { title, description, type: "website" },
     twitter: { card: "summary_large_image", title, description },
   };
@@ -73,7 +73,7 @@ export default async function ReplayPartidaPage({ params, searchParams }: {
   const query = await searchParams;
   const sp = parseReplayParams(query);
   // A navegação localiza segmentos, mas não traduz um slug colado à âncora.
-  const locale = query.origem === "planos" && id === EXEMPLO_PUBLICO_RELATORIO.id ? await getLocale() : undefined;
+  const locale = query.origem === "planos" && exemploDoReplay(id) ? await getLocale() : undefined;
   const voltarAmostra = voltaDoReplayDaAmostra(id, query.origem, locale);
   const t = await getTranslations("scoreboard");
 

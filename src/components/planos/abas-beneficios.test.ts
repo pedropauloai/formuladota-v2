@@ -47,6 +47,11 @@ describe("painel de benefícios do Battle Pass", () => {
     expect(html.match(/id="shards"/g)).toHaveLength(1);
     expect(html).toContain('data-bp-bonus=');
     expect(html).toContain("data-bp-replay-exemplo");
+    expect(html).toContain('href="/partida/historico/8876899542/replay?origem=planos"');
+    expect(html).toContain("Nyx Assassin");
+    expect(html).toContain("7.41");
+    expect(html).toContain("/planos/nyx-8876899542-453-384.webp");
+    expect(html).toContain("/planos/nyx-8876899542-453-256.webp");
     expect(html).not.toContain("data-shards-ganhar");
     expect(html).not.toMatch(/Tinker|relatorio-formuladota.*webp|minhas-partidas.*webp/i);
   });

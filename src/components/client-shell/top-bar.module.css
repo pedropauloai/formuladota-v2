@@ -8,10 +8,6 @@
 .bar {
   /* Sulco diagonal: na referência a aresta avança ~30px em 80px de altura (cerca de 20 graus). */
   --plate-skew: -20deg;
-  /* Grão só nas placas interativas, sem imagem externa nem filtro. */
-  --steel-grain:
-    repeating-linear-gradient(116deg, transparent 0 3px, color-mix(in oklab, var(--color-text-display) 3%, transparent) 3.5px, transparent 5px 8px),
-    repeating-linear-gradient(163deg, transparent 0 2px, color-mix(in oklab, var(--color-bg-deep) 16%, transparent) 3px, transparent 4px 7px);
   --nav-tab-width: 4.5rem;
   --plate-top: color-mix(in oklab, var(--color-bg-elevated), var(--color-text-display) 7%);
   --plate-bottom: var(--color-bg-base);
@@ -66,10 +62,18 @@
   z-index: -1;
   pointer-events: none;
   transform: skewX(var(--plate-skew));
-  background: var(--steel-grain), linear-gradient(to bottom, var(--plate-top), var(--plate-bottom));
+  /* Luz difusa no alto e um reflexo mais fraco no canto oposto, só na face do botão. */
+  --light: color-mix(in oklab, var(--color-text-display) 10%, transparent);
+  --reflection: color-mix(in oklab, var(--color-text-display) 6%, transparent);
+  background:
+    var(--active-light, none),
+    radial-gradient(ellipse 76% 132% at 12% -12%, var(--light), transparent),
+    radial-gradient(ellipse 70% 110% at 98% 112%, var(--reflection), transparent),
+    linear-gradient(to bottom, var(--plate-top), var(--plate-bottom));
   box-shadow:
     inset 1px 0 0 var(--color-bg-deep),
-    inset 0 1px 0 var(--plate-edge);
+    inset 0 1px 0 var(--plate-edge),
+    inset 0 -1px 0 var(--color-bg-deep);
   transition:
     filter var(--motion-duration-micro) var(--motion-ease-snappy),
     box-shadow var(--motion-duration-micro) var(--motion-ease-snappy);
@@ -89,9 +93,7 @@
 }
 
 .plate[aria-current="page"]::before {
-  background:
-    linear-gradient(to top, color-mix(in oklab, var(--color-brand-primary) 40%, transparent), transparent 75%),
-    var(--steel-grain), linear-gradient(to bottom, var(--plate-top), var(--plate-bottom));
+  --active-light: linear-gradient(to top, color-mix(in oklab, var(--color-brand-primary) 40%, transparent), transparent 75%);
   box-shadow:
     inset 0 -2px 0 var(--color-brand-primary),
     inset 1px 0 0 var(--color-bg-deep),
@@ -166,11 +168,8 @@
 }
 
 .gold::before {
-  background: linear-gradient(
-    to bottom,
-    color-mix(in oklab, var(--color-gold) 34%, var(--plate-bottom)),
-    color-mix(in oklab, var(--color-gold) 10%, var(--plate-bottom))
-  );
+  --plate-top: color-mix(in oklab, var(--color-gold) 34%, var(--color-bg-base));
+  --plate-bottom: color-mix(in oklab, var(--color-gold) 10%, var(--color-bg-base));
 }
 
 .gold:hover {
@@ -202,22 +201,19 @@
 }
 
 .gold.cta::before {
-  background:
-    linear-gradient(125deg, transparent 15%, color-mix(in oklab, var(--color-gold-cream) 38%, transparent) 39%, transparent 52%),
-    var(--steel-grain),
-    repeating-linear-gradient(175deg, transparent 0 1px, color-mix(in oklab, var(--color-gold-cream) 19%, transparent) 2px 2.5px, transparent 3px 5px),
-    linear-gradient(to bottom, var(--color-gold-bright), var(--color-gold) 58%, var(--color-gold-muted));
-  box-shadow:
-    inset 1px 0 0 color-mix(in oklab, var(--color-gold-cream) 70%, transparent),
-    inset 0 1px 0 color-mix(in oklab, var(--color-gold-cream) 70%, transparent);
+  --light: color-mix(in oklab, var(--color-gold-cream) 92%, transparent);
+  --reflection: color-mix(in oklab, var(--color-gold-bright) 65%, transparent);
+  --plate-top: var(--color-gold-bright);
+  --plate-bottom: var(--color-border-gold);
+  --gold-edge:
+    inset 1px 1px 0 color-mix(in oklab, var(--color-gold-cream) 75%, transparent),
+    inset 0 -1px 0 var(--color-gold-muted);
+  box-shadow: var(--gold-edge);
 }
 
 .gold.cta:hover::before {
   filter: brightness(1.08);
-  box-shadow:
-    inset 1px 0 0 color-mix(in oklab, var(--color-gold-cream) 70%, transparent),
-    inset 0 1px 0 color-mix(in oklab, var(--color-gold-cream) 70%, transparent),
-    var(--glow-gold);
+  box-shadow: var(--gold-edge), var(--glow-gold);
 }
 
 /* Placa vermelha: chamada da marca (Entrar). */
@@ -226,7 +222,8 @@
 }
 
 .brand::before {
-  background: var(--steel-grain), linear-gradient(to bottom, var(--color-brand-primary), var(--color-brand-primary-hover));
+  --plate-top: var(--color-brand-primary);
+  --plate-bottom: var(--color-brand-primary-hover);
   box-shadow:
     inset 1px 0 0 color-mix(in oklab, var(--color-text-display) 22%, transparent),
     inset 0 1px 0 color-mix(in oklab, var(--color-text-display) 22%, transparent);
@@ -356,7 +353,7 @@
     calc(100% - var(--logo-face-inset) - var(--rim)) calc(100% - var(--rim-base)),
     calc(var(--logo-face-inset) + var(--rim)) calc(100% - var(--rim-base))
   );
-  background: var(--steel-grain), linear-gradient(to bottom, var(--plate-top), var(--plate-bottom));
+  background: linear-gradient(to bottom, var(--plate-top), var(--plate-bottom));
 }
 
 /* Foco do logo: a aresta inteira vira um anel claro de 2px no formato da placa. */
