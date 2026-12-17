@@ -9,7 +9,7 @@ import { Raridade } from "./raridade";
 import { gravuraDoSelo, SeloEquipado } from "./selo-equipado";
 import { panel, plate } from "@/components/v2/plate";
 import { XpAvatarRing } from "@/components/ui/xp-avatar-ring";
-import { useEffect, useRef, type CSSProperties } from "react";
+import type { CSSProperties } from "react";
 import { Placa } from "@/app/planos/previa-identidade/colecao";
 import { isAdminPlateModel } from "@/lib/cosmetics-admin-catalog";
 import { AdminCosmeticPreview } from "./admin-cosmetic-preview";
@@ -26,18 +26,6 @@ import type { CollectionItem } from "@/lib/queries/cosmetics";
 import { cn } from "@/lib/utils";
 import styles from "./collection-view.module.css";
 import motion from "./cosmetic-motion.module.css";
-
-let previewObserver: IntersectionObserver | undefined;
-function observePreview(node: HTMLElement) {
-  if (!globalThis.IntersectionObserver) return;
-  previewObserver ??= new IntersectionObserver((entries) => {
-    for (const entry of entries) {
-      entry.target.toggleAttribute("data-motion-paused", !entry.isIntersecting);
-    }
-  });
-  previewObserver.observe(node);
-  return () => previewObserver?.unobserve(node);
-}
 
 // Ícone do badge — componente estático (evita "component created during render").
 function BadgeIcon({ name }: { name?: string }) {
@@ -134,14 +122,10 @@ export function CosmeticCard({ item, level, busy, onEquip, showType }: {
   showType?: boolean;
 }) {
   const t = useTranslations("colecao");
-  const preview = useRef<HTMLDivElement>(null);
-  useEffect(() => {
-    if (preview.current) return observePreview(preview.current);
-  }, []);
   return (
     <article aria-label={item.name} data-equipped={item.equipped || undefined}
       className={cn(panel("neutral"), styles.card, RARITY_META[item.rarity].border)}>
-      <div ref={preview} className={cn(styles.preview, motion.viewport)} data-slot={item.slot}>
+      <div className={styles.preview} data-slot={item.slot}>
         <CosmeticPreview item={item} level={level} />
       </div>
       <div className={styles.info}>

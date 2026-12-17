@@ -41,8 +41,3 @@
   100% { transform: translate(12%, -9%) rotate(10deg) scale(.93); opacity: .75; }
 }
 
-.viewport[data-motion-paused] *,
-.viewport[data-motion-paused] *::before,
-.viewport[data-motion-paused] *::after {
-  animation-play-state: paused !important;
-}
