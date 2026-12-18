@@ -125,11 +125,27 @@ export async function getMyProposalAvatarCosmetics(
   }
 }
 
-/** Aceita. Retorna lobbyId quando o aceite fecha os 10 (todos aceitos). */
-export async function acceptMatchProposal(id: string): Promise<{ lobbyId: string | null }> {
+/** Aceita. O retorno nulo da RPC também cobre proposta vencida e ausência de membro. */
+export async function acceptMatchProposal(id: string): Promise<{ accepted: boolean; lobbyId: string | null }> {
   const supabase = await createClient();
-  const { data } = await supabase.rpc("accept_match_proposal", { p_id: id });
-  return { lobbyId: typeof data === "string" ? data : null };
+  const { data, error } = await supabase.rpc("accept_match_proposal", { p_id: id });
+  if (error) return { accepted: false, lobbyId: null };
+  if (typeof data === "string") return { accepted: true, lobbyId: data };
+
+  const { data: { user } } = await supabase.auth.getUser();
+  if (!user) return { accepted: false, lobbyId: null };
+  const { data: proposal, error: readError } = await supabase
+    .from("match_proposals")
+    .select("status, lobby_id, assignments")
+    .eq("id", id)
+    .maybeSingle();
+  if (
+    readError || !proposal ||
+    (proposal.status !== "pending" && proposal.status !== "confirmed") ||
+    !mapMembers(proposal.assignments).some((member) => member.userId === user.id && member.accepted)
+  ) return { accepted: false, lobbyId: null };
+
+  return { accepted: true, lobbyId: proposal.status === "confirmed" ? proposal.lobby_id : null };
 }
 
 /** Recusa. Cancela a proposta; quem aceitou re-fila; quem recusou leva cooldown. */

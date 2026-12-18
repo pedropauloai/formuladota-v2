@@ -45,13 +45,13 @@ export function NovidadesView({ entries }: { entries: ChangelogEntry[] }) {
   const visible = month === "all" ? entries : entries.filter((e) => changelogMonthKey(e.publishedAt) === month);
 
   return (
-    <div className="mx-auto max-w-3xl space-y-6">
+    <div className="mx-auto max-w-5xl space-y-6">
       {/* Cabeçalho */}
       <header className="space-y-2">
         <h1 className="font-display-condensed text-4xl font-bold uppercase tracking-wide text-text-display">
           {t("title")}
         </h1>
-        <p className="font-body text-sm text-text-muted">{t("subtitle")}</p>
+        <p className="max-w-[68ch] font-body text-sm text-text-muted">{t("subtitle")}</p>
       </header>
 
       {/* Filtro por mês */}
@@ -79,9 +79,10 @@ export function NovidadesView({ entries }: { entries: ChangelogEntry[] }) {
             return (
               <li
                 key={e.id}
-                className="rounded-[var(--radius-md)] border border-border-subtle bg-bg-elevated/40 p-5"
+                id={`nota-${e.id}`}
+                className="scroll-mt-20 rounded-[var(--radius-md)] border border-border-subtle bg-bg-elevated/40 p-4 [overflow-wrap:anywhere] md:grid md:grid-cols-[9rem_minmax(0,1fr)] md:gap-5 md:p-6"
               >
-                <div className="mb-2 flex flex-wrap items-center gap-3">
+                <div className="mb-2 flex flex-wrap items-center gap-3 md:mb-0 md:flex-col md:items-start md:gap-2">
                   <span
                     className={cn(
                       "inline-flex items-center gap-1 rounded-sm border px-1.5 py-0.5 font-display text-[0.65rem] font-bold uppercase tracking-wide",
@@ -98,10 +99,12 @@ export function NovidadesView({ entries }: { entries: ChangelogEntry[] }) {
                     {changelogDay(e.publishedAt, locale)}
                   </time>
                 </div>
-                <h2 className="mb-1 font-display-condensed text-2xl font-semibold leading-tight text-text-display">
-                  {e.title}
-                </h2>
-                {e.bodyMd.trim() !== "" && <MiniMarkdown source={e.bodyMd} />}
+                <div className="min-w-0 max-w-[72ch]">
+                  <h2 className="mb-1 font-display-condensed text-2xl font-semibold leading-tight text-text-display">
+                    {e.title}
+                  </h2>
+                  {e.bodyMd.trim() !== "" && <MiniMarkdown source={e.bodyMd} />}
+                </div>
               </li>
             );
           })}
@@ -124,6 +127,7 @@ function FilterChip({
     <button
       type="button"
       onClick={onClick}
+      aria-pressed={active}
       className={cn(
         "rounded-sm border px-2.5 py-1 font-display text-xs font-semibold uppercase tracking-wide capitalize transition-colors",
         active

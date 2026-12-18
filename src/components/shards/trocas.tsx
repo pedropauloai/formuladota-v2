@@ -85,6 +85,7 @@ function Recado({ texto, ok }: { texto: string; ok: boolean }) {
 }
 
 function Cosmetico({ item, nivel, estado, botao }: { item: CosmeticoATroca; nivel: number; estado: EstadoDaTroca; botao: ReactNode }) {
+  const t = useTranslations("colecao");
   const raridade = RARITY_META[item.rarity];
   return (
     <li data-shards-cosmetico={item.slug} data-estado={estado.tipo} className={cn(panel("neutral"), "flex flex-col gap-2 p-3", raridade.border, estado.tipo === "tem" && "opacity-70")}>
@@ -93,7 +94,7 @@ function Cosmetico({ item, nivel, estado, botao }: { item: CosmeticoATroca; nive
       </div>
       <div className="min-h-[2.6rem] text-center">
         <p className="text-sm font-semibold leading-tight text-text-display">{item.name}</p>
-        <Raridade grau={item.rarity} />
+        <Raridade grau={item.rarity} rotulo={t(`rarities.${item.rarity}`)} />
       </div>
       <p className="flex justify-center">
         <Preco valor={item.preco} className="text-[1.4rem]" />
