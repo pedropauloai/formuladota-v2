@@ -10,6 +10,7 @@ import { usePresenceChannel, getPresenceStatus } from "@/lib/realtime/presence";
 import { EmptyState } from "@/components/ui/empty-state";
 import { FriendRow } from "./friend-row";
 import { FriendSearch } from "./friend-search";
+import styles from "./friends-list.module.css";
 import type { FriendListEntry } from "@/lib/queries/friends";
 
 interface Props {
@@ -59,7 +60,7 @@ export function FriendsList({
       <div className={scrollRows ? "shrink-0 [&_[role=list]]:max-h-32 [&_[role=list]]:overflow-y-auto" : undefined}>
         <FriendSearch />
       </div>
-      <div className={`flex flex-col gap-2 ${scrollRows ? "min-h-0 flex-1 overflow-y-auto overscroll-contain" : ""}`}>
+      <div className={`flex flex-col gap-2 ${scrollRows ? `min-h-0 flex-1 overflow-y-auto overscroll-contain ${styles.rows}` : ""}`}>
 
       {isEmpty ? (
         <EmptyState
