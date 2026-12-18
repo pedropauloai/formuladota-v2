@@ -1,7 +1,7 @@
 // Cron de FINALIZAÇÃO AUTOMÁTICA de partidas (Pedro 2026-07-02).
 //
 // Roda a cada 1 min (pg_cron + pg_net → esta rota). Para cada lobby 'in_progress'
-// com dota_match_id, pergunta pra OpenDota se a partida terminou; se sim, finaliza
+// com dota_match_id e sem resultado salvo, consulta a OpenDota; se terminou, finaliza
 // (registra placar + MMR + fecha o lobby → libera os 10 pra re-filar). Se ainda está
 // ao vivo/indexando, a OpenDota não devolve os 10 jogadores → pulamos e tentamos no
 // próximo ciclo. Assim ninguém fica preso em partida "pra sempre".
@@ -59,8 +59,32 @@ async function finalizeInProgressLobbies(
   if (error) throw new Error(`listar lobbies em andamento falhou: ${error.message}`);
 
   const run: LobbyRun = { checked: lobbies?.length ?? 0, finalized: 0, results: [], failures: [] };
-  for (const lobby of lobbies ?? []) {
+  if (!lobbies?.length) return run;
+
+  // O jogo já gravado não pode depender da fonte externa para liberar a sala.
+  const { data: persisted, error: persistedError } = await supabase
+    .from("matches")
+    .select("lobby_id,dota_match_id")
+    .in("lobby_id", lobbies.map((lobby) => lobby.id))
+    .not("enriched_at", "is", null);
+  if (persistedError) throw new Error(`consultar resultados gravados falhou: ${persistedError.message}`);
+  const persistedByLobby = new Map((persisted ?? []).map((match) => [match.lobby_id, String(match.dota_match_id)]));
+
+  for (const lobby of lobbies) {
     const dotaMatchId = String(lobby.dota_match_id);
+    if (persistedByLobby.get(lobby.id) === dotaMatchId) {
+      try {
+        const res = await finalizeMatchmakingLobby(supabase, lobby.id, undefined, { closePersistedOnly: true });
+        if (res.success) run.finalized += 1;
+        else run.failures.push(`${dotaMatchId}: ${res.error ?? "erro ao fechar"}`);
+        run.results.push({ dotaMatchId, status: res.success ? "finalizada" : "erro", detail: res.error ?? res.alreadyDone });
+      } catch (e) {
+        const detail = e instanceof Error ? e.message : "?";
+        run.failures.push(`${dotaMatchId}: ${detail}`);
+        run.results.push({ dotaMatchId, status: "erro", detail });
+      }
+      continue;
+    }
     // Pré-checa se a partida JÁ terminou na OpenDota (10 jogadores presentes).
     let od;
     try {

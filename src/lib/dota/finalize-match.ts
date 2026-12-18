@@ -47,7 +47,8 @@ export async function finalizeMatchmakingLobby(
   lobbyId: string,
   // Partida já buscada pelo caller (ex.: pré-checagem do cron) — evita 2º fetch
   // idêntico na OpenDota no mesmo ciclo (free tier = 60 req/min).
-  prefetchedOd?: OpenDotaMatch
+  prefetchedOd?: OpenDotaMatch,
+  options?: { closePersistedOnly?: boolean }
 ): Promise<FinalizeResult> {
   // 1) Lobby + dota_match_id (gravado pelo bot ao criar a sala de liga).
   const { data: lobby } = await supabase
@@ -63,17 +64,28 @@ export async function finalizeMatchmakingLobby(
 
   // 2) Garante a linha em `matches` ligada ao lobby (idempotente por lobby_id).
   let matchId: string;
-  const { data: existing } = await supabase
+  const { data: existing, error: lookupError } = await supabase
     .from("matches")
-    .select("id, enriched_at")
+    .select("id, enriched_at, dota_match_id")
     .eq("lobby_id", lobbyId)
     .maybeSingle();
+  if (lookupError) return { success: false, error: "Erro ao consultar resultado: " + lookupError.message };
+  // Uma linha antiga não comprova o resultado do ID atual. Não fecha a sala
+  // nem sobrescreve esse registro quando os IDs divergem.
+  if (existing && (existing.enriched_at || existing.dota_match_id != null) &&
+      String(existing.dota_match_id) !== dotaMatchId) {
+    return { success: false, error: "O resultado existente não corresponde à partida do lobby." };
+  }
+  if (options?.closePersistedOnly && !existing?.enriched_at) {
+    return { success: false, error: "Resultado ainda não gravado." };
+  }
 
   if (existing) {
     matchId = existing.id as string;
     if (existing.enriched_at) {
       // Já enriquecida — só garante o lobby fechado (libera quem ficou preso) e sai.
-      await closeLobbyAndRelease(supabase, lobbyId);
+      const closeError = await closeLobbyAndRelease(supabase, lobbyId);
+      if (closeError) return closeFailure(closeError);
       return { success: true, alreadyDone: true, dotaMatchId };
     }
   } else {
@@ -170,9 +182,9 @@ export async function finalizeMatchmakingLobby(
     chat?: unknown; game_mode?: number; lobby_type?: number;
   };
   const mdTable = supabase.from("match_details" as never) as unknown as {
-    upsert: (row: Record<string, unknown>) => PromiseLike<{ error: unknown }>;
+    upsert: (row: Record<string, unknown>) => PromiseLike<{ error: { message: string } | null }>;
   };
-  await mdTable.upsert({
+  const { error: detailsError } = await mdTable.upsert({
     match_id: matchId,
     dota_match_id: dotaMatchId,
     teamfights: md.teamfights ?? null,
@@ -183,8 +195,12 @@ export async function finalizeMatchmakingLobby(
     lobby_type: md.lobby_type ?? null,
   });
 
+  if (detailsError) {
+    return { success: false, error: "Erro ao salvar detalhes da partida: " + detailsError.message };
+  }
+
   // 5) Atualiza matches com o resultado.
-  await supabase
+  const { error: matchError } = await supabase
     .from("matches")
     .update({
       dota_match_id: dotaMatchId,
@@ -201,6 +217,9 @@ export async function finalizeMatchmakingLobby(
       status: "realizada",
     } as never)
     .eq("id", matchId);
+  if (matchError) {
+    return { success: false, error: "Erro ao salvar resultado da partida: " + matchError.message };
+  }
 
   // 6) MMR NÃO é aplicado aqui (Pedro 2026-07-03): a partida acabou de terminar e o
   // replay ainda NÃO foi parseado pela OpenDota → faltaria a métrica de maior peso
@@ -213,7 +232,8 @@ export async function finalizeMatchmakingLobby(
   }
 
   // 7) Fecha o lobby e libera os jogadores (imediato — independe do MMR/parse).
-  await closeLobbyAndRelease(supabase, lobbyId);
+  const closeError = await closeLobbyAndRelease(supabase, lobbyId);
+  if (closeError) return closeFailure(closeError);
 
   return { success: true, playersInserted, dotaMatchId };
 }
@@ -344,10 +364,15 @@ export async function updatePlayersFromOd(
 // Fecha o lobby (completed) → getQueueStatus deixa de redirecionar os 10 pra a rota da
 // partida. Também "arquiva" as entries matched dessa partida (não bloqueiam re-fila; o
 // índice único da fila só vale pra status 'waiting', mas deixamos explícito).
-async function closeLobbyAndRelease(supabase: SupabaseClient, lobbyId: string): Promise<void> {
-  await supabase
+function closeFailure(error: { message: string }): FinalizeResult {
+  return { success: false, error: "Erro ao fechar lobby: " + error.message };
+}
+
+async function closeLobbyAndRelease(supabase: SupabaseClient, lobbyId: string) {
+  const { error } = await supabase
     .from("lobbies")
     .update({ status: "completed", ended_at: new Date().toISOString() } as never)
     .eq("id", lobbyId)
     .in("status", ["open", "in_progress"]);
+  return error;
 }
