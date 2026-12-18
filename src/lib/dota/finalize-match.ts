@@ -70,7 +70,13 @@ export async function finalizeMatchmakingLobby(
     .eq("lobby_id", lobbyId)
     .maybeSingle();
   if (lookupError) return { success: false, error: "Erro ao consultar resultado: " + lookupError.message };
-  if (options?.closePersistedOnly && (!existing?.enriched_at || String(existing.dota_match_id) !== dotaMatchId)) {
+  // Uma linha antiga não comprova o resultado do ID atual. Não fecha a sala
+  // nem sobrescreve esse registro quando os IDs divergem.
+  if (existing && (existing.enriched_at || existing.dota_match_id != null) &&
+      String(existing.dota_match_id) !== dotaMatchId) {
+    return { success: false, error: "O resultado existente não corresponde à partida do lobby." };
+  }
+  if (options?.closePersistedOnly && !existing?.enriched_at) {
     return { success: false, error: "Resultado ainda não gravado." };
   }
 

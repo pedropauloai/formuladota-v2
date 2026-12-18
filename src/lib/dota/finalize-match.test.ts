@@ -78,6 +78,7 @@ describe("finalizeMatchmakingLobby: persistence and safe retry", () => {
 
   function fixture() {
     let enriched = false;
+    let storedDotaId: string | null = "900000001";
     let failed: Stage | undefined;
     const calls: Stage[] = [];
     function write(stage: Stage) {
@@ -98,7 +99,7 @@ describe("finalizeMatchmakingLobby: persistence and safe retry", () => {
         case "matches":
           return {
             select: () => ({ eq: () => ({ maybeSingle: () => ({
-              data: { id: "match", dota_match_id: "900000001", enriched_at: enriched ? "persisted" : null },
+              data: { id: "match", dota_match_id: storedDotaId, enriched_at: enriched ? "persisted" : null },
             }) }) }),
             update: () => ({ eq: () => write("match") }),
           };
@@ -117,6 +118,7 @@ describe("finalizeMatchmakingLobby: persistence and safe retry", () => {
       run: () => finalizeMatchmakingLobby(client, "lobby", od),
       closeOnly: () => finalizeMatchmakingLobby(client, "lobby", undefined, { closePersistedOnly: true }),
       fail: (stage?: Stage) => { failed = stage; },
+      setStoredResult: (id: string | null, persisted: boolean) => { storedDotaId = id; enriched = persisted; },
       calls,
     };
   }
@@ -140,6 +142,25 @@ describe("finalizeMatchmakingLobby: persistence and safe retry", () => {
     const lab = fixture();
     expect(await lab.closeOnly()).toEqual({ success: false, error: "Resultado ainda não gravado." });
     expect(lab.calls).toEqual([]);
+  });
+
+  it.each([
+    ["900000002", true],
+    ["900000002", false],
+    [null, true],
+  ] as const)("leaves lobby and result unchanged when the stored identity is %s (enriched: %s)", async (id, enriched) => {
+    const lab = fixture();
+    lab.setStoredResult(id, enriched);
+    expect(await lab.run()).toEqual({ success: false, error: "O resultado existente não corresponde à partida do lobby." });
+    expect(await lab.closeOnly()).toEqual({ success: false, error: "O resultado existente não corresponde à partida do lobby." });
+    expect(lab.calls).toEqual([]);
+  });
+
+  it("can still fill an unprocessed placeholder without a Dota match id", async () => {
+    const lab = fixture();
+    lab.setStoredResult(null, false);
+    expect(await lab.run()).toMatchObject({ success: true });
+    expect(lab.calls).toEqual(["details", "match", "close"]);
   });
 
   it("reports close failure, then retries only closure when the result is persisted", async () => {

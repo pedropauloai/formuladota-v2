@@ -70,8 +70,8 @@ export function CommunityCountersBar({
 
   const online = (
     <span className="flex items-center gap-1.5">
-      <span className="relative flex size-1.5" aria-hidden="true">
-        <span className="absolute inline-flex h-full w-full animate-ping rounded-full bg-success opacity-75" />
+      <span className="relative flex size-2.5 items-center justify-center" aria-hidden="true">
+        <span className="absolute inline-flex size-1.5 motion-safe:animate-ping rounded-full bg-success opacity-75" />
         <span className="relative inline-flex size-1.5 rounded-full bg-success" />
       </span>
       <span className="font-display text-[0.7rem] font-semibold uppercase tracking-wide tabular-nums">
@@ -80,7 +80,7 @@ export function CommunityCountersBar({
     </span>
   );
   // text-muted a 75%: o text-faded ficava abaixo de 4,5:1 sobre a barra (texto de 11px).
-  const cls = "hidden md:flex flex-col justify-center gap-0.5 rounded-md px-2 py-0.5 leading-none text-text-muted/75 transition-colors hover:bg-white/5 hover:text-text-muted";
+  const cls = "hidden md:flex flex-col justify-center shrink-0 gap-1.5 whitespace-nowrap rounded-sm px-2 py-1 leading-none text-text-muted/75 transition-colors hover:bg-white/5 hover:text-text-muted";
 
   if (!showMural) {
     return (

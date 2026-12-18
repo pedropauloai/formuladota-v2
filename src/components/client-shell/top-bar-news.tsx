@@ -1,7 +1,7 @@
 "use client";
 
 import { useEffect, useId, useRef, useState } from "react";
-import { Bell, ChevronDown } from "lucide-react";
+import { HubEmblem } from "./hub-emblem";
 import { useLocale, useTranslations } from "next-intl";
 import { Link } from "@/i18n/navigation";
 import { changelogDay } from "@/lib/changelog/dates";
@@ -44,7 +44,7 @@ export function NewsPopover({ unread, entries }: { unread: number; entries: News
   const t = useTranslations("shell");
   const [mode, setMode] = useState<"hover" | "press" | null>(null);
   const root = useRef<HTMLDivElement>(null);
-  const trigger = useRef<HTMLButtonElement>(null);
+  const trigger = useRef<HTMLAnchorElement>(null);
   const panel = useRef<HTMLElement>(null);
   const id = useId();
   const open = mode !== null;
@@ -86,32 +86,29 @@ export function NewsPopover({ unread, entries }: { unread: number; entries: News
       }}
     >
       <Link
+        ref={trigger}
         href="/novidades"
+        aria-expanded={open}
+        aria-controls={id}
+        aria-keyshortcuts="ArrowDown"
+        onKeyDown={(event) => {
+          if (event.key !== "ArrowDown") return;
+          event.preventDefault();
+          setMode("press");
+          requestAnimationFrame(() => panel.current?.querySelector("a")?.focus());
+        }}
         aria-label={unread > 0 ? `${label} (${unread})` : label}
         className={plateClass("icon")}
         data-popup-open={open ? "" : undefined}
         onClick={() => setMode(null)}
       >
-        <Bell size={16} aria-hidden="true" />
+        <HubEmblem kind="news" className="size-[18px]" />
         {unread > 0 && (
           <span aria-hidden="true" className="absolute right-0 top-1 min-w-4 bg-brand-primary px-1 font-display text-[0.6rem] font-bold leading-4 text-text-display xl:top-1.5">
             {unread > 9 ? "9+" : unread}
           </span>
         )}
       </Link>
-      <button
-        ref={trigger}
-        type="button"
-        aria-label={t("newsPreview")}
-        aria-expanded={open}
-        aria-controls={id}
-        className={cn(plateClass("icon"), styles.newsToggle)}
-        data-popup-open={open ? "" : undefined}
-        // A primeira pressão após hover fixa a prévia; a próxima fecha.
-        onClick={() => setMode((current) => current === "press" ? null : "press")}
-      >
-        <ChevronDown size={13} aria-hidden="true" />
-      </button>
       {/* Encostado na placa (sem gap): a superfície também faz parte do hover. */}
       <section
         ref={panel}

@@ -7,7 +7,7 @@
 // nada da página cobre. Agrupa idioma, efeitos sonoros, atalho pro perfil e sair.
 
 import { useEffect, useState } from "react";
-import { Eye, EyeOff, Settings, User, LogOut } from "lucide-react";
+import { Eye, EyeOff, User, LogOut } from "lucide-react";
 import { useTranslations } from "next-intl";
 import { Link } from "@/i18n/navigation";
 import { LanguageSwitcher } from "@/components/i18n/language-switcher";
@@ -15,6 +15,7 @@ import { signOut } from "@/app/login/actions";
 import { togglePreviewMode } from "@/lib/auth/preview-mode";
 import { cn } from "@/lib/utils";
 import { Dialog } from "@/components/ui/dialog";
+import { HubEmblem } from "./hub-emblem";
 import { SoundSettings } from "./sound-settings";
 import { EVENTO_CONFIGURACOES } from "./configuracoes-evento";
 
@@ -42,7 +43,7 @@ export function SettingsPopup({ realIsAdmin, previewActive }: { realIsAdmin: boo
             : "text-white/60 hover:bg-white/5 hover:text-white data-[popup-open]:bg-white/10 data-[popup-open]:text-white",
         )}
       >
-        <Settings size={16} aria-hidden="true" />
+        <HubEmblem kind="settings" className="size-[18px]" />
       </Dialog.Trigger>
 
       <Dialog.Content variant="centered" className="max-w-sm">

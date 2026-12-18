@@ -12,9 +12,6 @@
 
 import { Link } from "@/i18n/navigation";
 import {
-  ArrowLeft,
-  LogIn,
-  Crown,
   Radio,
   Swords,
 } from "lucide-react";
@@ -31,6 +28,7 @@ import { NewsPopover, type NewsPreviewEntry } from "./top-bar-news";
 import type { MyQueueEntry } from "@/lib/queries/queue";
 import type { CommunityCounters } from "@/actions/community";
 import { useTranslations } from "next-intl";
+import { HubEmblem } from "./hub-emblem";
 import { SettingsPopup } from "./settings-popup";
 import { principalTabDefs } from "./top-bar-tabs";
 import { BuscaBarra } from "@/components/busca/busca-barra";
@@ -170,6 +168,7 @@ export function DashboardTopBar({
 
   return (
     <header
+      data-topbar-shell=""
       data-com-voltar={backHref ? "" : undefined}
       data-fila-e-abas={inQueue && slots > 8 ? "" : undefined}
       data-topbar-spacious={slots <= 7 && !inQueue && !backHref ? "" : undefined}
@@ -208,7 +207,7 @@ export function DashboardTopBar({
             className="flex size-11 shrink-0 items-center justify-center text-text-muted transition-colors hover:bg-text-display/5 hover:text-text-display focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-gold-bright"
             data-report-back=""
           >
-            <ArrowLeft size={21} aria-hidden="true" />
+            <HubEmblem kind="back" className="size-[21px]" />
           </Link>
         )}
 
@@ -276,20 +275,18 @@ export function DashboardTopBar({
         </div>
       )}
 
-      {/* Busca (Ctrl+K) fora do grupo da direita: é a única peça que encolhe quando falta espaço (busca-barra.tsx). */}
-      <BuscaBarra paginas={paginasBusca} />
-
       {/* Direita: contadores da comunidade + placas de atalho e chamadas */}
-      <div data-topbar-tools="" className="flex h-full shrink-0 items-center gap-1.5 xl:gap-2">
+      <div data-topbar-tools="" className="flex h-full min-w-0 items-center gap-1.5 xl:gap-2">
+        <BuscaBarra paginas={paginasBusca} />
         {/* Online + banidos empilhados num só bloco sutil, clicável para /mural. */}
         <CommunityCountersBar initial={communityCounters} isLoggedIn={!isVisitor} showMural={showLiga} />
         {/* Saldo de Shards ao lado dos jogadores online, como no cliente do Dota; o clique leva ao Progresso. */}
         {!isVisitor && shards !== null && (
-          <Tooltip content={t("shell.shardsTip")} side="bottom" focusable={false} className="hidden h-full items-center sm:flex">
+          <Tooltip content={t("shell.shardsTip")} side="bottom" focusable={false} className="hidden h-full shrink-0 items-center sm:flex">
             <ShardsCounter shards={shards} />
           </Tooltip>
         )}
-        <div className={cn(topBarEndcap, "flex h-full items-stretch")}>
+        <div className={cn(topBarEndcap, "flex h-full shrink-0 items-stretch")}>
           {!isVisitor && <NewsPopover unread={changelogUnread} entries={changelogPreview} />}
           {/* Uma só entrada para os atalhos secundários: gaveta OU menu, nunca os dois. */}
           <div className={cn("hidden h-full", nav.tabs)}>
@@ -313,7 +310,7 @@ function BattlepassBadge() {
   return (
     <span className="inline-flex h-full max-w-full">
       <Link href="/planos" aria-label={t("battlepass")} className={cn(plateClass("cta", "gold"), CTA_TEXT)}>
-        <Crown size={13} aria-hidden="true" />
+        <HubEmblem kind="battlepass" className="size-[15px]" />
         <span className="hidden min-[32rem]:max-sm:inline min-[54rem]:max-lg:inline 2xl:inline">{t("battlepass")}</span>
       </Link>
     </span>
@@ -330,7 +327,7 @@ function EntrarBadge() {
         aria-label={t("shell.signInDiscord")}
         className={cn(plateClass("cta", "brand"), CTA_TEXT)}
       >
-        <LogIn size={12} aria-hidden="true" />
+        <HubEmblem kind="entry" className="size-[14px]" />
         <span>{t("nav.entrar")}</span>
       </button>
     </form>

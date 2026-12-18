@@ -615,11 +615,6 @@
   }
 }
 
-/* O sino continua sendo um link. A seta abre a prévia por teclado ou toque. */
-.bar .newsToggle {
-  width: 1.5rem;
-}
-
 .newsPanel {
   position: absolute;
   inset-block-start: 100%;
@@ -634,78 +629,47 @@
   overscroll-behavior: contain;
 }
 
-/* Grupo de ferramentas da referência. Só desktop: a gaveta e o layout compacto
-   continuam com os pontos de quebra e a ordem de tabulação já definidos. */
+/* Espaço real antes do chanfro: a placa não cobre o número de Shards.
+   Busca e comunidade ficam em suas próprias superfícies, sem chanfros concorrentes. */
+.bar [data-topbar-tools] {
+  margin-inline-start: auto;
+  justify-content: flex-end;
+}
+
+/* A busca é uma placa da barra, não um campo separado: o mesmo ::before
+   de .plate desenha o chanfro, a granulação, o foco e o hover. */
+.searchPlate {
+  flex: 0 1 auto;
+  inline-size: 2.25rem;
+  min-inline-size: 2.25rem;
+  margin-inline: calc(var(--bar-h) * 0.182);
+}
+
+.endcap {
+  padding-inline-start: calc(var(--bar-h) * 0.182);
+}
+
+@media (width < 40rem) {
+  .bar [data-topbar-tools] { gap: 0.125rem; }
+  .endcap { padding-inline-start: 0.125rem; }
+  .searchPlate { margin-inline: 0; }
+}
+
 @media (width >= 80rem) {
   .bar {
     column-gap: 0.5rem;
   }
 
   .bar [data-topbar-tools] {
-    align-items: stretch;
-    gap: 0;
+    gap: 0.5rem;
   }
 
-  .bar [data-busca-campo] {
-    position: relative;
-    isolation: isolate;
-    block-size: 100%;
-    inline-size: 9.5rem;
-    min-inline-size: 2.75rem;
-    border: 0;
-    border-radius: 0;
-    background: none;
-    box-shadow: none;
-    color: var(--color-text-muted);
+  .searchPlate {
+    inline-size: 10.5rem;
   }
 
   .bar [data-topbar-community] {
-    position: relative;
-    isolation: isolate;
-    align-self: stretch;
-    justify-content: center;
     padding-inline: 0.625rem;
-    border-radius: 0;
-    background: none;
-    color: var(--color-text-muted);
-  }
-
-  .bar [data-busca-campo]::before,
-  .bar [data-topbar-community]::before {
-    content: "";
-    position: absolute;
-    inset: 0;
-    z-index: -1;
-    pointer-events: none;
-    transform: skewX(var(--plate-skew));
-    background:
-      var(--tools-grain, none) repeat,
-      linear-gradient(158deg, var(--plate-top), var(--plate-bottom));
-    background-blend-mode: soft-light, normal;
-    box-shadow: inset 1px 0 var(--color-bg-deep), inset 0 1px var(--plate-edge);
-  }
-
-  .bar [data-busca-campo]:hover::before,
-  .bar a[data-topbar-community]:hover::before {
-    filter: brightness(1.18);
-  }
-
-  .bar [data-busca-campo]:focus-visible,
-  .bar a[data-topbar-community]:focus-visible {
-    outline: 2px solid var(--color-text-display);
-    outline-offset: -3px;
-  }
-
-  .bar [data-busca-campo]:hover,
-  .bar a[data-topbar-community]:hover {
-    color: var(--color-text-display);
-  }
-}
-
-@media (width >= 80rem) and (forced-colors: none) {
-  .bar [data-busca-campo],
-  .bar a[data-topbar-community] {
-    --tools-grain: url("/textures/battlepass-bronze-grain.svg");
   }
 }
 
@@ -725,17 +689,7 @@
   }
 }
 
-@media (width >= 80rem) and (forced-colors: active) {
-  .bar [data-busca-campo]::before,
-  .bar [data-topbar-community]::before {
-    background: none;
-  }
-
-  .bar [data-busca-campo]:focus-visible,
-  .bar a[data-topbar-community]:focus-visible {
-    outline-color: CanvasText;
-  }
-
+@media (forced-colors: active) {
   .bar .tab[aria-current="page"] {
     text-decoration: underline 2px;
     text-underline-offset: 0.22em;
