@@ -1,5 +1,5 @@
 import {describe,expect,it} from "vitest";
-import {highMmrBuildQuery,highMmrGuideRows,parseVerifiedBuild} from "./high-mmr-build-data";
+import {highMmrBuildQuery,highMmrGuideRows,mergeVerifiedBuilds,parseVerifiedBuild} from "./high-mmr-build-data";
 describe("detalhes da partida confirmada",()=>{
   const source={id:123,durationSeconds:1706,players:[
     {heroId:34,position:"POSITION_2",kills:8,deaths:0,assists:13,neutral0Id:1719,abilities:[{abilityId:521},{abilityId:532}],item0Id:12,
@@ -26,5 +26,28 @@ describe("detalhes da partida confirmada",()=>{
   it("não promove dados fora do recorte nem aceita outros campos na consulta",()=>{
     expect(highMmrGuideRows.safeParse([{id:"123",start:1,mmr:6999,win:true,skills:[],purchases:[],items:[]}]).success).toBe(false);
     expect(()=>highMmrBuildQuery(["123){ id }"])).toThrow();
+  });
+});
+
+describe("cobertura da partida confirmada",()=>{
+  const picks = Array.from({length:10},(_,i)=>[34+i,i<5]);
+  const one = {skills:[123],purchases:[{itemId:12,minute:0}],items:[12]};
+  it("não encerra partida parcial e completa em rodadas complementares",()=>{
+    const first = mergeVerifiedBuilds(picks,null,{34:one,999:one});
+    expect(first).toEqual({details:{34:one},changed:true,complete:false});
+    const remaining = Object.fromEntries(picks.slice(1).map(([id])=>[String(id),one]));
+    const second = mergeVerifiedBuilds(picks,first.details,remaining);
+    expect(second.complete).toBe(true);
+    expect(second.details[34]).toEqual(one);
+    expect(Object.keys(second.details)).toHaveLength(10);
+  });
+  it("não fecha com herói duplicado, detalhes inválidos ou dados não confirmados",()=>{
+    const previous = Object.fromEntries(picks.map(([id])=>[String(id),one]));
+    expect(mergeVerifiedBuilds([...picks.slice(0,9),picks[0]],previous,{999:one}).complete).toBe(false);
+    expect(mergeVerifiedBuilds(picks,{...previous,43:{...one,skills:[]}},{999:one}).complete).toBe(false);
+    expect(mergeVerifiedBuilds(picks,{...previous,43:{...one,purchases:[]}},{999:one}).complete).toBe(false);
+  });
+  it("mantém campos opcionais já confirmados em uma resposta parcial",()=>{
+    expect(mergeVerifiedBuilds(picks,{34:{...one,duration:1000}}, {34:one}).details[34]).toEqual({...one,duration:1000});
   });
 });
