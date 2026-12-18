@@ -5,9 +5,10 @@
 // começa a carregar quando o mouse ou o foco chega no campo.
 
 import { lazy, Suspense, useEffect, useRef, useSyncExternalStore, type MouseEvent } from "react";
-import { Search } from "lucide-react";
+import { HubEmblem } from "@/components/client-shell/hub-emblem";
 import { useTranslations } from "next-intl";
 import { cn } from "@/lib/utils";
+import topbarStyles from "@/components/client-shell/top-bar.module.css";
 import { useSound } from "@/lib/sound/hooks";
 import type { PaginaRotulada } from "@/lib/busca/paginas";
 import { abrirBusca, alternarBusca, fecharBusca, useBusca } from "./busca-store";
@@ -29,8 +30,6 @@ function outroModalAberto(): boolean {
     (el) => el.getAttribute("data-slot") !== "command-dialog",
   );
 }
-
-const TECLA = "rounded-[2px] border border-text-display/15 bg-text-display/5 px-1 font-body text-[0.65rem] font-semibold leading-4 text-text-faded";
 
 export function BuscaBarra({ paginas }: { paginas: PaginaRotulada[] }) {
   const t = useTranslations("busca");
@@ -82,24 +81,18 @@ export function BuscaBarra({ paginas }: { paginas: PaginaRotulada[] }) {
         aria-label={t("titulo")}
         data-busca-campo=""
         data-pronta={pronto || undefined}
-        className={cn(
-          "@container ml-auto flex size-8 shrink-0 items-center rounded-sm text-text-muted outline-none transition-colors",
-          "hover:bg-text-display/5 hover:text-text-display focus-visible:ring-2 focus-visible:ring-text-display",
-          "xl:h-9 xl:w-48 xl:min-w-9 xl:shrink xl:border xl:border-border-strong xl:bg-bg-deep/80 xl:text-text-faded",
-          "xl:shadow-[inset_0_1px_3px_rgb(0_0_0/0.6)] xl:hover:border-text-display/25 xl:hover:bg-bg-deep",
-          "2xl:w-48 min-[150rem]:w-72",
-        )}
+        data-popup-open={estado.aberta ? "" : undefined}
+        className={cn(topbarStyles.plate, topbarStyles.searchPlate, "@container")}
       >
         {/* Apertando, sai primeiro o atalho, depois a palavra: nunca aparece cortada. */}
-        <span className="flex w-full min-w-0 items-center justify-center gap-2 @min-[6.5rem]:justify-start @min-[6.5rem]:px-2.5">
-          <Search size={16} aria-hidden="true" className="shrink-0" />
-          <span className="hidden min-w-0 flex-1 truncate text-left font-display text-[0.78rem] font-semibold uppercase tracking-[0.14em] @min-[6.5rem]:inline">
+        <span className="flex w-full min-w-0 items-center justify-center gap-2 @min-[6.5rem]:justify-start @min-[6.5rem]:px-3">
+          <HubEmblem kind="search" className="size-[18px]" />
+          <span className="hidden min-w-0 flex-1 truncate text-left font-display text-sm font-bold uppercase tracking-[0.055em] @min-[6.5rem]:inline">
             {t("campo")}
           </span>
-          <span aria-hidden="true" className="hidden shrink-0 items-center gap-0.5 @min-[10rem]:flex">
-            <kbd className={TECLA}>{mac ? "⌘" : "Ctrl"}</kbd>
-            <kbd className={TECLA}>K</kbd>
-          </span>
+          <kbd aria-hidden="true" className="hidden shrink-0 whitespace-nowrap font-body text-[0.65rem] text-text-muted @min-[10rem]:inline">
+            {mac ? "⌘ K" : "Ctrl+K"}
+          </kbd>
         </span>
       </button>
       {estado.carregada && (

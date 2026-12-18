@@ -6,10 +6,11 @@ import { useState } from "react";
 import { Dialog } from "@base-ui/react/dialog";
 import { Popover } from "@base-ui/react/popover";
 import { Link } from "@/i18n/navigation";
-import { Menu, X, Monitor, MessageSquare, BookOpen, LogIn, LogOut, Palette, Bell, LineChart, LayoutGrid } from "lucide-react";
+import { X, Monitor, MessageSquare, BookOpen, LogIn, LogOut, Palette, Bell, LineChart } from "lucide-react";
 import { useTranslations } from "next-intl";
 import { signOut, signInWithDiscord } from "@/app/login/actions";
 import { LanguageSwitcher } from "@/components/i18n/language-switcher";
+import { HubEmblem } from "./hub-emblem";
 import { NewsPreviewEntries, type NewsPreviewEntry } from "./top-bar-news";
 
 type Tab = { href: string; label: string; live?: boolean };
@@ -54,7 +55,7 @@ export function ShortcutsPopover({ isVisitor, showOverlay, showMinhasPartidas, c
   return (
     <Popover.Root open={open} onOpenChange={setOpen}>
       <Popover.Trigger className={className} aria-label={label} openOnHover delay={90} closeDelay={120}>
-        <LayoutGrid size={16} aria-hidden="true" />
+        <HubEmblem kind="shortcuts" className="size-[18px]" />
       </Popover.Trigger>
       <Popover.Portal>
         <Popover.Positioner side="bottom" align="end" sideOffset={5} collisionPadding={8} className="z-[var(--z-modal)]">
@@ -97,7 +98,7 @@ export function MobileNav({
           aria-label={t("topbar.mainNavAria")}
           className="relative flex size-10 items-center justify-center rounded-md text-white/70 transition-colors hover:bg-white/5 hover:text-white"
         >
-          <Menu size={20} aria-hidden="true" />
+          <HubEmblem kind="menu" className="size-5" />
           {!isVisitor && unread > 0 && (
             <span aria-hidden="true" className="absolute right-1.5 top-1.5 size-2 rounded-full bg-brand-primary sm:hidden" />
           )}

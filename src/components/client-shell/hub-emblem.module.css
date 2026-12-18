@@ -70,3 +70,20 @@
     transition-duration: var(--motion-duration-hero);
   }
 }
+
+/* A barra usa as mesmas molas e peças facetadas da home. Só se move na interação. */
+:global([data-topbar-shell]) :is(a, button):is(:hover, :focus-visible, [data-popup-open], [data-open]) > .emblem {
+  --hub-action: 1;
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .strikeLift, .strikeTurn, .strikeLeft, .strikeRight {
+    transform-origin: 16px 16px;
+    transition: transform var(--motion-duration-standard) var(--motion-ease-spring);
+  }
+
+  .strikeLift { transform: translateY(calc(-2px * var(--strike))); }
+  .strikeTurn { transform: rotate(calc(18deg * var(--strike))); }
+  .strikeLeft { transform: translateX(calc(-3px * var(--strike))); }
+  .strikeRight { transform: translateX(calc(3px * var(--strike))); }
+}
