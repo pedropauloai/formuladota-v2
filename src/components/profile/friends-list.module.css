@@ -1,0 +1,22 @@
+/* Scrollbar nativa: altera só a coluna rolável de amigos do miniperfil. */
+@media (forced-colors: none) {
+  @supports selector(::-webkit-scrollbar) {
+    .rows::-webkit-scrollbar { width: 6px; }
+    .rows::-webkit-scrollbar-button { display: none; }
+    .rows::-webkit-scrollbar-track { background: transparent; }
+    .rows::-webkit-scrollbar-thumb {
+      background: #6c787c;
+      border: 0;
+      border-radius: 0;
+    }
+    .rows::-webkit-scrollbar-thumb:hover,
+    .rows::-webkit-scrollbar-thumb:active { background: #93a0a4; }
+  }
+
+  @supports not selector(::-webkit-scrollbar) {
+    .rows {
+      scrollbar-width: thin;
+      scrollbar-color: #6c787c transparent;
+    }
+  }
+}

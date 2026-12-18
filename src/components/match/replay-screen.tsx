@@ -21,7 +21,7 @@ import { TimelineSession } from "@/components/match/timeline/timeline-session";
 import { ReplayView } from "@/components/match/timeline/replay-view";
 
 // O painel de análise só é baixado na amostra. A página comum mantém seu próprio visualizador.
-const PainelDoReplay = lazy(async () => ({ default: (await import("@/components/minhas-partidas/replay")).PainelDoReplay }));
+const SessaoDoRelatorio = lazy(async () => ({ default: (await import("@/components/minhas-partidas/replay")).SessaoDoRelatorio }));
 
 export function ReplayScreen({ data, initialT, initialHero, showReplay3D, backHref, momentos, showOwnReport = false }: {
   momentos?: MomentoDoRelatorio[];
@@ -53,21 +53,19 @@ export function ReplayScreen({ data, initialT, initialHero, showReplay3D, backHr
           </Link>
         )}
       </header>
-      <TimelineSession
-        base={timeline}
-        url={data.replay ?? null}
-        firstView="replay"
-        detlFallback={momentos ? showReplay3D : undefined}
-        active
-        initialT={initialT ?? undefined}
-        initialSelected={initialHero !== null ? [initialHero] : undefined}
-      >
-        {momentos && initialHero !== null ? (
-          <Suspense fallback={<p role="status">{r("replayCarregando")}</p>}>
-            <PainelDoReplay key={timeline.matchId} focus={initialHero} moments={momentos} ready3d={showReplay3D} sample />
-          </Suspense>
-        ) : <ReplayView showReplay3D={showReplay3D} />}
-      </TimelineSession>
+      {momentos && initialHero !== null ? (
+        // Mantenha o relógio dentro da mesma fronteira do painel: o DETL pode
+        // chegar antes do chunk do painel e mudar o HTML ainda não hidratado.
+        <Suspense fallback={<p role="status">{r("replayCarregando")}</p>}>
+          <SessaoDoRelatorio key={timeline.matchId} base={timeline} url={data.replay ?? null} initialT={initialT ?? undefined}
+            focus={initialHero} moments={momentos} ready3d={showReplay3D} sample />
+        </Suspense>
+      ) : (
+        <TimelineSession base={timeline} url={data.replay ?? null} firstView="replay" active
+          initialT={initialT ?? undefined} initialSelected={initialHero !== null ? [initialHero] : undefined}>
+          <ReplayView showReplay3D={showReplay3D} />
+        </TimelineSession>
+      )}
     </MatchFrame>
   );
 }

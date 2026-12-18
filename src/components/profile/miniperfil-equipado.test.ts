@@ -69,7 +69,7 @@ describe("miniperfil equipado", () => {
       expect(html).toContain('data-selo-colecao="doutrinado"');
       expect(html).toContain("bg-10-thumb.jpg");
       expect(html).toContain('stroke-dashoffset="0.75"');
-      expect(html).not.toMatch(/<canvas|bg-10\.jpg|data-aro-movimento="loop"/);
+      expect(html).not.toMatch(/<canvas|bg-10\.jpg|data-aro-movimento/);
     }
     expect(proprio.match(/data-aro="dourada"/g)).toHaveLength(2);
     expect(proprio).toContain('href="/me"');
@@ -82,6 +82,19 @@ describe("miniperfil equipado", () => {
     expect(fechado).not.toContain("bg-10-thumb");
     const visitante = render(h(MiniProfilePanel, { ...painel, isVisitor: true, currentUserId: null }));
     expect(visitante).not.toMatch(/data-aro|data-anel-acabamento|data-selo-colecao|bg-10/);
+  });
+
+  it("anima a moldura legada só nos miniperfis abertos, sem hover ou foco adicional", () => {
+    const frame = { kind: "animated", color: "brand" } as const;
+    const publico = render(h(PublicMiniProfileContent, { data: { ...jogador, cosmetics: { ...visual, frame } } }));
+    const aberto = render(h(MiniProfilePanel, { ...painel, frame }));
+    const fechado = render(h(MiniProfilePanel, { ...painel, frame, initialExpanded: false }));
+    for (const html of [publico, aberto]) {
+      expect(html).toContain('data-aro="mistica"');
+      expect(html.match(/data-aro-movimento="loop"/g)).toHaveLength(1);
+    }
+    expect(fechado).toContain('data-aro="mistica"');
+    expect(fechado).not.toContain('data-aro-movimento');
   });
 
   it("não empresta itens de outro jogador na ausência de equipamento", () => {
@@ -106,8 +119,8 @@ describe("miniperfil equipado", () => {
       expect(html).not.toContain("<canvas");
     }
     for (const html of [proprio, publico]) {
-      expect(html).toContain('data-aro-movimento="uma-volta"');
-      expect(html).not.toContain('data-aro-movimento="loop"');
+      expect(html.match(/data-aro-movimento="loop"/g)).toHaveLength(1);
+      expect(html).not.toContain('data-aro-movimento="uma-volta"');
       expect(html).toContain('stroke-dashoffset="0.75"');
       expect(html).toContain('data-anel-acabamento="ember"');
       expect(html).toContain('data-selo-colecao="doutrinado"');

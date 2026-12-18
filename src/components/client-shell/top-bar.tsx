@@ -3,7 +3,7 @@
 //
 // Esquerda: engrenagem + placa do logo (desce abaixo da barra, com brilho) + abas em placas
 // chanfradas. Centro: status da fila ou PROs online. Direita: busca, comunidade, saldo,
-// Novidades, Minhas partidas, Atalhos e a assinatura na placa dourada. No celular, a
+// Novidades, Atalhos (inclui Minhas partidas) e a assinatura na placa dourada. No celular, a
 // gaveta reúne os atalhos que deixam a barra para preservar a marca e o login.
 //
 // Abas principais: visíveis para todos, inclusive visitante (Pedro 2026-06-18). "Subir MMR"
@@ -17,9 +17,6 @@ import {
   Crown,
   Radio,
   Swords,
-  Bell,
-  LineChart,
-  type LucideIcon,
 } from "lucide-react";
 import { signInWithDiscord } from "@/app/login/actions";
 import { Tooltip } from "@/components/ui/tooltip";
@@ -30,6 +27,7 @@ import { MatchQueuePill } from "@/components/queue/match-queue-pill";
 import { CommunityCountersBar } from "./community-counters";
 import { AvisoFilaPill } from "@/components/conduta/aviso-fila-pill";
 import { MobileNav, ShortcutsPopover } from "./mobile-nav";
+import { NewsPopover, type NewsPreviewEntry } from "./top-bar-news";
 import type { MyQueueEntry } from "@/lib/queries/queue";
 import type { CommunityCounters } from "@/actions/community";
 import { useTranslations } from "next-intl";
@@ -39,7 +37,6 @@ import { BuscaBarra } from "@/components/busca/busca-barra";
 import type { PaginaRotulada } from "@/lib/busca/paginas";
 import {
   LogoPlate,
-  PlateIconLink,
   PlateTab,
   plateClass,
   topBarEndcap,
@@ -95,6 +92,7 @@ interface Props {
   lojaLive: boolean;
   /** Novidades publicadas depois da última visita do user (badge do sino). */
   changelogUnread: number;
+  changelogPreview?: NewsPreviewEntry[];
   /** Saldo de Shards de quem está logado; null para visitante (ou quando a leitura falha). */
   shards?: number | null;
   /** Fila da liga quase cheia (chave conduta_liga): o aviso valendo, ou null. */
@@ -124,6 +122,7 @@ export function DashboardTopBar({
   showMinhasPartidas = false,
   lojaLive,
   changelogUnread,
+  changelogPreview = [],
   shards = null,
   avisoFila = null,
   paginasBusca = [],
@@ -173,6 +172,7 @@ export function DashboardTopBar({
     <header
       data-com-voltar={backHref ? "" : undefined}
       data-fila-e-abas={inQueue && slots > 8 ? "" : undefined}
+      data-topbar-spacious={slots <= 7 && !inQueue && !backHref ? "" : undefined}
       data-densa={slots > 6 || inQueue || backHref ? "" : undefined}
       className={cn(
         topBarSkin,
@@ -189,6 +189,7 @@ export function DashboardTopBar({
           showOverlay={showBattlepass}
           showMinhasPartidas={showMinhasPartidas}
           unread={changelogUnread}
+          changelogPreview={changelogPreview}
           contextualTabs={contextualTabs}
           isVisitor={isVisitor}
         />
@@ -279,7 +280,7 @@ export function DashboardTopBar({
       <BuscaBarra paginas={paginasBusca} />
 
       {/* Direita: contadores da comunidade + placas de atalho e chamadas */}
-      <div className="flex h-full shrink-0 items-center gap-1.5 xl:gap-2">
+      <div data-topbar-tools="" className="flex h-full shrink-0 items-center gap-1.5 xl:gap-2">
         {/* Online + banidos empilhados num só bloco sutil, clicável para /mural. */}
         <CommunityCountersBar initial={communityCounters} isLoggedIn={!isVisitor} showMural={showLiga} />
         {/* Saldo de Shards ao lado dos jogadores online, como no cliente do Dota; o clique leva ao Progresso. */}
@@ -289,15 +290,10 @@ export function DashboardTopBar({
           </Tooltip>
         )}
         <div className={cn(topBarEndcap, "flex h-full items-stretch")}>
-          {!isVisitor && (
-            <>
-              <ChangelogBell unread={changelogUnread} label={t("shell.news")} />
-              {showMinhasPartidas && <TopBarIconTip icon={LineChart} label={t("minhasPartidas.atalho")} href="/me?tab=conta" />}
-            </>
-          )}
+          {!isVisitor && <NewsPopover unread={changelogUnread} entries={changelogPreview} />}
           {/* Uma só entrada para os atalhos secundários: gaveta OU menu, nunca os dois. */}
           <div className={cn("hidden h-full", nav.tabs)}>
-            <ShortcutsPopover isVisitor={isVisitor} showOverlay={showBattlepass} className={plateClass("icon")} />
+            <ShortcutsPopover isVisitor={isVisitor} showOverlay={showBattlepass} showMinhasPartidas={showMinhasPartidas} className={plateClass("icon")} />
           </div>
           {showBattlepass && <BattlepassBadge />}
           {isVisitor && <EntrarBadge />}
@@ -338,41 +334,5 @@ function EntrarBadge() {
         <span>{t("nav.entrar")}</span>
       </button>
     </form>
-  );
-}
-
-// Sino de novidades: ícone + selo vermelho com o nº de não-lidas. Leva a /novidades,
-// onde a visita zera o contador (mark_changelog_seen). O selo some quando unread=0.
-function ChangelogBell({ unread, label }: { unread: number; label: string }) {
-  const has = unread > 0;
-  return (
-    <Tooltip content={label} side="bottom" focusable={false} className="hidden h-full sm:flex">
-      <PlateIconLink href="/novidades" label={has ? `${label} (${unread})` : label} icon={Bell}>
-        {has && (
-          <span className="absolute right-0 top-1 flex min-w-4 items-center justify-center rounded-full bg-brand-primary px-1 font-display text-[0.6rem] font-bold leading-4 text-text-display xl:top-1.5">
-            {unread > 9 ? "9+" : unread}
-          </span>
-        )}
-      </PlateIconLink>
-    </Tooltip>
-  );
-}
-
-// Atalho no topbar: só o ícone na placa, com o nome no hover (Tooltip).
-function TopBarIconTip({
-  icon,
-  label,
-  href,
-  tone,
-}: {
-  icon: LucideIcon;
-  label: string;
-  href: string;
-  tone?: "neutral" | "gold";
-}) {
-  return (
-    <Tooltip content={label} side="bottom" focusable={false} className="hidden h-full sm:flex">
-      <PlateIconLink href={href} label={label} icon={icon} tone={tone} />
-    </Tooltip>
   );
 }
