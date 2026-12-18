@@ -98,7 +98,7 @@ describe("finalizeMatchmakingLobby: persistence and safe retry", () => {
         case "matches":
           return {
             select: () => ({ eq: () => ({ maybeSingle: () => ({
-              data: { id: "match", enriched_at: enriched ? "persisted" : null },
+              data: { id: "match", dota_match_id: "900000001", enriched_at: enriched ? "persisted" : null },
             }) }) }),
             update: () => ({ eq: () => write("match") }),
           };
@@ -113,7 +113,12 @@ describe("finalizeMatchmakingLobby: persistence and safe retry", () => {
       }
     };
     const client = { from } as unknown as SupabaseClient;
-    return { run: () => finalizeMatchmakingLobby(client, "lobby", od), fail: (stage?: Stage) => { failed = stage; }, calls };
+    return {
+      run: () => finalizeMatchmakingLobby(client, "lobby", od),
+      closeOnly: () => finalizeMatchmakingLobby(client, "lobby", undefined, { closePersistedOnly: true }),
+      fail: (stage?: Stage) => { failed = stage; },
+      calls,
+    };
   }
 
   it.each([
@@ -131,6 +136,12 @@ describe("finalizeMatchmakingLobby: persistence and safe retry", () => {
     expect(lab.calls).toEqual(["details", "match", "close"]);
   });
 
+  it("does not fetch or write a result when close-only cannot confirm persistence", async () => {
+    const lab = fixture();
+    expect(await lab.closeOnly()).toEqual({ success: false, error: "Resultado ainda não gravado." });
+    expect(lab.calls).toEqual([]);
+  });
+
   it("reports close failure, then retries only closure when the result is persisted", async () => {
     const lab = fixture();
     lab.fail("close");
@@ -143,7 +154,7 @@ describe("finalizeMatchmakingLobby: persistence and safe retry", () => {
 
     lab.fail();
     lab.calls.length = 0;
-    expect(await lab.run()).toMatchObject({ success: true, alreadyDone: true });
+    expect(await lab.closeOnly()).toMatchObject({ success: true, alreadyDone: true });
     expect(lab.calls).toEqual(["close"]);
   });
 });

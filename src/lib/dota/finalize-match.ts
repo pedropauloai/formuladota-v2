@@ -47,7 +47,8 @@ export async function finalizeMatchmakingLobby(
   lobbyId: string,
   // Partida já buscada pelo caller (ex.: pré-checagem do cron) — evita 2º fetch
   // idêntico na OpenDota no mesmo ciclo (free tier = 60 req/min).
-  prefetchedOd?: OpenDotaMatch
+  prefetchedOd?: OpenDotaMatch,
+  options?: { closePersistedOnly?: boolean }
 ): Promise<FinalizeResult> {
   // 1) Lobby + dota_match_id (gravado pelo bot ao criar a sala de liga).
   const { data: lobby } = await supabase
@@ -63,11 +64,15 @@ export async function finalizeMatchmakingLobby(
 
   // 2) Garante a linha em `matches` ligada ao lobby (idempotente por lobby_id).
   let matchId: string;
-  const { data: existing } = await supabase
+  const { data: existing, error: lookupError } = await supabase
     .from("matches")
-    .select("id, enriched_at")
+    .select("id, enriched_at, dota_match_id")
     .eq("lobby_id", lobbyId)
     .maybeSingle();
+  if (lookupError) return { success: false, error: "Erro ao consultar resultado: " + lookupError.message };
+  if (options?.closePersistedOnly && (!existing?.enriched_at || String(existing.dota_match_id) !== dotaMatchId)) {
+    return { success: false, error: "Resultado ainda não gravado." };
+  }
 
   if (existing) {
     matchId = existing.id as string;
