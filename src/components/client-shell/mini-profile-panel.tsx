@@ -420,7 +420,7 @@ function ExpandedPanel({
             size={52}
             ringVariant={ringVariant}
             frame={frame}
-            molduraEmDestaque
+            molduraEmDestaque="loop"
             premiumEffect
           />
           <div className="min-w-0 space-y-1.5">

@@ -17,7 +17,6 @@ import { fetchDmInbox } from "@/actions/messages";
 import { useDmInboxSignal } from "@/lib/realtime/use-dm-realtime";
 import { usePartyMessages } from "@/lib/realtime/use-party-realtime";
 import { useLobbyMessages } from "@/lib/realtime/use-lobby-realtime";
-import { useSound } from "@/lib/sound/hooks";
 import { useToast, type ToastAvatar } from "@/components/ui/toast";
 import { OPEN_CHAT_EVENT, type OpenChatDetail } from "@/lib/chat/open-chat";
 import { abaAtiva, montarAbas, naoLidasDoBotao, type Aba, type ConversaAberta } from "@/lib/chat-global/abas";
@@ -56,7 +55,6 @@ export function ChatBar({ currentUserId, currentUserAvatar, party, lobbyId, init
   const [unread, setUnread] = useState<Record<string, number>>({});
   const [inbox, setInbox] = useState<DmInboxEntry[]>(initialInbox);
   const [pickerOpen, setPickerOpen] = useState(false);
-  const play = useSound();
   const { toast } = useToast();
 
   const partyId = party?.partyId ?? null;
@@ -104,7 +102,7 @@ export function ChatBar({ currentUserId, currentUserAvatar, party, lobbyId, init
   const alertIncoming = (tabId: string, title: string, body?: string, avatar?: ToastAvatar) => {
     if (expanded && validActive === tabId) return;
     setUnread((u) => ({ ...u, [tabId]: (u[tabId] ?? 0) + 1 }));
-    play("notification");
+    // ToastProvider toca o som do aviso; aqui só atualizamos o contador e emitimos o toast.
     toast({ type: "info", title, description: body, avatar });
   };
 
