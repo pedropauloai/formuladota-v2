@@ -66,7 +66,7 @@ test('cancelamento disputado por match já formado não toca saída', async () =
 async function submit(serverReply, extra = {}, clicks = 1) {
   const calls = [], tasks = [];
   const accept = load(overlay, 'accept', {
-    proposal: { id: 'p', members: [{ userId: 'test', accepted: false }] }, pending: false, userId: 'test', accepting: { current: false },
+    proposal: { id: 'p', members: [{ userId: 'test', accepted: false }] }, pending: false, userId: 'test', accepting: { current: false }, activeProposalId: { current: 'p' },
     startTransition: f => tasks.push(f()), play: key => calls.push(key),
     acceptMatchProposal: async () => serverReply,
     goToMatch: id => calls.push(id), setProposal: () => calls.push('optimistic-accept'),
@@ -116,4 +116,19 @@ test('leitura estrita não interpreta falha de consulta como saiu da fila', asyn
   });
   await assert.rejects(queryStatus({ requireVerified: true }), /verificar a fila/);
   assert.equal((await queryStatus()).inQueue, false);
+});
+
+
+test('resposta atrasada não toca, muda a proposta nem abre sala antiga', async () => {
+  for (const [idAtual, lobbyId] of [['nova', 'sala-antiga'], ['nova', null], [null, 'sala-antiga']]) {
+    const activeProposalId = { current: 'p' };
+    const events = await submit(null, {
+      activeProposalId,
+      acceptMatchProposal: async () => {
+        activeProposalId.current = idAtual;
+        return { accepted: true, lobbyId };
+      },
+    });
+    assert.deepEqual(events, []);
+  }
 });
