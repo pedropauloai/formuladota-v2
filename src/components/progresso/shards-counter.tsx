@@ -17,12 +17,12 @@ export function ShardsCounter({ shards, className }: { shards: number; className
       aria-label={t("shardsAria", { valor })}
       data-shards={shards}
       className={cn(
-        "inline-flex h-8 items-center gap-1.5 rounded-md border border-gold/25 bg-gold/5 px-2.5 transition-colors hover:border-gold/60 hover:bg-gold/10 focus-visible:outline-2 focus-visible:outline-gold",
+        "inline-flex h-8 items-center gap-1.5 shrink-0 rounded-sm bg-gold/10 px-2 transition-colors hover:bg-gold/20 focus-visible:outline-2 focus-visible:outline-gold",
         className
       )}
     >
-      <ShardIcon size={20} className="shrink-0" />
-      <span className="font-display-condensed text-[1.3rem] leading-none tabular-nums text-gold">{valor}</span>
+      <ShardIcon size={18} className="shrink-0" />
+      <span className="font-display-condensed text-[1.15rem] leading-none tabular-nums text-gold">{valor}</span>
     </Link>
   );
 }

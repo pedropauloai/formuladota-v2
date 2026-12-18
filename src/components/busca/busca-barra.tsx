@@ -5,7 +5,7 @@
 // começa a carregar quando o mouse ou o foco chega no campo.
 
 import { lazy, Suspense, useEffect, useRef, useSyncExternalStore, type MouseEvent } from "react";
-import { Search } from "lucide-react";
+import { HubEmblem } from "@/components/client-shell/hub-emblem";
 import { useTranslations } from "next-intl";
 import { cn } from "@/lib/utils";
 import { useSound } from "@/lib/sound/hooks";
@@ -92,7 +92,7 @@ export function BuscaBarra({ paginas }: { paginas: PaginaRotulada[] }) {
       >
         {/* Apertando, sai primeiro o atalho, depois a palavra: nunca aparece cortada. */}
         <span className="flex w-full min-w-0 items-center justify-center gap-2 @min-[6.5rem]:justify-start @min-[6.5rem]:px-2.5">
-          <Search size={16} aria-hidden="true" className="shrink-0" />
+          <HubEmblem kind="search" className="size-[18px]" />
           <span className="hidden min-w-0 flex-1 truncate text-left font-display text-[0.78rem] font-semibold uppercase tracking-[0.14em] @min-[6.5rem]:inline">
             {t("campo")}
           </span>

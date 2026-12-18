@@ -19,7 +19,7 @@ describe("prévia de novidades do topo", () => {
     ["pt", pt, "Novidades", "Melhoria"],
     ["en", en, "What's new", "Improvement"],
     ["es", es, "Novedades", "Mejora"],
-  ] as const)("conserva navegação direta e uma abertura separada em %s", (locale, messages, label, category) => {
+  ] as const)("mantém a navegação direta e a prévia no mesmo sino em %s", (locale, messages, label, category) => {
     const params: ComponentProps<typeof NextIntlClientProvider> = {
       locale, messages, timeZone: "UTC",
       children: [
@@ -28,7 +28,10 @@ describe("prévia de novidades do topo", () => {
       ],
     };
     const html = renderToStaticMarkup(createElement(NextIntlClientProvider, params));
-    expect(html).toContain('href="/novidades"');
+    expect(html).toMatch(/<a[^>]*href="\/novidades"[^>]*aria-expanded="false"[^>]*aria-keyshortcuts="ArrowDown"/);
+    expect(html).toContain('data-home-emblem="news"');
+    expect(html).not.toContain("<button");
+    expect(html).not.toContain("chevron");
     expect(html).toContain('aria-expanded="false"');
     expect(html).toContain("aria-controls=");
     expect(html.replaceAll("&#x27;", "'")).toContain(label);
