@@ -73,4 +73,4 @@ Não editar à mão; regerar o sprite e colar os valores impressos pelo script.
 
 No VPK do cliente atual, `panorama/styles/play.vcss_c` lista `ui_find_match_slide_in` e `ui_find_match_slide_out`. O índice contém `sounds/ui/panorama/panorama_find_match_slide_in_01.vsnd_c` e `panorama_find_match_slide_out_01.vsnd_c`. São distintos de `menu/matchmaking_find`, que continua reservado ao início da busca real.
 
-O sprite existente não tem o som de abertura. A abertura não recebe nenhum substituto nesta alteração. Antes de adicionar `queue_panel_open`, confirmar o som ao abrir o painel no cliente e a autorização de uso do arquivo no site. A [política de vídeo da Valve](https://store.steampowered.com/video_policy) não é autorização para distribuir assets avulsos. Não houve alteração dos binários do sprite.
+O slide original não está no sprite. A abertura voluntária usa o clique de interface já presente: diferente do hover e do aviso de entrada na fila. Sem novos arquivos da Valve.
