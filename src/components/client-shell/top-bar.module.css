@@ -633,3 +633,111 @@
   overflow-y: auto;
   overscroll-behavior: contain;
 }
+
+/* Grupo de ferramentas da referência. Só desktop: a gaveta e o layout compacto
+   continuam com os pontos de quebra e a ordem de tabulação já definidos. */
+@media (width >= 80rem) {
+  .bar {
+    column-gap: 0.5rem;
+  }
+
+  .bar [data-topbar-tools] {
+    align-items: stretch;
+    gap: 0;
+  }
+
+  .bar [data-busca-campo] {
+    position: relative;
+    isolation: isolate;
+    block-size: 100%;
+    inline-size: 9.5rem;
+    min-inline-size: 2.75rem;
+    border: 0;
+    border-radius: 0;
+    background: none;
+    box-shadow: none;
+    color: var(--color-text-muted);
+  }
+
+  .bar [data-topbar-community] {
+    position: relative;
+    isolation: isolate;
+    align-self: stretch;
+    justify-content: center;
+    padding-inline: 0.625rem;
+    border-radius: 0;
+    background: none;
+    color: var(--color-text-muted);
+  }
+
+  .bar [data-busca-campo]::before,
+  .bar [data-topbar-community]::before {
+    content: "";
+    position: absolute;
+    inset: 0;
+    z-index: -1;
+    pointer-events: none;
+    transform: skewX(var(--plate-skew));
+    background:
+      var(--tools-grain, none) repeat,
+      linear-gradient(158deg, var(--plate-top), var(--plate-bottom));
+    background-blend-mode: soft-light, normal;
+    box-shadow: inset 1px 0 var(--color-bg-deep), inset 0 1px var(--plate-edge);
+  }
+
+  .bar [data-busca-campo]:hover::before,
+  .bar a[data-topbar-community]:hover::before {
+    filter: brightness(1.18);
+  }
+
+  .bar [data-busca-campo]:focus-visible,
+  .bar a[data-topbar-community]:focus-visible {
+    outline: 2px solid var(--color-text-display);
+    outline-offset: -3px;
+  }
+
+  .bar [data-busca-campo]:hover,
+  .bar a[data-topbar-community]:hover {
+    color: var(--color-text-display);
+  }
+}
+
+@media (width >= 80rem) and (forced-colors: none) {
+  .bar [data-busca-campo],
+  .bar a[data-topbar-community] {
+    --tools-grain: url("/textures/battlepass-bronze-grain.svg");
+  }
+}
+
+@media (85rem <= width < 96rem) {
+  .bar[data-topbar-spacious] {
+    --nav-tab-width: 5.375rem;
+  }
+}
+
+@media (width >= 85rem) {
+  .bar[data-topbar-spacious] .logo {
+    margin-inline-start: calc(var(--logo-shoulder) + 0.25rem);
+  }
+
+  .bar[data-topbar-spacious] .tab {
+    letter-spacing: 0.065em;
+  }
+}
+
+@media (width >= 80rem) and (forced-colors: active) {
+  .bar [data-busca-campo]::before,
+  .bar [data-topbar-community]::before {
+    background: none;
+  }
+
+  .bar [data-busca-campo]:focus-visible,
+  .bar a[data-topbar-community]:focus-visible {
+    outline-color: CanvasText;
+  }
+
+  .bar .tab[aria-current="page"] {
+    text-decoration: underline 2px;
+    text-underline-offset: 0.22em;
+  }
+}

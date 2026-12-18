@@ -172,6 +172,7 @@ export function DashboardTopBar({
     <header
       data-com-voltar={backHref ? "" : undefined}
       data-fila-e-abas={inQueue && slots > 8 ? "" : undefined}
+      data-topbar-spacious={slots <= 7 && !inQueue && !backHref ? "" : undefined}
       data-densa={slots > 6 || inQueue || backHref ? "" : undefined}
       className={cn(
         topBarSkin,
@@ -279,7 +280,7 @@ export function DashboardTopBar({
       <BuscaBarra paginas={paginasBusca} />
 
       {/* Direita: contadores da comunidade + placas de atalho e chamadas */}
-      <div className="flex h-full shrink-0 items-center gap-1.5 xl:gap-2">
+      <div data-topbar-tools="" className="flex h-full shrink-0 items-center gap-1.5 xl:gap-2">
         {/* Online + banidos empilhados num só bloco sutil, clicável para /mural. */}
         <CommunityCountersBar initial={communityCounters} isLoggedIn={!isVisitor} showMural={showLiga} />
         {/* Saldo de Shards ao lado dos jogadores online, como no cliente do Dota; o clique leva ao Progresso. */}
