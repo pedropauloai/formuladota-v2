@@ -636,6 +636,15 @@
   justify-content: flex-end;
 }
 
+/* A busca é uma placa da barra, não um campo separado: o mesmo ::before
+   de .plate desenha o chanfro, a granulação, o foco e o hover. */
+.searchPlate {
+  flex: 0 1 auto;
+  inline-size: 2.25rem;
+  min-inline-size: 2.25rem;
+  margin-inline: calc(var(--bar-h) * 0.182);
+}
+
 .endcap {
   padding-inline-start: calc(var(--bar-h) * 0.182);
 }
@@ -643,6 +652,7 @@
 @media (width < 40rem) {
   .bar [data-topbar-tools] { gap: 0.125rem; }
   .endcap { padding-inline-start: 0.125rem; }
+  .searchPlate { margin-inline: 0; }
 }
 
 @media (width >= 80rem) {
@@ -654,10 +664,8 @@
     gap: 0.5rem;
   }
 
-  .bar [data-busca-campo] {
+  .searchPlate {
     inline-size: 10.5rem;
-    min-inline-size: 2.25rem;
-    border-radius: 0.1875rem;
   }
 
   .bar [data-topbar-community] {
