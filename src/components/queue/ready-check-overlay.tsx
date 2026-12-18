@@ -105,6 +105,9 @@ export function ReadyCheckOverlay({
   const [confirmedLobby, setConfirmedLobby] = useState<string | null>(null);
   const [confirmedAt, setConfirmedAt] = useState(0);
   const soundedFor = useRef<string | null>(null);
+  const accepting = useRef(false);
+  // Identidade mais recente recebida pelo cliente, sem depender do render da transição.
+  const activeProposalId = useRef<string | null>(null);
 
   // userId do viewer (pra saber se EU já aceitei).
   useEffect(() => {
@@ -115,6 +118,7 @@ export function ReadyCheckOverlay({
 
   // Partida confirmada → entra no estado "criando lobby" (aguarda o steam_lobby_id).
   const goToMatch = useCallback((lobbyId: string) => {
+    activeProposalId.current = null;
     setProposal(null);
     setConfirmedLobby(lobbyId);
     setConfirmedAt(Date.now());
@@ -179,8 +183,12 @@ export function ReadyCheckOverlay({
   useEffect(() => {
     if (!userId) return;
     let alive = true;
+    let sawRealtime = false;
     void getMyProposal().then((p) => {
-      if (alive && p) setProposal(p);
+      if (alive && p && !sawRealtime && !activeProposalId.current) {
+        activeProposalId.current = p.id;
+        setProposal(p);
+      }
     });
 
     const supabase = createClient();
@@ -192,11 +200,16 @@ export function ReadyCheckOverlay({
         (payload) => {
           const row = payload.new as Parameters<typeof mapRow>[0] | undefined;
           if (!row || !row.id) return;
+          if (!alive) return;
+          sawRealtime = true;
           if (row.status === "confirmed" && row.lobby_id) {
+            if (activeProposalId.current && activeProposalId.current !== row.id) return;
             goToMatch(row.lobby_id);
           } else if (row.status === "pending") {
+            activeProposalId.current = row.id;
             setProposal(mapRow(row));
           } else if (row.status === "cancelled") {
+            if (activeProposalId.current === row.id) activeProposalId.current = null;
             setProposal((cur) => (cur && cur.id === row.id ? null : cur));
           }
         }
@@ -204,6 +217,7 @@ export function ReadyCheckOverlay({
       .subscribe();
     return () => {
       alive = false;
+      activeProposalId.current = null;
       void supabase.removeChannel(channel);
     };
   }, [userId, goToMatch]);
@@ -273,29 +287,39 @@ export function ReadyCheckOverlay({
   const dire = proposal.members.filter((m) => m.team === "dire");
 
   function accept() {
-    if (!proposal) return;
-    play("ready_accept"); // som "aceitei" do cliente Dota (ready_check_yes)
+    if (!proposal || accepting.current || pending || proposal.members.some((m) => m.userId === userId && m.accepted)) return;
     const id = proposal.id;
+    if (activeProposalId.current !== id) return;
+    accepting.current = true;
     startTransition(async () => {
-      const { lobbyId } = await acceptMatchProposal(id);
-      if (lobbyId) goToMatch(lobbyId);
-      else
-        setProposal((cur) =>
-          cur
-            ? {
-                ...cur,
-                members: cur.members.map((m) =>
-                  m.userId === userId ? { ...m, accepted: true } : m
-                ),
-              }
-            : cur
-        );
+      try {
+        const { accepted, lobbyId } = await acceptMatchProposal(id);
+        if (!accepted || activeProposalId.current !== id) return;
+        play("ready_accept"); // aceite confirmado pelo servidor
+        if (lobbyId) goToMatch(lobbyId);
+        else
+          setProposal((cur) =>
+            cur?.id === id
+              ? {
+                  ...cur,
+                  members: cur.members.map((m) =>
+                    m.userId === userId ? { ...m, accepted: true } : m
+                  ),
+                }
+              : cur
+          );
+      } catch {
+        // Sem confirmação de rede: não toca nem marca presença; permite tentar de novo.
+      } finally {
+        accepting.current = false;
+      }
     });
   }
 
   function decline() {
     if (!proposal) return;
     const id = proposal.id;
+    if (activeProposalId.current === id) activeProposalId.current = null;
     setProposal(null);
     startTransition(async () => {
       await declineMatchProposal(id);

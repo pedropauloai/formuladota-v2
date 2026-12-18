@@ -20,7 +20,7 @@
 
 export type SoundId =
   // --- Interação (click roteado automaticamente por Button/Card/Dialog/Toast) ---
-  | "hover" //         panorama_rollover_micro_01 (ui_rollover_micro) — reservado: no Dota, botão comum não toca som no hover
+  | "hover" //         panorama_rollover_micro_01 (ui_rollover_micro) — opt-in de rollover em controles principais
   | "click" //         panorama_generic_button_click_01 (ui_generic_button_click) — clique de botão/card
   | "tab" //           panorama_topmenu_select_01 (ui_topmenu_select) — troca de aba no topo
   | "confirm" //       quickbuy_confirm — ação confirmada com sucesso

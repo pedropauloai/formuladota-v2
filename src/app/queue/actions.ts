@@ -427,12 +427,13 @@ export async function leaveQueue(): Promise<QueueResult> {
   return { success: true, queueId: existing.id };
 }
 
-export async function getQueueStatus(): Promise<QueueStatus> {
+export async function getQueueStatus(options?: { requireVerified?: boolean }): Promise<QueueStatus> {
   const supabase = await createClient();
   const {
     data: { user },
   } = await supabase.auth.getUser();
   if (!user) {
+    if (options?.requireVerified) throw new Error("Não foi possível verificar a fila sem sessão.");
     return {
       inQueue: false,
       queueId: null,
@@ -444,7 +445,7 @@ export async function getQueueStatus(): Promise<QueueStatus> {
   }
 
   // Pega entry waiting OU matched (recente). Cancelled é histórico, ignora.
-  const { data } = await supabase
+  const { data, error } = await supabase
     .from("match_queue")
     .select("id, status, matched_lobby_id, joined_at")
     .eq("user_id", user.id)
@@ -453,6 +454,7 @@ export async function getQueueStatus(): Promise<QueueStatus> {
     .limit(1)
     .maybeSingle();
 
+  if (error && options?.requireVerified) throw new Error("Não foi possível verificar a fila.");
   if (!data) {
     return {
       inQueue: false,
@@ -468,11 +470,12 @@ export async function getQueueStatus(): Promise<QueueStatus> {
   // Se foi cancelado/encerrado (ex.: admin descartou), trata como fora da fila — assim o
   // usuário não fica preso no "Voltar à partida" e o botão volta pro "Jogar Dota".
   if (data.status === "matched" && data.matched_lobby_id) {
-    const { data: lob } = await supabase
+    const { data: lob, error: lobbyError } = await supabase
       .from("lobbies")
       .select("status")
       .eq("id", data.matched_lobby_id)
       .maybeSingle();
+    if (lobbyError && options?.requireVerified) throw new Error("Não foi possível verificar a partida.");
     const ativo = !!lob && (lob.status === "open" || lob.status === "in_progress");
     if (!ativo) {
       return {
