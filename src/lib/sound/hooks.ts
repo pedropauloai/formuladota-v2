@@ -136,15 +136,15 @@ export function useFirstGesture(): boolean {
       setGestureReceived(true);
     };
 
-    // { once: true } remove o listener após o primeiro disparo
-    window.addEventListener("click", handler, { once: true });
-    window.addEventListener("keydown", handler, { once: true });
-    window.addEventListener("touchstart", handler, { once: true });
+    // Capture libera o áudio antes do onClick do controle no primeiro gesto.
+    window.addEventListener("click", handler, { once: true, capture: true });
+    window.addEventListener("keydown", handler, { once: true, capture: true });
+    window.addEventListener("touchstart", handler, { once: true, capture: true });
 
     return () => {
-      window.removeEventListener("click", handler);
-      window.removeEventListener("keydown", handler);
-      window.removeEventListener("touchstart", handler);
+      window.removeEventListener("click", handler, true);
+      window.removeEventListener("keydown", handler, true);
+      window.removeEventListener("touchstart", handler, true);
     };
   }, []);
 

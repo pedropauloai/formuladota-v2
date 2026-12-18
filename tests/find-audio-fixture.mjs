@@ -14,6 +14,16 @@ function load(path, name, mocks) {
     if (ts.isFunctionDeclaration(node) && node.name?.text === name) return node;
     return node.forEachChild(find);
   }
+  function findCallback(node) {
+    if (ts.isVariableDeclaration(node) && node.name.getText(file) === name && node.initializer && ts.isCallExpression(node.initializer) &&
+        node.initializer.expression.getText(file) === 'useCallback') return node.initializer.arguments[0];
+    return node.forEachChild(findCallback);
+  }
+  const callback = findCallback(file);
+  if (callback) {
+    const js = ts.transpileModule('const callback = ' + callback.getText(file), { compilerOptions: { target: ts.ScriptTarget.ES2022 } }).outputText;
+    return runInNewContext(js + '\ncallback', mocks);
+  }
   const fn = find(file);
   assert.ok(fn, name);
   const js = ts.transpileModule(fn.getText(file).replace(/^export /, ''), { compilerOptions: { target: ts.ScriptTarget.ES2022 } }).outputText;
@@ -131,4 +141,25 @@ test('resposta atrasada não toca, muda a proposta nem abre sala antiga', async 
     });
     assert.deepEqual(events, []);
   }
+});
+
+test('som de abertura apenas quando abre o painel', () => {
+  function open(extra = {}) {
+    const effects = [];
+    load(playMenu, 'openPlayMenu', {
+      pending:false, showCreate:false, showQuiz:false, searching:false, activeMatchId:null, phase:'button', hasSala:false,
+      opener:{current:null}, document:{activeElement:null}, HTMLElement:class {},
+      play: id => effects.push(id), setView: () => {}, setActive: () => {},
+      drawerRef:{current:null}, setPhase: phase => effects.push(phase),
+      setSearchPanelOpen: () => effects.push('contador'), router: { push: path => effects.push(path) },
+      ...extra
+    })();
+    return effects;
+  }
+  assert.deepEqual(open(), ['click','expanded']);
+  assert.deepEqual(open({hasSala:true}), ['click','expanded']);
+  assert.deepEqual(open({phase:'expanded'}), []);
+  assert.deepEqual(open({searching:true}), ['contador']);
+  assert.deepEqual(open({pending:true}), []);
+  assert.deepEqual(open({activeMatchId:'partida'}), ['/partida/partida']);
 });

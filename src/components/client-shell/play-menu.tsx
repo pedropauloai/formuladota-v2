@@ -570,6 +570,8 @@ export function PlayMenu({
     if (pending || showCreate || showQuiz) return;
     if (searching) return setSearchPanelOpen(true);
     if (activeMatchId) return router.push(`/partida/${activeMatchId}`);
+    if (phase === "expanded") return;
+    play("click");
     opener.current = document.activeElement instanceof HTMLElement ? document.activeElement : null;
     if (!hasSala) {
       setView("menu");
@@ -577,7 +579,7 @@ export function PlayMenu({
     }
     setPhase("expanded");
     drawerRef.current?.focus({ preventScroll: true });
-  }, [activeMatchId, hasSala, pending, router, searching, showCreate, showQuiz]);
+  }, [activeMatchId, hasSala, pending, phase, play, router, searching, showCreate, showQuiz]);
 
   useEffect(() => {
     window.addEventListener(ABRIR_MENU_JOGAR, openPlayMenu);
