@@ -78,7 +78,7 @@ export async function StateLine({ data, className }: { data: MetaPageData; class
   );
 }
 
-export async function RoleTabs({ data }: { data: MetaPageData }) {
+export async function RoleTabs({ data }: { data: { state: MetaPageState } }) {
   const t = await getTranslations("meta");
   return (
     <nav aria-label={t("filterRole")} className="grid min-w-0 grid-cols-3 gap-1.5 sm:flex sm:flex-wrap">

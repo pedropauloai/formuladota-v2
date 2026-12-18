@@ -23,6 +23,7 @@ export interface ColumnContext {
   locale: string;
   mean: number;
   changeIndex: number | null;
+  showTrend?: boolean;
   /** Título da coluna Variação; null esconde a coluna (no próprio patch anterior). */
   deltaTitle: string | null;
 }
@@ -85,7 +86,7 @@ function otherColumns(ctx: ColumnContext, t: T): Record<string, Omit<Column, "wi
       render: (r) => (
         <span className="flex items-center gap-2">
           <LetterBadge letter={r.letter} size="sm" />
-          <span className="font-body text-[0.8rem] tabular-nums text-text-muted">{fmtNum(r.score, ctx.locale, 1)}</span>
+          <span className="font-body text-[0.8rem] tabular-nums text-text-muted">{r.letter === null ? null : fmtNum(r.score, ctx.locale, 1)}</span>
         </span>
       ),
     },
@@ -102,7 +103,7 @@ function otherColumns(ctx: ColumnContext, t: T): Record<string, Omit<Column, "wi
 export function useColumns(ctx: ColumnContext): Column[] {
   const t = useTranslations("meta");
   const all = { ...numberColumns(ctx, t), ...otherColumns(ctx, t) };
-  const layout = LAYOUT.filter(([key]) => key !== "delta" || ctx.deltaTitle !== null);
+  const layout = LAYOUT.filter(([key]) => (key !== "delta" || ctx.deltaTitle !== null) && (key !== "trend" || ctx.showTrend !== false));
   const total = layout.reduce((s, [, w]) => s + w, 0);
   return layout.flatMap(([key, weight]) => {
     const col = all[key];
