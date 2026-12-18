@@ -819,6 +819,10 @@
   },
   "meta": {
     "highMmr": {
+      "confirmedScope": "Immortal ranked · 7,000+ average lobby MMR",
+      "waiting": "No confirmed sample for this view yet.",
+      "roleGames": "{count, plural, one {# match with a confirmed role} other {# matches with confirmed roles}}",
+      "confirmedSource": "Current-patch sample. OpenDota reports average lobby MMR; STRATZ supplies roles. No tier below {min} matches per hero.",
       "inlineNote": "The 7,000+ sample uses average lobby MMR. The main ranking still uses the full Immortal sample.",
       "coverage": "Observed range",
       "observed": "Observed: {min} to {max} MMR",
@@ -848,7 +852,7 @@
       "roleEmpty": "No picks recorded for this role."
     },
     "metaTitle": "Hero Meta | FORMULADOTA",
-    "metaDescription": "Letter grade, win rate and pick rate for every Dota 2 hero by role, in the Immortal medal, day by day through the patch.",
+    "metaDescription": "Current Dota 2 patch meta: Top 5 by role, win rates and picks in ranked matches with a confirmed average MMR of 7,000 or higher.",
     "titlePatch": "Patch {patch} meta",
     "titleRecent": "Last 7 days meta",
     "titlePrevious": "End of {patch} meta",

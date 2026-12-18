@@ -819,6 +819,10 @@
   },
   "meta": {
     "highMmr": {
+      "confirmedScope": "Ranqueadas Imortal · MMR médio do lobby 7.000+",
+      "waiting": "Ainda não há uma amostra confirmada para este recorte.",
+      "roleGames": "{count, plural, one {# partida com função confirmada} other {# partidas com função confirmada}}",
+      "confirmedSource": "Amostra do patch atual. OpenDota informa o MMR médio do lobby; STRATZ informa as funções. Sem tier abaixo de {min} partidas por herói.",
       "inlineNote": "A coleta 7.000+ usa o MMR médio do lobby. A tabela principal continua usando a amostra completa da medalha Imortal.",
       "coverage": "Faixa observada",
       "observed": "Observado: {min} a {max} MMR",
@@ -848,7 +852,7 @@
       "roleEmpty": "Sem escolhas registradas para esta função."
     },
     "metaTitle": "Meta de Heróis | FORMULADOTA",
-    "metaDescription": "Nota com letra, vitória e escolha de cada herói do Dota 2 por função, na medalha Imortal, dia a dia do patch.",
+    "metaDescription": "Meta de Dota 2 no patch atual: Top 5 por função, vitórias e escolhas em ranqueadas com MMR médio confirmado de 7.000 ou mais.",
     "titlePatch": "Meta do {patch}",
     "titleRecent": "Meta dos últimos 7 dias",
     "titlePrevious": "Meta do fim do {patch}",

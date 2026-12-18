@@ -35,18 +35,18 @@ const LETTER_STYLE: Record<MetaLetter, string> = {
   F: "border-brand-text/60 bg-brand-primary/20 text-brand-text",
 };
 
-export function LetterBadge({ letter, size = "md", className }: { letter: MetaLetter; size?: "sm" | "md" | "lg"; className?: string }) {
+export function LetterBadge({ letter, size = "md", className }: { letter: MetaLetter | null; size?: "sm" | "md" | "lg"; className?: string }) {
   const box = { sm: "h-5 w-5 text-base", md: "h-7 w-7 text-xl", lg: "h-9 w-9 text-[1.7rem]" }[size];
   return (
     <span
       className={cn(
         "inline-flex shrink-0 items-center justify-center rounded-sm border pt-[0.12em] font-display-condensed leading-none",
         box,
-        LETTER_STYLE[letter],
+        letter === null ? "border-transparent text-text-faded" : LETTER_STYLE[letter],
         className
       )}
     >
-      {letter}
+      {letter ?? "–"}
     </span>
   );
 }

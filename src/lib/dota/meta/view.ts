@@ -28,7 +28,7 @@ export interface MetaHeroRow extends HeroInfo {
   adjustedWinRate: number;
   pick: number;
   score: number;
-  letter: MetaLetter;
+  letter: MetaLetter | null;
   /** Abaixo da amostra mínima: aparece apagado, não some. */
   belowMin: boolean;
   /** Vitória ajustada menos a do fim do patch anterior, em pontos; null sem amostra nos dois. */
