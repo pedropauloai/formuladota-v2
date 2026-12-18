@@ -109,6 +109,8 @@ class HowlerSoundManager implements ISoundManager {
   private master = 1;
   /** true após primeiro gesto do usuário — mobile autoplay gate */
   private initialized = false;
+  /** Espaçamento global: atravessar várias abas não vira uma sequência de cliques. */
+  private lastHoverAt = -Infinity;
 
   constructor() {
     // Guard SSR — localStorage não existe no servidor
@@ -201,8 +203,17 @@ class HowlerSoundManager implements ISoundManager {
     // Celebrações/marcos (match_found, reward, coins, treasure, objective,
     // stinger) usam o layer reward (0.8); os demais usam interaction (0.6).
     const layer: SoundLayer = REWARD_LAYER_IDS.has(id) ? "reward" : "interaction";
-    const volume = effectiveVolume(opts?.volume ?? this.volumes[layer], this.master);
+    const layerVolume = opts?.volume ?? this.volumes[layer];
+    const volume = effectiveVolume(id === "hover" ? layerVolume * 0.4 : layerVolume, this.master);
     if (volume === 0) return;
+
+    if (id === "hover") {
+      // Não enfileira rollover antigo enquanto o sprite ainda está carregando.
+      if (this.sprite.state() !== "loaded") return;
+      const now = performance.now();
+      if (now - this.lastHoverAt < 220) return;
+      this.lastHoverAt = now;
+    }
 
     try {
       const soundId = this.sprite.play(id);

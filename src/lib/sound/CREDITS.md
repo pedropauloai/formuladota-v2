@@ -31,7 +31,7 @@ mudam, e nenhum componente precisa ser tocado. Ver `docs/foundations/SOUND_SYSTE
 
 | ID | Arquivo no jogo (`sounds/ui/...`) | Evento do Dota e onde ele aparece | Layer | Dispara em |
 |---|---|---|---|---|
-| hover | `panorama/panorama_rollover_micro_01` | `ui_rollover_micro` (estilo do dashboard) | interaction | **reservado**: no Dota, botão comum não soa no hover |
+| hover | `panorama/panorama_rollover_micro_01` | `ui_rollover_micro` (estilo do dashboard) | interaction | Rollover discreto: abas principais e Buscar Partida, mouse apenas |
 | click | `panorama/panorama_generic_button_click_01` | `ui_generic_button_click` (client.dll e 58 estilos) | interaction | clique de botão/card |
 | tab | `panorama/panorama_topmenu_select_01` | `ui_topmenu_select` (client.dll) e `ui_topmenu_activate` (`.TopBarMenuItem:selected`) | interaction | troca de aba no topo |
 | confirm | `quickbuy_confirm` | compra confirmada no jogo | interaction | ação confirmada (toast success) |
@@ -67,3 +67,10 @@ Não editar à mão; regerar o sprite e colar os valores impressos pelo script.
 ---
 
 *Atualizado em 18/11/2026: sons extraídos do próprio jogo, sem som de hover nos botões, som de aba no topo e volume nas configurações.*
+
+
+### Abrir o painel de Buscar Partida
+
+No VPK do cliente atual, `panorama/styles/play.vcss_c` lista `ui_find_match_slide_in` e `ui_find_match_slide_out`. O índice contém `sounds/ui/panorama/panorama_find_match_slide_in_01.vsnd_c` e `panorama_find_match_slide_out_01.vsnd_c`. São distintos de `menu/matchmaking_find`, que continua reservado ao início da busca real.
+
+O sprite existente não tem o som de abertura. A abertura não recebe nenhum substituto nesta alteração. Antes de adicionar `queue_panel_open`, confirmar o som ao abrir o painel no cliente e a autorização de uso do arquivo no site. A [política de vídeo da Valve](https://store.steampowered.com/video_policy) não é autorização para distribuir assets avulsos. Não houve alteração dos binários do sprite.
