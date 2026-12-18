@@ -85,7 +85,7 @@ export function CommunityCountersBar({
   if (!showMural) {
     return (
       <PlayersHover load={getOnlinePlayers} title={t("onlineTitle")} emptyText={t("onlineEmpty")}>
-        <span className={cls} aria-label={t("onlineAria", { online: counters.online })}>
+        <span data-topbar-community="" className={cls} aria-label={t("onlineAria", { online: counters.online })}>
           {online}
         </span>
       </PlayersHover>
@@ -96,6 +96,7 @@ export function CommunityCountersBar({
     <PlayersHover load={getOnlinePlayers} title={t("onlineTitle")} emptyText={t("onlineEmpty")}>
     <Link
       href="/mural"
+      data-topbar-community=""
       aria-label={t("communityStatsAria", {
         online: counters.online,
         banned: counters.banned,

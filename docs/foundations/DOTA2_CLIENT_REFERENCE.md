@@ -51,10 +51,11 @@ As sete capturas deste inventário estão em [Referências do Dota 2](../assets/
 
 - **Tamanho:** 4.6 MB
 - **Captura:** 2026-05-04
-- **Mostra:** Tela principal do Dota 2 v7.37 com 3 colunas + bottom-bar.
-- **Sidebar esquerda:** avatar circular + medalha Imortal + nick "only mid (ACR1)" +
+- **Mostra:** Tela principal do cliente com coluna social, área central e bottom-bar. O card visível anuncia a atualização de jogabilidade 7.41; a captura não atesta qual número de build estava instalado.
+- **Sidebar esquerda:** avatar + medalha Imortal + nick "only mid" +
   busca de amigos + lista categorizada (NO DOTA 5 / MEMBROS DO CLA / FAVORITOS /
-  EM LINHA 18) com avatares pequenos.
+  EM LINHA 18) com avatares pequenos. A faixa de grupo permanece fixa abaixo da lista.
+- **Rolagem de amigos (capturas #1 e #3):** polegar fino e retangular, sem setas, à direita da lista, abaixo da busca. A face tem RGB(87, 104, 104) nas duas capturas de ~2560 px; isso é referência visual, não uma exigência de cor, largura ou altura fixa na web.
 - **Centro top:** tabs HERÓIS / ARSENAL / ASSISTIR / APRENDER / SALÃO DE JOGOS.
 - **Centro:** hero portrait do evento ativo (QUIOSQUE DO QUARTERO) com personagens
   destacados + medalha de progresso "32".
